@@ -137,6 +137,14 @@ first start of a program it does not know yet: choose **More info**, then **Run 
 installer needs no administrator rights and puts Stickler in the Start menu and on the desktop.
 The steps one by one, and what to do on a company PC: [Installing Stickler on Windows](docs/install-windows.md).
 
+### Updating
+
+**Check for Updates…** in the app's main menu (the Stickler menu on a Mac, Help on Windows)
+asks GitHub for the newest release and says which file to download for the way you installed
+Stickler; it downloads nothing itself. Its box **Check at every start** does the same at every
+start and shows a new release once. It is off until you tick it: Stickler goes online for this
+only when you ask.
+
 ### Moving to another computer
 
 **Back Up…** in the app's main menu (the Stickler menu on a Mac) saves your settings, recent
