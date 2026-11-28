@@ -196,21 +196,25 @@ public final class AppModel {
         case .incoming(.event(let seq, let event)):
             guard seq > lastSeq else { return }  // a late event
             lastSeq = seq
-            switch event {
-            case .state(let next):
-                state = next
-                sheet.show(next.screen)
-                playback.show(next.screen)
-            case .recent(let rows): recent = rows
-            case .notice(let next): notice = next
-            case .update(let atStart, let result): updated(result, atStart: atStart)
-            case .unknown: break
-            }
+            apply(event)
         case .incoming(.reply):
             break  // replies go to their `send`
         case .ended(let end):
             _ = letGo()
             phase = .stopped(end)
+        }
+    }
+
+    private func apply(_ event: Event) {
+        switch event {
+        case .state(let next):
+            state = next
+            sheet.show(next.screen)
+            playback.show(next.screen)
+        case .recent(let rows): recent = rows
+        case .notice(let next): notice = next
+        case .update(let atStart, let result): updated(result, atStart: atStart)
+        case .unknown: break
         }
     }
 
@@ -320,9 +324,9 @@ public final class AppModel {
     }
 
     /// The box "Check at every start".
-    public func setCheckUpdates(_ on: Bool) {
-        checkUpdates = on
-        send(.setCheckUpdates(on))
+    public func setCheckUpdates(_ enabled: Bool) {
+        checkUpdates = enabled
+        send(.setCheckUpdates(enabled))
     }
 
     private func send(_ command: Command) {

@@ -24,7 +24,7 @@ struct UpdateSheet: View {
             }
             Toggle(
                 "Check at every start",
-                isOn: Binding(get: { model.checkUpdates }, set: model.setCheckUpdates)
+                isOn: Binding(get: { model.checkUpdates }, set: { model.setCheckUpdates($0) })
             )
             HStack {
                 buttons

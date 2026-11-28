@@ -102,8 +102,8 @@ private struct CommandWire: Encodable {
     let command: Command
 
     private enum Keys: String, CodingKey {
-        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits, on
-        case atStart = "at_start"
+        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits
+        case atStart = "at_start", enabled = "on"
         case from = "at", count = "by"  // the protocol's names
         case tempo, simplify, repeats, detected
         case beatsPerBar = "beats_per_bar", beatsPerBarBy = "beats_per_bar_by"
@@ -130,8 +130,8 @@ private struct CommandWire: Encodable {
             try container.encode(src, forKey: .src)
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
-        case .setCheckUpdates(let on):
-            try container.encode(on, forKey: .on)
+        case .setCheckUpdates(let enabled):
+            try container.encode(enabled, forKey: .enabled)
         case .jump, .step, .volumes, .correct:
             try encodePlaying(command, into: &container)
         default:
