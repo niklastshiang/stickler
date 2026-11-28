@@ -927,3 +927,25 @@ Design decisions:
 | French runs wider than 360 px on a GTK page | Medium | shorter French wording first (the width test names the page); never a change to the English text without asking |
 | A wrong meaning nobody here can hear (no French speaker checks) | Medium | the fresh-context review; the comments for translators made more precise where the reviewer was unsure; a French speaker's check welcome later |
 | U+202F (narrow no-break space) missing from a font | Low | Adwaita Sans, SF and Segoe UI have it; the screenshots of each app show it |
+
+## Release 12: Check for updates (approved 2026-11-28, SPEC.md "Check for updates")
+
+A menu entry "Check for Updates…" in every app and an option to check at start (off by
+default); the core asks GitHub for the latest release and names the file to take for the way
+Stickler was installed. Tasks 238–244.
+
+Design decisions:
+- **The logic once, in the core** (238): the check, the version comparison, the hint per package
+  and the settings live in `stickler_app`; the GTK app calls them directly, the Mac and Windows
+  apps through the bridge. The apps only draw the dialog and the notice.
+- **The request behind one function with an injectable opener**: the tests never touch the
+  network, and a test with an opener that fails if called proves there is no request at start
+  while the option is off.
+- **The option in the dialog, not in a settings window**: no app has a settings window; the
+  switch sits where the user just saw what the check does.
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| A package's Python does not find the system's certificates (Mac's bundled Python, the AppImage) | Low (checked on Linux: `/etc/ssl/cert.pem`; macOS has the same file; Windows' Python reads the system store) | set `SSL_CERT_FILE` in that package's launcher, or `truststore` after checking its maintenance |
+| GitHub's limit (60 requests an hour per address) | Low | the reason says to try later; one request per click or start |
+| Opening a `.flatpak` bundle over an installed one does not update in some Software app | Medium | the hint gives the `flatpak install --user` command too |

@@ -1659,6 +1659,45 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 ### Checkpoint AM
 - [x] All success criteria of SPEC.md "French" met (owner, 2026-11-28; criterion 4, every package of release 12, is checked at the release)
 
+## Phase 37: Release 12, check for updates (approved 2026-11-28, SPEC.md "Check for updates")
+
+- [ ] **Task 238: The check in the core, the settings, the bridge** (M)
+  - Acceptance: `stickler_app/updates.py` asks GitHub's latest release (User-Agent only, 10 s), compares release numbers, returns the hint per install (`paths.packaged()`, the checkout) with the release job's file names, and one plain reason for every failure; `settings` gets `check_updates` and `update_shown`; the bridge gets `check_update` and `set_check_updates`, `docs/bridge.md` documents them.
+  - Verify: `uv run pytest -q tests/app/test_updates.py tests/app/test_settings.py tests/app/test_bridge.py`; a test that the hints' file names match `.github/workflows/release.yml`
+  - Dependencies: none · Files: `src/stickler_app/updates.py`, `src/stickler_app/settings.py`, `src/stickler_app/bridge.py`, `docs/bridge.md`, tests
+
+- [ ] **Task 239: The GTK app** (M)
+  - Acceptance: "Check for Updates…" in the main menu after "About Stickler"; the dialog (checking, available, up to date, failed) with "Open Download Page" and the switch "Check at every start"; at start, with the option on, one check in the background and a toast once per release; no request at start with it off.
+  - Verify: widget tests with a scripted check (`scripts/gtk.sh test`); a look at the dialog
+  - Dependencies: 238 · Files: `src/stickler_gtk/ui/updates.py`, `src/stickler_gtk/ui/menu.py`, `src/stickler_gtk/ui/window.py`, tests
+
+- [ ] **Task 240: The Mac app** (M)
+  - Acceptance: the same in the Stickler menu after "About Stickler", through the bridge; the notice in the window's notice bar.
+  - Verify: the `mac` workflow (logic tests with a scripted core)
+  - Dependencies: 238 · Files: `mac/SticklerCore/…`, `mac/Stickler/Commands.swift`, a view for the dialog, tests
+
+- [ ] **Task 241: The Windows app** (M)
+  - Acceptance: the same in the Help menu before "About Stickler", through the bridge; the notice as the note after saving is shown.
+  - Verify: the `win` workflow (logic tests with a scripted core)
+  - Dependencies: 238 · Files: `win/SticklerCore/…`, `win/Stickler/MainWindow.xaml(.cs)`, tests
+
+- [ ] **Task 242: Texts and the privacy page** (S)
+  - Acceptance: the new texts in German, Spanish and French; the privacy page in English and German names the request; README and `tasks/release-12-notes.md` mention the entry.
+  - Verify: `uv run pytest -q tests/app/test_translations.py tests/test_site.py`
+  - Dependencies: 239–241 · Files: `po/*`, `site/privacy.html`, `site/de/privacy.html`, `README.md`, `tasks/release-12-notes.md`
+
+- [ ] **Task 243: The check in every package** (S)
+  - Acceptance: from the release job's packages of the branch: the check reaches GitHub in the Flatpak (host), the AppImage, the `.deb` (Distrobox `stickler-ubuntu`) and the `.rpm` (`stickler-fedora`); on the Mac and Windows runners the bridge's `check_update` answers from the bundled core.
+  - Verify: the commands' output in this task's note
+  - Dependencies: 238–241
+
+- [ ] **Task 244: The owner's check** (S, the owner's)
+  - Acceptance: the owner has used the entry and the option on Linux (and the Mac or Windows where at hand) and approves.
+  - Dependencies: 242, 243
+
+### Checkpoint AN
+- [ ] All success criteria of SPEC.md "Check for updates" met (owner)
+
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
 - [x] **A website for Stickler** (owner, 2026-11-18; online 2026-11-20, Phase 22): interviewed 2026-11-18 (`docs/intent/website.md`), spec approved 2026-11-18 (SPEC.md "Website"): plain HTML/CSS in English and German, GitHub Pages at `stickler.tshia.ng`, a look of its own matching the app, built now and online with release 8. Figtree and Apricot chosen, light and dark follow the browser (pictures and video too), WCAG 2.2 AA, "About the author" instead of "How it's made" (owner). Mockup on the private canvas "Stickler website" (https://claude.ai/artifact/UwYfekTuMnMWTVhWb5xk4s). Open: the hero's line, the author text and photo, an imprint (legal, owner). Example song: "Fluffing a Duck" (owner). First noted from tuxtalk.app; the older "GitHub Pages site" idea is dropped in its favour.
@@ -1753,7 +1792,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - **Only if it makes sense on every system (owner, 2026-11-20)**: Flatpak, AppImage and Mac; otherwise not at all. The Flatpak is the likely blocker: removing itself from the sandbox needs `flatpak-spawn --host`, i.e. a hole in the sandbox.
   - To work out first: what an uninstall can remove from inside each package (the Flatpak cannot uninstall itself from the sandbox; the AppImage knows its own path through `$APPIMAGE`, and a desktop entry only if an integration tool made one; the Mac app can move itself to the Bin after quitting); which boxes make sense (models, settings, recent songs and corrections); the texts in English, German and Spanish, in both apps.
 
-- [ ] **Look for a new release, on request only (owner, 2026-11-22: idea for later)**: seen at TuxTalk, whose "Check for Updates" asks GitHub and shows the command or download for the way the app was installed. For Stickler only as an option the user turns on (off by default), or a menu entry that asks once when clicked: an automatic request would break the "100% local" promise (badge, website, privacy page). To work out first: GitHub's releases API without a token (rate limit), what each package does with the answer (the Flatpak and the `.deb`/`.rpm` get updates elsewhere, the AppImage has its `.zsync`, the Mac app needs the new `.dmg`), the privacy page's text, and that no request leaves before the user's click.
+- [x] **Look for a new release, on request only (owner, 2026-11-22: idea for later)**: specified 2026-11-28 (owner: a menu entry plus an option at start, off by default; a hint per package), SPEC.md "Check for updates", Phase 37. seen at TuxTalk, whose "Check for Updates" asks GitHub and shows the command or download for the way the app was installed. For Stickler only as an option the user turns on (off by default), or a menu entry that asks once when clicked: an automatic request would break the "100% local" promise (badge, website, privacy page). To work out first: GitHub's releases API without a token (rate limit), what each package does with the answer (the Flatpak and the `.deb`/`.rpm` get updates elsewhere, the AppImage has its `.zsync`, the Mac app needs the new `.dmg`), the privacy page's text, and that no request leaves before the user's click.
 
 - [ ] **A test icon for builds that are not a release (owner, 2026-11-22: idea for later)**: the owner installs the `mac` and release workflows' apps from branches on the Mac; they look like the released app in the Dock and Finder. Seen at MustafaNatur/blueprint (MIT, Swift, macOS only): a blueprint version of the icon with a badge such as "DEV" for debug builds. For Stickler: `scripts/mac_icon.py` draws a second bundle (e.g. the drawing on blue or with a "TEST" badge), and builds that are not from a tag use it through `ASSETCATALOG_COMPILER_APPICON_NAME`; the same could hold for the GTK app's development builds. Not the tool itself (it would need Homebrew in the workflow).
 

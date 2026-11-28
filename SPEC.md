@@ -5296,6 +5296,81 @@ in the release notes' wording as for Spanish.
    French Windows.
 5. `scripts/check.sh task` green; the `mac` and `win` workflows green.
 
+## Check for updates (module `updates`, release 12)
+
+> Status: **approved** by the owner on 2026-11-28 ("Nach Updates suchen kommt jetzt"; a menu
+> entry plus an option to check at start, off by default; a hint per package, the app downloads
+> nothing itself). Plan: `tasks/plan.md` ("Check for updates"), tasks 238–244. Replaces the todo
+> "Look for a new release, on request only".
+
+**Objective.** Someone who installed Stickler learns that a newer release exists and how to get
+it for the way they installed it, without Stickler ever going online unasked.
+
+**Decisions (owner, 2026-11-28).**
+1. **A menu entry "Check for Updates…"** in every app; one request when it is clicked.
+2. **An option "Check at every start"**, off by default. It sits as a switch in the dialog the
+   menu entry opens (the place where its meaning is plain), and is stored with the settings.
+   Off, Stickler makes no request but the one the click asks for.
+3. **A hint per package**, no download or install by the app: the release page opens in the
+   browser, and the dialog names the file to take and what to do with it.
+
+**Scope.**
+1. **The check, in the core** (`stickler_app/updates.py`, no GTK): one `GET
+   https://api.github.com/repos/niklastshiang/stickler/releases/latest` with `User-Agent:
+   Stickler/<version>` (no other header, no token, nothing about the user), 10 s timeout, through
+   Python's `urllib` with the system's certificates. GitHub's answer gives `tag_name` (`v12`) and
+   `html_url`; draft and pre-releases are not "latest". The result: the current and the newest
+   version (release numbers compared as integers, ADR 0006), whether the newest is newer, the
+   page's URL, and the hint for this install. Errors (offline, timeout, HTTP 403/429 for
+   GitHub's limit of 60 requests an hour, a reply without a valid tag) become one plain reason,
+   never a crash.
+2. **The hint per install** (`paths.packaged()`): Flatpak "Download Stickler-12.flatpak and open
+   it; your Software app installs it over this one." `.deb`/`.rpm` "Download Stickler-12_amd64.deb
+   (…x86_64.rpm) and open it; your Software app updates Stickler." AppImage "Download
+   Stickler-12-x86_64.AppImage and replace this file with it." Mac "Download Stickler-12.dmg and
+   drag Stickler into Applications, replacing this one." Windows "Download Stickler-12-setup.exe
+   and run it; it installs over this one." From the checkout: "Run `git pull`." The file names
+   are those of the release job; a test keeps them in step with it.
+3. **The dialog** in each app: checking (a spinner, Cancel); then "Stickler 12 Is Available"
+   with "You have Stickler 11." and the hint, buttons "Open Download Page" and "Close"; or
+   "Stickler Is Up to Date" ("Stickler 11 is the newest release."); or "Could Not Check for
+   Updates" with the reason and "Try Again". Every variant has the switch "Check at every start".
+4. **At start**, with the option on: the same request once the window is shown, in the
+   background. Nothing is shown when Stickler is current or the check fails. A newer release is
+   shown once per release, not at every start, as a quiet notice (GTK: a toast, Mac and Windows:
+   their notice bar) "Stickler 12 is available" with "Details", which opens the dialog. The
+   release last shown is stored (`update_shown`).
+5. **Where the entry sits:** GTK: the main menu, after "About Stickler". Mac: the Stickler menu,
+   after "About Stickler" (as macOS apps put it). Windows: the Help menu, before "About
+   Stickler".
+6. **Settings and bridge:** `settings.json` gets `check_updates` (false) and `update_shown`
+   (""). The bridge gets `check_update` (the result as in scope 1 and 2) and `set_check_updates`;
+   `settings` replies with both fields. `docs/bridge.md` documents them.
+7. **Texts** in English, German, Spanish and French through `po/`; the privacy page (English and
+   German) says the app asks GitHub for the newest release when you click "Check for Updates…"
+   or turn on the check at start, and that GitHub sees the IP address, as for the downloads.
+
+**Boundaries.**
+- **Always:** no request without the click or the option; the request carries nothing but the
+  app's version in the User-Agent; a failed check never blocks the app or shows anything at
+  start.
+- **Ask first:** downloading or installing the new release in the app; a server other than
+  GitHub; checking more often than once per start.
+- **Never:** a token, an ID or any count of users; a check while the option is off.
+
+**Success criteria.**
+1. "Check for Updates…" in the GTK, Mac and Windows apps shows "up to date", "Stickler N is
+   available" with the right hint, or a reason, against a scripted reply in the tests and
+   against GitHub in the packaged apps.
+2. With the option off, no app makes any request to GitHub at start (a test with an opener that
+   fails if called); on, one request per start, and the notice once per release.
+3. The hint names the right file for each of the seven packages and the checkout.
+4. The check works in every package (the Flatpak, the AppImage, the `.deb` in the Ubuntu
+   Distrobox, the `.rpm` in the Fedora Distrobox, the Mac and Windows apps): HTTPS verified with
+   the system's certificates.
+5. Texts complete in all four languages; the privacy page updated in both; `scripts/check.sh
+   task`, the `mac` and `win` workflows green.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
