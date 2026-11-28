@@ -1126,11 +1126,15 @@ def test_removing_the_models_frees_them_and_asks_again_before_the_next_download(
         window.show(session.Empty())
         window.remove_models_now(everything=False)
         assert _wait(lambda: not paths.adapters_root().exists())
+        # the worker removes the folders first, then withdraws the consent
+        assert _wait(lambda: not settings.load(settings.store_path()).setup_agreed)
         stored = settings.load(settings.store_path())
         assert (stored.setup_agreed, stored.zoom) == (False, 1.25)  # asks again, keeps the rest
         assert recent.load(recent.store_path()) and window.pages.get_visible_child_name() == "empty"
         window.remove_models_now(everything=True)
         assert _wait(lambda: not settings.store_path().exists())
+        # the folders go one after the other; the list follows on the main loop once all are gone
+        assert _wait(lambda: window.recent == [])
         assert not os.path.exists(recent.store_path()) and window.recent == []
     finally:
         window.close()
