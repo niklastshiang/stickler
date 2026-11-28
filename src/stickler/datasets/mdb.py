@@ -101,14 +101,7 @@ def tracks(target: Path) -> list[Track]:
 
 
 def _git(*args: str) -> None:
-    subprocess.run(
-        ["git", *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    subprocess.run(["git", *args], check=True, capture_output=True, text=True)
 
 
 def fetch(target: Path, repo_url: str = REPO_URL) -> int:

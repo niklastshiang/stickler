@@ -1305,11 +1305,7 @@ def export_drum_track(stem: Path, dest: Path) -> Path:
         shutil.copyfile(stem, dest)
         return dest
     proc = audio.media_tool(
-        ["ffmpeg", "-v", "error", "-y", "-i", str(stem), str(dest)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        ["ffmpeg", "-v", "error", "-y", "-i", str(stem), str(dest)], capture_output=True, text=True
     )
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg: {dest.name}: {proc.stderr.strip()}")
@@ -1364,7 +1360,7 @@ def cache_entries(
                     folders.add(runner.cache_dir_for(cache_dir, registry["beat_this"], t.mix))
     root = cache_dir.resolve()
     return sorted(
-        f.resolve().relative_to(root).as_posix()
+        str(f.resolve().relative_to(root))
         for f in folders
         if f.is_dir() and f.resolve().is_relative_to(root)
     )
@@ -1412,7 +1408,7 @@ def run_remote(
     plan = dataclasses.replace(plan, cache=cache_entries(config, only=set(missing)))
     remote.run_remote(
         remote.Host(host, port),
-        config.relative_to(PROJECT_ROOT).as_posix(),
+        str(config.relative_to(PROJECT_ROOT)),
         remote.adapters_for(config),
         plan,
         project_root=PROJECT_ROOT,

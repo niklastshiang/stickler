@@ -31,13 +31,7 @@ MUSIC_DIR_ENV = "STICKLER_MUSIC_DIR"
 
 def _xdg_music() -> Path | None:
     try:
-        out = subprocess.run(
-            ["xdg-user-dir", "MUSIC"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        ).stdout
+        out = subprocess.run(["xdg-user-dir", "MUSIC"], capture_output=True, text=True).stdout
     except OSError:
         return None
     path = Path(out.strip()) if out.strip() else None

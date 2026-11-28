@@ -182,8 +182,6 @@ class Controller:
                 return  # the reader has started something meanwhile
             agreed = settings.load(settings.store_path()).setup_agreed
             page = setup.start_page(missing, agreed=agreed)
-            if page == "download" and setup.prerequisite() is not None:
-                page = "consent"  # nothing would download: say why
             if page == "consent":
                 self._set(session.consent(tuple(missing)))
             elif page == "download":
@@ -200,7 +198,7 @@ class Controller:
         """The models may be downloaded: remembered, and the download starts."""
         with self._lock:
             state = self._state
-            if not isinstance(state, session.Consent) or setup.prerequisite() is not None:
+            if not isinstance(state, session.Consent):
                 return False
             with contextlib.suppress(OSError):  # unsaved, the download still runs now
                 settings.update(settings.store_path(), setup_agreed=True)
@@ -230,8 +228,8 @@ class Controller:
         """Copies the result's MusicXML to `dest`; False without a result."""
         with self._lock:
             result = self._state
-            if not isinstance(result, session.Result) or result.pending is not None:
-                return False  # a correction's notes are still being written
+            if not isinstance(result, session.Result):
+                return False
             try:
                 exports.save_musicxml(result.notation.musicxml, dest)
             except OSError as exc:
@@ -255,8 +253,8 @@ class Controller:
         with steps and Cancel; back to the result after. False without a result."""
         with self._lock:
             result = self._state
-            if not isinstance(result, session.Result) or result.pending is not None:
-                return False  # the export would cancel the correction and keep it pending
+            if not isinstance(result, session.Result):
+                return False
             download = self._separator_missing()
             self._stop_job()
             self._token = token = api.CancelToken()

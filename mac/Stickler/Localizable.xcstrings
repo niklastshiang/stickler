@@ -2,7 +2,6 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%-d %B" : {
-      "comment" : "Translators: a date in strftime format, as in \"12 November\"",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -247,24 +246,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar también la configuración, las canciones recientes y las correcciones"
-          }
-        }
-      }
-    },
-    "Also remove your settings, recent songs and corrections?" : {
-      "comment" : "Translators: Windows uninstaller, the second question after \"Uninstall Stickler?\"; \"No\" (the default) keeps them, so a new install picks up where the user left off",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch deine Einstellungen, zuletzt geöffneten Songs und Korrekturen entfernen?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Quitar también tus ajustes, canciones recientes y correcciones?"
           }
         }
       }
@@ -730,24 +711,6 @@
         }
       }
     },
-    "Controls" : {
-      "comment" : "Translators: Mac app, the menu between View and Window with Play, Previous Bar and Next Bar, and the playback controls' name for VoiceOver; Apple's Music calls its menu \"Steuerung\" in German, \"Controles\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steuerung"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controles"
-          }
-        }
-      }
-    },
     "Corrections" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -812,58 +775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo guardar: %1$@"
-          }
-        }
-      }
-    },
-    "Ctrl+0" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strg+0"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ctrl+0"
-          }
-        }
-      }
-    },
-    "Ctrl+Minus" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strg+Minus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ctrl+Menos"
-          }
-        }
-      }
-    },
-    "Ctrl+Plus" : {
-      "comment" : "Translators: Windows app, View menu, the keys beside Zoom In, Zoom Out and Actual Size; Windows says \"Strg\" for Ctrl in German",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strg+Plus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ctrl+Más"
           }
         }
       }
@@ -983,24 +894,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descargar %1$@"
-          }
-        }
-      }
-    },
-    "Download from Microsoft" : {
-      "comment" : "Translators: the text of the link to Microsoft's installer for that runtime",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei Microsoft herunterladen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descargar de Microsoft"
           }
         }
       }
@@ -1141,24 +1034,6 @@
         }
       }
     },
-    "Exit" : {
-      "comment" : "Translators: Windows app, the last entry of the File menu (design screen W8): ends the app",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir"
-          }
-        }
-      }
-    },
     "Export" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1172,24 +1047,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportar"
-          }
-        }
-      }
-    },
-    "File" : {
-      "comment" : "Translators: Windows app, the menu bar (design screen W8); Windows says \"Datei\" in German, \"Archivo\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datei"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivo"
           }
         }
       }
@@ -1313,24 +1170,6 @@
         }
       }
     },
-    "Help" : {
-      "comment" : "Translators: Windows app, the menu bar (design screen W8); Windows says \"Hilfe\" in German, \"Ayuda\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hilfe"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayuda"
-          }
-        }
-      }
-    },
     "Hi-Hat" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1344,24 +1183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hi-hat"
-          }
-        }
-      }
-    },
-    "Hide Corrections" : {
-      "comment" : "Translators: Mac app, View menu (⌃⌘I): closes the corrections again",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Korrekturen ausblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar correcciones"
           }
         }
       }
@@ -1396,23 +1217,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Golpes"
-          }
-        }
-      }
-    },
-    "Home" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pos1"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio"
           }
         }
       }
@@ -1532,23 +1336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Primer «uno» después"
-          }
-        }
-      }
-    },
-    "Left" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach-links"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flecha izquierda"
           }
         }
       }
@@ -1741,24 +1528,6 @@
         }
       }
     },
-    "No sound output was found." : {
-      "comment" : "Translators: Windows app, the reason in \"The song cannot be played: {reason}\" on a PC without speakers, headphones or any other sound output",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es wurde keine Tonausgabe gefunden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se encontró ninguna salida de sonido."
-          }
-        }
-      }
-    },
     "Not Now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1772,24 +1541,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahora no"
-          }
-        }
-      }
-    },
-    "Not all of Stickler’s data could be removed. You can delete the folder yourself: %1$@" : {
-      "comment" : "Translators: Windows uninstaller, when a file of Stickler's could not be deleted (it is in use); {folder} is the folder under AppData",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht alle Daten von Stickler ließen sich entfernen. Du kannst diesen Ordner selbst löschen: %1$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron quitar todos los datos de Stickler. Puedes borrar esta carpeta tú mismo: %1$@"
           }
         }
       }
@@ -1828,41 +1579,6 @@
         }
       }
     },
-    "Off" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivado"
-          }
-        }
-      }
-    },
-    "On" : {
-      "comment" : "Translators: Windows app, corrections pane, beside a switch (Simplify, Repeat signs): what Windows itself writes there (\"Ein\"/\"Aus\" in German, \"Activado\"/\"Desactivado\" in Spanish); Stickler writes it so the words follow the app's language",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activado"
-          }
-        }
-      }
-    },
     "Once; later songs use it too" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1893,76 +1609,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una sola vez; las próximas canciones también los usan"
-          }
-        }
-      }
-    },
-    "One beat earlier" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einen Schlag früher"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tiempo antes"
-          }
-        }
-      }
-    },
-    "One beat fewer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Schlag weniger"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tiempo menos"
-          }
-        }
-      }
-    },
-    "One beat later" : {
-      "comment" : "Translators: Windows app, corrections pane (design screen W11): what Narrator and the tooltip call the two step buttons beside \"First “one”\": the first \"one\" moves by a beat",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einen Schlag später"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tiempo después"
-          }
-        }
-      }
-    },
-    "One beat more" : {
-      "comment" : "Translators: Windows app, corrections pane (design screen W11): what Narrator and the tooltip call the two step buttons beside \"Beats per bar\"",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Schlag mehr"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tiempo más"
           }
         }
       }
@@ -2202,24 +1848,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reproducir o pausar"
-          }
-        }
-      }
-    },
-    "Playback" : {
-      "comment" : "Translators: Windows app, the menu bar (design screen W10) with Play, Previous Bar and what to hear; Windows' Media Player says \"Wiedergabe\" in German, \"Reproducción\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wiedergabe"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproducción"
           }
         }
       }
@@ -2530,23 +2158,6 @@
         }
       }
     },
-    "Right" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nach-rechts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flecha derecha"
-          }
-        }
-      }
-    },
     "Running" : {
       "comment" : "Translators: Mac app, a step that is running now (next to \"Done\" and \"Waiting\")",
       "extractionState" : "manual",
@@ -2761,24 +2372,6 @@
         }
       }
     },
-    "Show Corrections" : {
-      "comment" : "Translators: Mac app, View menu (⌃⌘I): opens the corrections beside the sheet music (tempo, beats per bar, the first \"one\"); macOS says \"Seitenleiste einblenden\" in German, \"Mostrar barra lateral\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Korrekturen einblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar correcciones"
-          }
-        }
-      }
-    },
     "Show in Finder" : {
       "comment" : "Translators: Mac app, the bar after saving a file (design screen M7)",
       "extractionState" : "manual",
@@ -2793,24 +2386,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar en el Finder"
-          }
-        }
-      }
-    },
-    "Show in Folder" : {
-      "comment" : "Translators: Windows app, the note after saving a file (design screen W7): opens Explorer with the file selected; Chrome says \"In Ordner anzeigen\" in German, \"Mostrar en carpeta\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Ordner anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar en carpeta"
           }
         }
       }
@@ -2930,24 +2505,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Canciones"
-          }
-        }
-      }
-    },
-    "Space" : {
-      "comment" : "Translators: Windows app, a key's name as menus show it beside an entry; Windows says \"Leertaste\", \"Nach-links\", \"Nach-rechts\" and \"Pos1\" in German, \"Espacio\", \"Flecha izquierda\", \"Flecha derecha\" and \"Inicio\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leertaste"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espacio"
           }
         }
       }
@@ -3103,59 +2660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler escucha la batería y la escribe como partitura. MP3, M4A, FLAC, WAV u OGG; una canción tarda unos 15 segundos."
-          }
-        }
-      }
-    },
-    "Stickler needs Microsoft’s Visual C++ Redistributable, which this PC does not have. Install it, then start Stickler again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler braucht Microsofts Visual C++ Redistributable, das auf diesem PC fehlt. Installiere es und starte Stickler dann neu."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler necesita el paquete redistribuible de Visual C++ de Microsoft, que falta en este PC. Instálalo y vuelve a abrir Stickler."
-          }
-        }
-      }
-    },
-    "Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64)." : {
-      "comment" : "Translators: Windows installer, shown on Windows 10 or a PC with an ARM processor, where it installs nothing (SPEC.md, module `win-package`)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler braucht Windows 11 auf einem PC mit Intel- oder AMD-Prozessor (x64)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler necesita Windows 11 en un PC con procesador Intel o AMD (x64)."
-          }
-        }
-      }
-    },
-    "Stickler’s data is removed. Remove the program later in Settings › Apps." : {
-      "comment" : "Translators: Windows app, after \"Uninstall Stickler…\" removed the data but Windows (or an antivirus) did not let the uninstaller start; Settings › Apps is Windows' own page",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Daten von Stickler sind entfernt. Entferne das Programm später unter Einstellungen › Apps."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los datos de Stickler se quitaron. Quita el programa más tarde en Configuración › Aplicaciones."
           }
         }
       }
@@ -3570,24 +3074,6 @@
         }
       }
     },
-    "This removes Stickler, its models and the saved analyses. Your songs and exports stay." : {
-      "comment" : "Translators: Windows uninstaller (Settings › Apps), below \"Uninstall Stickler?\"; \"Yes\" uninstalls, \"No\" changes nothing",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das entfernt Stickler, seine Modelle und die gespeicherten Analysen. Deine Songs und Exporte bleiben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esto quita Stickler, sus modelos y los análisis guardados. Tus canciones y exportaciones se quedan."
-          }
-        }
-      }
-    },
     "To edit in MuseScore or another notation program" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3779,24 +3265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desinstalar Stickler…"
-          }
-        }
-      }
-    },
-    "View" : {
-      "comment" : "Translators: Windows app, the menu bar (design screen W8) with the note size's entries; Windows says \"Ansicht\" in German, \"Ver\" in Spanish",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ansicht"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ver"
           }
         }
       }
@@ -4023,6 +3491,7 @@
       }
     },
     "opened %1$@" : {
+      "comment" : "Translators: a date in strftime format, as in \"12 November\"",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4120,23 +3589,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "el servicio de paquetes del sistema (PackageKit) no responde"
-          }
-        }
-      }
-    },
-    "“%1$@” cannot be played." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%1$@“ lässt sich nicht abspielen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se puede reproducir «%1$@»."
           }
         }
       }
