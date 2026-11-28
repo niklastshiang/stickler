@@ -1671,22 +1671,22 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Verify: widget tests with a scripted check (`scripts/gtk.sh test`); a look at the dialog
   - Dependencies: 238 · Files: `src/stickler_gtk/ui/updates.py`, `src/stickler_gtk/ui/menu.py`, `src/stickler_gtk/ui/window.py`, tests
 
-- [ ] **Task 240: The Mac app** (M)
+- [x] **Task 240: The Mac app** (M): done 2026-11-28 by a subagent (Sonnet, own worktree), checked here: `UpdateDialog` state and the commands in SticklerCore with tests, the sheet in `Updates.swift`, "Details" on the notice bar; `mac` green (46169817395). Differences from GTK: the notice goes after 8 s like every notice there; a core restarted by "Start Again" checks again (a release is still shown once).
   - Acceptance: the same in the Stickler menu after "About Stickler", through the bridge; the notice in the window's notice bar.
   - Verify: the `mac` workflow (logic tests with a scripted core)
   - Dependencies: 238 · Files: `mac/SticklerCore/…`, `mac/Stickler/Commands.swift`, a view for the dialog, tests
 
-- [ ] **Task 241: The Windows app** (M)
+- [x] **Task 241: The Windows app** (M): done 2026-11-28 by a subagent (Sonnet, own worktree), checked here: `UpdateDialogModel` in SticklerCore with tests, the `ContentDialog` in `UpdateDialog.cs`, "Details" on the notice; `win` green (46170383996). Differences from GTK: "Try Again" asks in the same dialog; the page opens only if it is an https address.
   - Acceptance: the same in the Help menu before "About Stickler", through the bridge; the notice as the note after saving is shown.
   - Verify: the `win` workflow (logic tests with a scripted core)
   - Dependencies: 238 · Files: `win/SticklerCore/…`, `win/Stickler/MainWindow.xaml(.cs)`, tests
 
-- [ ] **Task 242: Texts and the privacy page** (S)
+- [x] **Task 242: Texts and the privacy page** (S): done 2026-11-28 (5b46606; the apps' texts came with 238 and 239, the Mac and Windows apps needed none of their own).
   - Acceptance: the new texts in German, Spanish and French; the privacy page in English and German names the request; README and `tasks/release-12-notes.md` mention the entry.
   - Verify: `uv run pytest -q tests/app/test_translations.py tests/test_site.py`
   - Dependencies: 239–241 · Files: `po/*`, `site/privacy.html`, `site/de/privacy.html`, `README.md`, `tasks/release-12-notes.md`
 
-- [ ] **Task 243: The check in every package** (S)
+- [ ] **Task 243: The check in every package** (S): Linux done 2026-11-28 with release 11's packages (the TLS setup is the package's, not the new code's): HTTPS to `api.github.com` verified with the system's certificates from the Flatpak's Python (host), the `.deb`'s system Python (`stickler-ubuntu`), the `.rpm`'s (`stickler-fedora`) and the AppImage's bundled Python (`/etc/ssl/cert.pem`, on Bluefin and in Ubuntu). Mac and Windows: at the owner's check (the menu entry on the device).
   - Acceptance: from the release job's packages of the branch: the check reaches GitHub in the Flatpak (host), the AppImage, the `.deb` (Distrobox `stickler-ubuntu`) and the `.rpm` (`stickler-fedora`); on the Mac and Windows runners the bridge's `check_update` answers from the bundled core.
   - Verify: the commands' output in this task's note
   - Dependencies: 238–241
@@ -1746,6 +1746,12 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - Further ideas: CONTRIBUTING.md (adding an adapter, TDD, checks), CITATION.cff (Stickler plus the datasets and models it builds on, ENST citation required), CI with the unit tests, issue templates, a "reproduce the benchmark" guide.
 
 - [ ] **Flathub (owner, 2026-11-13: maybe later):** only the GTK application (no console apps on Flathub). Rules as of 2026-10: AI-generated code allowed with disclosure, reviewers may still reject by its extent; the Flatpak manifest, the submission pull request, commit messages and replies must not be AI-generated, so the owner writes them himself. Technical: no network during the build (every dependency incl. PyTorch as a manifest source), no complicated post-install setup (today's `stickler setup`). First step instead: our own Flatpak via GitHub releases.
+- [ ] **Linux on ARM (aarch64) (owner, 2026-11-28: what would it take?):** today Linux is x86_64 only (SPEC.md, module `packaging`, assumption 9). Read from the repository on 2026-11-28, nothing was run on ARM:
+  - Models: the locks of ADTOF and Beat This! hold `manylinux` aarch64 wheels for every compiled package. Demucs' lock does not: `sphn 0.2.1` has wheels for Linux x86_64, macOS arm64 and Windows only, so on Linux aarch64 uv would build it from its sdist (a Rust toolchain on the user's computer) or the setup fails. To check first: a newer `sphn` with an aarch64 wheel, or Demucs without it. A relock changes Demucs' cache keys (CLAUDE.md, `digests.yaml`).
+  - Our Flatpak: `packaging/flatpak/ng.tshia.Stickler.yml` takes uv's static x86_64 build, and `scripts/flatpak_deps.py` picks x86_64 wheels (`PLATFORM`). Both need an aarch64 variant (`only-arches` per source). The owner's Flathub manifest builds uv, numpy, PyYAML and verovio from source and is not tied to an architecture; there, removing `flathub.json` (`only-arches: x86_64`) is the whole change.
+  - `.deb` and `.rpm`: `packaging/nfpm.yaml` says `arch: amd64`, and `scripts/linux_packages.py` downloads uv, nfpm and the wheels for x86_64 and names the files `_amd64.deb` and `.x86_64.rpm`. The AppImage is x86_64 too.
+  - Check for updates: `src/stickler_app/updates.py` names the x86_64 files; it has to ask for the computer's architecture.
+  - CI and proof: every Linux job runs on `ubuntu-26.04` (x86_64). An ARM runner is needed for the tests, the adapters' smoke tests and the packages (to check: GitHub's ARM Linux runners for public repositories), and the analysis has to be timed on a real ARM computer before SPEC.md promises it.
 - [ ] **Raise the adapters' Python (owner, 2026-11-14: plan for the future):** all seven adapters are pinned to 3.12; the harness runs on 3.12–3.14 from Task 31 on. Raising an adapter changes its `pyproject.toml`, so its cache keys change and its results must be recomputed (no rekeying: new environments are a real change). To check first: wheels of the pinned PyTorch builds for the target version, above all AMD's ROCm wheels (ADR 0003 was verified on 3.12), and each model's own dependencies. Best done together with the next model refresh, so the benchmark is recomputed once.
 
 - [x] **Release pipeline: Flatpak and AppImage with every release** Done: every release since release 9 builds them (and the `.deb`, `.rpm`, `.dmg` and `.exe`).
