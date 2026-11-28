@@ -14,7 +14,7 @@
   "Backup restored": "Sauvegarde restaurée",
   "Backup saved": "Sauvegarde enregistrée",
   "Backups": "Sauvegardes",
-  "Bar {number} of {total}": "Mesure {number} sur {total}",
+  "Bar {number} of {total}": "Mesure {number}/{total}",
   "Bars, repeats, beams": "Mesures, reprises, ligatures",
   "Bass Drum": "Grosse caisse",
   "Beat": "Pulsation",

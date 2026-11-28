@@ -330,7 +330,7 @@ msgstr[1] "{count} pages"
 #: src/stickler_app/playback.py:68
 #, python-brace-format
 msgid "Bar {number} of {total}"
-msgstr "Mesure {number} sur {total}"
+msgstr "Mesure {number}/{total}"
 
 #: src/stickler_app/recent.py:89
 msgid "opened today"

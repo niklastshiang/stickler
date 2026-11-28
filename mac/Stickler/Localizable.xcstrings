@@ -538,7 +538,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mesure %1$@ sur %2$@"
+            "value" : "Mesure %1$@/%2$@"
           }
         }
       }
