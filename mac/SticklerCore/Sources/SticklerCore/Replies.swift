@@ -55,6 +55,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public var setupAgreed: Bool
     public var checkUpdates: Bool
     public var updateShown: Int
+    public var updatesAsked: Bool
     public var percent: String
 }
 

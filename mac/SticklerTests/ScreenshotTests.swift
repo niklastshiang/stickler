@@ -162,7 +162,8 @@ final class ScreenshotTests: XCTestCase {
         + #""does": "finds the beat and the bars", "#
         + #""licence": "MIT licence. Its model comes from the JKU Linz server.", "#
         + #""size": "0.9 GB"}], "#
-        + #""total_size": "2.2 GB", "can_open": true, "can_close": false, "can_agree": true, "#
+        + #""total_size": "2.2 GB", "check_updates": true, "#
+        + #""can_open": true, "can_close": false, "can_agree": true, "#
         + #""can_not_now": true}}"#
 
     static let settingUp = #"{"event": "state", "seq": 3, "state": {"kind": "setting_up", "#

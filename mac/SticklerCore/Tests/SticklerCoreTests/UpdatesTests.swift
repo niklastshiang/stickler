@@ -16,7 +16,7 @@ func updateLine(seq: Int, atStart: Bool, status: String = "newer", show: Bool = 
 func settingsFields(check: Bool) -> String {
     #""ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "#
         + #""hits_volume": 1.0, "setup_agreed": true, "check_updates": \#(check), "#
-        + #""update_shown": 0, "percent": "100%""#
+        + #""update_shown": 0, "updates_asked": true, "percent": "100%""#
 }
 
 let newer = UpdateResult(

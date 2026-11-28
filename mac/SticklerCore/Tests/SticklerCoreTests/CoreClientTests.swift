@@ -146,7 +146,7 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
 
         await #expect(throws: CoreClientError.self) { try await client.send(.cancel) }
         do {
-            _ = try await client.send(.agree)
+            _ = try await client.send(.agree(checkUpdates: nil))
         } catch CoreClientError.refused(let error) {
             #expect(error.code == .notNow && !error.message.isEmpty)
         }

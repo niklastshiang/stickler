@@ -120,7 +120,7 @@ func documentSections(under top: String) throws -> Set<String> {
 
 /// The commands as the documents' examples write them.
 let sampleCommands: [Command] = [
-    .start, .agree, .notNow, .retrySetup, .open(path: "/Users/me/Music/Eye of the Tiger.flac"),
+    .start, .agree(checkUpdates: true), .notNow(checkUpdates: false), .retrySetup, .open(path: "/Users/me/Music/Eye of the Tiger.flac"),
     .cancel, .retry, .close, .pages(width: 800, zoom: 1.25), .a4Pages,
     .exportMusicXML(dest: "/Users/me/Desktop/Eye of the Tiger.musicxml"), .drumTrackCost,
     .exportDrumTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac"),
@@ -225,4 +225,16 @@ func payloadMatches(_ command: String, _ line: Data) throws -> NSDictionary? {
         #expect(code != .other(name), "\(name)")
         #expect(code.name == name)
     }
+}
+
+@Test func theWelcomePageBoxIsSentOnlyWhenThereIsOne() throws {
+    func written(_ command: Command, id: Int) throws -> NSDictionary {
+        try #require(try JSONSerialization.jsonObject(with: command.line(id: id)) as? NSDictionary)
+    }
+    #expect(
+        try written(.notNow(checkUpdates: nil), id: 5)
+            == ["id": 5, "cmd": "not_now"] as NSDictionary)
+    #expect(
+        try written(.agree(checkUpdates: false), id: 6)
+            == ["id": 6, "cmd": "agree", "check_updates": false] as NSDictionary)
 }

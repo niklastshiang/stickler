@@ -236,8 +236,10 @@ public final class AppModel {
     public func cancel() { send(.cancel) }
     public func retry() { send(.retry) }
     public func close() { send(.close) }
-    public func agree() { send(.agree) }
-    public func notNow() { send(.notNow) }
+    /// "Download" on the welcome page, with the box "Check for updates at every start".
+    public func agree(checkUpdates: Bool) { send(.agree(checkUpdates: checkUpdates)) }
+    /// "Not Now" on the welcome page (with the box), or "Later" after a failed download (none).
+    public func notNow(checkUpdates: Bool? = nil) { send(.notNow(checkUpdates: checkUpdates)) }
     public func retrySetup() { send(.retrySetup) }
     public func forget(_ path: String) { send(.forgetRecent(path: path)) }
     public func exportMusicXML(to path: String) { send(.exportMusicXML(dest: path)) }

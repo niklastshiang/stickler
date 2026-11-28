@@ -3,8 +3,8 @@ import Foundation
 /// A command to the core (`docs/bridge.md`, "Commands"). Each gets exactly one reply.
 public enum Command: Equatable, Sendable {
     case start
-    case agree
-    case notNow
+    case agree(checkUpdates: Bool?)
+    case notNow(checkUpdates: Bool?)
     case retrySetup
     case open(path: String)
     case cancel
@@ -103,7 +103,7 @@ private struct CommandWire: Encodable {
 
     private enum Keys: String, CodingKey {
         case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits
-        case atStart = "at_start", enabled = "on"
+        case atStart = "at_start", enabled = "on", checkUpdates = "check_updates"
         case from = "at", count = "by"  // the protocol's names
         case tempo, simplify, repeats, detected
         case beatsPerBar = "beats_per_bar", beatsPerBarBy = "beats_per_bar_by"
@@ -128,6 +128,8 @@ private struct CommandWire: Encodable {
             try container.encode(everything, forKey: .everything)
         case .backupSummary(let src), .restore(let src):
             try container.encode(src, forKey: .src)
+        case .agree(let box), .notNow(let box):
+            try container.encodeIfPresent(box, forKey: .checkUpdates)  // the welcome page's box
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
         case .setCheckUpdates(let enabled):

@@ -155,6 +155,8 @@ public struct Consent: Codable, Equatable, Sendable {
     public var models: [Model]
     public var totalSize: String
     public var needs: Prerequisite?
+    /// The box "Check for updates at every start": its starting value.
+    public var checkUpdates: Bool
 
     /// `song` is sent as `null` when no song waits, as the core does.
     public func encode(to encoder: any Encoder) throws {
@@ -163,6 +165,7 @@ public struct Consent: Codable, Equatable, Sendable {
         try container.encode(models, forKey: .models)
         try container.encode(totalSize, forKey: .totalSize)
         try container.encode(needs, forKey: .needs)
+        try container.encode(checkUpdates, forKey: .checkUpdates)
     }
 }
 

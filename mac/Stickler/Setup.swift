@@ -60,6 +60,13 @@ struct SetupSheetView: View {
 struct ConsentSheet: View {
     let model: AppModel
     let consent: Consent
+    @State private var checksUpdates: Bool
+
+    init(model: AppModel, consent: Consent) {
+        self.model = model
+        self.consent = consent
+        _checksUpdates = State(initialValue: consent.checkUpdates)  // the core's starting value
+    }
 
     var body: some View {
         VStack(spacing: 18) {
@@ -108,12 +115,13 @@ struct ConsentSheet: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
+            Toggle("Check for updates at every start", isOn: $checksUpdates)
             HStack {
                 Spacer()
-                Button("Not Now") { model.notNow() }
+                Button("Not Now") { model.notNow(checkUpdates: checksUpdates) }
                     .keyboardShortcut(.cancelAction)
                     .disabled(!model.state.can.notNow)
-                Button(localized("Download %1$@", consent.totalSize)) { model.agree() }
+                Button(localized("Download %1$@", consent.totalSize)) { model.agree(checkUpdates: checksUpdates) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.state.can.agree)
             }

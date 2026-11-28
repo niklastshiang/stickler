@@ -195,7 +195,8 @@ func refusal(_ message: String) -> String {
         model.cancel()
         model.retry()
         model.close()
-        model.agree()
+        model.agree(checkUpdates: true)
+        model.notNow(checkUpdates: false)
         model.notNow()
         model.retrySetup()
         model.forget("/m/gone.flac")
@@ -205,7 +206,8 @@ func refusal(_ message: String) -> String {
         model.backUp(to: "/d/b.zip")
         model.restore(from: "/d/b.zip")
         let expected: [Command] = [
-            .start, .open(path: "/m/a.flac"), .cancel, .retry, .close, .agree, .notNow,
+            .start, .open(path: "/m/a.flac"), .cancel, .retry, .close,
+            .agree(checkUpdates: true), .notNow(checkUpdates: false), .notNow(checkUpdates: nil),
             .retrySetup, .forgetRecent(path: "/m/gone.flac"),
             .exportMusicXML(dest: "/d/a.musicxml"),
             .exportDrumTrack(dest: "/d/a.flac"), .removeModels(everything: true),
