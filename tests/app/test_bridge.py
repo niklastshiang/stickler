@@ -287,6 +287,7 @@ def test_the_first_start_asks_then_downloads(monkeypatch):
         consent = running.until("consent")
         assert consent["song"] is None and consent["can_agree"] and consent["can_not_now"]
         assert consent["total_size"] == "2.2 GB"
+        assert consent["check_updates"] is True  # the box on the welcome page, ticked at first
         assert consent["models"][0] == {
             "id": "adtof",
             "name": "ADTOF",
@@ -294,7 +295,11 @@ def test_the_first_start_asks_then_downloads(monkeypatch):
             "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).",
             "size": "1.3 GB",
         }
-        assert running.send("agree")["ok"]
+        assert running.send("agree", check_updates=False)["ok"]
+        from stickler_app import settings
+
+        chosen = settings.load(settings.store_path())
+        assert (chosen.check_updates, chosen.updates_asked) == (False, True)
         setting_up = running.until("setting_up")
         assert setting_up["can_cancel"] and setting_up["song"] is None
         assert setting_up["steps"][0]["label"] == "Download the programs for ADTOF"
@@ -582,6 +587,7 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "setup_agreed": False,
         "check_updates": False,
         "update_shown": 0,
+        "updates_asked": False,
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1084,3 +1090,8 @@ def test_the_update_commands_check_their_arguments(running):
     assert running.send("check_update", at_start="yes")["error"]["code"] == "bad_argument"
     assert running.send("set_check_updates")["error"]["code"] == "bad_argument"
     assert running.send("set_check_updates", on=1)["error"]["code"] == "bad_argument"
+
+
+def test_agree_and_not_now_check_the_box_argument(running):
+    assert running.send("agree", check_updates="yes")["error"]["code"] == "bad_argument"
+    assert running.send("not_now", check_updates=1)["error"]["code"] == "bad_argument"

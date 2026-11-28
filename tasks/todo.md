@@ -1691,6 +1691,11 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Verify: the commands' output in this task's note
   - Dependencies: 238–241
 
+- [ ] **Task 245: The box on the welcome page and in the Windows installer** (M) (owner, 2026-11-28: "beim Installationsfenster oder beim ersten Starten bei den Modellen direkt einen Haken"; ticked, plus the installer)
+  - Acceptance: SPEC.md "Check for updates", change 2026-11-28: the core's `updates_asked`, `updates.offered`, `consent.check_updates`, `agree`/`not_now` with `check_updates`; the GTK welcome page's box; the installer's task on a fresh install writing the settings; the Mac and Windows welcome pages' box; README, privacy page and release notes say "on unless unticked".
+  - Verify: `uv run pytest -q tests/app tests/test_winstrings.py`; `scripts/gtk.sh test`; the `mac` and `win` workflows
+  - Dependencies: 238–242
+
 - [ ] **Task 244: The owner's check** (S, the owner's)
   - Acceptance: the owner has used the entry and the option on Linux (and the Mac or Windows where at hand) and approves.
   - Dependencies: 242, 243
@@ -1752,6 +1757,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - `.deb` and `.rpm`: `packaging/nfpm.yaml` says `arch: amd64`, and `scripts/linux_packages.py` downloads uv, nfpm and the wheels for x86_64 and names the files `_amd64.deb` and `.x86_64.rpm`. The AppImage is x86_64 too.
   - Check for updates: `src/stickler_app/updates.py` names the x86_64 files; it has to ask for the computer's architecture.
   - CI and proof: every Linux job runs on `ubuntu-26.04` (x86_64). An ARM runner is needed for the tests, the adapters' smoke tests and the packages (to check: GitHub's ARM Linux runners for public repositories), and the analysis has to be timed on a real ARM computer before SPEC.md promises it.
+- [ ] **Flathub manifest: clean up `/app/bin` (owner, 2026-11-28):** the test build of the owner's Flathub manifest (2026-11-28, built from source, tag `v11`) leaves six programs in `/app/bin` that Stickler never starts: `f2py` and `numpy-config` (numpy) and `mido-connect`, `mido-play`, `mido-ports`, `mido-serve` (mido). They do no harm, but a reviewer may ask for a `cleanup`. Only `stickler-gtk` and `uv` are needed there. The manifest is the owner's to write (Flathub's AI rule).
 - [ ] **Raise the adapters' Python (owner, 2026-11-14: plan for the future):** all seven adapters are pinned to 3.12; the harness runs on 3.12–3.14 from Task 31 on. Raising an adapter changes its `pyproject.toml`, so its cache keys change and its results must be recomputed (no rekeying: new environments are a real change). To check first: wheels of the pinned PyTorch builds for the target version, above all AMD's ROCm wheels (ADR 0003 was verified on 3.12), and each model's own dependencies. Best done together with the next model refresh, so the benchmark is recomputed once.
 
 - [x] **Release pipeline: Flatpak and AppImage with every release** Done: every release since release 9 builds them (and the `.deb`, `.rpm`, `.dmg` and `.exe`).

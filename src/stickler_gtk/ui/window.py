@@ -27,6 +27,7 @@ from stickler_app import (
     settings,
     setup,
     uninstall,
+    updates,
     zoom,
 )
 from stickler_app.i18n import _
@@ -254,8 +255,8 @@ class Window(Adw.ApplicationWindow):
             ("zoom-in", lambda: self.sheet.set_zoom(zoom.zoom_in(self.sheet.zoom))),
             ("zoom-out", lambda: self.sheet.set_zoom(zoom.zoom_out(self.sheet.zoom))),
             ("zoom-reset", lambda: self.sheet.set_zoom(1.0)),
-            ("setup-download", self.controller.agree),
-            ("setup-later", self.controller.not_now),
+            ("setup-download", lambda: self.controller.agree(self._check_updates_box())),
+            ("setup-later", lambda: self.controller.not_now(self._check_updates_box())),
             ("setup-retry", self.controller.retry_setup),
             ("remove-models", self.ask_to_remove_models),
             ("back-up", self.ask_where_to_back_up),
@@ -266,11 +267,23 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda _action, _param, run=handler: run())
             self.add_action(action)
             self.actions[name] = action
+        # the welcome page's box "Check for updates at every start" (SPEC.md "Check for updates")
+        self.check_updates = Gio.SimpleAction.new_stateful(
+            "check-updates-at-start", None, GLib.Variant.new_boolean(True)
+        )
+        self.add_action(self.check_updates)
         self.connect("close-request", self._on_close)
         self._consent_for: tuple[str, ...] = ()
         self._step_rows: list[tuple[StepRow, Adw.ActionRow]] = []  # what the step list shows
         self.show(self.state)
         self.controller.start()  # are the models there? (in a thread)
+
+    def _check_updates_box(self) -> bool | None:
+        """The welcome page's box, while the welcome page is shown; None otherwise ("Later"
+        after a failed download has no box)."""
+        if not isinstance(self.state, session.Consent):
+            return None
+        return self.check_updates.get_state().get_boolean()
 
     def _export_menu(self) -> Gtk.Popover:
         """Design screen 8: each export with a line on what it is for."""
@@ -837,6 +850,8 @@ class Window(Adw.ApplicationWindow):
             self.heading.set_subtitle("")
             if self.consent.get_child() is None or self._consent_for != state.missing:
                 self._consent_for = state.missing
+                offered = updates.offered(settings.load(settings.store_path()))
+                self.check_updates.set_state(GLib.Variant.new_boolean(offered))
                 self.consent.set_child(setup_ui.consent_page(state.missing))
             self.pages.set_visible_child_name("consent")
         elif isinstance(state, session.SetupFailed):

@@ -25,6 +25,7 @@ class Settings:
     setup_agreed: bool = False  # the models may be downloaded (setup-assistant, screen 1)
     check_updates: bool = False  # ask GitHub for a newer release at start ("Check for updates")
     update_shown: int = 0  # the newest release the notice at start has shown
+    updates_asked: bool = False  # the welcome page (or the Windows installer) offered the check
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -49,6 +50,7 @@ def load(store: Path) -> Settings:
         raw.get("setup_agreed") is True,
         raw.get("check_updates") is True,
         _release(raw.get("update_shown")),
+        raw.get("updates_asked") is True,
     )
 
 

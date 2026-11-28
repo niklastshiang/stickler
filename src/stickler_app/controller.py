@@ -196,22 +196,27 @@ class Controller:
             job=False,
         )
 
-    def agree(self) -> bool:
-        """The models may be downloaded: remembered, and the download starts."""
+    def agree(self, check_updates: bool | None = None) -> bool:
+        """The models may be downloaded: remembered, and the download starts. `check_updates`
+        is the welcome page's box "Check for updates at every start", remembered with it."""
         with self._lock:
             state = self._state
             if not isinstance(state, session.Consent) or setup.prerequisite() is not None:
                 return False
             with contextlib.suppress(OSError):  # unsaved, the download still runs now
-                settings.update(settings.store_path(), setup_agreed=True)
+                settings.update(settings.store_path(), setup_agreed=True, **_box(check_updates))
             self._start_setup(state.missing, state.song)
             return True
 
-    def not_now(self) -> bool:
-        """ "Not Now" on the consent, "Later" after a failed download: the empty window."""
+    def not_now(self, check_updates: bool | None = None) -> bool:
+        """ "Not Now" on the consent, "Later" after a failed download: the empty window. The
+        welcome page's box is remembered either way; "Later" has none."""
         with self._lock:
             if not isinstance(self._state, session.Consent | session.SetupFailed):
                 return False
+            if isinstance(self._state, session.Consent) and check_updates is not None:
+                with contextlib.suppress(OSError):
+                    settings.update(settings.store_path(), **_box(check_updates))
             self._set(session.Empty())
             return True
 
@@ -608,3 +613,8 @@ class Controller:
         if job:
             self._threads.add(thread)
         thread.start()
+
+
+def _box(check_updates: bool | None) -> dict[str, bool]:
+    """The settings the welcome page's box sets; none when it was not shown."""
+    return {} if check_updates is None else {"check_updates": check_updates, "updates_asked": True}

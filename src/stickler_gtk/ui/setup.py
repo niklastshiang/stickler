@@ -50,6 +50,15 @@ def consent_page(missing: tuple[str, ...]) -> Gtk.Widget:
             css_classes=["caption", "dim-label"],
         )
         box.append(Adw.Clamp(maximum_size=520, child=note))
+    # SPEC.md "Check for updates": ticked until the user has chosen (the window sets its state)
+    box.append(
+        Gtk.CheckButton(
+            # wraps: French runs wider than the narrowest window (360 px)
+            child=Gtk.Label(label=_("Check for updates at every start"), wrap=True),
+            action_name="win.check-updates-at-start",
+            halign=Gtk.Align.CENTER,
+        )
+    )
     later = Gtk.Button(label=_("Not Now"), action_name="win.setup-later", css_classes=["pill"])
     download = Gtk.Button(
         label=_("Download {size}").format(size=setup.total_size(missing)),

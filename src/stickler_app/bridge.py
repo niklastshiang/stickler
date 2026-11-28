@@ -91,6 +91,7 @@ def _consent(state: session.Consent) -> dict[str, Any]:
         "models": models,
         "total_size": setup.total_size(state.missing),
         "needs": None if needs is None else dataclasses.asdict(needs),
+        "check_updates": updates.offered(settings.load(settings.store_path())),
     }
 
 
@@ -275,6 +276,11 @@ def _volume(command: dict[str, Any], name: str) -> float | None:
     return float(value)
 
 
+def _box(command: dict[str, Any]) -> bool | None:
+    """The welcome page's box "Check for updates at every start", if the app sent it."""
+    return None if "check_updates" not in command else _flag(command, "check_updates")
+
+
 def _flag(command: dict[str, Any], name: str) -> bool:
     value = command.get(name)
     if not isinstance(value, bool):
@@ -353,8 +359,8 @@ class Bridge:
         self.update_opener: updates.Opener = urllib.request.urlopen  # tests script it
         self._commands: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "start": self._start,
-            "agree": lambda _c: self._fits(self._ctl.agree()),
-            "not_now": lambda _c: self._fits(self._ctl.not_now()),
+            "agree": lambda c: self._fits(self._ctl.agree(_box(c))),
+            "not_now": lambda c: self._fits(self._ctl.not_now(_box(c))),
             "retry_setup": lambda _c: self._fits(self._ctl.retry_setup()),
             "open": self._open,
             "cancel": lambda _c: self._fits(self._ctl.cancel()),

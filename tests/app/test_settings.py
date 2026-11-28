@@ -65,3 +65,12 @@ def test_the_check_for_updates_is_off_until_the_user_turns_it_on(tmp_path):
     for bad in ('{"check_updates": "yes", "update_shown": -1}', '{"update_shown": true}'):
         store.write_text(bad, encoding="utf-8")
         assert (settings.load(store).check_updates, settings.load(store).update_shown) == (False, 0)
+
+
+def test_whether_the_check_for_updates_was_offered_is_remembered(tmp_path):
+    store = tmp_path / "settings.json"
+    assert settings.load(store).updates_asked is False
+    settings.update(store, updates_asked=True)
+    assert settings.load(store).updates_asked is True
+    store.write_text('{"updates_asked": 1}', encoding="utf-8")
+    assert settings.load(store).updates_asked is False

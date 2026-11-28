@@ -151,3 +151,24 @@ def test_every_language_has_an_inno_name_and_the_script_includes_the_messages():
     for name in winstrings.INNO_LANGUAGES.values():
         assert f'Name: "{name}"' in script
     assert '#include "Messages.iss"' in script
+
+
+def test_the_installers_box_writes_settings_the_app_reads(tmp_path):
+    """SPEC.md "Check for updates": the installer's task on a fresh install becomes the app's
+    settings, in the folder the Windows app reads them from."""
+    from stickler_app import paths, settings
+
+    script = (ROOT / "win" / "installer" / "Stickler.iss").read_text(encoding="utf-8")
+    assert 'Name: "checkupdates"; Description: "{cm:CheckUpdates}"; Check: NoSettingsYet' in script
+    assert "{localappdata}\\Stickler\\config\\settings.json" in script
+    env = {"STICKLER_PACKAGED": "windows", "LOCALAPPDATA": str(tmp_path)}
+    assert settings.store_path(env) == tmp_path / "Stickler" / "config" / "settings.json"
+    line = """'{"check_updates": ' + Chosen + ', "updates_asked": true}'"""
+    assert line in script, "the settings line"
+    for chosen in ("true", "false"):
+        store = settings.store_path(env)
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(f'{{"check_updates": {chosen}, "updates_asked": true}}', encoding="utf-8")
+        loaded = settings.load(store)
+        assert (loaded.check_updates, loaded.updates_asked) == (chosen == "true", True)
+    assert paths.packaged(env) == "windows"

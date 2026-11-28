@@ -15,6 +15,10 @@ spanish.ConfirmUninstall=¿Desinstalar Stickler?%n%nEsto quita Stickler, sus mod
 french.ConfirmUninstall=Désinstaller Stickler ?%n%nCela supprime Stickler, ses modèles et les analyses enregistrées. Vos morceaux et vos exports sont conservés.
 
 [CustomMessages]
+english.CheckUpdates=Check for updates at every start
+german.CheckUpdates=Bei jedem Start nach Updates suchen
+spanish.CheckUpdates=Buscar actualizaciones en cada inicio
+french.CheckUpdates=Rechercher des mises à jour à chaque démarrage
 english.RemoveSettings=Also remove your settings, recent songs and corrections?
 german.RemoveSettings=Auch deine Einstellungen, zuletzt geöffneten Songs und Korrekturen entfernen?
 spanish.RemoveSettings=¿Quitar también tus ajustes, canciones recientes y correcciones?

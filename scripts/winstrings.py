@@ -48,6 +48,8 @@ INSTALLER_TEXTS = (
             "stay.",
         ),
     ),
+    # the installer's task on a fresh install (SPEC.md "Check for updates"), as on the welcome page
+    ("CustomMessages", "CheckUpdates", ("Check for updates at every start",)),
     (
         "CustomMessages",
         "RemoveSettings",

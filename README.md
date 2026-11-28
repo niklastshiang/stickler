@@ -141,9 +141,10 @@ The steps one by one, and what to do on a company PC: [Installing Stickler on Wi
 
 **Check for Updates…** in the app's main menu (the Stickler menu on a Mac, Help on Windows)
 asks GitHub for the newest release and says which file to download for the way you installed
-Stickler; it downloads nothing itself. Its box **Check at every start** does the same at every
-start and shows a new release once. It is off until you tick it: Stickler goes online for this
-only when you ask.
+Stickler; it downloads nothing itself. With **Check for updates at every start** it does the
+same at every start and shows a new release once. That box is ticked on the welcome page at the
+first start (and in the Windows installer); untick it there, or later in the dialog, and
+Stickler goes online for this only when you ask.
 
 ### Moving to another computer
 

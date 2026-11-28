@@ -824,3 +824,31 @@ def test_an_interrupted_download_shows_the_consent_while_a_prerequisite_is_missi
     ctl.start()
     assert wait(lambda: isinstance(ctl.state, session.Consent))
     assert ctl.state.missing == ("adtof",)
+
+
+def test_the_consent_remembers_the_box_check_for_updates_with_either_answer(monkeypatch, host):
+    """SPEC.md "Check for updates", change 2026-11-28: the welcome page's box, ticked at first."""
+    from stickler_app import settings
+
+    FakeSetup(monkeypatch, hold=True)
+    store = settings.store_path()
+    ctl = _made(host)
+    ctl.start()
+    assert wait(lambda: isinstance(ctl.state, session.Consent))
+    assert ctl.not_now(check_updates=False)
+    chosen = settings.load(store)
+    assert (chosen.check_updates, chosen.updates_asked) == (False, True)
+    ctl.start()
+    assert wait(lambda: isinstance(ctl.state, session.Consent))
+    assert ctl.agree(check_updates=True)
+    chosen = settings.load(store)
+    assert (chosen.check_updates, chosen.updates_asked, chosen.setup_agreed) == (True, True, True)
+
+
+def test_later_after_a_failed_download_leaves_the_check_for_updates_alone(monkeypatch, host):
+    from stickler_app import settings
+
+    ctl = _made(host)
+    ctl._set(session.SetupFailed((), "weights:beat_this", "HTTP 500", ()))
+    assert ctl.not_now(check_updates=True)
+    assert settings.load(settings.store_path()).updates_asked is False

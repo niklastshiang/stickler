@@ -54,6 +54,12 @@ class Check:
         }
 
 
+def offered(chosen: settings.Settings) -> bool:
+    """The box "Check for updates at every start" on the welcome page: ticked until the user
+    has chosen (SPEC.md "Check for updates", change 2026-11-28), then as chosen."""
+    return chosen.check_updates if chosen.updates_asked else True
+
+
 def current_release() -> int:
     import stickler
 

@@ -865,6 +865,29 @@
         }
       }
     },
+    "Check for updates at every start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei jedem Start nach Updates suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar actualizaciones en cada inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher des mises à jour à chaque démarrage"
+          }
+        }
+      }
+    },
     "Checking for Updates…" : {
       "extractionState" : "manual",
       "localizations" : {

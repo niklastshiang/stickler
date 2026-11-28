@@ -82,6 +82,10 @@ Source: "{#Layout}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs 
 Name: "{autoprograms}\Stickler"; Filename: "{app}\Stickler.exe"
 Name: "{autodesktop}\Stickler"; Filename: "{app}\Stickler.exe"
 
+[Tasks]
+; SPEC.md "Check for updates": ticked; offered only on a fresh install, without settings yet
+Name: "checkupdates"; Description: "{cm:CheckUpdates}"; Check: NoSettingsYet
+
 [Run]
 Filename: "{app}\Stickler.exe"; Description: "{cm:LaunchProgram,Stickler}"; Flags: nowait postinstall skipifsilent
 
@@ -96,6 +100,36 @@ Type: dirifempty; Name: "{localappdata}\Stickler"
 [Code]
 var
   RemoveEverything: Boolean;
+
+function SettingsFile(): String;
+begin
+  Result := ExpandConstant('{localappdata}\Stickler\config\settings.json');
+end;
+
+{ A fresh install (no settings yet) offers "Check for updates at every start", ticked; an
+  update or a reinstall keeps what the user chose in the app. }
+function NoSettingsYet(): Boolean;
+begin
+  Result := not FileExists(SettingsFile());
+end;
+
+{ The box's answer, as the app's settings (stickler_app/settings.py): the welcome page then
+  starts with it. Written only where no settings exist, so nothing the user set is lost. }
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Chosen: String;
+begin
+  if (CurStep = ssPostInstall) and NoSettingsYet() then
+  begin
+    if WizardIsTaskSelected('checkupdates') then
+      Chosen := 'true'
+    else
+      Chosen := 'false';
+    ForceDirectories(ExtractFileDir(SettingsFile()));
+    SaveStringToFile(SettingsFile(),
+      '{"check_updates": ' + Chosen + ', "updates_asked": true}', False);
+  end;
+end;
 
 function SetEnvironmentVariable(Name, Value: String): Boolean;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';

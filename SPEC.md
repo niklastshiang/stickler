@@ -5359,11 +5359,23 @@ it for the way they installed it, without Stickler ever going online unasked.
   GitHub; checking more often than once per start.
 - **Never:** a token, an ID or any count of users; a check while the option is off.
 
+**Change 2026-11-28 (owner): offered at the first start, ticked.** The welcome page (design
+screen 1) of every app has the box "Check for updates at every start", ticked, above "Not Now"
+and "Download"; either button remembers it (`check_updates`) and that it was offered
+(`updates_asked`). The Windows installer offers the same box as a task, ticked, on a fresh
+install only (no `settings.json` yet), and writes the choice into the settings, so the welcome
+page starts with it. Who set Stickler up before never sees the welcome page again and keeps the
+check off. Decision 2 above ("off by default") holds for them; for new installs the default is
+on, visible and one click away on the first screen. The bridge's `consent` state carries the
+box's starting value (`check_updates`), `agree` and `not_now` take it back. The privacy page and
+the README say: on unless unticked on the welcome page or in the Windows installer.
+
 **Success criteria.**
 1. "Check for Updates…" in the GTK, Mac and Windows apps shows "up to date", "Stickler N is
    available" with the right hint, or a reason, against a scripted reply in the tests and
    against GitHub in the packaged apps.
-2. With the option off, no app makes any request to GitHub at start (a test with an opener that
+2. The welcome page of every app and the Windows installer offer the box, ticked; the choice is
+   remembered with either answer. With the option off, no app makes any request to GitHub at start (a test with an opener that
    fails if called); on, one request per start, and the notice once per release.
 3. The hint names the right file for each of the seven packages and the checkout.
 4. The check works in every package (the Flatpak, the AppImage, the `.deb` in the Ubuntu

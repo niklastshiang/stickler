@@ -235,3 +235,11 @@ def test_the_result_as_the_bridge_sends_it():
         "notice": "Stickler 12 is available",
         "show": True,
     }
+
+
+def test_the_box_on_the_welcome_page_is_ticked_until_the_user_has_chosen():
+    """SPEC.md "Check for updates", change 2026-11-28."""
+    fresh = settings.Settings()
+    assert updates.offered(fresh) is True
+    assert updates.offered(settings.Settings(updates_asked=True)) is False
+    assert updates.offered(settings.Settings(updates_asked=True, check_updates=True)) is True

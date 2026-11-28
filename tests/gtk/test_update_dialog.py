@@ -133,3 +133,27 @@ def test_at_start_nothing_is_asked_unless_the_box_is_ticked():
     updates_ui.at_start(_github("v999", asked), shown.append)  # the same release: not again
     assert _wait(lambda: len(asked) == 2)
     assert not _wait(lambda: len(shown) > 1, seconds=0.3)
+
+
+def test_the_welcome_page_has_the_box_ticked_and_downloading_remembers_it():
+    """SPEC.md "Check for updates", change 2026-11-28."""
+    from stickler_app import session, settings
+    from stickler_gtk.ui.window import Window
+
+    window = Window()
+    try:
+        window.show(session.Consent(("adtof", "beat_this")))
+        assert window.check_updates.get_state().get_boolean() is True
+        window.check_updates.activate(None)  # the reader unticks it
+        assert window.check_updates.get_state().get_boolean() is False
+        window.controller._state = session.Consent(("adtof", "beat_this"))
+        window.state = window.controller._state
+        window.actions["setup-later"].activate(None)
+        chosen = settings.load(settings.store_path())
+        assert (chosen.check_updates, chosen.updates_asked) == (False, True)
+        # shown again, the box starts as chosen
+        window._consent_for = ()
+        window.show(session.Consent(("adtof", "beat_this")))
+        assert window.check_updates.get_state().get_boolean() is False
+    finally:
+        window.close()

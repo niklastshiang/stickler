@@ -138,10 +138,12 @@ May the models be downloaded? (design screen 1). `models` lists each missing mod
 does, its licence and its size. `song` is opened once the models are there. `needs` is what
 the PC lacks before anything can be downloaded (Windows: Microsoft's Visual C++
 Redistributable, which PyTorch needs): a text, a link and the link's words; `null` otherwise.
-`can_agree` is false while it is set.
+`can_agree` is false while it is set. `check_updates` is how the box "Check for updates at
+every start" starts: ticked until the user has chosen (SPEC.md "Check for updates"); the app
+sends the box with `agree` or `not_now`.
 
 ```json
-{"kind": "consent", "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "consent", "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `setting_up`
@@ -232,19 +234,21 @@ sources.
 
 ### `agree`
 
-On `consent`: the download starts, and the answer is remembered.
+On `consent`: the download starts, and the answer is remembered, with the box "Check for
+updates at every start" (`check_updates`, optional: left out, the setting stays as it is).
 
 ```json
-{"id": 2, "cmd": "agree"}
+{"id": 2, "cmd": "agree", "check_updates": true}
 {"id": 2, "ok": true}
 ```
 
 ### `not_now`
 
-"Not Now" on `consent`, or "Later" on `setup_failed`: back to `empty`.
+"Not Now" on `consent`, or "Later" on `setup_failed`: back to `empty`. On `consent` the box
+`check_updates` is remembered as with `agree`; "Later" sends none.
 
 ```json
-{"id": 3, "cmd": "not_now"}
+{"id": 3, "cmd": "not_now", "check_updates": false}
 {"id": 3, "ok": true}
 ```
 
@@ -363,7 +367,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "percent": "100%"}
 ```
 
 ### `set_zoom`
