@@ -51,6 +51,21 @@ def test_missing_and_fuzzy_translations_are_left_out():
     assert _tables(pot, de)["de"] == {}
 
 
+def test_french_tables_carry_their_plural_rule_for_the_app():
+    """French counts 0 as singular (`n > 1`); the table says so under the key "", where gettext
+    keeps its header, and the app picks `one` for 0 and 1 by it."""
+    fr = (
+        HEADER
+        + '"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n\n'
+        + 'msgid "{count} page"\nmsgid_plural "{count} pages"\n'
+        + 'msgstr[0] "{count} page"\nmsgstr[1] "{count} pages"\n'
+    )
+    t = winstrings.tables(HEADER + "\n" + PAGES, {"fr": fr, "de": PLURAL_HEADER})
+    assert t["fr"][""] == "n > 1"
+    assert t["fr"]["{count} page"] == {"one": "{count} page", "other": "{count} pages"}
+    assert "" not in t["de"]  # the usual rule `n != 1` needs no word
+
+
 def test_another_plural_rule_or_a_foreign_placeholder_stops_the_script():
     pl = HEADER + '"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : 1);\\n"\n'
     with pytest.raises(ValueError, match="plural rule"):
@@ -120,7 +135,7 @@ def test_the_installer_gets_inno_messages_for_every_language_english_where_missi
     assert confirm.startswith("german.ConfirmUninstall=Stickler deinstallieren?%n%nThis removes")
     assert any(line.startswith("english.RemoveSettings=Also remove") for line in lines)
     with pytest.raises(ValueError, match="Inno Setup language"):
-        winstrings.installer_messages({"fr": {}})
+        winstrings.installer_messages({"it": {}})
 
 
 def test_placeholders_become_inno_numbers_in_the_english_order():

@@ -7,7 +7,8 @@ namespace Stickler.Core;
 /// <c>scripts/winstrings.py</c> writes from <c>po/</c> (SPEC.md, module <c>win-shell</c>,
 /// scope 1). The key is the English text; placeholders are named (<c>{name}</c>,
 /// <c>{size:n}</c>) and filled by name; a text with a count has <c>one</c> and <c>other</c>,
-/// chosen by the rule <c>n != 1</c>. A text without a translation stays English, as gettext
+/// chosen by the rule <c>n != 1</c>, or <c>n &gt; 1</c> when the table says so under the key
+/// <c>""</c> (French: 0 is singular). A text without a translation stays English, as gettext
 /// does.</summary>
 public sealed partial class Strings
 {
@@ -63,7 +64,10 @@ public sealed partial class Strings
     /// placeholders filled (<c>{count}</c> among them when given).</summary>
     public string Plural(string singular, int count, params (string Name, string Value)[] values)
     {
-        var form = count == 1 ? "one" : "other";
+        var zeroIsOne = table.TryGetValue("", out var rule)
+            && rule.ValueKind == JsonValueKind.String
+            && rule.GetString() == "n > 1";
+        var form = count == 1 || (zeroIsOne && count == 0) ? "one" : "other";
         var found = Form(table, singular, form) ?? Form(english, singular, form) ?? singular;
         return Fill(found, values);
     }

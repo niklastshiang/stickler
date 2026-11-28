@@ -80,6 +80,22 @@ def test_a_plural_needs_exactly_one_placeholder_the_count():
         _catalog(pot)
 
 
+def test_french_plural_rule_is_taken_as_one_and_other():
+    """French's `n > 1` has the same two forms; the String Catalog applies CLDR's rule (0 and 1
+    are `one` in French) itself."""
+    pot = HEADER + '\nmsgid "{count} page"\nmsgid_plural "{count} pages"\n'
+    pot += 'msgstr[0] ""\nmsgstr[1] ""\n'
+    fr = (
+        HEADER
+        + '"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n\n'
+        + 'msgid "{count} page"\nmsgid_plural "{count} pages"\n'
+        + 'msgstr[0] "{count} page"\nmsgstr[1] "{count} pages"\n'
+    )
+    plural = xcstrings.catalog(pot, {"fr": fr})["strings"]["%1$lld pages"]["localizations"]["fr"]
+    assert plural["variations"]["plural"]["one"]["stringUnit"]["value"] == "%1$lld page"
+    assert plural["variations"]["plural"]["other"]["stringUnit"]["value"] == "%1$lld pages"
+
+
 def test_a_language_with_another_plural_rule_stops_the_script():
     pot = HEADER + '\nmsgid "x"\nmsgstr ""\n'
     pl = HEADER + '"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : 1);\\n"\n'

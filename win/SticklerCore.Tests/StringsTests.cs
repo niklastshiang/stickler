@@ -9,9 +9,9 @@ public sealed class StringsTests
     public void TheReadersFirstLanguageWithATableIsChosen()
     {
         Assert.AreEqual("de", Strings.Load(Tables, ["de-DE", "en-US"]).Language);
-        Assert.AreEqual("es", Strings.Load(Tables, ["fr-FR", "es-MX"]).Language);
+        Assert.AreEqual("es", Strings.Load(Tables, ["it-IT", "es-MX"]).Language);
         Assert.AreEqual("en", Strings.Load(Tables, ["en-GB", "de-DE"]).Language); // English first means English
-        Assert.AreEqual("en", Strings.Load(Tables, ["fr"]).Language);
+        Assert.AreEqual("en", Strings.Load(Tables, ["it"]).Language);
     }
 
     [TestMethod]
@@ -43,6 +43,30 @@ public sealed class StringsTests
         Assert.AreEqual("3 pages", english.Plural("{count} page", 3, ("count", "3")));
         Assert.AreEqual("3 Seiten", Strings.Load(Tables, ["de"]).Plural("{count} page", 3, ("count", "3")));
         Assert.AreEqual("{count} thing", Strings.English.Plural("{count} thing", 2)); // nowhere: as given
+    }
+
+    [TestMethod]
+    public void FrenchCountsZeroAsSingularWhenItsTableSaysSo()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"strings-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "fr.json"),
+                """{"": "n > 1", "{count} page": {"one": "{count} page", "other": "{count} pages"}}""");
+            File.WriteAllText(Path.Combine(folder, "de.json"),
+                """{"{count} page": {"one": "{count} Seite", "other": "{count} Seiten"}}""");
+            var french = Strings.Load(folder, ["fr-FR"]);
+            Assert.AreEqual("0 page", french.Plural("{count} page", 0, ("count", "0")));
+            Assert.AreEqual("1 page", french.Plural("{count} page", 1, ("count", "1")));
+            Assert.AreEqual("2 pages", french.Plural("{count} page", 2, ("count", "2")));
+            var german = Strings.Load(folder, ["de"]);
+            Assert.AreEqual("0 Seiten", german.Plural("{count} page", 0, ("count", "0")));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]

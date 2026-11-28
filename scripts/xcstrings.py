@@ -3,9 +3,10 @@
 `po/*.po` stays the only place to translate; this turns it into `Localizable.xcstrings`, the
 JSON file Xcode reads. Named placeholders become positional ones in order of first appearance
 (`{reason}` → `%1$@`, the count of a plural → `%1$lld`), so a translation that reorders them
-stays right; a literal `%` in such a text becomes `%%`. Plurals become `one`/`other`; a language
-with another plural rule stops the script instead of guessing. Missing and fuzzy translations
-are left out (the app shows English, as gettext does).
+stays right; a literal `%` in such a text becomes `%%`. Plurals become `one`/`other`, for the
+rules `n != 1` and French's `n > 1` (the catalogue applies CLDR's rule for each language
+itself); a language with another plural rule stops the script instead of guessing. Missing and
+fuzzy translations are left out (the app shows English, as gettext does).
 
     uv run python scripts/xcstrings.py            # write mac/Stickler/Localizable.xcstrings
     uv run python scripts/xcstrings.py --check    # exit 1 when that file is not current
@@ -26,6 +27,16 @@ PO = ROOT / "po"
 OUT = ROOT / "mac" / "Stickler" / "Localizable.xcstrings"
 PLACEHOLDER = re.compile(r"\{(\w+)(?::[^}]*)?\}")
 SUPPORTED_PLURALS = "nplurals=2; plural=(n != 1);"
+# the two-form rules a language may have, each by its expression (French counts 0 as singular)
+PLURAL_RULES = {SUPPORTED_PLURALS: "n != 1", "nplurals=2; plural=(n > 1);": "n > 1"}
+
+
+def plural_rule(lang: str, header: dict[str, str]) -> str:
+    """The expression of the language's plural rule; a rule without two forms stops."""
+    rule = header.get("Plural-Forms", SUPPORTED_PLURALS)
+    if rule not in PLURAL_RULES:
+        raise ValueError(f"{lang}: plural rule {rule!r} is not supported")
+    return PLURAL_RULES[rule]
 
 
 @dataclass
@@ -123,8 +134,7 @@ def catalog(pot: str, translations: dict[str, str]) -> dict:
     read = {}
     for lang, text in sorted(translations.items()):
         header, entries = read_po(text)
-        if header.get("Plural-Forms", SUPPORTED_PLURALS) != SUPPORTED_PLURALS:
-            raise ValueError(f"{lang}: plural rule {header['Plural-Forms']!r} is not supported")
+        plural_rule(lang, header)
         read[lang] = {(e.msgid, e.msgid_plural): e for e in entries}
     strings = {}
     for entry in read_po(pot)[1]:

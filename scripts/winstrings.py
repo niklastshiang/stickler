@@ -5,7 +5,8 @@
 English text to its translation; named placeholders (`{name}`, `{size:n}`) stay as they are,
 and the app fills them by name. A text with a count maps its English singular to `one` and
 `other`; `en.json` holds those English forms, since the English text alone names only one of
-them. A language with a plural rule other than `n != 1` stops the script instead of guessing;
+them. French's rule `n > 1` (0 is singular) is written under the key "", where gettext keeps
+its header, so the app picks `one` for 0 too; any other rule but `n != 1` stops the script;
 a translation that uses a placeholder its English text does not have stops it too. Missing and
 fuzzy translations are left out (the app shows English, as gettext does).
 
@@ -30,7 +31,7 @@ PO = ROOT / "po"
 OUT = ROOT / "win" / "Stickler" / "Strings"
 INSTALLER = ROOT / "win" / "installer" / "Messages.iss"
 # the name of each language of po/LINGUAS in the installer script's [Languages]
-INNO_LANGUAGES = {"en": "english", "de": "german", "es": "spanish"}
+INNO_LANGUAGES = {"en": "english", "de": "german", "es": "spanish", "fr": "french"}
 WINDOWS_11 = "Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64)."
 # (section, Inno's or Stickler's message name, the texts it is made of, joined by a blank line)
 INSTALLER_TEXTS = (
@@ -87,10 +88,9 @@ def tables(pot: str, translations: dict[str, str]) -> dict[str, dict]:
     }
     for lang, text in sorted(translations.items()):
         header, entries = xc.read_po(text)
-        if header.get("Plural-Forms", xc.SUPPORTED_PLURALS) != xc.SUPPORTED_PLURALS:
-            raise ValueError(f"{lang}: plural rule {header['Plural-Forms']!r} is not supported")
+        rule = xc.plural_rule(lang, header)
         found = {(e.msgid, e.msgid_plural): e for e in entries}
-        table: dict = {}
+        table: dict = {} if rule == "n != 1" else {"": rule}
         for entry in source:
             done = found.get((entry.msgid, entry.msgid_plural))
             if done is None or "fuzzy" in done.flags or not all(done.msgstr):
