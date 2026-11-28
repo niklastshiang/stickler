@@ -122,11 +122,12 @@ CONF
     unset DISPLAY
   fi
   if [[ "$mode" == "demo" ]]; then
-    # private settings, cache and recent songs, in English, as for the screenshots
+    # private settings, cache and recent songs, in English as for the screenshots
+    # (STICKLER_DEMO_LANGUAGE=fr records another language, e.g. to look at a translation)
     private=$(mktemp -d)
     # an empty results cache too, so the analysis really runs and is seen in the recording
     XDG_CONFIG_HOME="$private/config" XDG_CACHE_HOME="$private/cache" \
-      XDG_DATA_HOME="$private/data" STICKLER_RESULTS_CACHE="$private/results" LANGUAGE=en \
+      XDG_DATA_HOME="$private/data" STICKLER_RESULTS_CACHE="$private/results" LANGUAGE="${STICKLER_DEMO_LANGUAGE:-en}" \
       .venv-gtk/bin/python scripts/demo.py "$@"
     exit
   fi

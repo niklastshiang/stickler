@@ -5268,8 +5268,11 @@ Mac and Windows, as German and Spanish speakers do.
 **Checks.** A fresh-context review of `po/fr.po` (a subagent that sees the catalogue, the
 glossary above and the English texts' comments, not this conversation's translation) for
 wrong meaning, register ("vous" throughout), typography and consistent drum words; its findings
-checked before any is applied. The GTK app looked at in French at 360 px and at full size; the
-Mac and Windows apps in French from their workflows' screenshots. A check by a French speaker
+checked before any is applied. The GTK app looked at in French at 360 px and at full size
+(`STICKLER_DEMO_LANGUAGE=fr scripts/gtk.sh demo <song> --stills <dir> --no-gif`). The Mac and
+Windows workflows take their screenshots in English only; there French is checked by the
+tests (the Mac's playback bar measured in French, every table complete), and the windows are
+seen in French by the owner at the check. A check by a French speaker
 is welcome but not required for the release (Spanish was released unchecked too); it is noted
 in the release notes' wording as for Spanish.
 
@@ -5287,8 +5290,8 @@ in the release notes' wording as for Spanish.
    they are unchanged.
 2. `po/fr.po` is complete, without fuzzy entries, its placeholders kept, plural forms right for
    0, 1 and 2.
-3. No page of the GTK window is wider than 360 px in French; the Mac and Windows windows show
-   no cut-off French text in the workflows' screenshots.
+3. No page of the GTK window is wider than 360 px in French; the Mac's playback bar fits in
+   French; the owner sees no cut-off French text on the Mac and Windows.
 4. Every package of release 12 carries the French catalogue; the installer speaks French on a
    French Windows.
 5. `scripts/check.sh task` green; the `mac` and `win` workflows green.

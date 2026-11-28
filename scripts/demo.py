@@ -151,10 +151,11 @@ class Recorder:
 
 
 def record(options: Options) -> None:
-    from stickler_app import session
+    from stickler_app import i18n, session
     from stickler_gtk.ui import menu
     from stickler_gtk.ui.window import Window
 
+    i18n.setup()  # the language gtk.sh sets: English, or STICKLER_DEMO_LANGUAGE
     menu.apply_appearance("dark" if options.dark else "light")
     window = Window()
     window.set_default_size(*SIZE)

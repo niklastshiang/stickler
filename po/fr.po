@@ -125,7 +125,7 @@ msgstr "La correction n’a pas pu être enregistrée : {reason}"
 #: src/stickler_app/controller.py:501
 #, python-brace-format
 msgid "Recent songs could not be saved: {reason}"
-msgstr "Les morceaux récents n’ont pas pu être enregistrés : {reason}"
+msgstr "La liste des morceaux récents n’a pas pu être enregistrée : {reason}"
 
 #: src/stickler_app/controller.py:562 src/stickler_gtk/ui/window.py:439
 #, python-brace-format
@@ -431,8 +431,7 @@ msgstr "détecte les frappes"
 msgid ""
 "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0)."
 msgstr ""
-"Son modèle entraîné n’est libre que pour un usage non commercial (CC BY-NC-"
-"SA 4.0)."
+"Son modèle entraîné est réservé à un usage non commercial (CC BY-NC-SA 4.0)."
 
 #: src/stickler_app/setup.py:142
 msgid "finds the beat and the bars"
@@ -444,7 +443,7 @@ msgstr "Licence MIT. Son modèle vient du serveur de la JKU Linz."
 
 #: src/stickler_app/steps.py:13
 msgid "Only the drum track, without the band"
-msgstr "Seulement la piste de batterie, sans le groupe"
+msgstr "Uniquement la piste de batterie, sans le groupe"
 
 #: src/stickler_app/steps.py:13
 msgid "Separate the drums"
@@ -723,7 +722,7 @@ msgstr "Plus facile à lire"
 
 #: src/stickler_gtk/ui/corrections.py:97
 msgid "Back to Detected"
-msgstr "Revenir à la détection"
+msgstr "Revenir aux valeurs détectées"
 
 #: src/stickler_gtk/ui/menu.py:48
 msgid "Follow System Style"
@@ -830,8 +829,8 @@ msgstr "Quitter"
 #: src/stickler_gtk/ui/menu.py:175
 msgid "Writes the drums of a song as sheet music, so you can play along."
 msgstr ""
-"Écrit la batterie d’un morceau en partition, pour que vous puissiez jouer "
-"dessus."
+"Transcrit la batterie d’un morceau en partition, pour que vous puissiez "
+"jouer dessus."
 
 #: src/stickler_gtk/ui/playbar.py:42 src/stickler_gtk/ui/playbar.py:210
 msgid "Play"
@@ -843,7 +842,7 @@ msgstr "Position"
 
 #: src/stickler_gtk/ui/playbar.py:53
 msgid "What to Hear"
-msgstr "Ce que vous entendez"
+msgstr "À écouter"
 
 #: src/stickler_gtk/ui/playbar.py:54
 msgid "Both"
@@ -888,7 +887,7 @@ msgstr[1] ""
 
 #: src/stickler_gtk/ui/setup.py:31
 msgid "Together, on disk"
-msgstr "Ensemble, sur le disque"
+msgstr "Au total, sur le disque"
 
 #: src/stickler_gtk/ui/setup.py:34
 #, python-brace-format
@@ -922,7 +921,7 @@ msgstr "Prêt"
 
 #: src/stickler_gtk/ui/setup.py:83
 msgid "Not reached"
-msgstr "Injoignable"
+msgstr "Serveur injoignable"
 
 #: src/stickler_gtk/ui/setup.py:86 src/stickler_gtk/ui/window.py:160
 msgid "Technical Details"
@@ -945,8 +944,8 @@ msgstr "Un serveur de téléchargement ne répond pas"
 msgid ""
 "Stickler could not reach {server}. Everything that is done stays downloaded."
 msgstr ""
-"Stickler n’a pas pu joindre {server}. Tout ce qui est terminé reste "
-"téléchargé."
+"Stickler n’a pas pu joindre {server}. Ce qui est déjà téléchargé est "
+"conservé."
 
 #: src/stickler_gtk/ui/window.py:58
 msgid "Drop a Song Here"
@@ -957,8 +956,8 @@ msgid ""
 "Stickler listens to the drums and writes them as sheet music. MP3, M4A, "
 "FLAC, WAV or OGG; a song takes about 15 seconds."
 msgstr ""
-"Stickler écoute la batterie et l’écrit en partition. MP3, M4A, FLAC, WAV ou "
-"OGG ; un morceau prend environ 15 secondes."
+"Stickler écoute la batterie et la transcrit en partition. MP3, M4A, FLAC, "
+"WAV ou OGG ; l’analyse d’un morceau prend environ 15 secondes."
 
 #: src/stickler_gtk/ui/window.py:80
 msgid "Done"
@@ -1005,7 +1004,7 @@ msgstr "MusicXML…"
 
 #: src/stickler_gtk/ui/window.py:283
 msgid "To edit in MuseScore or another notation program"
-msgstr "À modifier dans MuseScore ou un autre logiciel de notation"
+msgstr "Pour modifier dans MuseScore ou un autre logiciel de notation"
 
 #: src/stickler_gtk/ui/window.py:285
 msgid "As FLAC or WAV"
@@ -1099,9 +1098,9 @@ msgid ""
 "The Software app opens on Stickler’s page. Uninstall it there; it asks "
 "whether Stickler’s data goes too."
 msgstr ""
-"L’app Logiciels s’ouvre sur la page de Stickler. Désinstallez-le à cet "
-"endroit ; elle vous demandera si les données de Stickler doivent aussi être "
-"supprimées."
+"L’app Logiciels s’ouvre sur la page de Stickler. Désinstallez-le depuis "
+"cette page ; Logiciels vous demandera si les données de Stickler doivent "
+"aussi être supprimées."
 
 #: src/stickler_gtk/ui/window.py:689
 msgid "Also remove my settings, recent songs and corrections"
@@ -1138,9 +1137,9 @@ msgid ""
 "No Software app opens Stickler’s page here. To remove Stickler, run in a "
 "terminal (without --delete-data its models, settings and recent songs stay):"
 msgstr ""
-"Aucune app Logiciels n’ouvre ici la page de Stickler. Pour supprimer "
-"Stickler, exécutez dans un terminal (sans --delete-data, ses modèles, "
-"paramètres et morceaux récents sont conservés) :"
+"Aucune app Logiciels n’est disponible ici pour ouvrir la page de Stickler. "
+"Pour supprimer Stickler, exécutez dans un terminal (sans --delete-data, ses "
+"modèles, paramètres et morceaux récents sont conservés) :"
 
 #: src/stickler_gtk/ui/window.py:853
 msgid "Downloading the Models"

@@ -446,7 +446,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revenir à la détection"
+            "value" : "Revenir aux valeurs détectées"
           }
         }
       }
@@ -1950,7 +1950,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son modèle entraîné n’est libre que pour un usage non commercial (CC BY-NC-SA 4.0)."
+            "value" : "Son modèle entraîné est réservé à un usage non commercial (CC BY-NC-SA 4.0)."
           }
         }
       }
@@ -2342,7 +2342,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune app Logiciels n’ouvre ici la page de Stickler. Pour supprimer Stickler, exécutez dans un terminal (sans --delete-data, ses modèles, paramètres et morceaux récents sont conservés) :"
+            "value" : "Aucune app Logiciels n’est disponible ici pour ouvrir la page de Stickler. Pour supprimer Stickler, exécutez dans un terminal (sans --delete-data, ses modèles, paramètres et morceaux récents sont conservés) :"
           }
         }
       }
@@ -2459,7 +2459,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Injoignable"
+            "value" : "Serveur injoignable"
           }
         }
       }
@@ -2669,7 +2669,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seulement la piste de batterie, sans le groupe"
+            "value" : "Uniquement la piste de batterie, sans le groupe"
           }
         }
       }
@@ -3131,7 +3131,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les morceaux récents n’ont pas pu être enregistrés : %1$@"
+            "value" : "La liste des morceaux récents n’a pas pu être enregistrée : %1$@"
           }
         }
       }
@@ -4136,7 +4136,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler n’a pas pu joindre %1$@. Tout ce qui est terminé reste téléchargé."
+            "value" : "Stickler n’a pas pu joindre %1$@. Ce qui est déjà téléchargé est conservé."
           }
         }
       }
@@ -4182,7 +4182,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler écoute la batterie et l’écrit en partition. MP3, M4A, FLAC, WAV ou OGG ; un morceau prend environ 15 secondes."
+            "value" : "Stickler écoute la batterie et la transcrit en partition. MP3, M4A, FLAC, WAV ou OGG ; l’analyse d’un morceau prend environ 15 secondes."
           }
         }
       }
@@ -4462,7 +4462,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’app Logiciels s’ouvre sur la page de Stickler. Désinstallez-le à cet endroit ; elle vous demandera si les données de Stickler doivent aussi être supprimées."
+            "value" : "L’app Logiciels s’ouvre sur la page de Stickler. Désinstallez-le depuis cette page ; Logiciels vous demandera si les données de Stickler doivent aussi être supprimées."
           }
         }
       }
@@ -4854,7 +4854,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À modifier dans MuseScore ou un autre logiciel de notation"
+            "value" : "Pour modifier dans MuseScore ou un autre logiciel de notation"
           }
         }
       }
@@ -5000,7 +5000,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ensemble, sur le disque"
+            "value" : "Au total, sur le disque"
           }
         }
       }
@@ -5208,7 +5208,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que vous entendez"
+            "value" : "À écouter"
           }
         }
       }
@@ -5254,7 +5254,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écrit la batterie d’un morceau en partition, pour que vous puissiez jouer dessus."
+            "value" : "Transcrit la batterie d’un morceau en partition, pour que vous puissiez jouer dessus."
           }
         }
       }

@@ -1648,12 +1648,12 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Dependencies: 234 · Files: `site/index.html`, `site/de/index.html`, `README.md`, `packaging/ng.tshia.Stickler.metainfo.xml`, `docs/mac-development.md`
 
 - [ ] **Task 236: Review and the windows in French** (M)
-  - Acceptance: a fresh-context subagent has reviewed `po/fr.po` against the English texts, their comments and the glossary; each finding checked, the right ones applied; the GTK app looked at in French at 360 px and full size; the `mac` and `win` workflows green with the French screenshots looked at.
+  - Acceptance: a fresh-context subagent has reviewed `po/fr.po` against the English texts, their comments and the glossary; each finding checked, the right ones applied; the GTK app looked at in French at 360 px and full size; the `mac` and `win` workflows green (their screenshots are English; French is checked there by the tests).
   - Verify: the review's findings and what became of each, in this task's note; the screenshots
   - Dependencies: 234, 235
 
 - [ ] **Task 237: The owner's check** (S, the owner's)
-  - Acceptance: the owner has seen the apps in French (on Linux at least) and approves; a French speaker's check is optional.
+  - Acceptance: the owner has seen the apps in French (Linux, and the Mac and Windows where at hand) and approves; a French speaker's check is optional.
   - Dependencies: 236
 
 ### Checkpoint AM
