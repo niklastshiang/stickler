@@ -591,7 +591,7 @@ stickler/
 ├── config/              # benchmark, own and enst configs
 ├── mac/                 # the macOS app (release 8): SticklerCore, the SwiftUI app
 ├── win/                 # the Windows app (release 11): SticklerCore, SticklerAudio, the WinUI app, the installer
-├── po/                  # translations (German, Spanish), po/LINGUAS lists them
+├── po/                  # translations (German, Spanish, French), po/LINGUAS lists them
 ├── packaging/           # Flatpak manifest, AppStream MetaInfo, desktop file, icons, font
 ├── references/own/      # own songs: title, recording, manual exclusions
 ├── tests/               # pytest; smoke tests with real models under -m adapters

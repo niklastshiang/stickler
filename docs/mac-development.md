@@ -60,7 +60,7 @@ uv sync
 scripts/mo.sh
 ```
 
-`scripts/mo.sh` builds the core's German and Spanish texts into the checkout's environment;
+`scripts/mo.sh` builds the core's German, Spanish and French texts into the checkout's environment;
 without them everything the core says stays English. Run `uv sync` and `scripts/mo.sh` again
 after every `git pull`.
 
@@ -106,8 +106,8 @@ views, on Linux too; the app itself is compiled and tested only by the workflow 
 
    (`pkill -f stickler-bridge` for a development build.)
 
-5. **Languages:** System Settings › General › Language & Region, set Stickler to German or
-   Spanish (or the whole Mac), open the app again.
+5. **Languages:** System Settings › General › Language & Region, set Stickler to German,
+   Spanish or French (or the whole Mac), open the app again.
 6. **Light and dark:** System Settings › Appearance.
 7. **Remove Downloaded Models…** in the Stickler menu: the sizes, the checkbox for
    everything, then the next start asks again.
@@ -150,7 +150,7 @@ of release 8, downloaded with a browser so that macOS treats it as a reader's do
    else: drag, open once, **Open Anyway**, confirm. Stickler asks for no folder. Then the
    consent, the download, and a song to its sheet music; save the PDF, the MusicXML and the
    drum track. No Terminal is needed anywhere.
-3. **Languages:** with the Mac (or Stickler alone) set to German, then Spanish, the app's
+3. **Languages:** with the Mac (or Stickler alone) set to German, then Spanish, then French, the app's
    texts and the core's (the steps, the models' names and sizes, an error) are in that
    language.
 4. **Help › Licences** opens the licences of what the app ships.
