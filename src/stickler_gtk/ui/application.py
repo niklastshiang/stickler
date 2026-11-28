@@ -4,13 +4,16 @@
 from __future__ import annotations
 
 import signal
+import urllib.request
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, Gtk
 
 import stickler_app
-from stickler_app import APP_ID, settings
+from stickler_app import APP_ID, settings, updates
+from stickler_app.i18n import _
 from stickler_gtk.ui import menu
+from stickler_gtk.ui import updates as updates_ui
 from stickler_gtk.ui.window import Window
 
 # The dashed drop area of design screen 4; :drop(active) while a file is dragged over it
@@ -50,6 +53,8 @@ def register_icons() -> None:
 class Application(Adw.Application):
     def __init__(self) -> None:
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+        self.update_opener: updates.Opener = urllib.request.urlopen  # tests script it
+        self.checked_at_start = False
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
@@ -63,6 +68,7 @@ class Application(Adw.Application):
         for name, run in (
             ("shortcuts", lambda: menu.shortcuts_dialog().present(self.get_active_window())),
             ("about", lambda: menu.about_dialog().present(self.get_active_window())),
+            ("check-updates", self.check_updates),
             ("quit", self._quit),
         ):
             action = Gio.SimpleAction.new(name, None)
@@ -85,9 +91,29 @@ class Application(Adw.Application):
         return GLib.SOURCE_REMOVE
 
     def _window(self) -> Window:
-        window = self.get_active_window() or Window(application=self)
+        window = self.get_active_window()
+        if window is None:
+            window = Window(application=self)
+            if not self.checked_at_start:  # once per start, and only if the user ticked it
+                self.checked_at_start = True
+                updates_ui.at_start(self.update_opener, lambda found: self._notice(window, found))
         window.present()
         return window
+
+    def check_updates(self) -> updates_ui.UpdateDialog:
+        """The main menu's "Check for Updates…" (SPEC.md "Check for updates")."""
+        dialog = updates_ui.UpdateDialog(self.update_opener)
+        dialog.present(self.get_active_window())
+        return dialog
+
+    def _notice(self, window: Window, found: updates.Check) -> None:
+        """A newer release at start: a toast whose "Details" shows what the check found."""
+        toast = Adw.Toast(title=found.notice, button_label=_("Details"), timeout=10)
+        toast.connect(
+            "button-clicked",
+            lambda _t: updates_ui.UpdateDialog(self.update_opener, found).present(window),
+        )
+        window.toasts.add_toast(toast)
 
     def do_activate(self) -> None:
         self._window()

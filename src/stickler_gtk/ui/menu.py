@@ -103,6 +103,7 @@ def main_menu(zoom_label: Gtk.Label, *, removable: bool = False) -> Gtk.MenuButt
     items.append_item(close)
     items.append(_("Keyboard Shortcuts"), "app.shortcuts")
     items.append(_("About Stickler"), "app.about")
+    items.append(_("Check for Updates…"), "app.check-updates")
     menu.append_section(None, items)
     if removable:
         models = Gio.Menu()

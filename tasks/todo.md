@@ -1661,12 +1661,12 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ## Phase 37: Release 12, check for updates (approved 2026-11-28, SPEC.md "Check for updates")
 
-- [ ] **Task 238: The check in the core, the settings, the bridge** (M)
+- [x] **Task 238: The check in the core, the settings, the bridge** (M): done 2026-11-28 (acdacb4). `check_update` replies at once and sends the result as an `update` event, so a slow GitHub never holds the bridge; `update_shown` is the release number (0).
   - Acceptance: `stickler_app/updates.py` asks GitHub's latest release (User-Agent only, 10 s), compares release numbers, returns the hint per install (`paths.packaged()`, the checkout) with the release job's file names, and one plain reason for every failure; `settings` gets `check_updates` and `update_shown`; the bridge gets `check_update` and `set_check_updates`, `docs/bridge.md` documents them.
   - Verify: `uv run pytest -q tests/app/test_updates.py tests/app/test_settings.py tests/app/test_bridge.py`; a test that the hints' file names match `.github/workflows/release.yml`
   - Dependencies: none · Files: `src/stickler_app/updates.py`, `src/stickler_app/settings.py`, `src/stickler_app/bridge.py`, `docs/bridge.md`, tests
 
-- [ ] **Task 239: The GTK app** (M)
+- [x] **Task 239: The GTK app** (M): done 2026-11-28. The box "Check at every start" is a check button, as in the other alerts; "Try Again" opens a fresh dialog (an AlertDialog closes on every answer). Looked at in English and German (dialog rendered on the headless screen). Found on the way: a widget test of the removal failed about one run in three (93dc8aa).
   - Acceptance: "Check for Updates…" in the main menu after "About Stickler"; the dialog (checking, available, up to date, failed) with "Open Download Page" and the switch "Check at every start"; at start, with the option on, one check in the background and a toast once per release; no request at start with it off.
   - Verify: widget tests with a scripted check (`scripts/gtk.sh test`); a look at the dialog
   - Dependencies: 238 · Files: `src/stickler_gtk/ui/updates.py`, `src/stickler_gtk/ui/menu.py`, `src/stickler_gtk/ui/window.py`, tests

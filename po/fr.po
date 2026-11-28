@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-11-27 11:38+0100\n"
+"POT-Creation-Date: 2026-11-28 17:44+0100\n"
 "PO-Revision-Date: 2026-11-27 11:38+0100\n"
 "Last-Translator: Claude (AI), unreviewed\n"
 "Language-Team: none\n"
@@ -45,7 +45,7 @@ msgstr "La requête n’a pas pu être lue."
 msgid "Stickler does not know the command “{name}”."
 msgstr "Stickler ne connaît pas la commande « {name} »."
 
-#: src/stickler_app/bridge.py:451
+#: src/stickler_app/bridge.py:451 src/stickler_gtk/ui/updates.py:79
 msgid "Something went wrong inside Stickler."
 msgstr "Une erreur s’est produite dans Stickler."
 
@@ -503,7 +503,7 @@ msgstr "Une seule fois ; les morceaux suivants l’utilisent aussi"
 msgid "the system’s package service (PackageKit) does not answer"
 msgstr "le service de paquets du système (PackageKit) ne répond pas"
 
-#: src/stickler_app/updates.py:70
+#: src/stickler_app/updates.py:71
 #, python-brace-format
 msgid ""
 "Download {file} and open it; your Software app installs it over this one."
@@ -511,19 +511,19 @@ msgstr ""
 "Téléchargez {file} et ouvrez-le ; votre app Logiciels l’installe à la place "
 "de celui-ci."
 
-#: src/stickler_app/updates.py:74
+#: src/stickler_app/updates.py:75
 #, python-brace-format
 msgid "Download {file} and replace this file with it."
 msgstr "Téléchargez {file} et remplacez ce fichier par le nouveau."
 
 #. Translators: check for updates, the .deb or .rpm package
-#: src/stickler_app/updates.py:79
+#: src/stickler_app/updates.py:80
 #, python-brace-format
 msgid "Download {file} and open it; your Software app updates Stickler."
 msgstr ""
 "Téléchargez {file} et ouvrez-le ; votre app Logiciels met Stickler à jour."
 
-#: src/stickler_app/updates.py:84
+#: src/stickler_app/updates.py:85
 #, python-brace-format
 msgid ""
 "Download {file} and drag Stickler into Applications, replacing this one."
@@ -531,59 +531,59 @@ msgstr ""
 "Téléchargez {file} et faites glisser Stickler dans Applications pour "
 "remplacer celui-ci."
 
-#: src/stickler_app/updates.py:89
+#: src/stickler_app/updates.py:90
 #, python-brace-format
 msgid "Download {file} and run it; it installs over this one."
 msgstr ""
 "Téléchargez {file} et exécutez-le ; il s’installe à la place de celui-ci."
 
 #. Translators: check for updates, a developer's copy of Stickler run from its source code
-#: src/stickler_app/updates.py:91
+#: src/stickler_app/updates.py:92
 msgid "This Stickler runs from its source code: run “git pull”."
 msgstr "Ce Stickler fonctionne depuis son code source : exécutez « git pull »."
 
-#: src/stickler_app/updates.py:117
+#: src/stickler_app/updates.py:118
 msgid "GitHub answers only a few checks an hour. Try again later."
 msgstr ""
 "GitHub ne répond qu’à quelques vérifications par heure. Réessayez plus tard."
 
-#: src/stickler_app/updates.py:119 src/stickler_app/updates.py:125
+#: src/stickler_app/updates.py:120 src/stickler_app/updates.py:126
 msgid "GitHub’s answer could not be read."
 msgstr "La réponse de GitHub n’a pas pu être lue."
 
-#: src/stickler_app/updates.py:123
+#: src/stickler_app/updates.py:124
 msgid "Stickler could not reach GitHub. Is this computer online?"
 msgstr ""
 "Stickler n’a pas pu joindre GitHub. Cet ordinateur est-il connecté à "
 "Internet ?"
 
-#: src/stickler_app/updates.py:127
+#: src/stickler_app/updates.py:128
 #, python-brace-format
 msgid "Stickler {version} is the newest release."
 msgstr "Stickler {version} est la version la plus récente."
 
-#: src/stickler_app/updates.py:128
+#: src/stickler_app/updates.py:129
 msgid "Stickler Is Up to Date"
 msgstr "Stickler est à jour"
 
-#: src/stickler_app/updates.py:129
+#: src/stickler_app/updates.py:130
 #, python-brace-format
 msgid "You have Stickler {version}."
 msgstr "Vous avez Stickler {version}."
 
 #. Translators: check for updates, the dialog's heading (title case in English)
-#: src/stickler_app/updates.py:136
+#: src/stickler_app/updates.py:137
 #, python-brace-format
 msgid "Stickler {version} Is Available"
 msgstr "Stickler {version} est disponible"
 
 #. Translators: check for updates, the short notice at start (a toast or a bar)
-#: src/stickler_app/updates.py:139
+#: src/stickler_app/updates.py:140
 #, python-brace-format
 msgid "Stickler {version} is available"
 msgstr "Stickler {version} est disponible"
 
-#: src/stickler_app/updates.py:144
+#: src/stickler_app/updates.py:145 src/stickler_gtk/ui/updates.py:78
 msgid "Could Not Check for Updates"
 msgstr "Impossible de rechercher les mises à jour"
 
@@ -744,6 +744,10 @@ msgstr "Désactivé"
 msgid "{percent}%"
 msgstr "{percent} %"
 
+#: src/stickler_gtk/ui/application.py:111
+msgid "Details"
+msgstr "Détails"
+
 #: src/stickler_gtk/ui/corrections.py:35 src/stickler_gtk/ui/corrections.py:52
 msgid "Tempo"
 msgstr "Tempo"
@@ -820,15 +824,15 @@ msgstr "Style clair"
 msgid "Dark Style"
 msgstr "Style sombre"
 
-#: src/stickler_gtk/ui/menu.py:74 src/stickler_gtk/ui/menu.py:132
+#: src/stickler_gtk/ui/menu.py:74 src/stickler_gtk/ui/menu.py:133
 msgid "Zoom Out"
 msgstr "Zoom arrière"
 
-#: src/stickler_gtk/ui/menu.py:79 src/stickler_gtk/ui/menu.py:133
+#: src/stickler_gtk/ui/menu.py:79 src/stickler_gtk/ui/menu.py:134
 msgid "Fit the Window's Width"
 msgstr "Ajuster à la largeur de la fenêtre"
 
-#: src/stickler_gtk/ui/menu.py:83 src/stickler_gtk/ui/menu.py:131
+#: src/stickler_gtk/ui/menu.py:83 src/stickler_gtk/ui/menu.py:132
 msgid "Zoom In"
 msgstr "Zoom avant"
 
@@ -840,7 +844,7 @@ msgstr "Ouvrir un morceau…"
 msgid "Close Song"
 msgstr "Fermer le morceau"
 
-#: src/stickler_gtk/ui/menu.py:104 src/stickler_gtk/ui/menu.py:135
+#: src/stickler_gtk/ui/menu.py:104 src/stickler_gtk/ui/menu.py:136
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
@@ -848,69 +852,73 @@ msgstr "Raccourcis clavier"
 msgid "About Stickler"
 msgstr "À propos de Stickler"
 
-#: src/stickler_gtk/ui/menu.py:109
+#: src/stickler_gtk/ui/menu.py:106
+msgid "Check for Updates…"
+msgstr "Rechercher des mises à jour…"
+
+#: src/stickler_gtk/ui/menu.py:110
 msgid "Back Up…"
 msgstr "Sauvegarder…"
 
-#: src/stickler_gtk/ui/menu.py:110
+#: src/stickler_gtk/ui/menu.py:111
 msgid "Restore Backup…"
 msgstr "Restaurer une sauvegarde…"
 
-#: src/stickler_gtk/ui/menu.py:111
+#: src/stickler_gtk/ui/menu.py:112
 msgid "Remove Downloaded Models…"
 msgstr "Supprimer les modèles téléchargés…"
 
-#: src/stickler_gtk/ui/menu.py:112
+#: src/stickler_gtk/ui/menu.py:113
 msgid "Uninstall Stickler…"
 msgstr "Désinstaller Stickler…"
 
-#: src/stickler_gtk/ui/menu.py:118 src/stickler_gtk/ui/menu.py:134
+#: src/stickler_gtk/ui/menu.py:119 src/stickler_gtk/ui/menu.py:135
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: src/stickler_gtk/ui/menu.py:123 src/stickler_gtk/ui/window.py:127
+#: src/stickler_gtk/ui/menu.py:124 src/stickler_gtk/ui/window.py:127
 #: src/stickler_gtk/ui/window.py:132 src/stickler_gtk/ui/window.py:309
 msgid "Open a Song"
 msgstr "Ouvrir un morceau"
 
-#: src/stickler_gtk/ui/menu.py:124 src/stickler_gtk/ui/window.py:106
+#: src/stickler_gtk/ui/menu.py:125 src/stickler_gtk/ui/window.py:106
 #: src/stickler_gtk/ui/window.py:110
 msgid "Export"
 msgstr "Exporter"
 
-#: src/stickler_gtk/ui/menu.py:125
+#: src/stickler_gtk/ui/menu.py:126
 msgid "Cancel the Analysis or Export"
 msgstr "Annuler l’analyse ou l’export"
 
-#: src/stickler_gtk/ui/menu.py:126
+#: src/stickler_gtk/ui/menu.py:127
 msgid "Play or Pause"
 msgstr "Lire ou mettre en pause"
 
-#: src/stickler_gtk/ui/menu.py:127
+#: src/stickler_gtk/ui/menu.py:128
 msgid "Previous Bar"
 msgstr "Mesure précédente"
 
-#: src/stickler_gtk/ui/menu.py:128
+#: src/stickler_gtk/ui/menu.py:129
 msgid "Next Bar"
 msgstr "Mesure suivante"
 
-#: src/stickler_gtk/ui/menu.py:129
+#: src/stickler_gtk/ui/menu.py:130
 msgid "Go to the Start"
 msgstr "Aller au début"
 
-#: src/stickler_gtk/ui/menu.py:130 src/stickler_gtk/ui/window.py:119
+#: src/stickler_gtk/ui/menu.py:131 src/stickler_gtk/ui/window.py:119
 msgid "Corrections"
 msgstr "Corrections"
 
-#: src/stickler_gtk/ui/menu.py:136
+#: src/stickler_gtk/ui/menu.py:137
 msgid "Close the Song, Then the Window"
 msgstr "Fermer le morceau, puis la fenêtre"
 
-#: src/stickler_gtk/ui/menu.py:137
+#: src/stickler_gtk/ui/menu.py:138
 msgid "Quit"
 msgstr "Quitter"
 
-#: src/stickler_gtk/ui/menu.py:175
+#: src/stickler_gtk/ui/menu.py:176
 msgid "Writes the drums of a song as sheet music, so you can play along."
 msgstr ""
 "Transcrit la batterie d’un morceau en partition, pour que vous puissiez "
@@ -1015,7 +1023,8 @@ msgstr "Détails techniques"
 msgid "Later"
 msgstr "Plus tard"
 
-#: src/stickler_gtk/ui/setup.py:89 src/stickler_gtk/ui/window.py:162
+#: src/stickler_gtk/ui/setup.py:89 src/stickler_gtk/ui/updates.py:67
+#: src/stickler_gtk/ui/window.py:162
 msgid "Try Again"
 msgstr "Réessayer"
 
@@ -1030,6 +1039,30 @@ msgid ""
 msgstr ""
 "Stickler n’a pas pu joindre {server}. Ce qui est déjà téléchargé est "
 "conservé."
+
+#: src/stickler_gtk/ui/updates.py:36
+msgid "Check at every start"
+msgstr "Rechercher à chaque démarrage"
+
+#: src/stickler_gtk/ui/updates.py:51 src/stickler_gtk/ui/window.py:150
+#: src/stickler_gtk/ui/window.py:461 src/stickler_gtk/ui/window.py:591
+#: src/stickler_gtk/ui/window.py:643 src/stickler_gtk/ui/window.py:694
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/stickler_gtk/ui/updates.py:52
+msgid "Checking for Updates…"
+msgstr "Recherche de mises à jour…"
+
+#: src/stickler_gtk/ui/updates.py:65 src/stickler_gtk/ui/updates.py:67
+#: src/stickler_gtk/ui/updates.py:69 src/stickler_gtk/ui/window.py:752
+#: src/stickler_gtk/ui/window.py:781
+msgid "Close"
+msgstr "Fermer"
+
+#: src/stickler_gtk/ui/updates.py:65
+msgid "Open Download Page"
+msgstr "Ouvrir la page de téléchargement"
 
 #: src/stickler_gtk/ui/window.py:58
 msgid "Drop a Song Here"
@@ -1054,12 +1087,6 @@ msgstr "En attente"
 #: src/stickler_gtk/ui/window.py:125
 msgid "Open…"
 msgstr "Ouvrir…"
-
-#: src/stickler_gtk/ui/window.py:150 src/stickler_gtk/ui/window.py:461
-#: src/stickler_gtk/ui/window.py:591 src/stickler_gtk/ui/window.py:643
-#: src/stickler_gtk/ui/window.py:694
-msgid "Cancel"
-msgstr "Annuler"
 
 #: src/stickler_gtk/ui/window.py:156 src/stickler_gtk/ui/window.py:869
 msgid "Writing the Drum Part"
@@ -1207,10 +1234,6 @@ msgstr "Stickler n’a pas pu être désinstallé : {reason}"
 #: src/stickler_gtk/ui/window.py:749
 msgid "To remove it, run in a terminal:"
 msgstr "Pour le supprimer, exécutez dans un terminal :"
-
-#: src/stickler_gtk/ui/window.py:752 src/stickler_gtk/ui/window.py:781
-msgid "Close"
-msgstr "Fermer"
 
 #: src/stickler_gtk/ui/window.py:772
 msgid "Remove the Flatpak"
