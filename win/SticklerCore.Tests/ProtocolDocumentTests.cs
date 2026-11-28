@@ -39,7 +39,7 @@ public sealed partial class ProtocolDocumentTests
     public void EveryEventReadsAsItsKind()
     {
         var events = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).ToList();
-        Assert.HasCount(4, events);
+        Assert.HasCount(5, events);
         foreach (var line in events)
         {
             var incoming = Incoming.Parse(line);
@@ -122,6 +122,11 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual("Eye of the Tiger", a4.Title);
         Assert.AreEqual(1485.0, a4.Sheets.Single().Height);
         Assert.AreEqual(new SheetSettings(1.0, "100%"), SheetSettings.From(Reply.Parse(ReplyOf("settings"))));
+        Assert.AreEqual(new UpdateAsked(true), UpdateAsked.From(Reply.Parse(ReplyOf("check_update"))));
+        Assert.AreEqual(new UpdateSettings(false), UpdateSettings.From(Reply.Parse(ReplyOf("settings"))));
+        var update = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<UpdateEvent>().Single();
+        Assert.AreEqual(UpdateStatus.Newer, update.Result.Status);
+        Assert.AreEqual("Stickler 12 is available", update.Result.Notice);
         Assert.AreEqual(new Zoom(1.25, "125%"), Zoom.From(Reply.Parse(ReplyOf("zoom_in"))));
         Assert.AreEqual(new Zoom(1.5, "150%"), Zoom.From(Reply.Parse(ReplyOf("set_zoom"))));
     }
@@ -194,6 +199,8 @@ public sealed partial class ProtocolDocumentTests
             "volumes" => Command.Volumes(S("hear"), Opt("song"), Opt("hits")),
             "playable" => Command.Playable,
             "correct" when S("tempo") == "half" => Command.Correct(Correction.HalfTempo),
+            "check_update" => Command.CheckUpdate(B("at_start")),
+            "set_check_updates" => Command.SetCheckUpdates(B("on")),
             "quit" => Command.Quit,
             _ => throw new AssertFailedException($"the client has no command \"{name}\""),
         };
