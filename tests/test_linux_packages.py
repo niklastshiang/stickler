@@ -71,6 +71,7 @@ def test_the_staged_tree_has_everything_the_app_needs_and_nothing_else(tmp_path)
         "usr/share/licenses/stickler/LICENSE",
         "usr/share/locale/de/LC_MESSAGES/stickler.mo",
         "usr/share/locale/es/LC_MESSAGES/stickler.mo",
+        "usr/share/locale/fr/LC_MESSAGES/stickler.mo",
     ):
         assert (tree / needed).is_file(), needed
     for program in (tree / "usr/bin/stickler-gtk", lib / "bin/uv"):

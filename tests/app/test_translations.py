@@ -131,7 +131,8 @@ PLACEHOLDER = re.compile(r"\{[^{}]*\}|%-?[a-zA-Z]")
 
 
 def test_every_language_listed_has_a_catalogue_and_none_is_left_out():
-    assert LANGUAGES == ["de", "es"]  # German, and Spanish for the owner's drum teacher
+    # German, Spanish for the owner's drum teacher, French (owner, 2026-11-28)
+    assert LANGUAGES == ["de", "es", "fr"]
     assert sorted(p.stem for p in PO.glob("*.po")) == sorted(LANGUAGES)
 
 

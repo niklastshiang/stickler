@@ -112,7 +112,7 @@ def test_the_projects_po_files_give_every_language_every_text():
     )
     keys = {e.msgid for e in winstrings._xcstrings().read_po(pot)[1] if e.msgid}
     for lang in languages:
-        assert set(t[lang]) == keys, lang
+        assert set(t[lang]) - {""} == keys, lang  # "" holds a plural rule other than n != 1
 
 
 def test_the_installer_gets_inno_messages_for_every_language_english_where_missing():

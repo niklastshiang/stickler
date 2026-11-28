@@ -80,7 +80,7 @@ extension ScreenshotTests {
         let model = try await playingModel()
         let bar = Playbar(playback: model.playback)
         var full: [String: Double] = [:]
-        for language in ["en", "de", "es"] {
+        for language in ["en", "de", "es", "fr"] {
             let fits = Playbar.Fit.allCases.map { least(bar.row($0), in: language) }
             full[language] = fits[0]
             for (wider, narrower) in zip(fits, fits.dropFirst()) {

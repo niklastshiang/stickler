@@ -16,6 +16,12 @@
             "state" : "translated",
             "value" : "%-d de %B"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%-d %B"
+          }
         }
       }
     },
@@ -32,6 +38,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ (batería)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (batterie)"
           }
         }
       }
@@ -50,6 +62,12 @@
             "state" : "translated",
             "value" : "%1$@ GB"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Go"
+          }
         }
       }
     },
@@ -66,6 +84,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ MB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Mo"
           }
         }
       }
@@ -84,6 +108,12 @@
             "state" : "translated",
             "value" : "%1$@ de %2$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sur %2$@"
+          }
         }
       }
     },
@@ -101,6 +131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %%"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %%"
           }
         }
       }
@@ -162,6 +198,24 @@
               }
             }
           }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld page"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pages"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -179,6 +233,12 @@
             "state" : "translated",
             "value" : "Un servidor de descarga no responde"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un serveur de téléchargement ne répond pas"
+          }
         }
       }
     },
@@ -195,6 +255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Acerca de Stickler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos de Stickler"
           }
         }
       }
@@ -214,6 +280,12 @@
             "state" : "translated",
             "value" : "Tamaño real"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille réelle"
+          }
         }
       }
     },
@@ -231,6 +303,12 @@
             "state" : "translated",
             "value" : "Quitar también mis ajustes, canciones recientes y correcciones"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer aussi mes paramètres, mes morceaux récents et mes corrections"
+          }
         }
       }
     },
@@ -247,6 +325,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar también la configuración, las canciones recientes y las correcciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer aussi les paramètres, les morceaux récents et les corrections"
           }
         }
       }
@@ -266,6 +350,12 @@
             "state" : "translated",
             "value" : "¿Quitar también tus ajustes, canciones recientes y correcciones?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer aussi vos paramètres, vos morceaux récents et vos corrections ?"
+          }
         }
       }
     },
@@ -282,6 +372,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Como se detectó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tel que détecté"
           }
         }
       }
@@ -300,6 +396,12 @@
             "state" : "translated",
             "value" : "Como FLAC o WAV"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En FLAC ou WAV"
+          }
         }
       }
     },
@@ -316,6 +418,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hacer copia de seguridad…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarder…"
           }
         }
       }
@@ -334,6 +442,12 @@
             "state" : "translated",
             "value" : "Volver a lo detectado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à la détection"
+          }
         }
       }
     },
@@ -350,6 +464,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copia de seguridad restaurada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde restaurée"
           }
         }
       }
@@ -368,6 +488,12 @@
             "state" : "translated",
             "value" : "Copia de seguridad guardada"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarde enregistrée"
+          }
         }
       }
     },
@@ -384,6 +510,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copias de seguridad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegardes"
           }
         }
       }
@@ -402,6 +534,12 @@
             "state" : "translated",
             "value" : "Compás %1$@ de %2$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure %1$@ sur %2$@"
+          }
         }
       }
     },
@@ -418,6 +556,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compases, repeticiones, barras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesures, reprises, ligatures"
           }
         }
       }
@@ -436,6 +580,12 @@
             "state" : "translated",
             "value" : "Bombo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grosse caisse"
+          }
         }
       }
     },
@@ -452,6 +602,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsation"
           }
         }
       }
@@ -470,6 +626,12 @@
             "state" : "translated",
             "value" : "Tiempo %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps %1$@"
+          }
         }
       }
     },
@@ -486,6 +648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los tiempos anteriores son una anacrusa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les temps qui le précèdent forment une anacrouse"
           }
         }
       }
@@ -504,6 +672,12 @@
             "state" : "translated",
             "value" : "Tiempos por compás"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps par mesure"
+          }
         }
       }
     },
@@ -520,6 +694,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antes, Demucs se descarga una sola vez (aproximadamente %1$@ GB)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant cela, Demucs est téléchargé une seule fois (environ %1$@ Go)."
           }
         }
       }
@@ -538,6 +718,12 @@
             "state" : "translated",
             "value" : "Ambos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux"
+          }
         }
       }
     },
@@ -554,6 +740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al descargar, aceptas que el modelo de ADTOF se use solo con fines no comerciales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En téléchargeant, vous acceptez que le modèle d’ADTOF ne soit utilisé qu’à des fins non commerciales."
           }
         }
       }
@@ -572,6 +764,12 @@
             "state" : "translated",
             "value" : "Cancelar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
         }
       }
     },
@@ -588,6 +786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar el análisis o la exportación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler l’analyse ou l’export"
           }
         }
       }
@@ -606,6 +810,12 @@
             "state" : "translated",
             "value" : "No se puede leer este archivo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire ce fichier"
+          }
         }
       }
     },
@@ -619,6 +829,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "China"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "China"
@@ -640,6 +856,12 @@
             "state" : "translated",
             "value" : "Elegir dónde guardar…"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir où enregistrer…"
+          }
         }
       }
     },
@@ -658,6 +880,12 @@
             "state" : "translated",
             "value" : "Borrar menú"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer le menu"
+          }
         }
       }
     },
@@ -675,6 +903,12 @@
             "state" : "translated",
             "value" : "Cerrar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
         }
       }
     },
@@ -691,6 +925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerrar la canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer le morceau"
           }
         }
       }
@@ -710,6 +950,12 @@
             "state" : "translated",
             "value" : "Cerrar la ventana"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la fenêtre"
+          }
         }
       }
     },
@@ -726,6 +972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerrar la canción y después la ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer le morceau, puis la fenêtre"
           }
         }
       }
@@ -745,6 +997,12 @@
             "state" : "translated",
             "value" : "Controles"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commandes"
+          }
         }
       }
     },
@@ -761,6 +1019,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correcciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrections"
           }
         }
       }
@@ -779,6 +1043,12 @@
             "state" : "translated",
             "value" : "No se pudieron revisar los modelos: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier les modèles : %1$@"
+          }
         }
       }
     },
@@ -795,6 +1065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo quitar todo: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de tout supprimer : %1$@"
           }
         }
       }
@@ -813,6 +1089,12 @@
             "state" : "translated",
             "value" : "No se pudo guardar: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer : %1$@"
+          }
         }
       }
     },
@@ -826,6 +1108,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+0"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ctrl+0"
@@ -847,6 +1135,12 @@
             "state" : "translated",
             "value" : "Ctrl+Menos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+Moins"
+          }
         }
       }
     },
@@ -865,6 +1159,12 @@
             "state" : "translated",
             "value" : "Ctrl+Más"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+Plus"
+          }
         }
       }
     },
@@ -881,6 +1181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Platillo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cymbale"
           }
         }
       }
@@ -899,6 +1205,12 @@
             "state" : "translated",
             "value" : "Estilo oscuro"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style sombre"
+          }
         }
       }
     },
@@ -915,6 +1227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detectar los golpes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecter les frappes"
           }
         }
       }
@@ -933,6 +1251,12 @@
             "state" : "translated",
             "value" : "Golpes detectados"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frappes détectées"
+          }
         }
       }
     },
@@ -949,6 +1273,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
           }
         }
       }
@@ -967,6 +1297,12 @@
             "state" : "translated",
             "value" : "Doble"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double"
+          }
         }
       }
     },
@@ -983,6 +1319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descargar %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger %1$@"
           }
         }
       }
@@ -1002,6 +1344,12 @@
             "state" : "translated",
             "value" : "Descargar de Microsoft"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger sur le site de Microsoft"
+          }
         }
       }
     },
@@ -1018,6 +1366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descargar el modelo %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger le modèle %1$@"
           }
         }
       }
@@ -1036,6 +1390,12 @@
             "state" : "translated",
             "value" : "Descargar los programas de %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger les programmes pour %1$@"
+          }
         }
       }
     },
@@ -1052,6 +1412,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descargando los modelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement des modèles"
           }
         }
       }
@@ -1070,6 +1436,12 @@
             "state" : "translated",
             "value" : "Suelta una canción aquí"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déposez un morceau ici"
+          }
         }
       }
     },
@@ -1086,6 +1458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pista de batería…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piste de batterie…"
           }
         }
       }
@@ -1104,6 +1482,12 @@
             "state" : "translated",
             "value" : "Primer «uno» antes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier temps plus tôt"
+          }
         }
       }
     },
@@ -1121,6 +1505,12 @@
             "state" : "translated",
             "value" : "Más fácil de leer"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus facile à lire"
+          }
         }
       }
     },
@@ -1137,6 +1527,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los compases iguales se escriben una sola vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mesures identiques ne sont écrites qu’une fois"
           }
         }
       }
@@ -1156,6 +1552,12 @@
             "state" : "translated",
             "value" : "Salir"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
+          }
         }
       }
     },
@@ -1172,6 +1574,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exportar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter"
           }
         }
       }
@@ -1191,6 +1599,12 @@
             "state" : "translated",
             "value" : "Archivo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier"
+          }
         }
       }
     },
@@ -1207,6 +1621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encontrar el pulso y los compases"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver la pulsation et les mesures"
           }
         }
       }
@@ -1225,6 +1645,12 @@
             "state" : "translated",
             "value" : "Primer «uno»"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier temps"
+          }
         }
       }
     },
@@ -1241,6 +1667,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajustar al ancho de la ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuster à la largeur de la fenêtre"
           }
         }
       }
@@ -1259,6 +1691,12 @@
             "state" : "translated",
             "value" : "Tom de piso"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tom basse"
+          }
         }
       }
     },
@@ -1275,6 +1713,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seguir el estilo del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre le style du système"
           }
         }
       }
@@ -1293,6 +1737,12 @@
             "state" : "translated",
             "value" : "Ir al inicio"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller au début"
+          }
         }
       }
     },
@@ -1309,6 +1759,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mitad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moitié"
           }
         }
       }
@@ -1328,6 +1784,12 @@
             "state" : "translated",
             "value" : "Ayuda"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide"
+          }
         }
       }
     },
@@ -1344,6 +1806,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hi-hat"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charleston"
           }
         }
       }
@@ -1363,6 +1831,12 @@
             "state" : "translated",
             "value" : "Ocultar correcciones"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les corrections"
+          }
         }
       }
     },
@@ -1379,6 +1853,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tom agudo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tom aigu"
           }
         }
       }
@@ -1397,6 +1877,12 @@
             "state" : "translated",
             "value" : "Golpes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frappes"
+          }
         }
       }
     },
@@ -1413,6 +1899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origine"
           }
         }
       }
@@ -1431,6 +1923,12 @@
             "state" : "translated",
             "value" : "Si esto se interrumpe, Stickler continúa donde se quedó la próxima vez que lo abras."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si cela est interrompu, Stickler reprendra là où il s’est arrêté la prochaine fois que vous l’ouvrirez."
+          }
         }
       }
     },
@@ -1447,6 +1945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Su modelo entrenado es libre solo para uso no comercial (CC BY-NC-SA 4.0)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son modèle entraîné n’est libre que pour un usage non commercial (CC BY-NC-SA 4.0)."
           }
         }
       }
@@ -1465,6 +1969,12 @@
             "state" : "translated",
             "value" : "la JKU Linz (cloud.cp.jku.at) y la copia de Stickler (github.com)"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la JKU Linz (cloud.cp.jku.at) et la copie de Stickler (github.com)"
+          }
         }
       }
     },
@@ -1481,6 +1991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atajos de teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcis clavier"
           }
         }
       }
@@ -1499,6 +2015,12 @@
             "state" : "translated",
             "value" : "Bombo, redoblante, toms, hi-hat, platillos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grosse caisse, caisse claire, toms, charleston, cymbales"
+          }
         }
       }
     },
@@ -1515,6 +2037,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
@@ -1533,6 +2061,12 @@
             "state" : "translated",
             "value" : "Primer «uno» después"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premier temps plus tard"
+          }
         }
       }
     },
@@ -1549,6 +2083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flecha izquierda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauche"
           }
         }
       }
@@ -1568,6 +2108,12 @@
             "state" : "translated",
             "value" : "Licencias"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences"
+          }
         }
       }
     },
@@ -1584,6 +2130,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estilo claro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style clair"
           }
         }
       }
@@ -1602,6 +2154,12 @@
             "state" : "translated",
             "value" : "Licencia MIT. Su modelo viene del servidor de la JKU Linz."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence MIT. Son modèle vient du serveur de la JKU Linz."
+          }
         }
       }
     },
@@ -1618,6 +2176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hecha el %1$@, canciones analizadas: %2$@, %3$@. Las canciones y correcciones que ya están en esta computadora se quedan; los ajustes se reemplazan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créée le %1$@, morceaux analysés : %2$@, %3$@. Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés."
           }
         }
       }
@@ -1636,6 +2200,12 @@
             "state" : "translated",
             "value" : "Menú principal"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu principal"
+          }
         }
       }
     },
@@ -1652,6 +2222,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear el PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer le PDF"
           }
         }
       }
@@ -1670,6 +2246,12 @@
             "state" : "translated",
             "value" : "Tom medio"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tom médium"
+          }
         }
       }
     },
@@ -1683,6 +2265,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MusicXML…"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MusicXML…"
@@ -1704,6 +2292,12 @@
             "state" : "translated",
             "value" : "Los compases casi iguales reciben un mismo patrón"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mesures presque identiques reçoivent le même motif"
+          }
         }
       }
     },
@@ -1721,6 +2315,12 @@
             "state" : "translated",
             "value" : "Compás siguiente"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure suivante"
+          }
         }
       }
     },
@@ -1737,6 +2337,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aquí ninguna app de software abre la página de Stickler. Para quitar Stickler, ejecuta en una terminal (sin --delete-data se quedan sus modelos, ajustes y canciones recientes):"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune app Logiciels n’ouvre ici la page de Stickler. Pour supprimer Stickler, exécutez dans un terminal (sans --delete-data, ses modèles, paramètres et morceaux récents sont conservés) :"
           }
         }
       }
@@ -1756,6 +2362,12 @@
             "state" : "translated",
             "value" : "No se encontró ninguna salida de sonido."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune sortie audio n’a été trouvée."
+          }
         }
       }
     },
@@ -1772,6 +2384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ahora no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas maintenant"
           }
         }
       }
@@ -1791,6 +2409,12 @@
             "state" : "translated",
             "value" : "No se pudieron quitar todos los datos de Stickler. Puedes borrar esta carpeta tú mismo: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certaines données de Stickler n’ont pas pu être supprimées. Vous pouvez supprimer le dossier vous-même : %1$@"
+          }
         }
       }
     },
@@ -1807,6 +2431,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No es un archivo de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas un fichier audio"
           }
         }
       }
@@ -1825,6 +2455,12 @@
             "state" : "translated",
             "value" : "Pendiente"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Injoignable"
+          }
         }
       }
     },
@@ -1841,6 +2477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
           }
         }
       }
@@ -1860,6 +2502,12 @@
             "state" : "translated",
             "value" : "Activado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
         }
       }
     },
@@ -1876,6 +2524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una sola vez; las próximas canciones también lo usan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une seule fois ; les morceaux suivants l’utilisent aussi"
           }
         }
       }
@@ -1894,6 +2548,12 @@
             "state" : "translated",
             "value" : "Una sola vez; las próximas canciones también los usan"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une seule fois ; les morceaux suivants les utilisent aussi"
+          }
         }
       }
     },
@@ -1911,6 +2571,12 @@
             "state" : "translated",
             "value" : "Un tiempo antes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un temps plus tôt"
+          }
         }
       }
     },
@@ -1927,6 +2593,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un tiempo menos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un temps de moins"
           }
         }
       }
@@ -1946,6 +2618,12 @@
             "state" : "translated",
             "value" : "Un tiempo después"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un temps plus tard"
+          }
         }
       }
     },
@@ -1964,6 +2642,12 @@
             "state" : "translated",
             "value" : "Un tiempo más"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un temps de plus"
+          }
         }
       }
     },
@@ -1980,6 +2664,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo la pista de batería, sin la banda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement la piste de batterie, sans le groupe"
           }
         }
       }
@@ -1998,6 +2688,12 @@
             "state" : "translated",
             "value" : "Abrir"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir"
+          }
         }
       }
     },
@@ -2015,6 +2711,12 @@
             "state" : "translated",
             "value" : "Abrir otra canción…"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un autre morceau…"
+          }
         }
       }
     },
@@ -2031,6 +2733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hi-hat abierto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charleston ouverte"
           }
         }
       }
@@ -2050,6 +2758,12 @@
             "state" : "translated",
             "value" : "Abrir recientes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l’élément récent"
+          }
         }
       }
     },
@@ -2066,6 +2780,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir con…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir avec…"
           }
         }
       }
@@ -2084,6 +2804,12 @@
             "state" : "translated",
             "value" : "Abrir una canción"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un morceau"
+          }
         }
       }
     },
@@ -2100,6 +2826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir una canción…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un morceau…"
           }
         }
       }
@@ -2118,6 +2850,12 @@
             "state" : "translated",
             "value" : "Abrir…"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir…"
+          }
         }
       }
     },
@@ -2134,6 +2872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otra percusión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres percussions"
           }
         }
       }
@@ -2152,6 +2896,12 @@
             "state" : "translated",
             "value" : "Pausar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
         }
       }
     },
@@ -2168,6 +2918,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hi-hat con pedal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charleston au pied"
           }
         }
       }
@@ -2186,6 +2942,12 @@
             "state" : "translated",
             "value" : "Reproducir"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire"
+          }
         }
       }
     },
@@ -2202,6 +2964,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reproducir o pausar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire ou mettre en pause"
           }
         }
       }
@@ -2221,6 +2989,12 @@
             "state" : "translated",
             "value" : "Reproducción"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture"
+          }
         }
       }
     },
@@ -2237,6 +3011,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
           }
         }
       }
@@ -2255,6 +3035,12 @@
             "state" : "translated",
             "value" : "Compás anterior"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesure précédente"
+          }
         }
       }
     },
@@ -2271,6 +3057,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
           }
         }
       }
@@ -2289,6 +3081,12 @@
             "state" : "translated",
             "value" : "Listo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt"
+          }
         }
       }
     },
@@ -2305,6 +3103,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récents"
           }
         }
       }
@@ -2323,6 +3127,12 @@
             "state" : "translated",
             "value" : "No se pudieron guardar las canciones recientes: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les morceaux récents n’ont pas pu être enregistrés : %1$@"
+          }
         }
       }
     },
@@ -2339,6 +3149,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer"
           }
         }
       }
@@ -2357,6 +3173,12 @@
             "state" : "translated",
             "value" : "¿Quitar los modelos descargados?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les modèles téléchargés ?"
+          }
         }
       }
     },
@@ -2373,6 +3195,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar los modelos descargados…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les modèles téléchargés…"
           }
         }
       }
@@ -2391,6 +3219,12 @@
             "state" : "translated",
             "value" : "Quitar de la lista"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de la liste"
+          }
         }
       }
     },
@@ -2407,6 +3241,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar el Flatpak"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le Flatpak"
           }
         }
       }
@@ -2425,6 +3265,12 @@
             "state" : "translated",
             "value" : "Signos de repetición"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signes de reprise"
+          }
         }
       }
     },
@@ -2441,6 +3287,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer"
           }
         }
       }
@@ -2459,6 +3311,12 @@
             "state" : "translated",
             "value" : "Restaurar copia de seguridad"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer une sauvegarde"
+          }
         }
       }
     },
@@ -2475,6 +3333,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Restaurar copia de seguridad?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer la sauvegarde ?"
           }
         }
       }
@@ -2493,6 +3357,12 @@
             "state" : "translated",
             "value" : "Restaurar copia de seguridad…"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer une sauvegarde…"
+          }
         }
       }
     },
@@ -2506,6 +3376,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ride"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ride"
@@ -2527,6 +3403,12 @@
             "state" : "translated",
             "value" : "Campana del ride"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloche de ride"
+          }
         }
       }
     },
@@ -2543,6 +3425,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flecha derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Droite"
           }
         }
       }
@@ -2562,6 +3450,12 @@
             "state" : "translated",
             "value" : "En curso"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours"
+          }
         }
       }
     },
@@ -2578,6 +3472,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardar como"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer sous"
           }
         }
       }
@@ -2596,6 +3496,12 @@
             "state" : "translated",
             "value" : "¿Guardar la pista de batería?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la piste de batterie ?"
+          }
         }
       }
     },
@@ -2612,6 +3518,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se guardó «%1$@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » enregistré"
           }
         }
       }
@@ -2630,6 +3542,12 @@
             "state" : "translated",
             "value" : "Guardando la pista de batería"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement de la piste de batterie"
+          }
         }
       }
     },
@@ -2647,6 +3565,12 @@
             "state" : "translated",
             "value" : "No se pudo guardar la pista de batería de «%1$@»."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement de la piste de batterie de « %1$@ » n’a pas fonctionné."
+          }
         }
       }
     },
@@ -2663,6 +3587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Separar la batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer la batterie"
           }
         }
       }
@@ -2723,6 +3653,24 @@
               }
             }
           }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La séparation de la batterie prend environ %1$lld minute sur cet ordinateur."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La séparation de la batterie prend environ %1$lld minutes sur cet ordinateur."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2739,6 +3687,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partitura (PDF)…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partition (PDF)…"
           }
         }
       }
@@ -2758,6 +3712,12 @@
             "state" : "translated",
             "value" : "Partitura de %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partition de %1$@"
+          }
         }
       }
     },
@@ -2775,6 +3735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar correcciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les corrections"
           }
         }
       }
@@ -2794,6 +3760,12 @@
             "state" : "translated",
             "value" : "Mostrar en el Finder"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans le Finder"
+          }
         }
       }
     },
@@ -2812,6 +3784,12 @@
             "state" : "translated",
             "value" : "Mostrar en carpeta"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans le dossier"
+          }
         }
       }
     },
@@ -2828,6 +3806,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aro (side stick)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cross stick"
           }
         }
       }
@@ -2846,6 +3830,12 @@
             "state" : "translated",
             "value" : "Simplificar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simplifier"
+          }
         }
       }
     },
@@ -2862,6 +3852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redoblante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caisse claire"
           }
         }
       }
@@ -2880,6 +3876,12 @@
             "state" : "translated",
             "value" : "Algo salió mal dentro de Stickler."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une erreur s’est produite dans Stickler."
+          }
         }
       }
     },
@@ -2896,6 +3898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Algo salió mal al escuchar «%1$@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une erreur s’est produite pendant l’écoute de « %1$@ »."
           }
         }
       }
@@ -2914,6 +3922,12 @@
             "state" : "translated",
             "value" : "Canción"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceau"
+          }
         }
       }
     },
@@ -2930,6 +3944,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Canciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceaux"
           }
         }
       }
@@ -2949,6 +3969,12 @@
             "state" : "translated",
             "value" : "Espacio"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace"
+          }
         }
       }
     },
@@ -2962,6 +3988,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Splash"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Splash"
@@ -2983,6 +4015,12 @@
             "state" : "translated",
             "value" : "Volver a iniciar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrer"
+          }
         }
       }
     },
@@ -3000,6 +4038,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ayuda de Stickler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide de Stickler"
           }
         }
       }
@@ -3019,6 +4063,12 @@
             "state" : "translated",
             "value" : "Stickler se detuvo inesperadamente"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler s’est arrêté de façon inattendue"
+          }
         }
       }
     },
@@ -3035,6 +4085,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler se puede desinstalar cuando termine el trabajo en curso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler pourra être désinstallé une fois le travail en cours terminé"
           }
         }
       }
@@ -3053,6 +4109,12 @@
             "state" : "translated",
             "value" : "No se pudo desinstalar Stickler: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler n’a pas pu être désinstallé : %1$@"
+          }
         }
       }
     },
@@ -3069,6 +4131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler no pudo conectarse con %1$@. Todo lo que ya está listo queda descargado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler n’a pas pu joindre %1$@. Tout ce qui est terminé reste téléchargé."
           }
         }
       }
@@ -3087,6 +4155,12 @@
             "state" : "translated",
             "value" : "Stickler no conoce el comando «%1$@»."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler ne connaît pas la commande « %1$@ »."
+          }
         }
       }
     },
@@ -3104,6 +4178,12 @@
             "state" : "translated",
             "value" : "Stickler escucha la batería y la escribe como partitura. MP3, M4A, FLAC, WAV u OGG; una canción tarda unos 15 segundos."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler écoute la batterie et l’écrit en partition. MP3, M4A, FLAC, WAV ou OGG ; un morceau prend environ 15 secondes."
+          }
         }
       }
     },
@@ -3120,6 +4200,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler necesita el paquete redistribuible de Visual C++ de Microsoft, que falta en este PC. Instálalo y vuelve a abrir Stickler."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a besoin de Microsoft Visual C++ Redistributable, qui n’est pas installé sur ce PC. Installez-le, puis relancez Stickler."
           }
         }
       }
@@ -3139,6 +4225,12 @@
             "state" : "translated",
             "value" : "Stickler necesita Windows 11 en un PC con procesador Intel o AMD (x64)."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler nécessite Windows 11 sur un PC équipé d’un processeur Intel ou AMD (x64)."
+          }
         }
       }
     },
@@ -3156,6 +4248,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los datos de Stickler se quitaron. Quita el programa más tarde en Configuración › Aplicaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données de Stickler ont été supprimées. Supprimez le programme plus tard dans Paramètres › Applications."
           }
         }
       }
@@ -3175,6 +4273,12 @@
             "state" : "translated",
             "value" : "Los datos de Stickler se quitaron. Para quitar también la app, arrastra Stickler a la Papelera."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données de Stickler ont été supprimées. Pour supprimer aussi l’app, faites glisser Stickler dans la Corbeille."
+          }
         }
       }
     },
@@ -3193,6 +4297,12 @@
             "state" : "translated",
             "value" : "Tarda unos 15 segundos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environ 15 secondes"
+          }
         }
       }
     },
@@ -3210,6 +4320,12 @@
             "state" : "translated",
             "value" : "Detalles técnicos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails techniques"
+          }
         }
       }
     },
@@ -3223,6 +4339,12 @@
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tempo"
@@ -3244,6 +4366,12 @@
             "state" : "translated",
             "value" : "Tempo, tipo de compás, el primer «uno»"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo, chiffrage de la mesure, premier temps"
+          }
         }
       }
     },
@@ -3260,6 +4388,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El análisis falló"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’analyse a échoué"
           }
         }
       }
@@ -3278,6 +4412,12 @@
             "state" : "translated",
             "value" : "La exportación falló"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’export a échoué"
+          }
         }
       }
     },
@@ -3294,6 +4434,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El MusicXML en otro programa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier MusicXML dans un autre logiciel"
           }
         }
       }
@@ -3312,6 +4458,12 @@
             "state" : "translated",
             "value" : "La app de software se abre en la página de Stickler. Desinstálalo ahí; te pregunta si también se quitan los datos de Stickler."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app Logiciels s’ouvre sur la page de Stickler. Désinstallez-le à cet endroit ; elle vous demandera si les données de Stickler doivent aussi être supprimées."
+          }
         }
       }
     },
@@ -3328,6 +4480,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La copia de seguridad se puede restaurar cuando termine el trabajo en curso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde pourra être restaurée une fois le travail en cours terminé"
           }
         }
       }
@@ -3346,6 +4504,12 @@
             "state" : "translated",
             "value" : "No se pudo restaurar la copia de seguridad: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde n’a pas pu être restaurée : %1$@"
+          }
         }
       }
     },
@@ -3362,6 +4526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo guardar la copia de seguridad: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sauvegarde n’a pas pu être enregistrée : %1$@"
           }
         }
       }
@@ -3380,6 +4550,12 @@
             "state" : "translated",
             "value" : "No se pudo guardar la corrección: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La correction n’a pas pu être enregistrée : %1$@"
+          }
         }
       }
     },
@@ -3396,6 +4572,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La corrección no funcionó: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La correction n’a pas fonctionné : %1$@"
           }
         }
       }
@@ -3414,6 +4596,12 @@
             "state" : "translated",
             "value" : "Se quitaron los modelos descargados"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modèles téléchargés ont été supprimés"
+          }
         }
       }
     },
@@ -3430,6 +4618,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los modelos se pueden quitar cuando termine el trabajo en curso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modèles pourront être supprimés une fois le travail en cours terminé"
           }
         }
       }
@@ -3448,6 +4642,12 @@
             "state" : "translated",
             "value" : "La parte de Stickler que escucha las canciones se ha detenido. Una canción que estaba escribiendo hay que abrirla de nuevo; las terminadas se conservan."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La partie de Stickler qui écoute les morceaux s’est arrêtée. Un morceau en cours d’écriture doit être rouvert ; ceux qui sont terminés sont conservés."
+          }
         }
       }
     },
@@ -3464,6 +4664,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo leer la solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La requête n’a pas pu être lue."
           }
         }
       }
@@ -3482,6 +4688,12 @@
             "state" : "translated",
             "value" : "No se puede reproducir la canción: %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le morceau ne peut pas être lu : %1$@"
+          }
         }
       }
     },
@@ -3498,6 +4710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El valor de «%1$@» no es válido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La valeur de « %1$@ » n’est pas valide."
           }
         }
       }
@@ -3516,6 +4734,12 @@
             "state" : "translated",
             "value" : "Esto libera %1$@. Stickler te preguntará antes de volver a descargar los modelos."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela libère %1$@. Stickler vous demandera votre accord avant de télécharger à nouveau les modèles."
+          }
         }
       }
     },
@@ -3532,6 +4756,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esto no es una copia de seguridad de Stickler: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas une sauvegarde Stickler : %1$@"
           }
         }
       }
@@ -3550,6 +4780,12 @@
             "state" : "translated",
             "value" : "Ahora mismo no es posible."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n’est pas possible pour le moment."
+          }
         }
       }
     },
@@ -3566,6 +4802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esto quita Stickler y libera %1$@. Tus canciones y exportaciones se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela supprime Stickler et libère %1$@. Vos morceaux et vos exports sont conservés."
           }
         }
       }
@@ -3585,6 +4827,12 @@
             "state" : "translated",
             "value" : "Esto quita Stickler, sus modelos y los análisis guardados. Tus canciones y exportaciones se quedan."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela supprime Stickler, ses modèles et les analyses enregistrées. Vos morceaux et vos exports sont conservés."
+          }
         }
       }
     },
@@ -3601,6 +4849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para editar en MuseScore u otro programa de notación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À modifier dans MuseScore ou un autre logiciel de notation"
           }
         }
       }
@@ -3661,6 +4915,24 @@
               }
             }
           }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pour entendre la batterie, Stickler a besoin d’un modèle entraîné. Il est téléchargé une seule fois ; ensuite, tout fonctionne sur cet ordinateur, hors ligne."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pour entendre la batterie, Stickler a besoin de %1$lld modèles entraînés. Ils sont téléchargés une seule fois ; ensuite, tout fonctionne sur cet ordinateur, hors ligne."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3677,6 +4949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para imprimir o leer en una tableta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour imprimer ou lire sur une tablette"
           }
         }
       }
@@ -3695,6 +4973,12 @@
             "state" : "translated",
             "value" : "Para quitarlo, ejecuta en una terminal:"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour le supprimer, exécutez dans un terminal :"
+          }
         }
       }
     },
@@ -3711,6 +4995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En total, en el disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensemble, sur le disque"
           }
         }
       }
@@ -3729,6 +5019,12 @@
             "state" : "translated",
             "value" : "Intentar de nuevo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
         }
       }
     },
@@ -3745,6 +5041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desinstalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller"
           }
         }
       }
@@ -3763,6 +5065,12 @@
             "state" : "translated",
             "value" : "¿Desinstalar Stickler?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller Stickler ?"
+          }
         }
       }
     },
@@ -3779,6 +5087,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desinstalar Stickler…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller Stickler…"
           }
         }
       }
@@ -3798,6 +5112,12 @@
             "state" : "translated",
             "value" : "Ver"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage"
+          }
         }
       }
     },
@@ -3814,6 +5134,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
           }
         }
       }
@@ -3832,6 +5158,12 @@
             "state" : "translated",
             "value" : "En espera"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente"
+          }
         }
       }
     },
@@ -3848,6 +5180,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Te damos la bienvenida a Stickler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans Stickler"
           }
         }
       }
@@ -3866,6 +5204,12 @@
             "state" : "translated",
             "value" : "Qué escuchar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous entendez"
+          }
         }
       }
     },
@@ -3882,6 +5226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escribir las notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire les notes"
           }
         }
       }
@@ -3900,6 +5250,12 @@
             "state" : "translated",
             "value" : "Escribe la batería de una canción como partitura, para que puedas tocar junto a ella."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit la batterie d’un morceau en partition, pour que vous puissiez jouer dessus."
+          }
         }
       }
     },
@@ -3916,6 +5272,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escribiendo la parte de batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écriture de la partie de batterie"
           }
         }
       }
@@ -3934,6 +5296,12 @@
             "state" : "translated",
             "value" : "Acercar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom avant"
+          }
         }
       }
     },
@@ -3950,6 +5318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alejar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom arrière"
           }
         }
       }
@@ -3968,6 +5342,12 @@
             "state" : "translated",
             "value" : "aproximadamente %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %1$@"
+          }
         }
       }
     },
@@ -3984,6 +5364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "detecta los golpes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "détecte les frappes"
           }
         }
       }
@@ -4002,6 +5388,12 @@
             "state" : "translated",
             "value" : "archivo no encontrado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fichier introuvable"
+          }
         }
       }
     },
@@ -4018,6 +5410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "encuentra el pulso y los compases"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trouve la pulsation et les mesures"
           }
         }
       }
@@ -4036,6 +5434,12 @@
             "state" : "translated",
             "value" : "abierto el %1$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ouvert le %1$@"
+          }
         }
       }
     },
@@ -4052,6 +5456,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "abierto hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ouvert aujourd’hui"
           }
         }
       }
@@ -4070,6 +5480,12 @@
             "state" : "translated",
             "value" : "abierto ayer"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ouvert hier"
+          }
         }
       }
     },
@@ -4086,6 +5502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "los servidores de paquetes de Python (pypi.org, download.pytorch.org, github.com)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les serveurs de paquets Python (pypi.org, download.pytorch.org, github.com)"
           }
         }
       }
@@ -4104,6 +5526,12 @@
             "state" : "translated",
             "value" : "el servidor del modelo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le serveur du modèle"
+          }
         }
       }
     },
@@ -4120,6 +5548,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "el servicio de paquetes del sistema (PackageKit) no responde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le service de paquets du système (PackageKit) ne répond pas"
           }
         }
       }
@@ -4138,6 +5572,12 @@
             "state" : "translated",
             "value" : "No se puede reproducir «%1$@»."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas être lu."
+          }
         }
       }
     },
@@ -4154,6 +5594,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede leer «%1$@». ¿Es un archivo de audio completo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas être lu. Est-ce un fichier audio complet ?"
           }
         }
       }

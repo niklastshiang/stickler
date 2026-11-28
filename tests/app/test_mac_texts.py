@@ -19,14 +19,14 @@ def _key(text: str, count: bool = False) -> str:
     return PLACEHOLDER.sub("%1$lld" if count else "%1$@", text)
 
 
-def test_every_mac_text_is_in_the_catalog_in_german_and_spanish():
+def test_every_mac_text_is_in_the_catalog_in_every_language():
     strings = _strings()
     assert len(set(mac_texts.TEXTS)) == len(mac_texts.TEXTS)
     for text in mac_texts.TEXTS:
         assert len(PLACEHOLDER.findall(text)) <= 1, text
         key = _key(text)
         assert key in strings, text
-        assert {"de", "es"} <= set(strings[key]["localizations"]), text
+        assert {"de", "es", "fr"} <= set(strings[key]["localizations"]), text
 
 
 def test_a_text_with_a_count_has_both_forms_in_every_language():
@@ -34,8 +34,8 @@ def test_a_text_with_a_count_has_both_forms_in_every_language():
     assert mac_texts.PLURALS == ("{count} pages",)  # the plural form names the entry
     for text in mac_texts.PLURALS:
         localizations = strings[_key(text, count=True)]["localizations"]
-        assert {"en", "de", "es"} <= set(localizations), text
-        for language in ("en", "de", "es"):
+        assert {"en", "de", "es", "fr"} <= set(localizations), text
+        for language in ("en", "de", "es", "fr"):
             forms = localizations[language]["variations"]["plural"]
             assert set(forms) == {"one", "other"}, (text, language)
     english = strings["%1$lld pages"]["localizations"]["en"]["variations"]["plural"]

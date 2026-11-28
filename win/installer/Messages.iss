@@ -4,17 +4,22 @@
 english.WindowsVersionNotSupported=Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64).
 german.WindowsVersionNotSupported=Stickler braucht Windows 11 auf einem PC mit Intel- oder AMD-Prozessor (x64).
 spanish.WindowsVersionNotSupported=Stickler necesita Windows 11 en un PC con procesador Intel o AMD (x64).
+french.WindowsVersionNotSupported=Stickler nécessite Windows 11 sur un PC équipé d’un processeur Intel ou AMD (x64).
 english.OnlyOnTheseArchitectures=Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64).
 german.OnlyOnTheseArchitectures=Stickler braucht Windows 11 auf einem PC mit Intel- oder AMD-Prozessor (x64).
 spanish.OnlyOnTheseArchitectures=Stickler necesita Windows 11 en un PC con procesador Intel o AMD (x64).
+french.OnlyOnTheseArchitectures=Stickler nécessite Windows 11 sur un PC équipé d’un processeur Intel ou AMD (x64).
 english.ConfirmUninstall=Uninstall Stickler?%n%nThis removes Stickler, its models and the saved analyses. Your songs and exports stay.
 german.ConfirmUninstall=Stickler deinstallieren?%n%nDas entfernt Stickler, seine Modelle und die gespeicherten Analysen. Deine Songs und Exporte bleiben.
 spanish.ConfirmUninstall=¿Desinstalar Stickler?%n%nEsto quita Stickler, sus modelos y los análisis guardados. Tus canciones y exportaciones se quedan.
+french.ConfirmUninstall=Désinstaller Stickler ?%n%nCela supprime Stickler, ses modèles et les analyses enregistrées. Vos morceaux et vos exports sont conservés.
 
 [CustomMessages]
 english.RemoveSettings=Also remove your settings, recent songs and corrections?
 german.RemoveSettings=Auch deine Einstellungen, zuletzt geöffneten Songs und Korrekturen entfernen?
 spanish.RemoveSettings=¿Quitar también tus ajustes, canciones recientes y correcciones?
+french.RemoveSettings=Supprimer aussi vos paramètres, vos morceaux récents et vos corrections ?
 english.DataNotRemoved=Not all of Stickler’s data could be removed. You can delete the folder yourself: %1
 german.DataNotRemoved=Nicht alle Daten von Stickler ließen sich entfernen. Du kannst diesen Ordner selbst löschen: %1
 spanish.DataNotRemoved=No se pudieron quitar todos los datos de Stickler. Puedes borrar esta carpeta tú mismo: %1
+french.DataNotRemoved=Certaines données de Stickler n’ont pas pu être supprimées. Vous pouvez supprimer le dossier vous-même : %1
