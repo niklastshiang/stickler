@@ -20,8 +20,15 @@ public sealed class Command
     public IReadOnlyList<(string Name, object? Value)> Arguments => arguments;
 
     public static Command Start { get; } = new("start");
-    public static Command Agree { get; } = new("agree");
-    public static Command NotNow { get; } = new("not_now");
+    /// <summary><c>agree</c>: <paramref name="checkUpdates"/> is the welcome page's box, given from the consent page only.</summary>
+    public static Command Agree(bool? checkUpdates = null) => WithUpdates("agree", checkUpdates);
+
+    /// <summary><c>not_now</c>: <paramref name="checkUpdates"/> as with <see cref="Agree"/>; "Later" after a failed download sends none.</summary>
+    public static Command NotNow(bool? checkUpdates = null) => WithUpdates("not_now", checkUpdates);
+
+    private static Command WithUpdates(string name, bool? checkUpdates) =>
+        checkUpdates is { } on ? new(name, ("check_updates", on)) : new(name);
+
     public static Command RetrySetup { get; } = new("retry_setup");
     public static Command Cancel { get; } = new("cancel");
     public static Command Retry { get; } = new("retry");

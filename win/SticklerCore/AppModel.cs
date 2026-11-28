@@ -268,9 +268,9 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void Close() => Send(Command.Close);
 
-    public void Agree() => Send(Command.Agree);
+    public void Agree(bool? checkUpdates = null) => Send(Command.Agree(checkUpdates));
 
-    public void NotNow() => Send(Command.NotNow);
+    public void NotNow(bool? checkUpdates = null) => Send(Command.NotNow(checkUpdates));
 
     public void RetrySetup() => Send(Command.RetrySetup);
 

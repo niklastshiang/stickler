@@ -101,6 +101,19 @@ public sealed class CommandTests
     }
 
     [TestMethod]
+    public void TheConsentCarriesTheUpdateBoxAndAgreeAndNotNowSendItBack()
+    {
+        const string Head = "{\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"2 GB\"";
+        Assert.IsTrue(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": true}").Screen).CheckUpdates);
+        Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": false}").Screen).CheckUpdates);
+        Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + "}").Screen).CheckUpdates);
+        Assert.AreEqual("{\"id\":2,\"cmd\":\"agree\",\"check_updates\":true}", Command.Agree(true).Line(2));
+        Assert.AreEqual("{\"id\":3,\"cmd\":\"not_now\",\"check_updates\":false}", Command.NotNow(false).Line(3));
+        Assert.AreEqual("{\"id\":4,\"cmd\":\"agree\"}", Command.Agree().Line(4));
+        Assert.AreEqual("{\"id\":5,\"cmd\":\"not_now\"}", Command.NotNow().Line(5));
+    }
+
+    [TestMethod]
     public void AConsentTellsWhatThePcLacksOrNothing()
     {
         const string Head = "{\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"2 GB\"";

@@ -126,7 +126,8 @@ public sealed record Prerequisite(string Text, string Link, string Label)
 }
 
 public sealed record ConsentScreen(
-    string? Song, IReadOnlyList<Model> Models, string TotalSize, Prerequisite? Needs = null) : Screen("consent");
+    string? Song, IReadOnlyList<Model> Models, string TotalSize, Prerequisite? Needs = null,
+    bool CheckUpdates = false) : Screen("consent");
 
 public sealed record SettingUpScreen(string? Song, IReadOnlyList<StepRow> Steps) : Screen("setting_up");
 
@@ -192,7 +193,8 @@ public sealed record AppState(Screen Screen, Abilities Can)
             "empty" => new EmptyScreen(),
             "consent" => new ConsentScreen(
                 Json.OptStr(s, "song"), Json.List(s, "models", Model.Read), Json.Str(s, "total_size"),
-                Json.Has(s, "needs") ? Prerequisite.Read(Json.Field(s, "needs")) : null),
+                Json.Has(s, "needs") ? Prerequisite.Read(Json.Field(s, "needs")) : null,
+                Json.Flag(s, "check_updates")),
             "setting_up" => new SettingUpScreen(Json.OptStr(s, "song"), Json.List(s, "steps", StepRow.Read)),
             "setup_failed" => new SetupFailedScreen(
                 Json.OptStr(s, "song"),

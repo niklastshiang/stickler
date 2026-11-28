@@ -39,6 +39,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer noticeTimer;
     private ContentDialog? setup;
     private SetupDialog shownSetup = SetupDialog.None;
+    private CheckBox? updatesBox;
     private bool closingSetup;
     private AppState? setupState;
     private StackPanel? downloadSteps; // the download dialog's rows, kept while it is open
@@ -556,6 +557,7 @@ public sealed partial class MainWindow : Window
             setupState = null;
             downloadSteps = null;
             shownSetup = wanted;
+            updatesBox = null;
             return;
         }
         if (Root.XamlRoot is null || asking)
@@ -662,6 +664,13 @@ public sealed partial class MainWindow : Window
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
             });
         }
+        // the box keeps its tick while the dialog is drawn again; it starts as the core says
+        updatesBox = new CheckBox
+        {
+            Content = strings.Text("Check for updates at every start"),
+            IsChecked = updatesBox?.IsChecked ?? consent.CheckUpdates,
+        };
+        panel.Children.Add(updatesBox);
         dialog.Content = panel;
         dialog.PrimaryButtonText = strings.Text("Download {size}", ("size", consent.TotalSize));
         dialog.IsPrimaryButtonEnabled = model.State.Can.Agree;
@@ -701,7 +710,7 @@ public sealed partial class MainWindow : Window
         args.Cancel = true; // the core's next state changes or closes the dialog
         if (shownSetup == SetupDialog.Consent)
         {
-            model.Agree();
+            model.Agree(updatesBox?.IsChecked == true);
         }
         else if (shownSetup == SetupDialog.Failed)
         {
@@ -715,6 +724,10 @@ public sealed partial class MainWindow : Window
         if (shownSetup == SetupDialog.Download)
         {
             model.Cancel();
+        }
+        else if (shownSetup == SetupDialog.Consent)
+        {
+            model.NotNow(updatesBox?.IsChecked == true);
         }
         else
         {

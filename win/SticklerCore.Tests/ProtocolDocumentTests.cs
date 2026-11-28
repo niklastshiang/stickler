@@ -164,13 +164,14 @@ public sealed partial class ProtocolDocumentTests
         string S(string key) => line.GetProperty(key).GetString()!;
         double D(string key) => line.GetProperty(key).GetDouble();
         bool B(string key) => line.GetProperty(key).GetBoolean();
+        bool? OptB(string key) => line.TryGetProperty(key, out var value) ? value.GetBoolean() : null;
         int I(string key) => line.GetProperty(key).GetInt32();
         double? Opt(string key) => line.TryGetProperty(key, out var value) ? value.GetDouble() : null;
         return name switch
         {
             "start" => Command.Start,
-            "agree" => Command.Agree,
-            "not_now" => Command.NotNow,
+            "agree" => Command.Agree(OptB("check_updates")),
+            "not_now" => Command.NotNow(OptB("check_updates")),
             "retry_setup" => Command.RetrySetup,
             "open" => Command.Open(S("path")),
             "cancel" => Command.Cancel,
