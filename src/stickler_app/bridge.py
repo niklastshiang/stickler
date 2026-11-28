@@ -22,12 +22,15 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any, TextIO
 
+from stickler import notation
 from stickler_app import (
     backup,
     controller,
+    corrections,
     engraving,
     i18n,
     paths,
+    playback,
     recent,
     session,
     settings,
@@ -80,10 +83,12 @@ def _consent(state: session.Consent) -> dict[str, Any]:
                 "size": setup.model_size(adapter),
             }
         )
+    needs = setup.prerequisite()
     return {
         "song": _path(state.song),
         "models": models,
         "total_size": setup.total_size(state.missing),
+        "needs": None if needs is None else dataclasses.asdict(needs),
     }
 
 
@@ -133,7 +138,28 @@ def _result(state: session.Result) -> dict[str, Any]:
         "musicxml": str(state.notation.musicxml),
         "corrections": dataclasses.asdict(state.wanted),
         "correcting": state.pending is not None,
+        "controls": dataclasses.asdict(_controls(state)),
+        "sheet": state.sheet,
+        "clicks": _path(clicks if (clicks := paths.hits_path(state.song)).is_file() else None),
+        "bars": _bars(state.notation.bars),
     }
+
+
+def _controls(state: session.Result) -> corrections.Controls:
+    """What the corrections controls show for the wanted values (SPEC.md "Mac corrections")."""
+    engraved = state.notation
+    return corrections.controls(
+        state.wanted, beats_per_bar=engraved.meter[0], first_one=engraved.first_downbeat
+    )
+
+
+def _bars(bars: list) -> list[dict[str, Any]]:
+    """The song's bars in played order, each with the written bar it is engraved as and its
+    "Bar n of N" (SPEC.md "Mac playback", scope 1)."""
+    return [
+        {"start": b.start, "end": b.end, "bar": b.written, "label": label}
+        for b, label in zip(bars, playback.labels(bars), strict=True)
+    ]
 
 
 def _failed(state: session.Failed) -> dict[str, Any]:
@@ -165,6 +191,8 @@ def can(state: session.State, *, remove_models: bool) -> dict[str, bool]:
     controller's answer for this same state (`Controller.can_remove_models`, by that rule)."""
     found = session.abilities(state, installed=True, removing=False)
     sent = {f"can_{f.name}": getattr(found, f.name) for f in dataclasses.fields(found)}
+    if sent["can_agree"] and setup.prerequisite() is not None:
+        sent["can_agree"] = False  # the consent only tells what is missing
     return {**sent, "can_remove_models": remove_models}
 
 
@@ -212,6 +240,35 @@ def _number(command: dict[str, Any], name: str, default: float | None = None) ->
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise _bad_argument(name)
     if not 0 < value < float("inf"):
+        raise _bad_argument(name)
+    return float(value)
+
+
+def _seconds(command: dict[str, Any], name: str) -> float:
+    """A finite time in seconds, 0 or later."""
+    value = command.get(name)
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise _bad_argument(name)
+    if not 0 <= value < float("inf"):
+        raise _bad_argument(name)
+    return float(value)
+
+
+def _whole(command: dict[str, Any], name: str, lowest: int | None = None) -> int:
+    value = command.get(name)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _bad_argument(name)
+    if lowest is not None and value < lowest:
+        raise _bad_argument(name)
+    return value
+
+
+def _volume(command: dict[str, Any], name: str) -> float | None:
+    """A volume from 0 to 1; None when the argument is left out."""
+    if name not in command:
+        return None
+    value = command[name]
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 <= value <= 1:
         raise _bad_argument(name)
     return float(value)
 
@@ -322,6 +379,11 @@ class Bridge:
             "restore": lambda c: self._fits(self._ctl.restore(Path(_text(c, "src")))),
             "uninstall_sizes": self._uninstall_sizes,
             "uninstall": lambda c: self._uninstall(_flag(c, "everything")),
+            "jump": self._jump,
+            "step": self._step,
+            "volumes": self._volumes,
+            "playable": self._playable,
+            "correct": self._correct,
             "quit": lambda _c: {},
         }
 
@@ -431,6 +493,8 @@ class Bridge:
         """The A4 pages for the PDF, which the app writes (SPEC point 3). The legend (module
         `legend`) is deferred, as in the GTK app."""
         result = self._result()
+        if result.pending is not None:  # the PDF would have the notes before the correction
+            raise _not_now()
         pages = engraving.a4_pages(self._musicxml())
         return {"title": result.title, "pages": [encode_page(p) for p in pages]}
 
@@ -459,6 +523,78 @@ class Bridge:
         except OSError:
             log.warning("the note size could not be saved")
         return _zoom_reply(new)
+
+    def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
+        """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);
+        null when the song never plays it."""
+        bar, at = _whole(command, "bar", lowest=0), _seconds(command, "at")
+        return {"seconds": playback.jump_target(self._result().notation.bars, bar, at)}
+
+    def _step(self, command: dict[str, Any]) -> dict[str, Any]:
+        """The start of the song bar `by` bars away from `at` (the arrow keys)."""
+        at, by = _seconds(command, "at"), _whole(command, "by")
+        return {"seconds": playback.step(self._result().notation.bars, at, by)}
+
+    def _correct(self, command: dict[str, Any]) -> dict[str, Any]:
+        """One control's change (SPEC.md "Mac corrections", scope 1): shown at once, notated
+        once the changes pause; one that changes nothing sends no state."""
+        given = [name for name in corrections.CHANGES if name in command]
+        if len(given) != 1:
+            raise _bad_argument("change")
+        name = given[0]
+        value: str | int | bool
+        if name == "tempo":
+            value = _text(command, name)
+            if value not in notation.TEMPOS:
+                raise _bad_argument(name)
+        elif name in ("beats_per_bar", "beats_per_bar_by", "first_one", "first_one_by"):
+            value = _whole(command, name)
+        else:
+            value = _flag(command, name)
+            if name == "detected" and not value:
+                raise _bad_argument(name)
+        result = self._result()
+        fix = corrections.change(result.wanted, name, value, shown=_controls(result))
+        if fix == result.wanted:
+            return {}
+        return self._fits(self._ctl.correct(fix))
+
+    @staticmethod
+    def _volumes(command: dict[str, Any]) -> dict[str, Any]:
+        """Remembers the volumes given (for every song, as the GTK app does) and answers the
+        gains to play for `hear`; unsaved they still play for this run."""
+        hear = command.get("hear")
+        if hear not in playback.HEAR:
+            raise _bad_argument("hear")
+        changes = {
+            key: value
+            for key, value in (
+                ("song_volume", _volume(command, "song")),
+                ("hits_volume", _volume(command, "hits")),
+            )
+            if value is not None
+        }
+        chosen = settings.load(settings.store_path())
+        if changes:
+            chosen = dataclasses.replace(chosen, **changes)
+            try:
+                settings.update(settings.store_path(), **changes)
+            except OSError:
+                log.warning("the volumes could not be saved")
+        song, hits = playback.volumes(hear, song=chosen.song_volume, hits=chosen.hits_volume)
+        return {"song": song, "hits": hits}
+
+    def _playable(self, _command: dict[str, Any]) -> dict[str, Any]:
+        """The result's song as FLAC, for a player that cannot read its format; decoded once
+        into the cache. Takes a moment the first time."""
+        song = self._result().song
+        try:
+            made = playback.playable(song, paths.playable_path(song))
+        except RuntimeError as exc:
+            log.warning("%s", exc)
+            text = _("“{name}” cannot be played.").format(name=song.name)
+            raise CommandError("not_playable", text) from exc
+        return {"path": str(made)}
 
     def _back_up(self, dest: Path) -> dict[str, Any]:
         self._ctl.back_up(dest)  # a notice follows
@@ -572,7 +708,7 @@ def main() -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="bridge: %(message)s")
     os.environ.update(paths.packaged_env())
     i18n.setup()
-    protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
+    protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n", buffering=1)
     os.dup2(2, 1)
     sys.stdout = sys.stderr
     sys.stdin.reconfigure(encoding="utf-8")
