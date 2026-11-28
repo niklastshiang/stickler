@@ -45,7 +45,7 @@ internal sealed class UpdateDialog(AppModel model, Strings strings, XamlRoot roo
         Draw();
         box.Checked += (_, _) => Toggled();
         box.Unchecked += (_, _) => Toggled();
-        dialog.PrimaryButtonClick += (_, args) =>
+        dialog.PrimaryButtonClick += (clicked, args) =>
         {
             if (state.Stage == UpdateStage.Failed)
             {
