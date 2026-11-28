@@ -9,7 +9,8 @@ import XCTest
 /// music from a fixed `pages` reply, and how the web view's page gets into a window's picture.
 extension ScreenshotTests {
     static let settings = #""ok": true, "appearance": "system", "zoom": 1.0, "#
-        + #""song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "percent": "100%""#
+        + #""song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "#
+        + #""check_updates": false, "update_shown": 0, "percent": "100%""#
 
     /// The core's `pages` reply for the groove the Python tests engrave (tests/app/fakes.py),
     /// 876 pixels wide: its fields after the id, as `ScriptedCore` answers with them.

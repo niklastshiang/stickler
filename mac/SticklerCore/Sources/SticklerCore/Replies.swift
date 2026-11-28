@@ -53,7 +53,47 @@ public struct Settings: Codable, Equatable, Sendable {
     public var songVolume: Double
     public var hitsVolume: Double
     public var setupAgreed: Bool
+    public var checkUpdates: Bool
+    public var updateShown: Int
     public var percent: String
+}
+
+/// `check_update`: whether the core asks GitHub (`false` for the check at start while that is
+/// off); the result follows as the `update` event.
+public struct Checking: Codable, Equatable, Sendable {
+    public var checking: Bool
+}
+
+/// `set_check_updates`: the remembered state of "Check at every start".
+public struct CheckUpdatesSetting: Codable, Equatable, Sendable {
+    public var checkUpdates: Bool
+}
+
+/// The result of a check (the `update` event): `status` is `newer`, `current` or `failed`;
+/// `heading`, `body` and `notice` are translated by the core and shown as they are.
+public struct UpdateResult: Codable, Equatable, Sendable {
+    public var status: String
+    public var current: Int
+    public var latest: Int?
+    public var url: String
+    public var heading: String
+    public var body: String
+    public var notice: String
+    public var show: Bool
+
+    public init(
+        status: String, current: Int, latest: Int?, url: String, heading: String, body: String,
+        notice: String, show: Bool
+    ) {
+        self.status = status
+        self.current = current
+        self.latest = latest
+        self.url = url
+        self.heading = heading
+        self.body = body
+        self.notice = notice
+        self.show = show
+    }
 }
 
 /// `set_zoom`, `zoom_in`, `zoom_out`, `actual_size`: the new note size.

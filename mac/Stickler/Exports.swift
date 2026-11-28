@@ -118,6 +118,11 @@ struct NoticeBar: View {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: opens)])
                 }
             }
+            if let details = notice.details {
+                Button("Details") {
+                    model.showUpdate(details)
+                }
+            }
             Button {
                 model.dismissNotice()
             } label: {

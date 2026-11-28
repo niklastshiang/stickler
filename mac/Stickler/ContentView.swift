@@ -85,6 +85,9 @@ struct ContentView: View {
             .sheet(item: setupSheet) { _ in
                 SetupSheetView(model: model)
             }
+            .sheet(isPresented: updateShown) {
+                UpdateSheet(model: model)
+            }
             .dropDestination(for: URL.self) { urls, _ in
                 guard canOpen, let song = urls.first(where: Panels.isSong) else { return false }
                 model.open(song.path)
@@ -97,6 +100,13 @@ struct ContentView: View {
         Binding(
             get: { model.phase == .running ? SetupSheet(model.state.screen) : nil },
             set: { _ in })
+    }
+
+    /// "Check for Updates…" shows its dialog while the model has one.
+    private var updateShown: Binding<Bool> {
+        Binding(
+            get: { model.update != nil },
+            set: { if !$0 { model.closeUpdate() } })
     }
 
     /// The inspector is on the window when left open and there is a result to correct.

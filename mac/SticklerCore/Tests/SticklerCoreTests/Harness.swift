@@ -14,8 +14,10 @@ final class FakeCore: Core, @unchecked Sendable {
     private(set) var quitWith: Double?
 
     var sent: [Command] { lock.withLock { commands } }
-    /// The commands without the sheet's `settings` at start, which runs beside them.
-    var actions: [Command] { sent.filter { $0 != .settings } }
+    /// The commands without the sheet's `settings` and the check at start, which run beside them.
+    var actions: [Command] {
+        sent.filter { $0 != .settings && $0 != .checkUpdate(atStart: true) }
+    }
 
     /// The reply's fields after `"id": …, ` for `command`, e.g. `"ok": true, "minutes": 3`.
     func answer(_ command: String, with fields: String) {

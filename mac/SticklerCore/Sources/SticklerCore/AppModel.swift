@@ -26,6 +26,12 @@ public final class AppModel {
         case stopped(CoreEnd)
     }
 
+    /// What the update dialog shows: the check running, or its result.
+    public enum UpdateDialog: Equatable, Sendable {
+        case checking
+        case result(UpdateResult)
+    }
+
     public private(set) var phase: Phase = .launching
     public private(set) var state = AppState.empty
     public private(set) var recent: [RecentRow] = []
@@ -35,6 +41,10 @@ public final class AppModel {
     }
     /// Counts the notices, so a second one that says the same still restarts its timer.
     public private(set) var noticeSerial = 0
+    /// The dialog of "Check for Updates…" while there is one (SPEC.md "Check for updates").
+    public private(set) var update: UpdateDialog?
+    /// "Check at every start", as the core stores it.
+    public private(set) var checkUpdates = false
     /// The core's language (`hello`).
     public private(set) var language: String?
     /// The sheet music of the shown result (module `mac-sheet`).
@@ -145,6 +155,7 @@ public final class AppModel {
         state = .empty
         lastSeq = 0
         notice = nil
+        update = nil
         phase = .running
         sheet.attach(next)
         playback.attach(next)
@@ -174,6 +185,7 @@ public final class AppModel {
                 feed.finish()
             })
         send(.start)
+        send(.checkUpdate(atStart: true))  // the core asks only when the reader turned it on
     }
 
     private func handle(_ signal: Signal, from source: any Core) {
@@ -191,6 +203,7 @@ public final class AppModel {
                 playback.show(next.screen)
             case .recent(let rows): recent = rows
             case .notice(let next): notice = next
+            case .update(let atStart, let result): updated(result, atStart: atStart)
             case .unknown: break
             }
         case .incoming(.reply):
@@ -198,6 +211,18 @@ public final class AppModel {
         case .ended(let end):
             _ = letGo()
             phase = .stopped(end)
+        }
+    }
+
+    /// A check's result: at start a newer release not shown before becomes the notice with its
+    /// "Details"; from the menu it fills the dialog, if the reader did not cancel it.
+    private func updated(_ result: UpdateResult, atStart: Bool) {
+        if atStart {
+            if result.show {
+                notice = Notice(text: result.notice, opens: nil, details: result)
+            }
+        } else if update != nil {
+            update = .result(result)
         }
     }
 
@@ -266,6 +291,38 @@ public final class AppModel {
     /// What "Remove Downloaded Models…" frees, for its dialog.
     public func removalSizes() async -> RemovalSizes? {
         await ask(.removalSizes, RemovalSizes.self)
+    }
+
+    // Check for Updates…
+
+    /// Stickler › "Check for Updates…": the dialog opens at once and the core asks GitHub; its
+    /// result arrives as an event. Also "Try Again".
+    public func checkForUpdates() async {
+        update = .checking
+        if let settings = await ask(.settings, Settings.self) {
+            checkUpdates = settings.checkUpdates
+        }
+        let asked = await ask(.checkUpdate(atStart: false), Checking.self)
+        if asked?.checking != true, update == .checking {
+            update = nil  // refused (its reason is the notice): no dialog waits for nothing
+        }
+    }
+
+    /// The notice's "Details": the dialog with the result the notice told of, asking nobody.
+    public func showUpdate(_ result: UpdateResult) {
+        update = .result(result)
+        dismissNotice()
+    }
+
+    /// "Cancel", "Close" or the end of the dialog; a result still to come is dropped.
+    public func closeUpdate() {
+        update = nil
+    }
+
+    /// The box "Check at every start".
+    public func setCheckUpdates(_ on: Bool) {
+        checkUpdates = on
+        send(.setCheckUpdates(on))
     }
 
     private func send(_ command: Command) {

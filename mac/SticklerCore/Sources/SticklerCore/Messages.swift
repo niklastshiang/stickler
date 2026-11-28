@@ -49,6 +49,9 @@ public enum Incoming: Equatable, Sendable {
             case "state": event = .state(try decoder.decode(StateEvent.self, from: line).state)
             case "recent": event = .recent(try decoder.decode(RecentEvent.self, from: line).rows)
             case "notice": event = .notice(try decoder.decode(Notice.self, from: line))
+            case "update":
+                let update = try decoder.decode(UpdateEvent.self, from: line)
+                event = .update(atStart: update.atStart, update.result)
             default: event = .unknown(name: name)
             }
             self = .event(seq: seq, event)
@@ -68,6 +71,11 @@ public enum Incoming: Equatable, Sendable {
     private struct StateEvent: Decodable { let state: AppState }
 
     private struct RecentEvent: Decodable { let rows: [RecentRow] }
+
+    private struct UpdateEvent: Decodable {
+        let atStart: Bool
+        let result: UpdateResult
+    }
 }
 
 /// The core's first line.
@@ -81,6 +89,8 @@ public enum Event: Equatable, Sendable {
     case state(AppState)
     case recent([RecentRow])
     case notice(Notice)
+    /// The answer to `check_update`, later than its reply.
+    case update(atStart: Bool, UpdateResult)
     /// An event this client does not know (a core from a newer release).
     case unknown(name: String)
 }
@@ -93,14 +103,18 @@ public struct RecentRow: Codable, Equatable, Sendable {
     public var missing: Bool
 }
 
-/// A short message (a toast in GTK, the bar at the bottom here); `opens` a file just saved.
+/// A short message (a toast in GTK, the bar at the bottom here); `opens` a file just saved;
+/// `details` the update the notice tells of (the app's own, never the core's), which its
+/// "Details" button shows.
 public struct Notice: Codable, Equatable, Sendable {
     public var text: String
     public var opens: String?
+    public var details: UpdateResult?
 
-    public init(text: String, opens: String?) {
+    public init(text: String, opens: String?, details: UpdateResult? = nil) {
         self.text = text
         self.opens = opens
+        self.details = details
     }
 
     private enum CodingKeys: String, CodingKey { case text, opens }

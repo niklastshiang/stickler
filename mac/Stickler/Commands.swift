@@ -15,6 +15,10 @@ struct SticklerCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                Task { await model.checkForUpdates() }
+            }
+            .disabled(model.phase != .running)
             Divider()
             Button("Back Up…") { Backups.backUp(model) }
                 .disabled(model.phase != .running)

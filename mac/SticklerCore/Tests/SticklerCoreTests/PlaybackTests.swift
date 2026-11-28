@@ -31,7 +31,8 @@ import Testing
         harness.preset(
             "settings",
             with: #""ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.4, "#
-                + #""hits_volume": 0.9, "setup_agreed": true, "percent": "100%""#)
+                + #""hits_volume": 0.9, "setup_agreed": true, "#
+                + #""check_updates": false, "update_shown": 0, "percent": "100%""#)
         let model = harness.model(player: FakePlayer())
         model.launch()
         #expect(await settled { model.playback.songVolume == 0.4 })

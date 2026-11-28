@@ -104,6 +104,10 @@ func documentSections(under top: String) throws -> Set<String> {
                 names.insert("notice")
                 let encoded = try object(encoding: notice)
                 #expect(encoded == without(dict, "event", "seq"))
+            case .update(let atStart, let result):
+                names.insert("update")
+                #expect(atStart == dict["at_start"] as? Bool)
+                #expect(try object(encoding: result) == dict["result"] as? NSDictionary)
             case .unknown(let name):
                 Issue.record("unknown event \(name)")
             }
@@ -126,7 +130,8 @@ let sampleCommands: [Command] = [
     .backupSummary(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"),
     .restore(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"), .uninstallSizes,
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
-    .volumes(hear: .hits, song: 0.6, hits: nil), .playable, .correct(.tempo(.half)), .quit
+    .volumes(hear: .hits, song: 0.6, hits: nil), .playable, .correct(.tempo(.half)),
+    .checkUpdate(atStart: true), .setCheckUpdates(true), .quit
 ]
 
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
@@ -169,7 +174,9 @@ let payloads: [String: @Sendable (Reply) throws -> NSDictionary] = [
     "jump": { try object(encoding: $0.payload(Seconds.self)) },
     "step": { try object(encoding: $0.payload(Seconds.self)) },
     "volumes": { try object(encoding: $0.payload(Gains.self)) },
-    "playable": { try object(encoding: $0.payload(Playable.self)) }
+    "playable": { try object(encoding: $0.payload(Playable.self)) },
+    "check_update": { try object(encoding: $0.payload(Checking.self)) },
+    "set_check_updates": { try object(encoding: $0.payload(CheckUpdatesSetting.self)) }
 ]
 
 func payloadMatches(_ command: String, _ line: Data) throws -> NSDictionary? {
