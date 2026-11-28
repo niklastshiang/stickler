@@ -1652,12 +1652,12 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Verify: the review's findings and what became of each, in this task's note; the screenshots
   - Dependencies: 234, 235
 
-- [ ] **Task 237: The owner's check** (S, the owner's)
+- [x] **Task 237: The owner's check** (S, the owner's): approved 2026-11-28 (owner: "Passt", after the stills and "Mesure 6/97").
   - Acceptance: the owner has seen the apps in French (Linux, and the Mac and Windows where at hand) and approves; a French speaker's check is optional.
   - Dependencies: 236
 
 ### Checkpoint AM
-- [ ] All success criteria of SPEC.md "French" met (owner)
+- [x] All success criteria of SPEC.md "French" met (owner, 2026-11-28; criterion 4, every package of release 12, is checked at the release)
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
