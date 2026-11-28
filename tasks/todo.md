@@ -1632,22 +1632,22 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ## Phase 36: Release 12, French (approved 2026-11-28, SPEC.md "French")
 
-- [ ] **Task 233: The plural rule `n > 1` in every app, French in the packages** (M)
+- [x] **Task 233: The plural rule `n > 1` in every app, French in the packages** (M): done 2026-11-28 (37d7cd6; the `.deb`/`.rpm` entry came with 234, as nFPM needs the file). The Windows tables carry a rule other than `n != 1` under the key "".
   - Acceptance: `scripts/xcstrings.py` and `scripts/winstrings.py` accept `nplurals=2; plural=(n > 1);` besides `n != 1` and still refuse any other rule; `Strings.Plural` in the Windows core picks `one` for 0 and 1 when the table's language is French; `packaging/nfpm.yaml` installs `fr`'s `.mo`; the installer lists `french` (`compiler:Languages\French.isl`) in `scripts/winstrings.py`'s `INNO_LANGUAGES` and `win/installer/Stickler.iss`.
   - Verify: `uv run pytest -q tests/test_xcstrings.py tests/test_winstrings.py` with a French plural; `dotnet test` in the `win` workflow (`StringsTests`)
   - Dependencies: none · Files: `scripts/xcstrings.py`, `scripts/winstrings.py`, `win/SticklerCore/Strings.cs`, `win/SticklerCore.Tests/StringsTests.cs`, `packaging/nfpm.yaml`, `win/installer/Stickler.iss`, tests
 
-- [ ] **Task 234: `po/fr.po`** (L)
+- [x] **Task 234: `po/fr.po`** (L): done 2026-11-28 (cfa4ff7): 235 texts; every GTK page fits 360 px in French.
   - Acceptance: `fr` in `po/LINGUAS`; every text of `po/stickler.pot` translated as SPEC.md "French" asks (vous, typography, drum words), no fuzzy entry; `scripts/i18n.sh` run, so the Mac's String Catalog and `win/Stickler/Strings/fr.json` carry French; the French lines of `win/installer/Messages.iss`; every test that lists the languages takes `fr`.
   - Verify: `uv run pytest -q tests/app/test_translations.py tests/app/test_mac_texts.py tests/app/test_win_texts.py tests/gtk/test_widgets.py tests/test_mac_bundle.py`; `scripts/check.sh task`
   - Dependencies: 233 · Files: `po/LINGUAS`, `po/fr.po`, `po/stickler.pot`, `mac/Stickler/Localizable.xcstrings`, `win/Stickler/Strings/fr.json`, `win/installer/Messages.iss`, tests
 
-- [ ] **Task 235: The texts that name the languages** (S)
+- [x] **Task 235: The texts that name the languages** (S): done 2026-11-28 (24397ff); the MetaInfo's notes come from `tasks/release-12-notes.md` at the release.
   - Acceptance: the website's "In three languages" says four with "Français" (English and German page), the README's feature list and project tree, the MetaInfo's next release notes, `docs/mac-development.md`'s languages to try.
   - Verify: `uv run pytest -q tests/test_site.py`; a look at the start page in both languages
   - Dependencies: 234 · Files: `site/index.html`, `site/de/index.html`, `README.md`, `packaging/ng.tshia.Stickler.metainfo.xml`, `docs/mac-development.md`
 
-- [ ] **Task 236: Review and the windows in French** (M)
+- [x] **Task 236: Review and the windows in French** (M): done 2026-11-28 (94e1202). The review found no placeholder, typography, register or agreement errors; two wrong meanings ("libre" for the NC licence, "À modifier" read as a to-do) and ten wordings, all applied but "jouer dessus" (usual among musicians). The GTK stills in French (empty, analysing, sheet, corrections, narrow) showed nothing cut off; `demo.py` had never loaded the catalogues (its stills were English in any language), fixed, with `STICKLER_DEMO_LANGUAGE`. Seen: with the corrections open, the playback bar's position slider gets short in French ("Mesure 6 sur 97", "Morceau | Frappes | Les deux" are wider). `check`, `mac` (46161284408) and `win` (46161334335, started by hand: the push did not trigger it) green on `claude/*-french`.
   - Acceptance: a fresh-context subagent has reviewed `po/fr.po` against the English texts, their comments and the glossary; each finding checked, the right ones applied; the GTK app looked at in French at 360 px and full size; the `mac` and `win` workflows green (their screenshots are English; French is checked there by the tests).
   - Verify: the review's findings and what became of each, in this task's note; the screenshots
   - Dependencies: 234, 235
