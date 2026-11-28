@@ -907,3 +907,23 @@ Design decisions:
 | The fixture's sheet does not match the Mac's width | Low | the test asserts the `pages` request's width, as `M6-sheet` does |
 | `:has()` with radios is read oddly by a screen reader | Low | a `<fieldset>` with `<legend>`, checked with Orca and VoiceOver by the owner |
 
+
+## Release 12: French (approved 2026-11-28, SPEC.md "French")
+
+French as the fourth language of the GTK, Mac and Windows apps and the installer, in standard
+French with "vous"; the website stays English and German. Tasks 233–237.
+
+Design decisions:
+- **Code before catalogue** (233 before 234): both string-table scripts refuse every plural rule
+  but `n != 1` today, and the Windows app picks `one` only for 1; French's `n > 1` needs all three
+  first, so the catalogue can be generated the moment it exists.
+- **One catalogue, three apps**: `po/fr.po` is the only file translated; `scripts/i18n.sh` writes
+  the Mac's String Catalog and the Windows tables from it, as for German and Spanish.
+- **A reviewer without this conversation** (236): the translation is checked by a subagent that
+  sees only the catalogue, the glossary and the comments, so it reads the French as a user would.
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| French runs wider than 360 px on a GTK page | Medium | shorter French wording first (the width test names the page); never a change to the English text without asking |
+| A wrong meaning nobody here can hear (no French speaker checks) | Medium | the fresh-context review; the comments for translators made more precise where the reviewer was unsure; a French speaker's check welcome later |
+| U+202F (narrow no-break space) missing from a font | Low | Adwaita Sans, SF and Segoe UI have it; the screenshots of each app show it |

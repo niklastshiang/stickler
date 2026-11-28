@@ -1630,6 +1630,35 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 - [x] **Website: the Windows app in A look around, two sections at the end** (SPEC.md "Website", "Change 2026-11-27"): done 2026-11-27 on `claude/win-site`. The switch reads Mac | Linux | Windows; the Windows row's eight pictures were taken in the test VM from the build of 13efe40 with Eyesplit's real analysis (`scripts/site_win.py take`); "Uninstalling" and "About the author" are a section each. Found while taking the pictures and fixed in the app (for the next release): the switches' words followed Windows' display language ("Ein" in the English app), and the title bar stayed light in dark.
 - [x] Online 2026-11-27 (owner: "Website online stellen"): `main` moved to the branch, the `site` workflow run by hand with `deploy`. The two fixes in the app wait for release 12, which gets more features (owner, 2026-11-27).
 
+## Phase 36: Release 12, French (approved 2026-11-28, SPEC.md "French")
+
+- [ ] **Task 233: The plural rule `n > 1` in every app, French in the packages** (M)
+  - Acceptance: `scripts/xcstrings.py` and `scripts/winstrings.py` accept `nplurals=2; plural=(n > 1);` besides `n != 1` and still refuse any other rule; `Strings.Plural` in the Windows core picks `one` for 0 and 1 when the table's language is French; `packaging/nfpm.yaml` installs `fr`'s `.mo`; the installer lists `french` (`compiler:Languages\French.isl`) in `scripts/winstrings.py`'s `INNO_LANGUAGES` and `win/installer/Stickler.iss`.
+  - Verify: `uv run pytest -q tests/test_xcstrings.py tests/test_winstrings.py` with a French plural; `dotnet test` in the `win` workflow (`StringsTests`)
+  - Dependencies: none · Files: `scripts/xcstrings.py`, `scripts/winstrings.py`, `win/SticklerCore/Strings.cs`, `win/SticklerCore.Tests/StringsTests.cs`, `packaging/nfpm.yaml`, `win/installer/Stickler.iss`, tests
+
+- [ ] **Task 234: `po/fr.po`** (L)
+  - Acceptance: `fr` in `po/LINGUAS`; every text of `po/stickler.pot` translated as SPEC.md "French" asks (vous, typography, drum words), no fuzzy entry; `scripts/i18n.sh` run, so the Mac's String Catalog and `win/Stickler/Strings/fr.json` carry French; the French lines of `win/installer/Messages.iss`; every test that lists the languages takes `fr`.
+  - Verify: `uv run pytest -q tests/app/test_translations.py tests/app/test_mac_texts.py tests/app/test_win_texts.py tests/gtk/test_widgets.py tests/test_mac_bundle.py`; `scripts/check.sh task`
+  - Dependencies: 233 · Files: `po/LINGUAS`, `po/fr.po`, `po/stickler.pot`, `mac/Stickler/Localizable.xcstrings`, `win/Stickler/Strings/fr.json`, `win/installer/Messages.iss`, tests
+
+- [ ] **Task 235: The texts that name the languages** (S)
+  - Acceptance: the website's "In three languages" says four with "Français" (English and German page), the README's feature list and project tree, the MetaInfo's next release notes, `docs/mac-development.md`'s languages to try.
+  - Verify: `uv run pytest -q tests/test_site.py`; a look at the start page in both languages
+  - Dependencies: 234 · Files: `site/index.html`, `site/de/index.html`, `README.md`, `packaging/ng.tshia.Stickler.metainfo.xml`, `docs/mac-development.md`
+
+- [ ] **Task 236: Review and the windows in French** (M)
+  - Acceptance: a fresh-context subagent has reviewed `po/fr.po` against the English texts, their comments and the glossary; each finding checked, the right ones applied; the GTK app looked at in French at 360 px and full size; the `mac` and `win` workflows green with the French screenshots looked at.
+  - Verify: the review's findings and what became of each, in this task's note; the screenshots
+  - Dependencies: 234, 235
+
+- [ ] **Task 237: The owner's check** (S, the owner's)
+  - Acceptance: the owner has seen the apps in French (on Linux at least) and approves; a French speaker's check is optional.
+  - Dependencies: 236
+
+### Checkpoint AM
+- [ ] All success criteria of SPEC.md "French" met (owner)
+
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
 - [x] **A website for Stickler** (owner, 2026-11-18; online 2026-11-20, Phase 22): interviewed 2026-11-18 (`docs/intent/website.md`), spec approved 2026-11-18 (SPEC.md "Website"): plain HTML/CSS in English and German, GitHub Pages at `stickler.tshia.ng`, a look of its own matching the app, built now and online with release 8. Figtree and Apricot chosen, light and dark follow the browser (pictures and video too), WCAG 2.2 AA, "About the author" instead of "How it's made" (owner). Mockup on the private canvas "Stickler website" (https://claude.ai/artifact/UwYfekTuMnMWTVhWb5xk4s). Open: the hero's line, the author text and photo, an imprint (legal, owner). Example song: "Fluffing a Duck" (owner). First noted from tuxtalk.app; the older "GitHub Pages site" idea is dropped in its favour.
@@ -1728,7 +1757,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 
 - [ ] **A test icon for builds that are not a release (owner, 2026-11-22: idea for later)**: the owner installs the `mac` and release workflows' apps from branches on the Mac; they look like the released app in the Dock and Finder. Seen at MustafaNatur/blueprint (MIT, Swift, macOS only): a blueprint version of the icon with a badge such as "DEV" for debug builds. For Stickler: `scripts/mac_icon.py` draws a second bundle (e.g. the drawing on blue or with a "TEST" badge), and builds that are not from a tag use it through `ASSETCATALOG_COMPILER_APPICON_NAME`; the same could hold for the GTK app's development builds. Not the tool itself (it would need Homebrew in the workflow).
 
-- [ ] **French as a fourth language (owner, 2026-11-22)**: the apps in French, as Spanish came in Task 70. To decide with the owner first: only the apps or the website too (today English and German only: `site/` would get `/fr/` with every page, and `tests/test_site.py` compares the languages pairwise); France's French or a neutral one; "tu" or "vous" (the other languages say "du" and "tú"). What it touches: `po/fr.po` (the GTK app, 181 strings in `po/stickler.pot`) with `po/LINGUAS`, the Mac app's `Localizable.xcstrings` (`scripts/xcstrings.py`; the Mac texts come from the GTK catalogue), the MetaInfo's translated texts, the tests that check every catalogue (complete, placeholders kept, the width test measures French: it runs long), a look at the windows in French on Linux and the Mac, and SPEC.md's list of languages. The sheet's "Drumset" stays English, as in every language.
+- [x] **French as a fourth language (owner, 2026-11-22)**: specified 2026-11-28 (owner: apps only, standard French, "vous"), SPEC.md "French", Phase 36. the apps in French, as Spanish came in Task 70. To decide with the owner first: only the apps or the website too (today English and German only: `site/` would get `/fr/` with every page, and `tests/test_site.py` compares the languages pairwise); France's French or a neutral one; "tu" or "vous" (the other languages say "du" and "tú"). What it touches: `po/fr.po` (the GTK app, 181 strings in `po/stickler.pot`) with `po/LINGUAS`, the Mac app's `Localizable.xcstrings` (`scripts/xcstrings.py`; the Mac texts come from the GTK catalogue), the MetaInfo's translated texts, the tests that check every catalogue (complete, placeholders kept, the width test measures French: it runs long), a look at the windows in French on Linux and the Mac, and SPEC.md's list of languages. The sheet's "Drumset" stays English, as in every language.
 
 - [x] **The website's "how it works" as a story that follows the scroll, without JavaScript (owner, 2026-11-22: idea for later)** (specified 2026-11-22: SPEC "Website", "Change 2026-11-22"; Phase 26): seen at tuxtalk.app: four steps scroll by next to a sticky picture that changes with the step in view (there `site.js` picks the step and sets `data-step`; the pictures change by CSS). For Stickler in CSS only (SPEC "Website": JavaScript only where HTML and CSS cannot): scroll-driven animations (`view-timeline`/`animation-timeline: view()`; Baseline since October 2026: Chrome and Edge 115, Safari 26, Firefox 159, per web.dev). A sticky stage animated by the steps' timelines needs `timeline-scope`, whose support was not confirmed on 2026-11-22; the safe form gives each step its own sticky picture that fades with `view()`. Without support the steps simply stand one under the other; `prefers-reduced-motion` turns it off. Steps, for example: drop a song in → the models listen → the sheet music appears → play along and export. Pictures from the app (light and dark), in English and German; axe and the site's checks as for every page.
 

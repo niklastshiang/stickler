@@ -418,6 +418,8 @@ GitHub archive, because the runtime has no git.
   neutral Latin American Spanish, informal "tú" as German "du", drum words as used there
   (bombo, redoblante, platillos). `po/LINGUAS` lists the languages; the tests check every one
   for completeness, kept placeholders and the 360 px width.
+  **French is the fourth language** (owner, 2026-11-28; SPEC.md "French"): standard French,
+  formal "vous", the apps only (not the website).
 - **Coverage:** the app's logic is kept apart from its widgets and falls under the 95% rule;
   pure widget code is excluded like `cli.py`. CONSTRAINTS.md is extended accordingly when
   `app-shell` fixes the paths.
@@ -5218,6 +5220,78 @@ GitHub releases of `astral-sh/uv` (0.13.9, 0.13.10) and `astral-sh/python-build-
 apply) and docs.signpath.io (trusted build systems, GitHub); Microsoft Learn (operating system
 version, Windows 11 release information, KNOWNFOLDERID). Measured here: the app's published
 folder (2026-11-26).
+
+## French (module `french`, release 12)
+
+> Status: **approved** by the owner on 2026-11-28 ("Danach kümmere dich bitte um französisch";
+> the three decisions below chosen by the owner the same day). Plan: `tasks/plan.md` ("French"),
+> tasks 233–237. Replaces the todo "French as a fourth language".
+
+**Objective.** A drummer whose computer is set to French gets Stickler in French on Linux, the
+Mac and Windows, as German and Spanish speakers do.
+
+**Decisions (owner, 2026-11-28).**
+1. **The apps only**: the GTK app, the Mac app, the Windows app with its installer, and the
+   core's texts they show. The website stays in English and German (as for Spanish: "the site
+   may follow if people ask"); only its sentence that lists the app's languages changes.
+2. **Standard French** (`fr`, words as in France), understood in Belgium, Switzerland, Canada
+   and Africa, as Apple's and Microsoft's French is. No `fr_CA`.
+3. **"vous"**, as macOS, Windows and GNOME address the user in French; German and Spanish keep
+   "du" and "tú".
+
+**Scope.**
+1. **`po/fr.po`** with every text of `po/stickler.pot` translated, `fr` added to `po/LINGUAS`.
+   Plural rule `nplurals=2; plural=(n > 1);` (French treats 0 as singular: "0 page").
+   Typography: a no-break space (U+00A0) before ":", a narrow no-break space (U+202F) before
+   ";", "!" and "?" and inside « », the typographic apostrophe ’; quoted names in « » where
+   English has “ ”; "…" stays. Drum words as French drummers use them: batterie, grosse caisse,
+   caisse claire, charleston, tom (basse, alto, aigu), cymbale crash, cymbale ride; partition
+   (sheet music), mesure (bar), temps (beat), clic (click track). The sheet's "Drumset" stays
+   English, as in every language. Menus and buttons use the words the system uses in French
+   (Fichier, Affichage, Aide, Quitter, Annuler, Enregistrer, as Windows says them).
+2. **The plural rule in every app.** `scripts/xcstrings.py` and `scripts/winstrings.py` accept
+   `n > 1` besides `n != 1` (both have two forms, `one`/`other`; the String Catalog applies
+   French's CLDR rule itself). The Windows app's `Strings.Plural` picks `one` for 0 and 1 in
+   French, for 1 elsewhere. Any other rule still stops the scripts.
+3. **The packages carry the French catalogue**: the `.deb` and `.rpm` (`packaging/nfpm.yaml`
+   lists each `.mo`), the Flatpak, the AppImage, the Mac bundle and the Windows layout (these
+   four take every `po/*.po` already). The installer gets Inno Setup's own `French.isl` and the
+   French lines of `win/installer/Messages.iss`, in "vous".
+4. **Texts that name the languages**: the website's "In three languages" becomes four (English
+   and German page), the README's feature list and project tree, the MetaInfo's next release
+   notes; `docs/mac-development.md` where it lists the languages to try.
+5. **Tests**: every place that lists the languages takes `fr` (the catalogue complete, its
+   placeholders kept, the GTK window's pages within 360 px in French, the Mac's and Windows'
+   string tables, the Mac bundle's `.mo` files); a test that the French plural picks the
+   singular for 0 and 1 in the Windows tables.
+
+**Checks.** A fresh-context review of `po/fr.po` (a subagent that sees the catalogue, the
+glossary above and the English texts' comments, not this conversation's translation) for
+wrong meaning, register ("vous" throughout), typography and consistent drum words; its findings
+checked before any is applied. The GTK app looked at in French at 360 px and at full size; the
+Mac and Windows apps in French from their workflows' screenshots. A check by a French speaker
+is welcome but not required for the release (Spanish was released unchecked too); it is noted
+in the release notes' wording as for Spanish.
+
+**Boundaries.**
+- **Always:** `po/` stays the one place to translate; `scripts/i18n.sh` regenerates the Mac's and
+  Windows' tables; every French text in "vous".
+- **Ask first:** French on the website; another French variant; changing an English text to make
+  the French one fit.
+- **Never:** machine translation services (the texts do not leave this computer); a French text
+  the tests have not seen in every app.
+
+**Success criteria.**
+1. With the system's language set to French, the GTK app, the Mac app and the Windows app show
+   every one of their texts in French, the core's messages included; with any other language
+   they are unchanged.
+2. `po/fr.po` is complete, without fuzzy entries, its placeholders kept, plural forms right for
+   0, 1 and 2.
+3. No page of the GTK window is wider than 360 px in French; the Mac and Windows windows show
+   no cut-off French text in the workflows' screenshots.
+4. Every package of release 12 carries the French catalogue; the installer speaks French on a
+   French Windows.
+5. `scripts/check.sh task` green; the `mac` and `win` workflows green.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
