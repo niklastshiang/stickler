@@ -128,13 +128,11 @@ private struct CommandWire: Encodable {
             try container.encode(everything, forKey: .everything)
         case .backupSummary(let src), .restore(let src):
             try container.encode(src, forKey: .src)
-        case .agree(let box), .notNow(let box):
-            try container.encodeIfPresent(box, forKey: .checkUpdates)  // the welcome page's box
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
         case .setCheckUpdates(let enabled):
             try container.encode(enabled, forKey: .enabled)
-        case .jump, .step, .volumes, .correct:
+        case .agree, .notNow, .jump, .step, .volumes, .correct:
             try encodePlaying(command, into: &container)
         default:
             break
@@ -146,6 +144,8 @@ private struct CommandWire: Encodable {
 
     private func encodePlaying(_ command: Command, into box: inout Box) throws {
         switch command {
+        case .agree(let checks), .notNow(let checks):
+            try box.encodeIfPresent(checks, forKey: .checkUpdates)  // the welcome page's box
         case .jump(let bar, let from):
             try box.encode(bar, forKey: .bar)
             try box.encode(from, forKey: .from)

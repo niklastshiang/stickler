@@ -120,7 +120,8 @@ func documentSections(under top: String) throws -> Set<String> {
 
 /// The commands as the documents' examples write them.
 let sampleCommands: [Command] = [
-    .start, .agree(checkUpdates: true), .notNow(checkUpdates: false), .retrySetup, .open(path: "/Users/me/Music/Eye of the Tiger.flac"),
+    .start, .agree(checkUpdates: true), .notNow(checkUpdates: false), .retrySetup,
+    .open(path: "/Users/me/Music/Eye of the Tiger.flac"),
     .cancel, .retry, .close, .pages(width: 800, zoom: 1.25), .a4Pages,
     .exportMusicXML(dest: "/Users/me/Desktop/Eye of the Tiger.musicxml"), .drumTrackCost,
     .exportDrumTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac"),

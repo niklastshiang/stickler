@@ -121,7 +121,9 @@ struct ConsentSheet: View {
                 Button("Not Now") { model.notNow(checkUpdates: checksUpdates) }
                     .keyboardShortcut(.cancelAction)
                     .disabled(!model.state.can.notNow)
-                Button(localized("Download %1$@", consent.totalSize)) { model.agree(checkUpdates: checksUpdates) }
+                Button(localized("Download %1$@", consent.totalSize)) {
+                    model.agree(checkUpdates: checksUpdates)
+                }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.state.can.agree)
             }

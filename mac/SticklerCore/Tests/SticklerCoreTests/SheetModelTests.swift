@@ -66,7 +66,8 @@ struct ZoomStep {
             "settings",
             with: #""ok": true, "appearance": "system", "zoom": 1.25, "song_volume": 0.7, "#
                 + #""hits_volume": 1.0, "setup_agreed": true, "#
-                + #""check_updates": false, "update_shown": 0, "updates_asked": true, "percent": "125%""#)
+                + #""check_updates": false, "update_shown": 0, "updates_asked": true, "#
+                + #""percent": "125%""#)
         model.launch()
         #expect(await settled { model.sheet.percent == "125%" })
         #expect(model.sheet.zoom == 1.25)
@@ -262,7 +263,8 @@ struct ZoomStep {
             "settings",
             with: #""ok": true, "appearance": "system", "zoom": 1.25, "song_volume": 0.7, "#
                 + #""hits_volume": 1.0, "setup_agreed": true, "#
-                + #""check_updates": false, "update_shown": 0, "updates_asked": true, "percent": "125%""#,
+                + #""check_updates": false, "update_shown": 0, "updates_asked": true, "#
+                + #""percent": "125%""#,
             after: .milliseconds(50))
         // the core's first event, as after every `hello`
         try harness.core.emit(#"{"event": "state", "seq": 1, "state": \#(emptyState)}"#)
