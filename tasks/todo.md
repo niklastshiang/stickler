@@ -1691,12 +1691,13 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Verify: the commands' output in this task's note
   - Dependencies: 238–241
 
-- [ ] **Task 245: The box on the welcome page and in the Windows installer** (M) (owner, 2026-11-28: "beim Installationsfenster oder beim ersten Starten bei den Modellen direkt einen Haken"; ticked, plus the installer)
+- [x] **Task 245: The box on the welcome page and in the Windows installer** (M): done 2026-11-28: core, GTK and installer here (23d06c4; the GTK page looked at in English and at 360 px in French, where the box's label wraps); the Mac (`mac` 46174096809) and Windows (`win` 46173482377) welcome pages by subagents, checked here. The installer's task is not yet run on a real Windows: at the owner's check. (owner, 2026-11-28: "beim Installationsfenster oder beim ersten Starten bei den Modellen direkt einen Haken"; ticked, plus the installer)
   - Acceptance: SPEC.md "Check for updates", change 2026-11-28: the core's `updates_asked`, `updates.offered`, `consent.check_updates`, `agree`/`not_now` with `check_updates`; the GTK welcome page's box; the installer's task on a fresh install writing the settings; the Mac and Windows welcome pages' box; README, privacy page and release notes say "on unless unticked".
   - Verify: `uv run pytest -q tests/app tests/test_winstrings.py`; `scripts/gtk.sh test`; the `mac` and `win` workflows
   - Dependencies: 238–242
 
 - [ ] **Task 244: The owner's check** (S, the owner's)
+  - Next session (owner, 2026-11-28: the session ended here): build the packages of `claude/updates` again (`gh workflow run release.yml --ref <branch>` on a pushed branch; it publishes nothing without a tag), install the `.deb`/`.rpm` into the Distroboxes and the Flatpak on the host, then the owner's check: "Check for Updates…" and its box on Linux, the Mac and Windows (also HTTPS there, task 243), the welcome page's box, and the Windows installer's task on a fresh install. Then `claude/updates` into `main`. After that the open points from 2026-11-28: tick "App feature: export the drum track" (the app has "Drum Track…" since release 5), and the owner's own two (the Mac app in Spanish; where the README's old GIF is still seen).
   - Acceptance: the owner has used the entry and the option on Linux (and the Mac or Windows where at hand) and approves.
   - Dependencies: 242, 243
 
