@@ -30,8 +30,8 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
         ])
         #expect(await settled { model.state.screen.kind == "result" })
         #expect(model.title == "Eye of the Tiger" && model.subtitle == "Survivor · ♩ = 109 · 4/4")
-        let at = Command.checkUpdate(atStart: true)
-        #expect(await settled { core.sent.filter { $0 != .settings && $0 != at } == [.start] })
+        let atStart = Command.checkUpdate(atStart: true)
+        #expect(await settled { core.sent.filter { $0 != .settings && $0 != atStart } == [.start] })
         await core.quit(seconds: 3)
     }
 
