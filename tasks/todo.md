@@ -1697,7 +1697,8 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Dependencies: 238–242
 
 - [ ] **Task 244: The owner's check** (S, the owner's)
-  - Next session (owner, 2026-11-28: the session ended here): build the packages of `claude/updates` again (`gh workflow run release.yml --ref <branch>` on a pushed branch; it publishes nothing without a tag), install the `.deb`/`.rpm` into the Distroboxes and the Flatpak on the host, then the owner's check: "Check for Updates…" and its box on Linux, the Mac and Windows (also HTTPS there, task 243), the welcome page's box, and the Windows installer's task on a fresh install. Then `claude/updates` into `main`. After that the open points from 2026-11-28: tick "App feature: export the drum track" (the app has "Drum Track…" since release 5), and the owner's own two (the Mac app in Spanish; where the README's old GIF is still seen).
+  - Linux passed 2026-11-28 (owner: "Alles auf Linux passt"), with the packages of release workflow run 46175634579 (49ad6e7, nothing published): the `.deb` in `stickler-ubuntu`, the `.rpm` in `stickler-fedora`, the Flatpak on the host. Left: the Mac and Windows (the `mac` and `windows` artifacts of that run), including HTTPS there (task 243) and the Windows installer's task on a fresh install.
+  - Next session (owner, 2026-11-28: the session ended here): build the packages of `claude/updates` again (`gh workflow run release.yml --ref <branch>` on a pushed branch; it publishes nothing without a tag), install the `.deb`/`.rpm` into the Distroboxes and the Flatpak on the host, then the owner's check: "Check for Updates…" and its box on Linux, the Mac and Windows (also HTTPS there, task 243), the welcome page's box, and the Windows installer's task on a fresh install. Then `claude/updates` into `main`. After that the open points from 2026-11-28: the owner's own two (the Mac app in Spanish; where the README's old GIF is still seen).
   - Acceptance: the owner has used the entry and the option on Linux (and the Mac or Windows where at hand) and approves.
   - Dependencies: 242, 243
 
@@ -1816,7 +1817,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **The app icon's background in orange, like the website (owner, 2026-11-20: later)**: done 2026-11-20. The Mac icon's background is `#e8894a` (owner chose it over the website's `#f4a26b`, among rendered variants: "mac-e8894a"); the sticks keep their light wood in both icons (a first try with dark sticks in both was taken back, owner); the GNOME icon is unchanged and stays free-standing. `scripts/mac_icon.py` wrote the master and the seven pictures. Not changed: the design board copies in `docs/design/` (history) and the MetaInfo's branding colours.
   - The website's orange is `--accent: #f4a26b` (`site/style.css`). Icons: `packaging/icons/ng.tshia.Stickler.svg` (also `site/images/icon.svg`, the same file) and `ng.tshia.Stickler-macos.svg`; the symbolic icon has no colour. Check the contrast of the drawing on the new background, and rebuild what is made from the icons (the Mac icon via `scripts/mac_icon.py`; the site and the README use the SVG directly).
 
-- [ ] **App feature: export the drum track**
+- [x] **App feature: export the drum track**: done with Task 46 (3fdf8e3, 2026-11-15), shipped since release 5: "Drum Track…" in the export menu, as FLAC or WAV (ticked 2026-11-28).
   - Wish (2026-11-12): a button in the app that exports the separated drum stem ("can't hurt to have it").
   - Implementation: the stem already exists as an intermediate result. `transcribe_song` should return its path, and the GUI saves it as WAV or FLAC (FLAC via ffmpeg).
 

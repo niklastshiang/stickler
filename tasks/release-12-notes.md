@@ -1,6 +1,6 @@
 # Release 12: the notes' draft
 
-Stickler in French ([how to install](https://github.com/niklastshiang/stickler#-install-the-app)).
+Stickler in French, and a way to find out about new releases ([how to install](https://github.com/niklastshiang/stickler#-install-the-app)).
 
 ### Added
 - **Check for Updates…** in every app (the main menu, the Stickler menu on a Mac, Help on Windows): it asks GitHub for the newest release and says which file to download for the way you installed Stickler. The same check at every start is offered, ticked, on the welcome page of a new install (and in the Windows installer); untick it there or later in the dialog, and Stickler goes online for this only when you ask.
