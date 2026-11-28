@@ -30,7 +30,8 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
         ])
         #expect(await settled { model.state.screen.kind == "result" })
         #expect(model.title == "Eye of the Tiger" && model.subtitle == "Survivor · ♩ = 109 · 4/4")
-        #expect(await settled { core.sent.filter { $0 != .settings } == [.start] })
+        let at = Command.checkUpdate(atStart: true)
+        #expect(await settled { core.sent.filter { $0 != .settings && $0 != at } == [.start] })
         await core.quit(seconds: 3)
     }
 
@@ -65,7 +66,8 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
         let (model, core) = try model([#"{"event": "recent", "seq": 1, "rows": \#(rows)}"#])
         #expect(await settled { model.recent.count == 2 })
         model.clearRecent()
-        #expect(await settled { core.sent.count == 5 })  // with `start` and two `settings`
+        // with `start`, the check at start and two `settings`
+        #expect(await settled { core.sent.count == 6 })
         #expect(core.sent.contains(.forgetRecent(path: "/m/a.flac")))
         #expect(core.sent.contains(.forgetRecent(path: "/m/b.flac")))
     }
