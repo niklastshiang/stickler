@@ -25,45 +25,45 @@ msgid ""
 "already on this computer stay; the settings are replaced."
 msgstr ""
 
-#: src/stickler_app/bridge.py:221
+#: src/stickler_app/bridge.py:223
 msgid "This is not possible right now."
 msgstr ""
 
-#: src/stickler_app/bridge.py:226
+#: src/stickler_app/bridge.py:228
 #, python-brace-format
 msgid "The value of “{argument}” is not valid."
 msgstr ""
 
-#: src/stickler_app/bridge.py:432
+#: src/stickler_app/bridge.py:437
 msgid "The request could not be read."
 msgstr ""
 
-#: src/stickler_app/bridge.py:436
+#: src/stickler_app/bridge.py:441
 #, python-brace-format
 msgid "Stickler does not know the command “{name}”."
 msgstr ""
 
-#: src/stickler_app/bridge.py:446
+#: src/stickler_app/bridge.py:451
 msgid "Something went wrong inside Stickler."
 msgstr ""
 
-#: src/stickler_app/bridge.py:595
+#: src/stickler_app/bridge.py:636
 #, python-brace-format
 msgid "“{name}” cannot be played."
 msgstr ""
 
-#: src/stickler_app/bridge.py:608 src/stickler_app/controller.py:390
+#: src/stickler_app/bridge.py:649 src/stickler_app/controller.py:390
 #: src/stickler_gtk/ui/window.py:637
 #, python-brace-format
 msgid "This is no Stickler backup: {reason}"
 msgstr ""
 
-#: src/stickler_app/bridge.py:624 src/stickler_gtk/ui/window.py:686
+#: src/stickler_app/bridge.py:665 src/stickler_gtk/ui/window.py:686
 #, python-brace-format
 msgid "This removes Stickler and frees {size}. Your songs and exports stay."
 msgstr ""
 
-#: src/stickler_app/bridge.py:651 src/stickler_gtk/ui/window.py:583
+#: src/stickler_app/bridge.py:692 src/stickler_gtk/ui/window.py:583
 #, python-brace-format
 msgid "This frees {size}. Stickler asks before it downloads the models again."
 msgstr ""
@@ -481,6 +481,81 @@ msgstr ""
 
 #: src/stickler_app/uninstall.py:85
 msgid "the system’s package service (PackageKit) does not answer"
+msgstr ""
+
+#: src/stickler_app/updates.py:70
+#, python-brace-format
+msgid ""
+"Download {file} and open it; your Software app installs it over this one."
+msgstr ""
+
+#: src/stickler_app/updates.py:74
+#, python-brace-format
+msgid "Download {file} and replace this file with it."
+msgstr ""
+
+#. Translators: check for updates, the .deb or .rpm package
+#: src/stickler_app/updates.py:79
+#, python-brace-format
+msgid "Download {file} and open it; your Software app updates Stickler."
+msgstr ""
+
+#: src/stickler_app/updates.py:84
+#, python-brace-format
+msgid ""
+"Download {file} and drag Stickler into Applications, replacing this one."
+msgstr ""
+
+#: src/stickler_app/updates.py:89
+#, python-brace-format
+msgid "Download {file} and run it; it installs over this one."
+msgstr ""
+
+#. Translators: check for updates, a developer's copy of Stickler run from its source code
+#: src/stickler_app/updates.py:91
+msgid "This Stickler runs from its source code: run “git pull”."
+msgstr ""
+
+#: src/stickler_app/updates.py:117
+msgid "GitHub answers only a few checks an hour. Try again later."
+msgstr ""
+
+#: src/stickler_app/updates.py:119 src/stickler_app/updates.py:125
+msgid "GitHub’s answer could not be read."
+msgstr ""
+
+#: src/stickler_app/updates.py:123
+msgid "Stickler could not reach GitHub. Is this computer online?"
+msgstr ""
+
+#: src/stickler_app/updates.py:127
+#, python-brace-format
+msgid "Stickler {version} is the newest release."
+msgstr ""
+
+#: src/stickler_app/updates.py:128
+msgid "Stickler Is Up to Date"
+msgstr ""
+
+#: src/stickler_app/updates.py:129
+#, python-brace-format
+msgid "You have Stickler {version}."
+msgstr ""
+
+#. Translators: check for updates, the dialog's heading (title case in English)
+#: src/stickler_app/updates.py:136
+#, python-brace-format
+msgid "Stickler {version} Is Available"
+msgstr ""
+
+#. Translators: check for updates, the short notice at start (a toast or a bar)
+#: src/stickler_app/updates.py:139
+#, python-brace-format
+msgid "Stickler {version} is available"
+msgstr ""
+
+#: src/stickler_app/updates.py:144
+msgid "Could Not Check for Updates"
 msgstr ""
 
 #. Translators: Windows app, the note after saving a file (design screen W7): opens Explorer

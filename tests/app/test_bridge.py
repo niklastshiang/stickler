@@ -580,6 +580,8 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "song_volume": 0.7,
         "hits_volume": 1.0,
         "setup_agreed": False,
+        "check_updates": False,
+        "update_shown": 0,
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1016,3 +1018,69 @@ def test_a_missing_prerequisite_is_told_with_the_consent_and_blocks_agreeing(mon
     sent = bridge.encode(state)
     assert sent["needs"] == {"text": "lacks it", "link": "https://x", "label": "Get"}
     assert not sent["can_agree"] and sent["can_not_now"]
+
+
+class _Reply:
+    def __init__(self, data: bytes):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return None
+
+    def read(self) -> bytes:
+        return self.data
+
+
+def _github(tag: str, asked: list | None = None):
+    def opener(request, timeout):
+        if asked is not None:
+            asked.append(request.full_url)
+        url = f"https://github.com/niklastshiang/stickler/releases/tag/{tag}"
+        return _Reply(json.dumps({"tag_name": tag, "html_url": url}).encode())
+
+    return opener
+
+
+def test_check_update_replies_at_once_and_the_result_follows_as_an_event(running):
+    running.bridge.update_opener = _github("v999")
+    assert running.send("check_update") == {"id": 1, "ok": True, "checking": True}
+    assert wait(lambda: running.events("update"))
+    (event,) = running.events("update")
+    assert event["at_start"] is False and event["seq"] > 0
+    result = event["result"]
+    assert result["status"] == "newer" and result["latest"] == 999 and result["show"] is True
+    assert result["heading"] == "Stickler 999 Is Available"
+    assert result["current"] == int(stickler.__version__)
+
+
+def test_at_start_nothing_is_asked_while_the_check_is_off(running):
+    asked: list = []
+    running.bridge.update_opener = _github("v999", asked)
+    assert running.send("check_update", at_start=True)["checking"] is False
+    time.sleep(0.2)
+    assert asked == [] and running.events("update") == []
+
+
+def test_the_check_at_start_is_turned_on_and_shows_a_release_once(running):
+    asked: list = []
+    running.bridge.update_opener = _github("v999", asked)
+    assert running.send("set_check_updates", on=True)["check_updates"] is True
+    assert running.send("settings")["check_updates"] is True
+    assert running.send("check_update", at_start=True)["checking"] is True
+    assert wait(lambda: running.events("update"))
+    assert running.events("update")[0]["result"]["show"] is True
+    assert running.send("settings")["update_shown"] == 999
+    running.send("check_update", at_start=True)
+    assert wait(lambda: len(running.events("update")) == 2)
+    assert running.events("update")[1]["result"]["show"] is False
+    assert len(asked) == 2
+    assert running.send("set_check_updates", on=False)["check_updates"] is False
+
+
+def test_the_update_commands_check_their_arguments(running):
+    assert running.send("check_update", at_start="yes")["error"]["code"] == "bad_argument"
+    assert running.send("set_check_updates")["error"]["code"] == "bad_argument"
+    assert running.send("set_check_updates", on=1)["error"]["code"] == "bad_argument"

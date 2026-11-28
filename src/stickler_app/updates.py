@@ -1,0 +1,165 @@
+"""Check for updates (SPEC.md "Check for updates"): asks GitHub for Stickler's latest release
+and says how to get it for the way this Stickler was installed. No GTK here: the GTK app calls
+it directly, the Mac and Windows apps through the bridge.
+
+Stickler goes online for this only when the user clicks "Check for Updates…" or has turned on
+the check at start (`settings.check_updates`, off by default). The request carries nothing but
+the app's version in its User-Agent. The app downloads and installs nothing itself: the hint
+names the release's file to take, and the dialog opens the release page."""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from stickler_app import paths, settings
+from stickler_app.i18n import _
+
+LATEST = "https://api.github.com/repos/niklastshiang/stickler/releases/latest"
+RELEASES = "https://github.com/niklastshiang/stickler/releases/latest"  # the page, as a fallback
+TIMEOUT = 10  # seconds
+DPKG = Path("/var/lib/dpkg")  # a `.deb` install leaves info/stickler.list here; an `.rpm` does not
+
+Opener = Callable[..., Any]
+
+
+@dataclass(frozen=True)
+class Check:
+    status: str  # "newer", "current" or "failed"
+    current: int
+    latest: int | None
+    url: str  # the release page to open
+    heading: str
+    body: str
+    notice: str  # the short line for the notice at start; "" unless newer
+    show: bool = True  # at start: only a newer release not shown before
+
+    def encode(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "current": self.current,
+            "latest": self.latest,
+            "url": self.url,
+            "heading": self.heading,
+            "body": self.body,
+            "notice": self.notice,
+            "show": self.show,
+        }
+
+
+def current_release() -> int:
+    import stickler
+
+    return int(stickler.__version__)
+
+
+def hint(env: Mapping[str, str], latest: int, *, dpkg: Path = DPKG) -> str:
+    """What to do with release `latest` for this install (`paths.packaged`)."""
+    kind = paths.packaged(env)
+    if kind == "flatpak":
+        name = f"Stickler-{latest}.flatpak"
+        # Translators: check for updates, the Flatpak; "your Software app" is GNOME Software,
+        # KDE Discover, Bazaar or the like
+        return _(
+            "Download {file} and open it; your Software app installs it over this one."
+        ).format(file=name)
+    if kind == "appimage":
+        name = f"Stickler-{latest}-x86_64.AppImage"
+        return _("Download {file} and replace this file with it.").format(file=name)
+    if kind == "system":
+        debian = (dpkg / "info" / "stickler.list").exists()
+        name = f"Stickler-{latest}_amd64.deb" if debian else f"Stickler-{latest}.x86_64.rpm"
+        # Translators: check for updates, the .deb or .rpm package
+        return _("Download {file} and open it; your Software app updates Stickler.").format(
+            file=name
+        )
+    if kind == "macos":
+        name = f"Stickler-{latest}.dmg"
+        return _("Download {file} and drag Stickler into Applications, replacing this one.").format(
+            file=name
+        )
+    if kind == "windows":
+        name = f"Stickler-{latest}-setup.exe"
+        return _("Download {file} and run it; it installs over this one.").format(file=name)
+    # Translators: check for updates, a developer's copy of Stickler run from its source code
+    return _("This Stickler runs from its source code: run “git pull”.")
+
+
+def check(
+    env: Mapping[str, str] = os.environ,
+    opener: Opener = urllib.request.urlopen,
+    *,
+    current: int | None = None,
+) -> Check:
+    """One request to GitHub's latest release; every failure becomes a plain reason."""
+    current = current_release() if current is None else current
+    request = urllib.request.Request(
+        LATEST,
+        headers={"User-Agent": f"Stickler/{current}", "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with opener(request, timeout=TIMEOUT) as reply:
+            answer = json.loads(reply.read().decode("utf-8"))
+        tag, url = answer["tag_name"], answer["html_url"]
+        if not (isinstance(tag, str) and tag.startswith("v") and tag[1:].isdigit()):
+            raise ValueError(tag)
+        latest = int(tag[1:])
+        if not isinstance(url, str):
+            raise ValueError(url)
+    except urllib.error.HTTPError as exc:
+        reason = (
+            _("GitHub answers only a few checks an hour. Try again later.")
+            if exc.code in (403, 429)
+            else _("GitHub’s answer could not be read.")
+        )
+        return _failed(current, reason)
+    except (urllib.error.URLError, OSError):
+        return _failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
+    except (ValueError, KeyError, TypeError):
+        return _failed(current, _("GitHub’s answer could not be read."))
+    if latest <= current:
+        body = _("Stickler {version} is the newest release.").format(version=current)
+        return Check("current", current, latest, url, _("Stickler Is Up to Date"), body, "")
+    have = _("You have Stickler {version}.").format(version=current)
+    return Check(
+        "newer",
+        current,
+        latest,
+        url,
+        # Translators: check for updates, the dialog's heading (title case in English)
+        _("Stickler {version} Is Available").format(version=latest),
+        f"{have} {hint(env, latest)}",
+        # Translators: check for updates, the short notice at start (a toast or a bar)
+        _("Stickler {version} is available").format(version=latest),
+    )
+
+
+def _failed(current: int, reason: str) -> Check:
+    return Check("failed", current, None, RELEASES, _("Could Not Check for Updates"), reason, "")
+
+
+def at_start(
+    store: Path,
+    env: Mapping[str, str] = os.environ,
+    opener: Opener = urllib.request.urlopen,
+    *,
+    current: int | None = None,
+) -> Check | None:
+    """The check at start: None, without any request, unless the user turned it on. A newer
+    release is shown once (`show`); it is then remembered as shown."""
+    chosen = settings.load(store)
+    if not chosen.check_updates:
+        return None
+    found = check(env, opener, current=current)
+    fresh = found.status == "newer" and found.latest != chosen.update_shown
+    if fresh:
+        with contextlib.suppress(OSError):  # unsaved, it is shown again next time
+            settings.update(store, update_shown=found.latest)
+    return Check(**{**found.__dict__, "show": fresh})

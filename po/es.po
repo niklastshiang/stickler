@@ -27,46 +27,46 @@ msgstr ""
 "correcciones que ya están en esta computadora se quedan; los ajustes se "
 "reemplazan."
 
-#: src/stickler_app/bridge.py:221
+#: src/stickler_app/bridge.py:223
 msgid "This is not possible right now."
 msgstr "Ahora mismo no es posible."
 
-#: src/stickler_app/bridge.py:226
+#: src/stickler_app/bridge.py:228
 #, python-brace-format
 msgid "The value of “{argument}” is not valid."
 msgstr "El valor de «{argument}» no es válido."
 
-#: src/stickler_app/bridge.py:432
+#: src/stickler_app/bridge.py:437
 msgid "The request could not be read."
 msgstr "No se pudo leer la solicitud."
 
-#: src/stickler_app/bridge.py:436
+#: src/stickler_app/bridge.py:441
 #, python-brace-format
 msgid "Stickler does not know the command “{name}”."
 msgstr "Stickler no conoce el comando «{name}»."
 
-#: src/stickler_app/bridge.py:446
+#: src/stickler_app/bridge.py:451
 msgid "Something went wrong inside Stickler."
 msgstr "Algo salió mal dentro de Stickler."
 
-#: src/stickler_app/bridge.py:595
+#: src/stickler_app/bridge.py:636
 #, python-brace-format
 msgid "“{name}” cannot be played."
 msgstr "No se puede reproducir «{name}»."
 
-#: src/stickler_app/bridge.py:608 src/stickler_app/controller.py:390
+#: src/stickler_app/bridge.py:649 src/stickler_app/controller.py:390
 #: src/stickler_gtk/ui/window.py:637
 #, python-brace-format
 msgid "This is no Stickler backup: {reason}"
 msgstr "Esto no es una copia de seguridad de Stickler: {reason}"
 
-#: src/stickler_app/bridge.py:624 src/stickler_gtk/ui/window.py:686
+#: src/stickler_app/bridge.py:665 src/stickler_gtk/ui/window.py:686
 #, python-brace-format
 msgid "This removes Stickler and frees {size}. Your songs and exports stay."
 msgstr ""
 "Esto quita Stickler y libera {size}. Tus canciones y exportaciones se quedan."
 
-#: src/stickler_app/bridge.py:651 src/stickler_gtk/ui/window.py:583
+#: src/stickler_app/bridge.py:692 src/stickler_gtk/ui/window.py:583
 #, python-brace-format
 msgid "This frees {size}. Stickler asks before it downloads the models again."
 msgstr ""
@@ -500,6 +500,86 @@ msgstr "Una sola vez; las próximas canciones también lo usan"
 #: src/stickler_app/uninstall.py:85
 msgid "the system’s package service (PackageKit) does not answer"
 msgstr "el servicio de paquetes del sistema (PackageKit) no responde"
+
+#: src/stickler_app/updates.py:70
+#, python-brace-format
+msgid ""
+"Download {file} and open it; your Software app installs it over this one."
+msgstr ""
+"Descarga {file} y ábrelo; tu app de software lo instala sobre el actual."
+
+#: src/stickler_app/updates.py:74
+#, python-brace-format
+msgid "Download {file} and replace this file with it."
+msgstr "Descarga {file} y reemplaza este archivo con él."
+
+#. Translators: check for updates, the .deb or .rpm package
+#: src/stickler_app/updates.py:79
+#, python-brace-format
+msgid "Download {file} and open it; your Software app updates Stickler."
+msgstr "Descarga {file} y ábrelo; tu app de software actualiza Stickler."
+
+#: src/stickler_app/updates.py:84
+#, python-brace-format
+msgid ""
+"Download {file} and drag Stickler into Applications, replacing this one."
+msgstr ""
+"Descarga {file} y arrastra Stickler a Aplicaciones para reemplazar el actual."
+
+#: src/stickler_app/updates.py:89
+#, python-brace-format
+msgid "Download {file} and run it; it installs over this one."
+msgstr "Descarga {file} y ejecútalo; se instala sobre el actual."
+
+#. Translators: check for updates, a developer's copy of Stickler run from its source code
+#: src/stickler_app/updates.py:91
+msgid "This Stickler runs from its source code: run “git pull”."
+msgstr "Este Stickler se ejecuta desde su código fuente: ejecuta “git pull”."
+
+#: src/stickler_app/updates.py:117
+msgid "GitHub answers only a few checks an hour. Try again later."
+msgstr ""
+"GitHub solo responde unas pocas consultas por hora. Vuelve a intentarlo más "
+"tarde."
+
+#: src/stickler_app/updates.py:119 src/stickler_app/updates.py:125
+msgid "GitHub’s answer could not be read."
+msgstr "No se pudo leer la respuesta de GitHub."
+
+#: src/stickler_app/updates.py:123
+msgid "Stickler could not reach GitHub. Is this computer online?"
+msgstr ""
+"Stickler no pudo conectarse con GitHub. ¿Esta computadora tiene internet?"
+
+#: src/stickler_app/updates.py:127
+#, python-brace-format
+msgid "Stickler {version} is the newest release."
+msgstr "Stickler {version} es la versión más reciente."
+
+#: src/stickler_app/updates.py:128
+msgid "Stickler Is Up to Date"
+msgstr "Stickler está actualizado"
+
+#: src/stickler_app/updates.py:129
+#, python-brace-format
+msgid "You have Stickler {version}."
+msgstr "Tienes Stickler {version}."
+
+#. Translators: check for updates, the dialog's heading (title case in English)
+#: src/stickler_app/updates.py:136
+#, python-brace-format
+msgid "Stickler {version} Is Available"
+msgstr "Stickler {version} está disponible"
+
+#. Translators: check for updates, the short notice at start (a toast or a bar)
+#: src/stickler_app/updates.py:139
+#, python-brace-format
+msgid "Stickler {version} is available"
+msgstr "Stickler {version} está disponible"
+
+#: src/stickler_app/updates.py:144
+msgid "Could Not Check for Updates"
+msgstr "No se pudo buscar actualizaciones"
 
 #. Translators: Windows app, the note after saving a file (design screen W7): opens Explorer
 #. with the file selected; Chrome says "In Ordner anzeigen" in German, "Mostrar en carpeta"

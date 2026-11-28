@@ -1029,6 +1029,29 @@
         }
       }
     },
+    "Could Not Check for Updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates konnten nicht geprüft werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo buscar actualizaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de rechercher les mises à jour"
+          }
+        }
+      }
+    },
     "Could not check the models: %1$@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1325,6 +1348,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Télécharger %1$@"
+          }
+        }
+      }
+    },
+    "Download %1$@ and drag Stickler into Applications, replacing this one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade %1$@ herunter und zieh Stickler in „Programme“, sodass es das bisherige ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga %1$@ y arrastra Stickler a Aplicaciones para reemplazar el actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez %1$@ et faites glisser Stickler dans Applications pour remplacer celui-ci."
+          }
+        }
+      }
+    },
+    "Download %1$@ and open it; your Software app installs it over this one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade %1$@ herunter und öffne die Datei; deine Software-App installiert sie über das bisherige Stickler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga %1$@ y ábrelo; tu app de software lo instala sobre el actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez %1$@ et ouvrez-le ; votre app Logiciels l’installe à la place de celui-ci."
+          }
+        }
+      }
+    },
+    "Download %1$@ and open it; your Software app updates Stickler." : {
+      "comment" : "Translators: check for updates, the .deb or .rpm package",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade %1$@ herunter und öffne die Datei; deine Software-App aktualisiert Stickler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga %1$@ y ábrelo; tu app de software actualiza Stickler."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez %1$@ et ouvrez-le ; votre app Logiciels met Stickler à jour."
+          }
+        }
+      }
+    },
+    "Download %1$@ and replace this file with it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade %1$@ herunter und ersetze diese Datei damit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga %1$@ y reemplaza este archivo con él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez %1$@ et remplacez ce fichier par le nouveau."
+          }
+        }
+      }
+    },
+    "Download %1$@ and run it; it installs over this one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade %1$@ herunter und führe die Datei aus; sie installiert über das bisherige Stickler."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga %1$@ y ejecútalo; se instala sobre el actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez %1$@ et exécutez-le ; il s’installe à la place de celui-ci."
           }
         }
       }
@@ -1719,6 +1858,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivre le style du système"
+          }
+        }
+      }
+    },
+    "GitHub answers only a few checks an hour. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub beantwortet nur wenige Anfragen pro Stunde. Versuch es später noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub solo responde unas pocas consultas por hora. Vuelve a intentarlo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ne répond qu’à quelques vérifications par heure. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "GitHub’s answer could not be read." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort von GitHub ließ sich nicht lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer la respuesta de GitHub."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse de GitHub n’a pas pu être lue."
           }
         }
       }
@@ -4024,6 +4209,77 @@
         }
       }
     },
+    "Stickler %1$@ Is Available" : {
+      "comment" : "Translators: check for updates, the dialog's heading (title case in English)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ ist da"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ está disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ est disponible"
+          }
+        }
+      }
+    },
+    "Stickler %1$@ is available" : {
+      "comment" : "Translators: check for updates, the short notice at start (a toast or a bar)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ ist da"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ está disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ est disponible"
+          }
+        }
+      }
+    },
+    "Stickler %1$@ is the newest release." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ ist die neueste Version."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ es la versión más reciente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler %1$@ est la version la plus récente."
+          }
+        }
+      }
+    },
     "Stickler Help" : {
       "comment" : "Translators: Mac app, Help menu",
       "extractionState" : "manual",
@@ -4044,6 +4300,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aide de Stickler"
+          }
+        }
+      }
+    },
+    "Stickler Is Up to Date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler ist aktuell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler está actualizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler est à jour"
           }
         }
       }
@@ -4137,6 +4416,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler n’a pas pu joindre %1$@. Ce qui est déjà téléchargé est conservé."
+          }
+        }
+      }
+    },
+    "Stickler could not reach GitHub. Is this computer online?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat GitHub nicht erreicht. Ist dieser Computer online?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler no pudo conectarse con GitHub. ¿Esta computadora tiene internet?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler n’a pas pu joindre GitHub. Cet ordinateur est-il connecté à Internet ?"
           }
         }
       }
@@ -4720,6 +5022,30 @@
         }
       }
     },
+    "This Stickler runs from its source code: run “git pull”." : {
+      "comment" : "Translators: check for updates, a developer's copy of Stickler run from its source code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Stickler läuft aus seinem Quellcode: führe „git pull“ aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Stickler se ejecuta desde su código fuente: ejecuta “git pull”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Stickler fonctionne depuis son code source : exécutez « git pull »."
+          }
+        }
+      }
+    },
     "This frees %1$@. Stickler asks before it downloads the models again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5278,6 +5604,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écriture de la partie de batterie"
+          }
+        }
+      }
+    },
+    "You have Stickler %1$@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast Stickler %1$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tienes Stickler %1$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez Stickler %1$@."
           }
         }
       }

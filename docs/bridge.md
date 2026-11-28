@@ -91,6 +91,19 @@ that was just saved, so the app can offer to open it; otherwise it is `null`.
 {"event": "notice", "seq": 9, "text": "Saved “Eye of the Tiger.musicxml”", "opens": "/Users/me/Desktop/Eye of the Tiger.musicxml"}
 ```
 
+### `update`
+
+The answer to `check_update` (SPEC.md "Check for updates"): `status` is `newer`, `current` or
+`failed`; `heading` and `body` are the dialog's texts, translated, the hint for this install
+included; `url` is the page "Open Download Page" opens (the releases page when the check
+failed); `notice` is the short line for the notice at start (empty unless newer). `at_start`
+repeats the command's flag; `show` says whether to show anything: always from the menu, at
+start only for a newer release not shown before.
+
+```json
+{"event": "update", "seq": 12, "at_start": false, "result": {"status": "newer", "current": 11, "latest": 12, "url": "https://github.com/niklastshiang/stickler/releases/tag/v12", "heading": "Stickler 12 Is Available", "body": "You have Stickler 11. Download Stickler-12.dmg and drag Stickler into Applications, replacing this one.", "notice": "Stickler 12 is available", "show": true}}
+```
+
 ## States
 
 Every state has `kind` and the `can_*` fields below. The app enables its buttons and menu
@@ -350,7 +363,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "percent": "100%"}
 ```
 
 ### `set_zoom`
@@ -528,6 +541,27 @@ sheet and sends a `notice`.
 ```json
 {"id": 31, "cmd": "correct", "tempo": "half"}
 {"id": 31, "ok": true}
+```
+
+### `check_update`
+
+Asks GitHub for Stickler's latest release, in the background: the reply comes at once, the
+result as an `update` event. From the menu (`at_start` false or left out) it always asks. With
+`at_start` true it asks only when the user turned the check at start on (`set_check_updates`);
+otherwise the reply says `"checking": false` and nothing is asked and no event follows.
+
+```json
+{"id": 30, "cmd": "check_update", "at_start": true}
+{"id": 30, "ok": true, "checking": true}
+```
+
+### `set_check_updates`
+
+Turns the check at start on or off (`on`) and remembers it; off is the default.
+
+```json
+{"id": 31, "cmd": "set_check_updates", "on": true}
+{"id": 31, "ok": true, "check_updates": true}
 ```
 
 ### `quit`

@@ -1,4 +1,5 @@
-"""The app's settings: the appearance and the note size (design screen 9), stored as JSON in
+"""The app's settings: the appearance and the note size (design screen 9), the volumes, the
+consent to download, and the check for updates at start, stored as JSON in
 $XDG_CONFIG_HOME/stickler/settings.json. A missing or bad value falls back to its default
 without spoiling the others."""
 
@@ -22,6 +23,8 @@ class Settings:
     song_volume: float = 0.7  # playback, 0 to 1; a little down, so the clicks stand out
     hits_volume: float = 1.0
     setup_agreed: bool = False  # the models may be downloaded (setup-assistant, screen 1)
+    check_updates: bool = False  # ask GitHub for a newer release at start ("Check for updates")
+    update_shown: int = 0  # the newest release the notice at start has shown
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -44,7 +47,14 @@ def load(store: Path) -> Settings:
         _number(raw.get("song_volume"), 0.0, 1.0, Settings.song_volume),
         _number(raw.get("hits_volume"), 0.0, 1.0, Settings.hits_volume),
         raw.get("setup_agreed") is True,
+        raw.get("check_updates") is True,
+        _release(raw.get("update_shown")),
     )
+
+
+def _release(value: object) -> int:
+    valid = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    return value if valid else 0
 
 
 def _number(value: object, lowest: float, highest: float, default: float) -> float:

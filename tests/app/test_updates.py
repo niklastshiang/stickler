@@ -1,0 +1,237 @@
+"""Check for updates (SPEC.md "Check for updates"): the request, the comparison, the hint per
+install and the check at start. No test touches the network: the opener is scripted."""
+
+import io
+import json
+import re
+import urllib.error
+from pathlib import Path
+
+import pytest
+
+from stickler_app import settings, updates
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Reply(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+
+def opener_for(answer, seen=None):
+    """An opener that answers `answer` (a dict as JSON, or an exception to raise)."""
+
+    def opener(request, timeout):
+        if seen is not None:
+            seen.append((request, timeout))
+        if isinstance(answer, BaseException):
+            raise answer
+        return Reply(json.dumps(answer).encode())
+
+    return opener
+
+
+def never(_request, timeout):
+    raise AssertionError("no request may be made")
+
+
+LATEST_12 = {
+    "tag_name": "v12",
+    "html_url": "https://github.com/niklastshiang/stickler/releases/tag/v12",
+}
+
+
+def test_one_request_to_githubs_latest_release_with_only_the_apps_version():
+    seen = []
+    updates.check(env={}, opener=opener_for(LATEST_12, seen), current=11)
+    ((request, timeout),) = seen
+    assert request.full_url == "https://api.github.com/repos/niklastshiang/stickler/releases/latest"
+    assert request.get_method() == "GET"
+    assert {k.lower(): v for k, v in request.header_items()} == {
+        "user-agent": "Stickler/11",
+        "accept": "application/vnd.github+json",
+    }
+    assert timeout == 10
+
+
+def test_a_newer_release_names_itself_the_current_one_and_the_hint():
+    found = updates.check(
+        env={"STICKLER_PACKAGED": "macos"}, opener=opener_for(LATEST_12), current=11
+    )
+    assert found.status == "newer"
+    assert (found.current, found.latest) == (11, 12)
+    assert found.url == LATEST_12["html_url"]
+    assert found.heading == "Stickler 12 Is Available"
+    assert found.body.startswith("You have Stickler 11. ")
+    assert "Stickler-12.dmg" in found.body
+    assert found.notice == "Stickler 12 is available"
+
+
+@pytest.mark.parametrize("current", [12, 13])
+def test_the_same_or_an_older_release_is_up_to_date(current):
+    found = updates.check(env={}, opener=opener_for(LATEST_12), current=current)
+    assert found.status == "current"
+    assert found.heading == "Stickler Is Up to Date"
+    assert found.body == f"Stickler {current} is the newest release."
+    assert found.notice == ""
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (
+            urllib.error.URLError("no route"),
+            "Stickler could not reach GitHub. Is this computer online?",
+        ),
+        (TimeoutError(), "Stickler could not reach GitHub. Is this computer online?"),
+        (
+            urllib.error.HTTPError("u", 403, "rate limit", {}, None),
+            "GitHub answers only a few checks an hour. Try again later.",
+        ),
+        (
+            urllib.error.HTTPError("u", 429, "too many", {}, None),
+            "GitHub answers only a few checks an hour. Try again later.",
+        ),
+        (urllib.error.HTTPError("u", 500, "oops", {}, None), "GitHub’s answer could not be read."),
+        ({"tag_name": "nightly"}, "GitHub’s answer could not be read."),
+        ({"html_url": "x"}, "GitHub’s answer could not be read."),
+        ([1, 2], "GitHub’s answer could not be read."),
+    ],
+)
+def test_every_failure_becomes_one_plain_reason(answer, reason):
+    found = updates.check(env={}, opener=opener_for(answer), current=11)
+    assert found.status == "failed"
+    assert found.heading == "Could Not Check for Updates"
+    assert found.body == reason
+    assert found.latest is None
+    assert found.url == "https://github.com/niklastshiang/stickler/releases/latest"
+
+
+def test_a_reply_that_is_not_json_is_a_plain_reason_too():
+    def opener(_request, timeout):
+        return Reply(b"<html>")
+
+    assert updates.check(env={}, opener=opener, current=11).status == "failed"
+
+
+@pytest.mark.parametrize(
+    ("env", "debian", "words"),
+    [
+        ({"FLATPAK_ID": "ng.tshia.Stickler"}, False, "Download Stickler-12.flatpak and open it"),
+        (
+            {"APPIMAGE": "/a/S.AppImage", "SHARUN_DIR": "/x"},
+            False,
+            "Download Stickler-12-x86_64.AppImage and replace this file",
+        ),
+        ({"STICKLER_PACKAGED": "system"}, True, "Download Stickler-12_amd64.deb and open it"),
+        ({"STICKLER_PACKAGED": "system"}, False, "Download Stickler-12.x86_64.rpm and open it"),
+        (
+            {"STICKLER_PACKAGED": "macos"},
+            False,
+            "Download Stickler-12.dmg and drag Stickler into Applications",
+        ),
+        ({"STICKLER_PACKAGED": "windows"}, False, "Download Stickler-12-setup.exe and run it"),
+        ({}, False, "git pull"),
+    ],
+)
+def test_the_hint_names_the_file_for_the_way_stickler_was_installed(tmp_path, env, debian, words):
+    dpkg = tmp_path / "dpkg"
+    if debian:
+        (dpkg / "info").mkdir(parents=True)
+        (dpkg / "info" / "stickler.list").write_text("/usr/bin/stickler-gtk\n")
+    assert words in updates.hint(env, 12, dpkg=dpkg)
+
+
+def test_the_hints_file_names_are_the_release_jobs():
+    """The names the release job and the build scripts give the files (SPEC scope 2)."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    appimage = (ROOT / "scripts" / "appimage.sh").read_text(encoding="utf-8")
+    linux = (ROOT / "scripts" / "linux_packages.py").read_text(encoding="utf-8")
+    assert '"Stickler-$version.flatpak"' in release
+    assert "Stickler-$version.dmg" in release
+    assert "Stickler-$version-setup.exe" in release
+    assert '"dist/Stickler-$VERSION-x86_64.AppImage"' in appimage
+    assert (
+        'f"Stickler-{version}_amd64.deb"' in linux and 'f"Stickler-{version}.x86_64.rpm"' in linux
+    )
+    names = set(
+        re.findall(
+            r"Stickler-12[\w.-]*\.(?:flatpak|AppImage|deb|rpm|dmg|exe)",
+            " ".join(
+                updates.hint(env, 12, dpkg=Path("/nonexistent"))
+                for env in (
+                    {"FLATPAK_ID": "ng.tshia.Stickler"},
+                    {"APPIMAGE": "/a", "SHARUN_DIR": "/x"},
+                    {"STICKLER_PACKAGED": "macos"},
+                    {"STICKLER_PACKAGED": "windows"},
+                    {"STICKLER_PACKAGED": "system"},
+                )
+            ),
+        )
+    )
+    assert names == {
+        "Stickler-12.flatpak",
+        "Stickler-12-x86_64.AppImage",
+        "Stickler-12.dmg",
+        "Stickler-12-setup.exe",
+        "Stickler-12.x86_64.rpm",
+    }
+
+
+def test_the_apps_version_is_the_release_number():
+    assert updates.current_release() == int(__import__("stickler").__version__)
+
+
+def test_with_the_option_off_nothing_is_asked_at_start(tmp_path):
+    store = tmp_path / "settings.json"
+    assert updates.at_start(store, env={}, opener=never) is None
+
+
+def test_at_start_a_newer_release_is_shown_once(tmp_path):
+    store = tmp_path / "settings.json"
+    settings.update(store, check_updates=True)
+    first = updates.at_start(store, env={}, opener=opener_for(LATEST_12), current=11)
+    assert first is not None and first.status == "newer" and first.show
+    assert settings.load(store).update_shown == 12
+    again = updates.at_start(store, env={}, opener=opener_for(LATEST_12), current=11)
+    assert again is not None and not again.show  # asked again, but not shown twice
+    later = updates.at_start(
+        store, env={}, opener=opener_for({**LATEST_12, "tag_name": "v13"}), current=11
+    )
+    assert later is not None and later.show
+
+
+@pytest.mark.parametrize(
+    "answer", [{"tag_name": "v11", "html_url": "u"}, urllib.error.URLError("x")]
+)
+def test_at_start_nothing_is_shown_when_current_or_failed(tmp_path, answer):
+    store = tmp_path / "settings.json"
+    settings.update(store, check_updates=True)
+    found = updates.at_start(store, env={}, opener=opener_for(answer), current=11)
+    assert found is not None and not found.show
+    assert settings.load(store).update_shown == 0
+
+
+def test_a_check_from_the_menu_is_always_shown():
+    assert updates.check(env={}, opener=opener_for(LATEST_12), current=11).show
+
+
+def test_the_result_as_the_bridge_sends_it():
+    found = updates.check(
+        env={"STICKLER_PACKAGED": "windows"}, opener=opener_for(LATEST_12), current=11
+    )
+    sent = found.encode()
+    assert sent == {
+        "status": "newer",
+        "current": 11,
+        "latest": 12,
+        "url": LATEST_12["html_url"],
+        "heading": "Stickler 12 Is Available",
+        "body": found.body,
+        "notice": "Stickler 12 is available",
+        "show": True,
+    }

@@ -5344,7 +5344,8 @@ it for the way they installed it, without Stickler ever going online unasked.
    after "About Stickler" (as macOS apps put it). Windows: the Help menu, before "About
    Stickler".
 6. **Settings and bridge:** `settings.json` gets `check_updates` (false) and `update_shown`
-   (""). The bridge gets `check_update` (the result as in scope 1 and 2) and `set_check_updates`;
+   (0, the release last shown). The bridge gets `check_update` (replying at once; the result as
+   in scope 1 and 2 follows as an `update` event, so the bridge stays free) and `set_check_updates`;
    `settings` replies with both fields. `docs/bridge.md` documents them.
 7. **Texts** in English, German, Spanish and French through `po/`; the privacy page (English and
    German) says the app asks GitHub for the newest release when you click "Check for Updates…"

@@ -17,6 +17,7 @@ import logging
 import os
 import sys
 import threading
+import urllib.request
 from collections.abc import Callable
 from importlib import metadata
 from pathlib import Path
@@ -37,6 +38,7 @@ from stickler_app import (
     setup,
     steps,
     uninstall,
+    updates,
     zoom,
 )
 from stickler_app.i18n import _
@@ -348,6 +350,7 @@ class Bridge:
         self._outbox = Outbox()
         self._seq = 0
         self.controller: controller.Controller | None = None
+        self.update_opener: updates.Opener = urllib.request.urlopen  # tests script it
         self._commands: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "start": self._start,
             "agree": lambda _c: self._fits(self._ctl.agree()),
@@ -384,6 +387,8 @@ class Bridge:
             "volumes": self._volumes,
             "playable": self._playable,
             "correct": self._correct,
+            "check_update": self._check_update,
+            "set_check_updates": lambda c: self._set_check_updates(_flag(c, "on")),
             "quit": lambda _c: {},
         }
 
@@ -523,6 +528,42 @@ class Bridge:
         except OSError:
             log.warning("the note size could not be saved")
         return _zoom_reply(new)
+
+    def _check_update(self, command: dict[str, Any]) -> dict[str, Any]:
+        """Asks GitHub in the background (SPEC.md "Check for updates") and replies at once; the
+        result comes as an `update` event. With `at_start` it asks only when the user turned the
+        check on, and nothing is asked otherwise."""
+        at_start = command.get("at_start", False)
+        if not isinstance(at_start, bool):
+            raise _bad_argument("at_start")
+        store, opener = settings.store_path(), self.update_opener
+        if at_start and not settings.load(store).check_updates:
+            return {"checking": False}
+
+        def ask() -> None:
+            try:
+                found = (
+                    updates.at_start(store, opener=opener)
+                    if at_start
+                    else updates.check(opener=opener)
+                )
+            except Exception:  # a bug: no answer rather than a dead bridge
+                log.exception("the check for updates failed")
+                return
+            if found is not None:
+                self._outbox.put("update", (found, at_start))
+
+        threading.Thread(target=ask, name="stickler-update", daemon=True).start()
+        return {"checking": True}
+
+    @staticmethod
+    def _set_check_updates(on: bool) -> dict[str, Any]:
+        """Turns the check at start on or off and remembers it."""
+        try:
+            settings.update(settings.store_path(), check_updates=on)
+        except OSError:
+            log.warning("the check for updates could not be saved")
+        return {"check_updates": on}
 
     def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
         """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);
@@ -687,6 +728,9 @@ class Bridge:
             line["state"] = encode(state, remove_models=remove_models)
         elif kind == "recent":
             line["rows"] = recent_rows(payload)
+        elif kind == "update":
+            found, at_start = payload
+            line["at_start"], line["result"] = at_start, found.encode()
         else:
             line["text"], line["opens"] = payload.text, _path(payload.opens)
         return line

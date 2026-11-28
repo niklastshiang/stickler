@@ -53,3 +53,15 @@ def test_the_two_volumes_are_remembered_and_bad_ones_fall_back(tmp_path):
     assert (settings.load(store).song_volume, settings.load(store).hits_volume) == (0.6, 0.3)
     store.write_text('{"song_volume": 7, "hits_volume": "loud"}', encoding="utf-8")
     assert (settings.load(store).song_volume, settings.load(store).hits_volume) == (0.7, 1.0)
+
+
+def test_the_check_for_updates_is_off_until_the_user_turns_it_on(tmp_path):
+    store = tmp_path / "settings.json"
+    assert settings.load(store).check_updates is False
+    assert settings.load(store).update_shown == 0
+    settings.update(store, check_updates=True, update_shown=12)
+    assert settings.load(store).check_updates is True
+    assert settings.load(store).update_shown == 12
+    for bad in ('{"check_updates": "yes", "update_shown": -1}', '{"update_shown": true}'):
+        store.write_text(bad, encoding="utf-8")
+        assert (settings.load(store).check_updates, settings.load(store).update_shown) == (False, 0)
