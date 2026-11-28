@@ -73,6 +73,9 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>A check for updates answered (<c>update</c>), from the menu or at start.</summary>
+    public event Action<UpdateEvent>? UpdateArrived;
+
     public Phase Phase { get => phase; private set => Set(ref phase, value); }
 
     /// <summary>How the core ended, while <see cref="Phase"/> is <see cref="Phase.Stopped"/>.</summary>
@@ -217,6 +220,13 @@ public sealed class AppModel : INotifyPropertyChanged
             case NoticeEvent e when Fresh(e.Seq):
                 Notice = e.Notice;
                 break;
+            case UpdateEvent e when Fresh(e.Seq):
+                if (e.AtStart && e.Result.Show && e.Result.Notice.Length > 0)
+                {
+                    Notice = new Notice(e.Result.Notice, null, e.Result);
+                }
+                UpdateArrived?.Invoke(e);
+                break;
             case UnknownEvent e:
                 Fresh(e.Seq);
                 break;
@@ -293,6 +303,23 @@ public sealed class AppModel : INotifyPropertyChanged
             Forget(row.Path);
         }
     }
+
+    /// <summary>Once after launch: asks for the newest release if the reader turned "Check at
+    /// every start" on; the core asks nothing otherwise. A newer release not shown before comes
+    /// as a notice with its "Details".</summary>
+    public void CheckUpdateAtStart() => Send(Command.CheckUpdate(atStart: true));
+
+    /// <summary>"Check for Updates…": the core answers at once and the result follows as
+    /// <see cref="UpdateArrived"/>. False when the core could not be asked (no core, or it
+    /// refused: the notice says why) or did not ask.</summary>
+    public async Task<bool> CheckUpdateAsync() =>
+        await AskAsync(Command.CheckUpdate(), UpdateAsked.From).ConfigureAwait(true) is { Checking: true };
+
+    /// <summary>Whether "Check at every start" is on.</summary>
+    public async Task<bool> CheckUpdatesOnAsync() =>
+        await AskAsync(Command.Settings, UpdateSettings.From).ConfigureAwait(true) is { CheckUpdates: true };
+
+    public void SetCheckUpdates(bool on) => Send(Command.SetCheckUpdates(on));
 
     /// <summary>A notice of the app's own, shown like the core's.</summary>
     public void Tell(Notice note) => Notice = note;

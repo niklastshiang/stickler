@@ -80,6 +80,7 @@ public sealed partial class MainWindow : Window
         Closed += OnClosed;
         Activated += OnFirstActivated;
         model.Launch();
+        model.CheckUpdateAtStart(); // only asks when "Check at every start" is on
         Render();
     }
 
@@ -149,6 +150,7 @@ public sealed partial class MainWindow : Window
         HelpMenu.Title = T("Help");
         HelpItem.Text = T("Stickler Help");
         LicencesItem.Text = T("Licences");
+        CheckUpdatesItem.Text = T("Check for Updates…");
         AboutItem.Text = T("About Stickler");
         OpenButton.Content = T("Open…");
         ToolTipService.SetToolTip(OpenButton, T("Open a Song"));
@@ -735,8 +737,10 @@ public sealed partial class MainWindow : Window
         }
         shownNotice = model.NoticeSerial;
         NoticeTip.Title = notice.Text;
-        NoticeTip.Tag = notice.Opens;
-        NoticeTip.ActionButtonContent = notice.Opens is null ? null : strings.Text("Show in Folder");
+        NoticeTip.Tag = notice;
+        NoticeTip.ActionButtonContent = notice.Update is not null
+            ? strings.Text("Details")
+            : notice.Opens is null ? null : strings.Text("Show in Folder");
         NoticeTip.Target = Header.Visibility == Visibility.Visible ? ExportButton : null;
         NoticeTip.IsOpen = true;
         noticeTimer.Stop();
@@ -745,12 +749,17 @@ public sealed partial class MainWindow : Window
 
     private void OnShowInFolder(TeachingTip sender, object args)
     {
-        if (sender.Tag is string file)
+        var update = (sender.Tag as Notice)?.Update;
+        if ((sender.Tag as Notice)?.Opens is { } file)
         {
             WinAsk.ShowInFolder(file);
         }
         noticeTimer.Stop();
         model.DismissNotice();
+        if (update is not null)
+        {
+            _ = OneAtATime(() => UpdateAsync(update));
+        }
     }
 
     // what the reader does
@@ -821,6 +830,11 @@ public sealed partial class MainWindow : Window
             ? await Windows.System.Launcher.LaunchFolderPathAsync(shipped)
             : await Windows.System.Launcher.LaunchUriAsync(new Uri(LicencePage));
     }
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await OneAtATime(() => UpdateAsync(null));
+
+    /// <summary>"Check for Updates…", or the notice's "Details" with the result it announced.</summary>
+    private Task UpdateAsync(UpdateResult? found) => new UpdateDialog(model, strings, Root.XamlRoot).ShowAsync(found);
 
     private async void OnAbout(object sender, RoutedEventArgs e) => await OneAtATime(AboutAsync);
 

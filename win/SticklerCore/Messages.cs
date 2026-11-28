@@ -18,8 +18,38 @@ public sealed record RecentRow(string Path, string Title, string Detail, bool Mi
         new(Json.Str(s, "path"), Json.Str(s, "title"), Json.Str(s, "detail"), Json.Bool(s, "missing"));
 }
 
-/// <summary>A short message (the flyout after saving, other notes); <c>Opens</c> a file just saved.</summary>
-public sealed record Notice(string Text, string? Opens);
+/// <summary>A short message (the flyout after saving, other notes); <c>Opens</c> a file just saved;
+/// <c>Update</c> a newer release, whose "Details" open the update dialog without asking again.</summary>
+public sealed record Notice(string Text, string? Opens, UpdateResult? Update = null);
+
+/// <summary>The result of a check for updates (<c>update</c> event, <c>docs/bridge.md</c>); the
+/// texts are translated by the core and shown as they are.</summary>
+public sealed record UpdateResult(
+    UpdateStatus Status, int Current, int? Latest, string Url, string Heading, string Body, string Notice, bool Show)
+{
+    internal static UpdateResult Read(JsonElement s) => new(
+        Json.Str(s, "status") switch
+        {
+            "newer" => UpdateStatus.Newer,
+            "current" => UpdateStatus.Current,
+            "failed" => UpdateStatus.Failed,
+            var other => throw new UnreadableLineException($"an update's status \"{other}\""),
+        },
+        Json.Int(s, "current"),
+        Json.OptInt(s, "latest"),
+        Json.Str(s, "url"),
+        Json.Str(s, "heading"),
+        Json.Str(s, "body"),
+        Json.Str(s, "notice"),
+        Json.Bool(s, "show"));
+}
+
+public enum UpdateStatus
+{
+    Newer,
+    Current,
+    Failed,
+}
 
 /// <summary>An error reply (<c>docs/bridge.md</c>, "Errors"); the message is translated.</summary>
 public sealed record BridgeError(string Code, string Message);
@@ -61,6 +91,7 @@ public abstract record Incoming
                 "state" => new StateEvent(seq, AppState.Read(Json.Field(root, "state"))),
                 "recent" => new RecentEvent(seq, Json.List(root, "rows", RecentRow.Read)),
                 "notice" => new NoticeEvent(seq, new Notice(Json.Str(root, "text"), Json.OptStr(root, "opens"))),
+                "update" => new UpdateEvent(seq, Json.Flag(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
                 _ => new UnknownEvent(seq, name),
             };
         }
@@ -79,6 +110,9 @@ public sealed record StateEvent(int Seq, AppState State) : Incoming;
 public sealed record RecentEvent(int Seq, IReadOnlyList<RecentRow> Rows) : Incoming;
 
 public sealed record NoticeEvent(int Seq, Notice Notice) : Incoming;
+
+/// <summary>The answer to <c>check_update</c>, which came later; <c>AtStart</c> repeats the command's flag.</summary>
+public sealed record UpdateEvent(int Seq, bool AtStart, UpdateResult Result) : Incoming;
 
 /// <summary>An event this client does not know (a core from a newer release).</summary>
 public sealed record UnknownEvent(int Seq, string Name) : Incoming;
@@ -226,4 +260,16 @@ public sealed record Gains(double Song, double Hits)
 public sealed record Playable(string Path)
 {
     public static Playable From(Reply reply) => new(Json.Str(reply.Fields, "path"));
+}
+
+/// <summary><c>check_update</c>: whether the core asks (false: at start with the option off).</summary>
+public sealed record UpdateAsked(bool Checking)
+{
+    public static UpdateAsked From(Reply reply) => new(Json.Bool(reply.Fields, "checking"));
+}
+
+/// <summary><c>settings</c>: whether "Check at every start" is on.</summary>
+public sealed record UpdateSettings(bool CheckUpdates)
+{
+    public static UpdateSettings From(Reply reply) => new(Json.Flag(reply.Fields, "check_updates"));
 }

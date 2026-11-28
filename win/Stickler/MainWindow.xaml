@@ -74,6 +74,7 @@
                 <MenuFlyoutItem x:Name="HelpItem" Click="OnHelp" />
                 <MenuFlyoutItem x:Name="LicencesItem" Click="OnLicences" />
                 <MenuFlyoutSeparator />
+                <MenuFlyoutItem x:Name="CheckUpdatesItem" Click="OnCheckUpdates" />
                 <MenuFlyoutItem x:Name="AboutItem" Click="OnAbout" />
             </MenuBarItem>
         </MenuBar>

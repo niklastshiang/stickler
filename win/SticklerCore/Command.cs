@@ -60,6 +60,11 @@ public sealed class Command
 
     public static Command Uninstall(bool everything) => new("uninstall", ("everything", everything));
 
+    /// <summary><c>check_update</c>: from the menu it always asks; <paramref name="atStart"/> only when the option is on.</summary>
+    public static Command CheckUpdate(bool atStart = false) => new("check_update", ("at_start", atStart));
+
+    public static Command SetCheckUpdates(bool on) => new("set_check_updates", ("on", on));
+
     public static Command Jump(int bar, double at) => new("jump", ("bar", bar), ("at", at));
 
     public static Command StepBy(double at, int by) => new("step", ("at", at), ("by", by));
