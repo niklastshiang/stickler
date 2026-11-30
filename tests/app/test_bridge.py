@@ -738,6 +738,29 @@ def test_the_mac_app_uninstalls_its_data_over_the_bridge_and_is_told_when_it_is_
         running.stop()
 
 
+def test_a_removal_that_fails_says_why_and_names_the_folder(monkeypatch, tmp_path):
+    """Found on Windows (2026-11-30): a folder that could not be removed was "Something went
+    wrong inside Stickler", and the app said nothing lasting."""
+    from stickler_app import uninstall
+
+    monkeypatch.setenv("STICKLER_PACKAGED", "macos")
+
+    def refused(_plan, _env=None):
+        raise OSError(145, "The directory is not empty", str(tmp_path / "python"))
+
+    monkeypatch.setattr(uninstall, "remove", refused)
+    running = Running()
+    try:
+        assert wait(lambda: running.states())
+        error = running.send("uninstall", everything=True)["error"]
+        assert error["code"] == "not_removed"
+        assert error["message"] == (
+            f"Stickler could not be uninstalled: The directory is not empty: {tmp_path / 'python'}"
+        )
+    finally:
+        running.stop()
+
+
 def test_from_the_checkout_nothing_is_uninstalled(running):
     assert running.send("uninstall", everything=True)["error"]["code"] == "not_now"
 

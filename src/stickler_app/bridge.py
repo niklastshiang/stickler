@@ -638,7 +638,12 @@ class Bridge:
         from the checkout."""
         if not self._ctl.can_remove_models:
             raise _not_now()
-        uninstall.remove(uninstall.plan(keep_settings=not everything))
+        try:
+            uninstall.remove(uninstall.plan(keep_settings=not everything))
+        except OSError as exc:  # the reason names the folder, so it can be deleted by hand
+            reason = f"{exc.strerror}: {exc.filename}" if exc.filename else str(exc)
+            text = _("Stickler could not be uninstalled: {reason}").format(reason=reason)
+            raise CommandError("not_removed", text) from exc
         return {}
 
     def _removal_sizes(self, _command: dict[str, Any]) -> dict[str, Any]:

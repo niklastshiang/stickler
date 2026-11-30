@@ -73,7 +73,18 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public Phase Phase { get => phase; private set => Set(ref phase, value); }
+    public Phase Phase
+    {
+        get => phase;
+        private set
+        {
+            if (Set(ref phase, value))
+            {
+                Changed(nameof(Title));
+                Changed(nameof(Subtitle));
+            }
+        }
+    }
 
     /// <summary>How the core ended, while <see cref="Phase"/> is <see cref="Phase.Stopped"/>.</summary>
     public CoreEnd? End { get => end; private set => Set(ref end, value); }
@@ -114,8 +125,9 @@ public sealed class AppModel : INotifyPropertyChanged
     /// <summary>The core's release (<c>hello</c>), for About Stickler.</summary>
     public string? Version { get => version; private set => Set(ref version, value); }
 
-    /// <summary>The header's title: the song once it has one, else the app.</summary>
-    public string Title => State.Screen switch
+    /// <summary>The header's title: the song once it has one, else the app; the app while the
+    /// core has stopped, as the page then shows no song (found 2026-11-30 on the owner's PC).</summary>
+    public string Title => Phase == Phase.Stopped ? "Stickler" : State.Screen switch
     {
         ResultScreen result => result.Title,
         ExportingScreen exporting => exporting.Title,
@@ -125,7 +137,7 @@ public sealed class AppModel : INotifyPropertyChanged
     };
 
     /// <summary>The line under the title: artist, tempo and time signature of a result.</summary>
-    public string Subtitle => State.Screen switch
+    public string Subtitle => Phase == Phase.Stopped ? "" : State.Screen switch
     {
         ResultScreen result => result.Subtitle,
         ExportingScreen exporting => exporting.Subtitle,

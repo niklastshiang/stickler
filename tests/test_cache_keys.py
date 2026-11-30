@@ -46,6 +46,30 @@ def test_the_shared_adapter_package_is_part_of_the_key(adapter):
     assert runner.code_digest(adapter) != before
 
 
+def test_a_file_is_parsed_once_per_content_even_when_rewritten_at_once(adapter, monkeypatch):
+    """The app computes the keys again for each correction (2026-11-30: parsing took over a
+    second of it): the same content is parsed once, a change of the same length at once."""
+    parsed = []
+    parse = runner._parsed
+    monkeypatch.setattr(runner, "_parsed", lambda p, t: parsed.append(p.name) or parse(p, t))
+    monkeypatch.setattr(runner, "_CANONICAL", {})
+    before = runner.code_digest(adapter)
+    count = len(parsed)
+    assert runner.code_digest(adapter) == before and len(parsed) == count
+    (adapter.path / "helper.py").write_text("def g():\n    return 3\n", encoding="utf-8")
+    assert runner.code_digest(adapter) != before
+    assert parsed[count:] == ["helper.py"]
+
+
+def test_windows_line_endings_give_the_same_key(adapter):
+    before = runner.code_digest(adapter)
+    helper = adapter.path / "helper.py"
+    helper.write_bytes(helper.read_bytes().replace(b"\n", b"\r\n"))
+    pyproject = adapter.path / "pyproject.toml"
+    pyproject.write_bytes(pyproject.read_bytes().replace(b"\n", b"\r\n"))
+    assert runner.code_digest(adapter) == before
+
+
 def test_comments_and_docstrings_in_helpers_do_not_change_the_key(adapter):
     before = runner.code_digest(adapter)
     (adapter.path / "helper.py").write_text(

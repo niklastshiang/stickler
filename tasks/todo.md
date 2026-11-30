@@ -1425,6 +1425,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 ### Checkpoint AF
 - [ ] All success criteria of SPEC.md "Module `win-shell`" met (owner); questions 2–4 confirmed; then the spike's retry (task 179) and open question 1
 - [ ] All success criteria of SPEC.md "Module `win-sheet`" met (owner, 2026-11-26: checked together with `win-shell`)
+  - 2026-11-30, Claude on the owner's PC (the dev build of `main` at bcf8400, the owner's songs; Windows 11, German): works: the sheet fills the window's width with the tempo mark, a click on a bar jumps there; the zoom menu, Ctrl+Minus and Ctrl+0 keep the marked bar in view; the PDF (one A4 page, title, every bar; `scripts/check_pdf.py`) and the MusicXML saved, an existing PDF replaced after the question, "Show in Folder" opens Explorer; backup saved and restored; after the core was killed "Stickler quit unexpectedly" and "Restart" bring it back. Found: the window's title keeps the song's title on that page; two dev builds started at once let the second's `uv run` empty `.venv` (dev builds only; `uv sync` repairs it). Left for the owner: Ctrl+Plus on the German keyboard and Ctrl+wheel (the tool could not send them cleanly), dark mode, high contrast, Narrator.
 
 ## Phase 33: Release 11 (Windows app), module `win-playback` (being built from 2026-11-26, SPEC.md "Module `win-playback`")
 
@@ -1473,6 +1474,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ### Checkpoint AK
 - [ ] All success criteria of SPEC.md "Module `win-playback`" met (owner)
+  - 2026-11-30, Claude on the owner's PC (dev build of bcf8400): works: play, Space (also after a click into the sheet), the arrow keys and Home; the mark follows the bar played; Song | Hits | Both switch; the volume survives a restart. Left for the owner: the clicks in time by ear, unplugging headphones while it plays.
 
 ## Phase 34: Release 11 (Windows app), module `win-corrections` (being built from 2026-11-26, SPEC.md "Module `win-corrections`")
 
@@ -1504,6 +1506,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ### Checkpoint AL
 - [ ] All success criteria of SPEC.md "Module `win-corrections`" met (owner)
+  - 2026-11-30, Claude on the owner's PC (dev build of bcf8400): works: Ctrl+Shift+C opens the panel; half, double, repeat signs and "Back to the detection" act; a correction and the open panel survive a restart. Found: a correction shows after 2 to 6 s, not about 1 s as the spec says (the repeat signs slowest).
 
 ## Phase 32: Mac corrections, module `mac-corrections` (approved 2026-11-25, SPEC.md "Mac corrections"; release 11)
 
@@ -1593,6 +1596,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ### Checkpoint AJ
 - [ ] All success criteria of SPEC.md "Module `win-package`" met on the owner's PC (owner)
+  - 2026-11-30, Claude on the owner's PC (release 11's `Stickler-11-setup.exe`, Panda Adaptive Defense): works: Setup in German without administrator rights (about 45 s; 2 min the second time), Start menu and desktop shortcuts, the Apps entry ("Stickler", version 11, publisher, icon); the installed app downloads Beat This! itself with progress, runs its core from `Programs\Stickler\core\python`, reopens the last song with its sheet and corrections, analyses a new MP3 with ADTOF; "Uninstall Stickler…" is in the menu; the uninstaller's two questions in German; the program, `WebView2`, the shortcuts and the Apps entry go. Found: every removal of the data failed (task 238; the app's "Uninstall Stickler…" also showed its question only after over five minutes, with nothing in the window meanwhile, and on failure only "Something went wrong inside Stickler"). Panda refused the new `Stickler.exe` for about 45 minutes (Setup's "Launch Stickler" failed with CreateProcess code 5) and `unins000.exe` for over three hours (the reinstall's identical one started at once): with such an antivirus Stickler can for a while be neither started nor uninstalled; signing (task 219) would help. Left for the owner: what the browser says when downloading the installer.
 ## Phase 33: Website, the Mac app in A look around (approved 2026-11-25, SPEC.md "Website", "Change 2026-11-25")
 
 - [x] **Task 195: The sheet of Eyesplit as a fixture** (S): done 2026-11-25. `scripts/site_mac.py fixture data/own/eyesplit/Eyesplit.mp3` runs the Fast analysis in private caches (as `site_story.py`; nothing is read from the user's cache) and writes `eyesplit_pages.json` (one page 976 × 2355 px, 85 written bars; numbers skip where a rest of several bars is one) and, instead of a song summary, `eyesplit_result.json`: the bridge's own `result` state (97 played bars with their times, "Shane Ivers · ♩ = 154 · 4/4") with the song in `/Users/me/Music` and the clicks' path set, so the Mac test sends what the core sends.
@@ -1667,6 +1671,19 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Acceptance: the removal of a uv Python folder with its junction leaves nothing behind on the owner's PC, with Python 3.12 and 3.14; a link that leads out of the folder keeps its target; the size counts no link.
   - Verify: `uv run pytest -q tests/app/test_removal.py tests/app/test_uninstall.py` natively on Windows (junctions) and on Linux (symbolic links); without the fix both new tests fail
   - Dependencies: none · Files: `src/stickler_app/removal.py`, `src/stickler_app/uninstall.py`, `tests/app/test_removal.py`
+  - Seen working 2026-11-30 on the owner's PC: `python -m stickler_app.uninstall` (as the uninstaller runs it, with "No") removed the real 2.5 GB with uv's junction in 152 s, exit 0, only the empty `data` folder left (release 11 failed on the same folders). The sizes of those 60,000 files: 3.5 to 8 s instead of 262 s.
+
+- [x] **Task 239: A removal that fails says why, in a message to close** (S): done 2026-11-30. The bridge answers `uninstall` with the code `not_removed` and "Stickler could not be uninstalled: {reason}" (the GTK app's text, already translated), the reason as "{why}: {folder}" so the folder can be deleted by hand; the Windows app shows a refused uninstall in a message to close instead of a notice that fades, and the program stays (its uninstaller would not remove the rest either). `docs/bridge.md` names the code at `uninstall`.
+  - Verify: `uv run pytest -q tests/app/test_bridge.py`; `UninstallingTests` (195 tests of `SticklerCore` passed on the owner's PC)
+  - Dependencies: 238 · Files: `src/stickler_app/bridge.py`, `win/SticklerCore/Uninstalling.cs`, `docs/bridge.md`, tests
+
+- [x] **Task 240: The window's title while the core has stopped** (S): done 2026-11-30. Found at checkpoint AF: the page "Stickler quit unexpectedly" kept the song's title. `AppModel.Title` is "Stickler" and the subtitle empty while the phase is `Stopped`, and both are announced when the phase changes.
+  - Verify: `AppModelTests.TheCoreStoppedShowsItsPageAndStartAgainMakesANewOne`
+  - Dependencies: none · Files: `win/SticklerCore/AppModel.cs`, `win/SticklerCore.Tests/AppModelTests.cs`
+
+- [x] **Task 241: Corrections in about a second on Windows** (S): done 2026-11-30. Found at checkpoint AL: a correction showed after 2 to 6 s. Measured on the owner's PC (the Eye of the Tiger excerpt, cached): 2.3 to 2.6 s in the core, of which reading the song's tags again (two `ffprobe` runs) took 1.0 s, the adapters' cache keys (parsing every behaviour file, uv.lock too) 1.2 s, the setup check (two `uv` runs) 0.7 to 0.9 s; the pages 0.05 to 0.1 s. Now a correction passes the result's tags (`analysis.analyse(info=…)`), and `runner._canonical` keeps each file's parsed form per content (SHA-1 of its bytes, read with universal newlines as before): 1.0 s. Every adapter's digest is unchanged (all ten compared with HEAD's runner). The setup check stays: after "Remove Downloaded Models…" it must answer.
+  - Verify: `uv run pytest -q tests/test_cache_keys.py tests/app/test_analysis_errors.py tests/app/test_controller.py`
+  - Dependencies: none · Files: `src/stickler/runner.py`, `src/stickler_app/analysis.py`, `src/stickler_app/controller.py`, tests
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 

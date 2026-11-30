@@ -228,6 +228,24 @@ def test_quick_corrections_make_one_run_and_the_newest_is_stored(monkeypatch, tm
     assert ctl.state.notation.tempo == 54
 
 
+def test_a_correction_does_not_read_the_song_again(monkeypatch, tmp_path, host):
+    """Reading the tags took a second of each correction on a Windows laptop (2026-11-30)."""
+    fake = FakeApi(monkeypatch)
+    ctl = _made(host)
+    song = tmp_path / "eye.flac"
+    _result(ctl, song)
+    runs = len(fake.runs)
+
+    def read(_song):
+        raise AssertionError("the song was read again")
+
+    monkeypatch.setattr(api, "song_info", read)
+    assert ctl.correct(api.Corrections(tempo="half"))
+    assert wait(lambda: ctl.state.pending is None)
+    assert fake.runs[runs:] == [(song, api.Corrections(tempo="half"))]
+    assert ctl.state.notation.tempo == 54 and ctl.state.info.title == "Eye of the Tiger"
+
+
 def test_a_moved_song_opens_with_its_corrections_and_one_recent_entry(monkeypatch, tmp_path, host):
     """SPEC.md "Release 10", scope A3: songs are found again by their content."""
     fake = FakeApi(monkeypatch)

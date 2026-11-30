@@ -21,15 +21,19 @@ def analyse(
     cancel: api.CancelToken,
     clicks: Path | None = None,
     corrections: api.Corrections | None = None,
+    info: api.SongInfo | None = None,
 ) -> tuple[api.SongInfo, api.Notation]:
     """Fast mode without PDF, the MusicXML at `out`, the detected hits as clicks at `clicks`
     (for playback); raises Unreadable, api.SetupMissing, api.Cancelled or the analysis's own
     error. Clicks that cannot be written are left out: the song still plays on its own.
-    `corrections` fix the beat (SPEC.md, module `corrections`); the transcription is cached."""
-    try:
-        info = api.song_info(song)
-    except RuntimeError as exc:
-        raise Unreadable(str(exc)) from exc
+    `corrections` fix the beat (SPEC.md, module `corrections`); the transcription is cached.
+    `info`: the song's tags as read before, so a correction does not read the song again (a
+    second of each correction on a Windows laptop, 2026-11-30)."""
+    if info is None:
+        try:
+            info = api.song_info(song)
+        except RuntimeError as exc:
+            raise Unreadable(str(exc)) from exc
     notation = api.notate(
         song,
         out,

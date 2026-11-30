@@ -225,10 +225,23 @@ public sealed class AppModelTests
         model.Launch();
         var first = cores[0];
         first.Emit(State(5, Analysing));
+        var songTitle = model.Title;
+        var titles = new List<string>();
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppModel.Title))
+            {
+                titles.Add(model.Title);
+            }
+        };
         var end = new CoreEnd(CoreEndReason.Exited, 1, "", ["boom"]);
         first.Stop(end);
         Assert.AreEqual(Phase.Stopped, model.Phase);
         Assert.AreEqual(end, model.End);
+        Assert.AreNotEqual("Stickler", songTitle);
+        Assert.AreEqual("Stickler", model.Title); // the page shows no song (found 2026-11-30)
+        Assert.AreEqual("", model.Subtitle);
+        CollectionAssert.Contains(titles, "Stickler");
         model.Open("/m/b.flac"); // nothing to send to
         model.StartAgain();
         Assert.AreEqual(Phase.Running, model.Phase);

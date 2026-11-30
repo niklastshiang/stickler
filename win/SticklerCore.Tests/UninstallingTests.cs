@@ -81,15 +81,29 @@ public sealed class UninstallingTests
     }
 
     [TestMethod]
-    public async Task ARefusedUninstallLeavesTheProgramAndTheAppRunning()
+    public async Task ARefusedUninstallSaysWhyAndLeavesTheProgramAndTheAppRunning()
     {
         core.Answer("uninstall", "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"Not now.\"}");
         await uninstalling.RunAsync();
         Assert.IsNull(core.QuitWith);
-        Assert.IsEmpty(windows.Done);
+        CollectionAssert.AreEqual(new List<string> { "tell Not now." }, windows.Done);
+        Assert.IsNull(model.Notice); // said once, in the message to close
+        windows.Done.Clear();
         core.Answer("uninstall_sizes", "not running");
         await uninstalling.RunAsync();
         Assert.HasCount(1, ask.Asked); // no question without the sizes
+    }
+
+    [TestMethod]
+    public async Task AFolderThatCouldNotBeRemovedIsNamedInAMessageToClose()
+    {
+        const string Why = "Stickler could not be uninstalled: The directory is not empty: C:\\\\Users\\\\me\\\\AppData\\\\Local\\\\Stickler\\\\data\\\\python";
+        core.Answer("uninstall", $"\"ok\": false, \"error\": {{\"code\": \"not_removed\", \"message\": \"{Why}\"}}");
+        await uninstalling.RunAsync();
+        Assert.IsNull(core.QuitWith); // the program stays: its uninstaller would not remove the rest
+        CollectionAssert.AreEqual(
+            new List<string> { "tell Stickler could not be uninstalled: The directory is not empty: C:\\Users\\me\\AppData\\Local\\Stickler\\data\\python" },
+            windows.Done);
     }
 
     [TestMethod]

@@ -139,3 +139,4 @@ def test_links_go_before_what_they_point_to_and_lead_nowhere_else(tmp_path, monk
 def test_the_size_counts_no_link_and_no_missing_folder(tmp_path):
     python, _outside = _uv_python(tmp_path)
     assert removal.size([python, tmp_path / "gone"]) == 100
+    removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows
