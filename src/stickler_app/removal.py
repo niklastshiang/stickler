@@ -62,7 +62,10 @@ def remove(folders: list[Path]) -> None:
     2026-11-30 on the owner's PC)."""
     for folder in folders:
         if folder.exists():
-            _remove_links(str(folder))
+            # a folder that is itself a link (moved elsewhere and linked back): nothing inside
+            # it is touched, and rmtree refuses it as before
+            if not (folder.is_symlink() or folder.is_junction()):
+                _remove_links(str(folder))
             shutil.rmtree(folder)
 
 

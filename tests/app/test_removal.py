@@ -4,6 +4,8 @@ app's own folders, never the checkout's models."""
 import os
 from pathlib import Path
 
+import pytest
+
 from stickler_app import removal
 
 HOME = "/home/me"
@@ -134,6 +136,18 @@ def test_links_go_before_what_they_point_to_and_lead_nowhere_else(tmp_path, monk
     removal.remove([tmp_path / "data"])
     assert not (tmp_path / "data").exists()
     assert (outside / "song.flac").read_bytes() == b"x" * 5000
+
+
+def test_a_folder_that_is_itself_a_link_is_refused_and_nothing_inside_it_goes(tmp_path):
+    """Review of 2026-11-30: the links inside the real folder must stay, as before the fix."""
+    python, _outside = _uv_python(tmp_path / "elsewhere")
+    linked = tmp_path / "python"
+    _folder_link(linked, python)
+    with pytest.raises(OSError):
+        removal.remove([linked])
+    assert os.path.lexists(python / "cpython-3.14-windows-x86_64-none")
+    os.unlink(linked)  # links before their targets, also in the cleanup
+    removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows
 
 
 def test_the_size_counts_no_link_and_no_missing_folder(tmp_path):

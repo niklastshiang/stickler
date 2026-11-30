@@ -95,6 +95,17 @@ public sealed class UninstallingTests
     }
 
     [TestMethod]
+    public async Task AnOlderNoticeIsNotShownAsTheUninstallsReason()
+    {
+        model.Tell(new Notice("The correction did not work: boom", null));
+        core.Answer("uninstall", "not running");
+        await uninstalling.RunAsync();
+        Assert.IsNull(core.QuitWith);
+        Assert.IsEmpty(windows.Done);
+        Assert.AreEqual("The correction did not work: boom", model.Notice?.Text);
+    }
+
+    [TestMethod]
     public async Task AFolderThatCouldNotBeRemovedIsNamedInAMessageToClose()
     {
         const string Why = "Stickler could not be uninstalled: The directory is not empty: C:\\\\Users\\\\me\\\\AppData\\\\Local\\\\Stickler\\\\data\\\\python";
