@@ -37,18 +37,52 @@ def targets(env: Mapping[str, str] = os.environ, *, everything: bool) -> list[Pa
 
 
 def size(folders: list[Path]) -> int:
-    """Bytes the folders hold (links not followed)."""
+    """Bytes the folders hold (links not followed). The sizes come from the folder listing, so
+    on Windows no file is opened: the models hold some 60,000 files, and one stat call each took
+    over five minutes there with an antivirus watching (found 2026-11-30 on the owner's PC)."""
     total = 0
-    for folder in folders:
-        for root, _dirs, files in os.walk(folder):
-            for name in files:
-                path = Path(root) / name
-                if not path.is_symlink():
-                    total += path.stat().st_size
+    pending = [str(folder) for folder in folders]
+    while pending:
+        for entry in _entries(pending.pop()):
+            if _is_link(entry):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                pending.append(entry.path)
+            elif entry.is_file(follow_symlinks=False):
+                total += entry.stat(follow_symlinks=False).st_size
     return total
 
 
 def remove(folders: list[Path]) -> None:
+    """Deletes the folders; what is already gone is fine. The links inside go first, never
+    what they point to: rmtree deletes a folder's subfolders before the folder's own entries,
+    so uv's junction `cpython-3.14-…` outlived the Python folder it points to, and on Windows
+    with an antivirus such a junction could no longer be opened, not even to delete it; the
+    removal stopped with "directory not empty" and left most of Stickler's data (found
+    2026-11-30 on the owner's PC)."""
     for folder in folders:
         if folder.exists():
+            _remove_links(str(folder))
             shutil.rmtree(folder)
+
+
+def _entries(folder: str) -> list[os.DirEntry[str]]:
+    """A folder's entries; none when it is gone or cannot be read (the size leaves it out, as
+    os.walk did, and rmtree then says why it cannot be removed)."""
+    try:
+        with os.scandir(folder) as found:
+            return list(found)
+    except OSError:
+        return []
+
+
+def _is_link(entry: os.DirEntry[str]) -> bool:
+    return entry.is_symlink() or entry.is_junction()
+
+
+def _remove_links(folder: str) -> None:
+    for entry in _entries(folder):
+        if _is_link(entry):
+            os.unlink(entry.path)  # on Windows also a junction or a link to a folder
+        elif entry.is_dir(follow_symlinks=False):
+            _remove_links(entry.path)
