@@ -498,7 +498,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI cost</b>: about 1,029 USD at API prices for release 12</summary>
+<summary><b>What the AI cost</b>: about 1,064 USD at API prices for release 12</summary>
 
 Claude Code logs the tokens of every response;
 [`scripts/ai_usage.py`](scripts/ai_usage.py) sums them and prices them with Anthropic's
@@ -510,13 +510,13 @@ the API.
 
 | Period | Model | Responses | Output tokens | Cache read | API cost |
 |---|---|---:|---:|---:|---:|
-| 13–28 Nov 2026 | Claude Opus 5.5 (the work, reviews, French; Linux) | 4,326 | 3.7 M | 1,512 M | 460 USD |
+| 13 Nov–1 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check; Linux) | 4,664 | 4.0 M | 1,598 M | 485 USD |
 | 14–27 Nov 2026 | Claude Fable 5.2 (the Windows playback and corrections, research; Linux) | 584 | 0.77 M | 155 M | 118 USD |
-| 24–27 Nov 2026 | Claude Sonnet 5.5 (subagents; Linux) | 880 | 0.76 M | 139 M | 38 USD |
+| 24 Nov–1 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,049 | 0.86 M | 155 M | 43 USD |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 87 USD |
 | 19–25 Nov 2026 | Claude Opus 5.5 (on the Mac) | 1,219 | 0.75 M | 328 M | 110 USD |
-| 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,265 | 1.7 M | 718 M | 217 USD |
-| | **Total, release 12** (3,043 M tokens, about 72 hours active; 22 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,029 USD** |
+| 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,317 | 1.8 M | 727 M | 222 USD |
+| | **Total, release 12** (3,154 M tokens, about 77 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,064 USD** |
 
 </details>
 
@@ -567,11 +567,11 @@ scripts/check.sh task
 {
   "adapter": { "separation": 2, "transcription": 7, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25 },
-  "tests": 1341,
-  "app_widget_tests": 57,
+  "tests": 1380,
+  "app_widget_tests": 64,
   "smoke_tests_with_models": 12,
-  "mac_tests": 221,
-  "win_tests": 255,
+  "mac_tests": 231,
+  "win_tests": 273,
   "coverage_percent": 98,
   "coverage_minimum": 95,
   "adrs": 8,
