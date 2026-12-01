@@ -117,6 +117,25 @@ def test_the_analysis_job_passes_progress_and_cancel_to_notate(monkeypatch):
     assert seen["corrections"] == half
 
 
+def test_a_correction_with_the_song_s_tags_does_not_read_the_song_again(monkeypatch):
+    def read(_song):
+        raise AssertionError("the song was read again")
+
+    monkeypatch.setattr(api, "song_info", read)
+    monkeypatch.setattr(api, "notate", lambda song, out, **kw: _notation())
+    info = api.SongInfo("Eye of the Tiger", "Survivor", 246.0)
+    half = api.Corrections(tempo="half")
+    got = analysis.analyse(
+        Path("eye.flac"),
+        Path("eye.musicxml"),
+        print,
+        api.CancelToken(),
+        corrections=half,
+        info=info,
+    )
+    assert got == (info, _notation())
+
+
 def test_the_analysis_job_writes_the_clicks_and_goes_on_without_them(monkeypatch, tmp_path):
     info = api.SongInfo("Eye of the Tiger", "Survivor", 246.0)
     monkeypatch.setattr(api, "song_info", lambda p: info)

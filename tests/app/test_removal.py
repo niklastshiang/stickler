@@ -1,7 +1,10 @@
 """What "Remove Downloaded Models…" deletes (SPEC.md, module `polish`): only the installed
 app's own folders, never the checkout's models."""
 
+import os
 from pathlib import Path
+
+import pytest
 
 from stickler_app import removal
 
@@ -88,3 +91,66 @@ def test_size_and_removal_of_real_folders(tmp_path):
     assert not (tmp_path / "d" / "stickler" / "adapters").exists()
     assert not (tmp_path / "c" / "stickler").exists() and recent.exists()
     removal.remove(chosen)  # again: nothing left, no error
+
+
+def _folder_link(link: Path, target: Path) -> None:
+    """A junction on Windows, as uv makes them (a symbolic link needs a right users lack there),
+    a symbolic link elsewhere."""
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def _uv_python(tmp_path):
+    """A folder as uv lays out its Pythons: the version's folder and a link to it named by the
+    minor version, plus links that lead out of the folder."""
+    python = tmp_path / "data" / "python"
+    real = python / "cpython-3.14.10-windows-x86_64-none"
+    real.mkdir(parents=True)
+    (real / "python.exe").write_bytes(b"x" * 100)
+    _folder_link(python / "cpython-3.14-windows-x86_64-none", real)
+    outside = tmp_path / "songs"
+    outside.mkdir()
+    (outside / "song.flac").write_bytes(b"x" * 5000)
+    _folder_link(python / "songs", outside)
+    if os.name != "nt":
+        (python / "song.flac").symlink_to(outside / "song.flac")
+    return python, outside
+
+
+def test_links_go_before_what_they_point_to_and_lead_nowhere_else(tmp_path, monkeypatch):
+    """On Windows a junction whose target was deleted first could no longer be removed (found
+    2026-11-30): rmtree must find no link left in the folder."""
+    python, outside = _uv_python(tmp_path)
+    rmtree = removal.shutil.rmtree
+
+    def checked(folder, *args, **kwargs):
+        links = [p for p in Path(folder).rglob("*") if p.is_symlink() or p.is_junction()]
+        assert links == []
+        rmtree(folder, *args, **kwargs)
+
+    monkeypatch.setattr(removal.shutil, "rmtree", checked)
+    removal.remove([tmp_path / "data"])
+    assert not (tmp_path / "data").exists()
+    assert (outside / "song.flac").read_bytes() == b"x" * 5000
+
+
+def test_a_folder_that_is_itself_a_link_is_refused_and_nothing_inside_it_goes(tmp_path):
+    """Review of 2026-11-30: the links inside the real folder must stay, as before the fix."""
+    python, _outside = _uv_python(tmp_path / "elsewhere")
+    linked = tmp_path / "python"
+    _folder_link(linked, python)
+    with pytest.raises(OSError):
+        removal.remove([linked])
+    assert os.path.lexists(python / "cpython-3.14-windows-x86_64-none")
+    os.unlink(linked)  # links before their targets, also in the cleanup
+    removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows
+
+
+def test_the_size_counts_no_link_and_no_missing_folder(tmp_path):
+    python, _outside = _uv_python(tmp_path)
+    assert removal.size([python, tmp_path / "gone"]) == 100
+    removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows

@@ -932,7 +932,7 @@ Design decisions:
 
 A menu entry "Check for Updates…" in every app and an option to check at start (off by
 default); the core asks GitHub for the latest release and names the file to take for the way
-Stickler was installed. Tasks 238–244.
+Stickler was installed. Tasks 242–248.
 
 Design decisions:
 - **The logic once, in the core** (238): the check, the version comparison, the hint per package

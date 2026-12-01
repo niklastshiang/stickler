@@ -1308,7 +1308,7 @@ wheels = [
 
 [[package]]
 name = "stickler"
-version = "11"
+version = "12"
 source = { editable = "." }
 default-groups = ["app", "dev"]
 dependencies = [

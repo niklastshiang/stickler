@@ -26,14 +26,38 @@
       }
     },
     "2026-11-26": {
-      "active_minutes": 278,
+      "active_minutes": 291,
       "models": {
         "claude-opus-5-5": {
-          "responses": 821,
-          "input": 1772,
-          "output": 625803,
-          "cache_read": 285572569,
-          "cache_write": 1500537
+          "responses": 830,
+          "input": 1798,
+          "output": 628025,
+          "cache_read": 291201523,
+          "cache_write": 1503722
+        }
+      }
+    },
+    "2026-11-30": {
+      "active_minutes": 217,
+      "models": {
+        "claude-opus-5-5": {
+          "responses": 494,
+          "input": 1060,
+          "output": 247851,
+          "cache_read": 114265471,
+          "cache_write": 788936
+        }
+      }
+    },
+    "2026-12-01": {
+      "active_minutes": 59,
+      "models": {
+        "claude-opus-5-5": {
+          "responses": 86,
+          "input": 190,
+          "output": 47239,
+          "cache_read": 12067662,
+          "cache_write": 434495
         }
       }
     }

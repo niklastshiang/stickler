@@ -57,9 +57,23 @@ public sealed class Uninstalling
             sizes.KeepText,
             strings.Text("Uninstall"),
             strings.Text("Also remove my settings, recent songs and corrections")).ConfigureAwait(true);
-        if (everything is not { } all || !await model.UninstallAsync(all).ConfigureAwait(true))
+        if (everything is not { } all)
         {
-            return; // Cancel, or the core refused (its notice says why): nothing is removed
+            return; // Cancel: nothing is removed
+        }
+        var noticed = model.NoticeSerial;
+        if (!await model.UninstallAsync(all).ConfigureAwait(true))
+        {
+            // The core refused, or a folder could not be removed (its reason names the folder, so
+            // it can be deleted by hand). A message to close, not a notice that fades: what was
+            // removed before stays removed (found 2026-11-30 on the owner's PC). Only the
+            // refusal's own notice: an older one is not why (a core that ended says so itself).
+            if (model.NoticeSerial != noticed && model.Notice is { } why)
+            {
+                model.DismissNotice();
+                await windows.TellAsync(why.Text).ConfigureAwait(true);
+            }
+            return;
         }
         await model.QuitAsync().ConfigureAwait(true);
         if (!windows.StartUninstaller())

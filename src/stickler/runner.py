@@ -101,11 +101,25 @@ def _sha1_file(path: Path) -> str:
 _DUMP_AS_312 = {"show_empty": True} if sys.version_info >= (3, 13) else {}
 
 
+_CANONICAL: dict[tuple[str, bytes], bytes] = {}
+
+
 def _canonical(path: Path) -> bytes:
     """What defines an adapter's behaviour: Python as syntax tree without docstrings (comments
     are not part of it), TOML (pyproject.toml, uv.lock) as parsed data. Comments and
-    translations do not change it."""
-    text = path.read_text(encoding="utf-8")
+    translations do not change it. Kept per file content: the app computes the keys again for
+    each correction, and parsing every file took over a second of it (found 2026-11-30 on a
+    Windows laptop)."""
+    raw = path.read_bytes()
+    key = (path.suffix if path.name != "uv.lock" else path.name, hashlib.sha1(raw).digest())
+    if key not in _CANONICAL:
+        # as read_text reads it: universal newlines
+        text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        _CANONICAL[key] = _parsed(path, text)
+    return _CANONICAL[key]
+
+
+def _parsed(path: Path, text: str) -> bytes:
     if path.suffix == ".py":
         tree = ast.parse(text)
         for node in ast.walk(tree):

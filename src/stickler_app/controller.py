@@ -465,7 +465,12 @@ class Controller:
             result = self._state
             if not isinstance(result, session.Result) or result.pending is None:
                 return
-            job, fix, song = result.pending.job, result.pending.corrections, result.song
+            job, fix, song, info = (
+                result.pending.job,
+                result.pending.corrections,
+                result.song,
+                result.info,
+            )
             self._stop_job()
             self._token = token = api.CancelToken()
 
@@ -483,7 +488,12 @@ class Controller:
 
             self._run(
                 lambda: analysis.analyse(
-                    song, paths.score_path(song), lambda _step: None, token, corrections=fix
+                    song,
+                    paths.score_path(song),
+                    lambda _step: None,
+                    token,
+                    corrections=fix,
+                    info=info,
                 ),
                 done,
                 failed,

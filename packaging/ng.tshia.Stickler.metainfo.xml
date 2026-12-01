@@ -82,6 +82,18 @@
   </keywords>
 
   <releases>
+    <release version="12" date="2026-12-01">
+      <description>
+        <p>Stickler in French, and a way to find out about new releases.</p>
+        <ul>
+          <li>Check for Updates…: asks GitHub for the newest release and names the file to download for this install; the same check at every start is offered, ticked, on the welcome page of a new install and in the Windows installer</li>
+          <li>French: the apps on Linux, the Mac and Windows, and the Windows installer, in French when the system is set to it</li>
+          <li>Windows: uninstalling removes Stickler's data again, and computing the space to free no longer takes minutes; a folder that cannot be removed is named in a message</li>
+          <li>Corrections show sooner: a change no longer reads the song again</li>
+          <li>Windows: the switches in the corrections follow the app's language, the title bar is dark in dark mode, and the page shown after a crash no longer carries the song's title</li>
+        </ul>
+      </description>
+    </release>
     <release version="11" date="2026-11-27">
       <description>
         <p>Stickler for Windows, and playback and corrections on the Mac.</p>

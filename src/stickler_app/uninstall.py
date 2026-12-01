@@ -20,7 +20,6 @@ import argparse
 import contextlib
 import hashlib
 import os
-import shutil
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -178,9 +177,7 @@ def remove(chosen: Plan, env: Mapping[str, str] = os.environ) -> None:
         with contextlib.suppress(OSError):
             if settings.store_path(env).exists():
                 settings.update(settings.store_path(env), setup_agreed=False)
-    for folder in chosen.folders:
-        if folder.exists():
-            shutil.rmtree(folder)
+    removal.remove(chosen.folders)
     for file in chosen.files:
         with contextlib.suppress(OSError):  # an entry the user cannot delete stays
             file.unlink(missing_ok=True)

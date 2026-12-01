@@ -5223,7 +5223,9 @@ folder (2026-11-26).
 
 ## French (module `french`, release 12)
 
-> Status: **approved** by the owner on 2026-11-28 ("Danach kümmere dich bitte um französisch";
+> Status: **built**, released with release 12 (2026-12-01; tasks 233–237 done, the owner's check
+> on 2026-11-28; criterion 4 is checked on the release job's packages). Approved by the owner on
+> 2026-11-28 ("Danach kümmere dich bitte um französisch";
 > the three decisions below chosen by the owner the same day). Plan: `tasks/plan.md` ("French"),
 > tasks 233–237. Replaces the todo "French as a fourth language".
 
@@ -5300,7 +5302,7 @@ in the release notes' wording as for Spanish.
 
 > Status: **approved** by the owner on 2026-11-28 ("Nach Updates suchen kommt jetzt"; a menu
 > entry plus an option to check at start, off by default; a hint per package, the app downloads
-> nothing itself). Plan: `tasks/plan.md` ("Check for updates"), tasks 238–244. Replaces the todo
+> nothing itself). Plan: `tasks/plan.md` ("Check for updates"), tasks 242–248. Replaces the todo
 > "Look for a new release, on request only".
 
 **Objective.** Someone who installed Stickler learns that a newer release exists and how to get
