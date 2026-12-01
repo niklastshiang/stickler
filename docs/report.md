@@ -393,6 +393,9 @@ owner decided against fine-tuning.
 - **Training overlap:** YourMT3+ was trained on ENST; MDB may overlap with the training data of
   some models; RoFormer's training data is unknown.
 - **Compound meters** (6/8, 12/8) are not handled by the alignment yet.
+- **Licences.** Both modes use weights with a non-commercial licence (ADTOF, MuScriptor). The
+  best pipeline without them, Demucs with ADT_STR, scores 0.616 on the own songs instead of 0.770
+  and takes about 10 minutes for a 4-minute song instead of 15 seconds (sections 5.1 and 5.4).
 - **Five classes only.** Open vs. closed hi-hat and ride vs. crash matter on paper; ADTOF does not
   distinguish them (planned).
 
