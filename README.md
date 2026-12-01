@@ -109,22 +109,22 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-11_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-11.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-12_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-12.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
 Software, or install it in a terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-11.flatpak
+flatpak install --user Stickler-12.flatpak
 ```
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
 
 ```bash
-chmod +x Stickler-11-x86_64.AppImage && ./Stickler-11-x86_64.AppImage
+chmod +x Stickler-12-x86_64.AppImage && ./Stickler-12-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -310,7 +310,7 @@ Source, version and own measurements are in the README of the respective adapter
 - [ ] Ultrareview of the finished application
 
 <details>
-<summary><b>Done</b>: releases 1–11</summary>
+<summary><b>Done</b>: releases 1–12</summary>
 
 **Done**
 
@@ -385,6 +385,12 @@ Source, version and own measurements are in the README of the respective adapter
 - [x] Playback and corrections in the Mac app
 - [x] The website shows the Mac app in "A look around"
 - [x] **Release 11:** Windows
+
+**Release 12**
+
+- [x] The apps and the Windows installer in French
+- [x] Windows: uninstalling removes every folder again, and corrections show in about a second
+- [x] **Release 12:** French
 
 </details>
 
@@ -482,7 +488,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI cost</b>: about 971 USD at API prices for release 11</summary>
+<summary><b>What the AI cost</b>: about 1,029 USD at API prices for release 12</summary>
 
 Claude Code logs the tokens of every response;
 [`scripts/ai_usage.py`](scripts/ai_usage.py) sums them and prices them with Anthropic's
@@ -494,13 +500,13 @@ the API.
 
 | Period | Model | Responses | Output tokens | Cache read | API cost |
 |---|---|---:|---:|---:|---:|
-| 13–26 Nov 2026 | Claude Opus 5.5 (the work, reviews; Linux) | 4,216 | 3.7 M | 1,497 M | 453 USD |
-| 14–27 Nov 2026 | Claude Fable 5.2 (the Windows playback and corrections, research; Linux) | 504 | 0.72 M | 137 M | 111 USD |
-| 24–27 Nov 2026 | Claude Sonnet 5.5 (subagents; Linux) | 826 | 0.72 M | 118 M | 32 USD |
+| 13–28 Nov 2026 | Claude Opus 5.5 (the work, reviews, French; Linux) | 4,326 | 3.7 M | 1,512 M | 460 USD |
+| 14–27 Nov 2026 | Claude Fable 5.2 (the Windows playback and corrections, research; Linux) | 584 | 0.77 M | 155 M | 118 USD |
+| 24–27 Nov 2026 | Claude Sonnet 5.5 (subagents; Linux) | 880 | 0.76 M | 139 M | 38 USD |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 87 USD |
 | 19–25 Nov 2026 | Claude Opus 5.5 (on the Mac) | 1,219 | 0.75 M | 328 M | 110 USD |
-| 18–26 Nov 2026 | Claude Opus 5.5 (on the Windows PC) | 1,728 | 1.5 M | 595 M | 180 USD |
-| | **Total, release 11** (2,863 M tokens, about 66 hours active; 20 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 971 USD** |
+| 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,265 | 1.7 M | 718 M | 217 USD |
+| | **Total, release 12** (3,043 M tokens, about 72 hours active; 22 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,029 USD** |
 
 </details>
 
@@ -551,16 +557,16 @@ scripts/check.sh task
 {
   "adapter": { "separation": 2, "transcription": 7, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25 },
-  "tests": 1322,
-  "app_widget_tests": 56,
+  "tests": 1341,
+  "app_widget_tests": 57,
   "smoke_tests_with_models": 12,
   "mac_tests": 221,
-  "win_tests": 252,
+  "win_tests": 255,
   "coverage_percent": 98,
   "coverage_minimum": 95,
   "adrs": 8,
-  "version": 11,
-  "status": "release 11: Windows"
+  "version": 12,
+  "status": "release 12: French"
 }
 ```
 
@@ -569,7 +575,7 @@ scripts/check.sh task
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
 | `mac_tests` | The Mac app's: `SticklerCore` (119, `swift test`, on Linux and macOS) and the app with its screenshots (102), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (193) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `win_tests` | The Windows app's: `SticklerCore` (196) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 

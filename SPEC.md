@@ -5223,7 +5223,9 @@ folder (2026-11-26).
 
 ## French (module `french`, release 12)
 
-> Status: **approved** by the owner on 2026-11-28 ("Danach kümmere dich bitte um französisch";
+> Status: **built**, released with release 12 (2026-12-01; tasks 233–237 done, the owner's check
+> on 2026-11-28; criterion 4 is checked on the release job's packages). Approved by the owner on
+> 2026-11-28 ("Danach kümmere dich bitte um französisch";
 > the three decisions below chosen by the owner the same day). Plan: `tasks/plan.md` ("French"),
 > tasks 233–237. Replaces the todo "French as a fourth language".
 
