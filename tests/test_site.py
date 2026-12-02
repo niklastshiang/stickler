@@ -261,7 +261,7 @@ def test_english_and_german_say_the_same(name):
 
 
 def test_the_missing_page_speaks_both_languages_from_any_folder():
-    """GitHub Pages serves one 404.html for every missing path, so it links from the root."""
+    """The server answers every missing path with the one 404.html, so it links from the root."""
     page = _page(SITE / "404.html")
     assert any(a.get("lang") == "de" for _t, a in page.tags)
     for _tag, attrs in page.tags:
