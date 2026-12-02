@@ -5300,7 +5300,9 @@ in the release notes' wording as for Spanish.
 
 ## Check for updates (module `updates`, release 12)
 
-> Status: **approved** by the owner on 2026-11-28 ("Nach Updates suchen kommt jetzt"; a menu
+> Status: **built**, released with release 12 (tasks 242–249 done, the owner's check passed on
+> Linux on 2026-11-28 and on the Mac and Windows on 2026-12-02). Approved by the owner on
+> 2026-11-28 ("Nach Updates suchen kommt jetzt"; a menu
 > entry plus an option to check at start, off by default; a hint per package, the app downloads
 > nothing itself). Plan: `tasks/plan.md` ("Check for updates"), tasks 242–248. Replaces the todo
 > "Look for a new release, on request only".
