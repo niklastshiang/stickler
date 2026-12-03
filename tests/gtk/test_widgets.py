@@ -80,8 +80,9 @@ def _groove_score():
     return notation.engrave(notes, beats, beats[:-1:4], repeats=False)
 
 
-def _fake_analysis(monkeypatch, tmp_path):
-    """stickler.api without models: three steps, then a result in 4/4 at 109."""
+def _fake_analysis(monkeypatch, tmp_path, empty=None):
+    """stickler.api without models: three steps, then a result in 4/4 at 109; with `empty`, a
+    sheet without notes for that reason (SPEC.md "Say why a sheet is empty")."""
     from pathlib import Path
 
     from stickler import api
@@ -102,7 +103,8 @@ def _fake_analysis(monkeypatch, tmp_path):
         fix = kw.get("corrections") or api.Corrections()
         corrected.append(fix)
         tempo = {"half": 54, "normal": 109, "double": 218}[fix.tempo]
-        return api.Notation(Path(out), None, None, t, engraved.bars, tempo, (4, 4))
+        bars = [] if empty else engraved.bars
+        return api.Notation(Path(out), None, None, t, bars, tempo, (4, 4), empty=empty)
 
     monkeypatch.setattr(
         api, "song_info", lambda p: api.SongInfo("Eye of the Tiger", "Survivor", 246.0)
@@ -123,6 +125,31 @@ def test_opening_a_song_shows_the_steps_and_ends_on_the_result(monkeypatch, tmp_
     assert len(seen) == 6
     assert window.heading.get_title() == "Eye of the Tiger"
     assert window.heading.get_subtitle() == "Survivor · ♩ = 109 · 4/4"
+
+
+@pytest.mark.parametrize(
+    ("reason", "title"), [("no_drums", "No Drums Found"), ("no_beat", "No Beat Found")]
+)
+def test_a_sheet_without_notes_says_why_in_its_place(monkeypatch, tmp_path, reason, title):
+    """Design screen 12: the page says why, the song still plays and its drum track can be
+    exported; nothing to print, correct or step through."""
+    from stickler_gtk.ui.window import Window
+
+    _fake_analysis(monkeypatch, tmp_path, empty=reason)
+    window = Window()
+    window.set_corrections_open(True)
+    window.open_song(tmp_path / "eye.flac")
+    assert _wait(lambda: window.pages.get_visible_child_name() == "result")
+    assert window.sheet_or_empty.get_visible_child_name() == "empty"
+    assert window.empty_sheet.get_title() == title
+    assert window.empty_sheet.get_description().startswith("Stickler heard ")
+    assert window.heading.get_subtitle() == "Survivor"  # no tempo or meter: none was heard
+    for name in ("play", "export", "export-drums", "open"):
+        assert window.actions[name].get_enabled(), name
+    for name in ("export-pdf", "export-musicxml", "corrections", "previous-bar", "next-bar"):
+        assert not window.actions[name].get_enabled(), name
+    assert not window.corrections_button.get_visible() and not window.corrections_open()
+    window.close()
 
 
 def test_ctrl_w_closes_the_song_then_the_window(monkeypatch, tmp_path):
