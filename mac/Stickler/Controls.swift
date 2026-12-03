@@ -13,6 +13,8 @@ enum ControlsMenu {
         let title: String
         let key: KeyEquivalent
         let modifiers: EventModifiers
+        /// Steps through the bars, which a sheet without notes does not have.
+        var steps = false
         let act: @MainActor (PlaybackModel) -> Void
 
         var id: String { title }
@@ -26,8 +28,12 @@ enum ControlsMenu {
     static func items(_ playback: PlaybackModel) -> [Item] {
         [
             Item(title: playTitle(playback), key: .space, modifiers: []) { $0.toggle() },
-            Item(title: "Previous Bar", key: .leftArrow, modifiers: []) { $0.previousBar() },
-            Item(title: "Next Bar", key: .rightArrow, modifiers: []) { $0.nextBar() },
+            Item(title: "Previous Bar", key: .leftArrow, modifiers: [], steps: true) {
+                $0.previousBar()
+            },
+            Item(title: "Next Bar", key: .rightArrow, modifiers: [], steps: true) {
+                $0.nextBar()
+            },
             Item(title: "Go to the Start", key: .leftArrow, modifiers: .option) {
                 $0.goToStart()
             }
@@ -42,6 +48,11 @@ enum ControlsMenu {
     /// Only a shown result plays.
     static func enabled(_ model: AppModel) -> Bool {
         model.phase == .running && model.playback.canPlay
+    }
+
+    /// An item works with a result that plays; Previous Bar and Next Bar need its bars too.
+    static func enabled(_ item: Item, _ model: AppModel) -> Bool {
+        enabled(model) && (!item.steps || model.playback.canStep)
     }
 
     /// The Home key (key code 115) without modifiers goes to the start, as on Linux: a menu
@@ -67,7 +78,7 @@ struct ControlsItems: View {
         ForEach(ControlsMenu.items(model.playback)) { item in
             Button(LocalizedStringKey(item.title)) { item.act(model.playback) }
                 .keyboardShortcut(item.key, modifiers: item.modifiers)
-                .disabled(!enabled)
+                .disabled(!ControlsMenu.enabled(item, model))
         }
         Divider()
         Picker(

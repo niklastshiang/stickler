@@ -59,6 +59,13 @@ def test_a_backup_holds_settings_songs_corrections_and_results_but_no_separated_
     assert made == backup.Summary(date(2026, 11, 22), songs=1, size=made.size)
 
 
+def test_the_question_keeps_the_count_apart_from_the_size():
+    """ "analysed songs: 8, 2 MB" read in German as 8,2 MB (Stickler 12, 2026-12-03)."""
+    summary = backup.Summary(created=date(2026, 12, 3), songs=8, size=2_000_000)
+    text = backup.question(summary, "2 MB")
+    assert text.startswith("Made on 2026-12-03, analysed songs: 8 (2 MB). ")
+
+
 def test_the_name_says_what_and_when():
     assert backup.file_name(date(2026, 11, 22)) == "Stickler Backup 2026-11-22.zip"
 

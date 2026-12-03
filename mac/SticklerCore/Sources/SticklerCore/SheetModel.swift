@@ -64,10 +64,11 @@ public final class SheetModel {
     }
 
     /// The core's new state: a new result asks for its pages, an export keeps them, any other
-    /// screen empties the sheet.
+    /// screen empties the sheet, as does a result without notes (its page says why; the core
+    /// engraves no pages for it).
     func show(_ screen: Screen) {
         switch screen {
-        case .result(let result):
+        case .result(let result) where result.empty == nil:
             let next = Music(
                 song: result.song, musicxml: result.musicxml, sheet: result.sheet)
             onScreen = true

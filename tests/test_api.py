@@ -701,6 +701,27 @@ def test_notate_returns_the_bar_map(tmp_path, monkeypatch):
     assert [b.written for b in plain.bars] == [1, 2]
 
 
+def _notate_with(tmp_path, monkeypatch, hits, beats, downbeats):
+    """notate on a scripted transcription: what the models heard, without running them."""
+    audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
+    heard = api.SongTranscription(audio, "fast", None, beats, downbeats, hits)
+    monkeypatch.setattr(api, "_transcribe", lambda *a, **kw: heard)
+    return api.notate(audio, tmp_path / "o.musicxml", pdf=False, cache_dir=tmp_path)
+
+
+def test_a_sheet_without_notes_says_why(tmp_path, monkeypatch):
+    """SPEC.md "Say why a sheet is empty": a second of silence and a sine tone each gave an
+    empty sheet without a word in Stickler 12."""
+    grid = [k * 0.5 for k in range(9)]
+    silent = _notate_with(tmp_path, monkeypatch, [], grid, [0.0, 2.0])
+    assert silent.empty == "no_drums" and silent.bars == []
+    assert silent.musicxml.is_file()  # the score is still written, valid and empty
+    tone = _notate_with(tmp_path, monkeypatch, [(5.0, 38, 100)], [], [])
+    assert tone.empty == "no_beat" and tone.bars == []
+    one = _notate_with(tmp_path, monkeypatch, [(0.5, 38, 100)], grid, [0.0, 2.0])
+    assert one.empty is None and one.bars  # a single note is a sheet
+
+
 def test_corrections_change_the_bars_but_never_the_hits(tmp_path, monkeypatch):
     audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)  # 8 beats of 0.5 s, 4/4
     target = tmp_path / "o.musicxml"

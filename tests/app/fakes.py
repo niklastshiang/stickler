@@ -35,6 +35,7 @@ class FakeApi:
         self.hold = hold
         self.release = threading.Event()
         self.error: BaseException | None = None
+        self.empty: str | None = None  # why the sheet holds no note (SPEC.md "empty-sheet")
         monkeypatch.setattr(api, "song_info", self.song_info)
         monkeypatch.setattr(api, "notate", self.notate)
 
@@ -63,7 +64,8 @@ class FakeApi:
         Path(out).write_text(engraved.musicxml, encoding="utf-8")
         t = api.SongTranscription(song, "fast", None, [], [], [])
         tempo = {"half": 54, "normal": 109, "double": 218}[fix.tempo]
-        return api.Notation(Path(out), None, None, t, engraved.bars, tempo, (4, 4))
+        bars = [] if self.empty else engraved.bars
+        return api.Notation(Path(out), None, None, t, bars, tempo, (4, 4), empty=self.empty)
 
 
 class FakeSetup:

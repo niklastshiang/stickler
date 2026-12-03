@@ -93,7 +93,7 @@ def quantize(
     per_beat: dict[int, list[tuple[float, int, int]]] = {}
     for t, pitch, velocity in notes:
         i = int(np.searchsorted(b, t, side="right")) - 1
-        if i == -1 and n_beats and b[0] - t <= (b[1] - b[0]) / (2 * GRIDS[0]):
+        if i == -1 and n_beats > 0 and b[0] - t <= (b[1] - b[0]) / (2 * GRIDS[0]):
             i = 0  # a hair before the first beat (beat tracker set it slightly late)
         if velocity < min_velocity or not 0 <= i < n_beats:
             continue
@@ -534,6 +534,7 @@ class Engraving:
     bars: list[BarTime]
     tempo: int  # quarter notes per minute, as written
     meter: tuple[int, int]  # time signature, as written
+    notes: int = 0  # the notes written; none: the sheet is empty (SPEC.md "empty-sheet")
 
 
 def _credits(title: str, artist: str) -> str:
@@ -718,7 +719,7 @@ def engrave(
         f"{instruments}</score-part></part-list>"
         f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
     )
-    return Engraving(musicxml, bar_map, tempo, (num, den))
+    return Engraving(musicxml, bar_map, tempo, (num, den), len(q))
 
 
 # --- Legend (module `legend`): which staff positions a sheet uses, and a score that names them -

@@ -2463,25 +2463,25 @@
         }
       }
     },
-    "Made on %1$@, analysed songs: %2$@, %3$@. Songs and corrections already on this computer stay; the settings are replaced." : {
+    "Made on %1$@, analysed songs: %2$@ (%3$@). Songs and corrections already on this computer stay; the settings are replaced." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstellt am %1$@, analysierte Songs: %2$@, %3$@. Songs und Korrekturen, die schon auf diesem Computer sind, bleiben; die Einstellungen werden ersetzt."
+            "value" : "Erstellt am %1$@, analysierte Songs: %2$@ (%3$@). Songs und Korrekturen, die schon auf diesem Computer sind, bleiben; die Einstellungen werden ersetzt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hecha el %1$@, canciones analizadas: %2$@, %3$@. Las canciones y correcciones que ya están en esta computadora se quedan; los ajustes se reemplazan."
+            "value" : "Hecha el %1$@, canciones analizadas: %2$@ (%3$@). Las canciones y correcciones que ya están en esta computadora se quedan; los ajustes se reemplazan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créée le %1$@, morceaux analysés : %2$@, %3$@. Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés."
+            "value" : "Créée le %1$@, morceaux analysés : %2$@ (%3$@). Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés."
           }
         }
       }
@@ -2620,6 +2620,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mesure suivante"
+          }
+        }
+      }
+    },
+    "No Beat Found" : {
+      "comment" : "Translators: shown in place of the sheet music when there were drum hits, but the beat tracker found no beat to write them on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Beat gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró el pulso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune pulsation trouvée"
+          }
+        }
+      }
+    },
+    "No Drums Found" : {
+      "comment" : "Translators: shown in place of the sheet music when no drum hit was heard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Schlagzeug gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune batterie trouvée"
           }
         }
       }
@@ -4600,6 +4648,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler ne connaît pas la commande « %1$@ »."
+          }
+        }
+      }
+    },
+    "Stickler heard drums, but no steady beat to write them on, as in a test tone or a song without a pulse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat Schlagzeug gehört, aber keinen festen Beat, auf den sich die Schläge schreiben lassen, wie bei einem Testton oder einem Song ohne Puls."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler oyó batería, pero ningún pulso regular sobre el que escribirla, como en un tono de prueba o una canción sin pulso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a entendu de la batterie, mais aucune pulsation régulière sur laquelle l’écrire, comme dans un son de test ou un morceau sans pulsation."
+          }
+        }
+      }
+    },
+    "Stickler heard no drums in this song. A song without drums, a very quiet one or a test tone gives no notes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat in diesem Song kein Schlagzeug gehört. Ein Song ohne Schlagzeug, ein sehr leiser oder ein Testton ergibt keine Noten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler no oyó batería en esta canción. Una canción sin batería, una muy baja o un tono de prueba no da notas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler n’a entendu aucune batterie dans ce morceau. Un morceau sans batterie, très faible ou un son de test ne donne aucune note."
           }
         }
       }

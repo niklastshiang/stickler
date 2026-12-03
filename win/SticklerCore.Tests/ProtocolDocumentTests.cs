@@ -63,7 +63,11 @@ public sealed partial class ProtocolDocumentTests
             Assert.IsNotInstanceOfType<UnknownScreen>(state.Screen);
             Assert.IsTrue(state.Can.Open, heading);
         }
-        var result = (ResultScreen)AppState.Parse(states.Single(s => s.Heading == "result").Lines[0]).Screen;
+        var shown = AppState.Parse(states.Single(s => s.Heading == "result").Lines[0]);
+        var result = (ResultScreen)shown.Screen;
+        Assert.IsNull(result.Empty); // a sheet with notes, which can be exported
+        Assert.IsTrue(shown.Can.ExportSheet);
+        Assert.IsFalse(AppState.Parse(states.Single(s => s.Heading == "exporting").Lines[0]).Can.ExportSheet);
         Assert.AreEqual("Survivor · ♩ = 109 · 4/4", result.Subtitle);
         Assert.AreEqual(12, result.Sheet);
         Assert.AreEqual(2.51, result.Bars[1].Start);

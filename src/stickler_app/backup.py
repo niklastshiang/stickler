@@ -46,7 +46,7 @@ class Summary:
 def question(summary: Summary, size: str) -> str:
     """The restore's question: what the backup holds and what happens (both apps show it)."""
     return _(
-        "Made on {date}, analysed songs: {songs}, {size}. Songs and corrections already on"
+        "Made on {date}, analysed songs: {songs} ({size}). Songs and corrections already on"
         " this computer stay; the settings are replaced."
     ).format(date=summary.created.isoformat(), songs=summary.songs, size=size)
 

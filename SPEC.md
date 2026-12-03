@@ -2386,7 +2386,9 @@ with `mac-package`.
      the new ones of `mac-design` ("Show in Finder", "Takes about 15 seconds") and of this module
      are added to `po/` with German and Spanish. Window size: at least 640 × 480 points; the
      page beside an inspector at least as wide as the playback controls at their narrowest
-     (`mac-playback`, scope 4).
+     (`mac-playback`, scope 4). While the inspector is open the window is at least as wide as
+     that page and the inspector together (2026-12-03: at 640 points the page and the
+     inspector overflowed the window, and both were cut off at their edges).
 3. **The Xcode project** is generated from `mac/project.yml` by XcodeGen (pinned, in CI), not
    committed: a hand-edited `.xcodeproj` cannot be written or reviewed without Xcode, and no one
    here has one. The generated project is a CI artifact for the owner.
@@ -5387,6 +5389,85 @@ the README say: on unless unticked on the welcome page or in the Windows install
    the system's certificates.
 5. Texts complete in all four languages; the privacy page updated in both; `scripts/check.sh
    task`, the `mac` and `win` workflows green.
+
+## Say why a sheet is empty (module `empty-sheet`, release 13)
+
+> Status: **built**, released with release 13 (2026-12-03; tasks 250–254 done, the GTK, Mac and
+> Windows tests and screenshots in CI, the owner's check on Windows). Approved by the owner on
+> 2026-12-03 ("Alle 4 ja": the four proposals of the open
+> questions, below as decisions), asked for the same day ("Dein Vorschlag ist gut, bitte Specs
+> dafür anlegen") after Claude's test of Stickler 12 on the Mac. Plan: `tasks/plan.md` ("Say
+> why a sheet is empty"), tasks 250–255. Replaces the todo "Proposal: say why a sheet is
+> empty".
+
+**Objective.** A song that gives no notes says why, instead of showing an empty staff without a
+word. Seen in Stickler 12: a second of silence and a 30 s sine tone each ended in an empty
+sheet with a tempo of 120 and nothing else; the reader cannot tell a fault from a song without
+drums.
+
+**When a sheet counts as empty.** The core decides, from what it already has after Fast:
+1. **No drums:** the transcription holds no hit (`SongTranscription.hits` is empty): a silent
+   or very quiet song, one without drums, or a test tone.
+2. **No beat:** there are hits, but no note is written, because the beat tracker found too few
+   beats to lay a grid (`quantize` drops every hit, as for the sine tone, which gave Beat This!
+   no beat and ADTOF one hit).
+A sheet with at least one note is not empty, however few it has.
+
+**Scope.**
+1. **The core** (`stickler/api.py`, `stickler/notation.py`): `notate` counts the notes it
+   writes; `api.Notation` gets `empty: str | None`, `"no_drums"`, `"no_beat"` or none. The
+   MusicXML is still written (the score is valid, as today), so nothing else changes on disk or
+   in the cache.
+2. **The bridge** (`stickler_app.bridge`, `docs/bridge.md`): the `result` state gets
+   `empty`: null, or the `reason` (`"no_drums"`, `"no_beat"`) with the page's `title` and
+   `description` translated, as a `failed` state sends its texts (the texts live once, in
+   `stickler_app/emptysheet.py`; the native apps need no new ones). The Mac and Windows apps
+   read a missing field as null (an older core).
+3. **The page, in each app:** in place of the empty sheet, the platform's empty-state view
+   (GTK `Adw.StatusPage`, Mac `ContentUnavailableView`, Windows the pattern of W4), centred,
+   with the song's title in the header as for any result; the header's second line names the
+   artist only, no tempo or time signature (Stickler 12 showed "♩ = 120 · 4/4" over a second of
+   silence, the engraver's defaults):
+   - no drums: **"No Drums Found"** — "Stickler heard no drums in this song. A song without
+     drums, a very quiet one or a test tone gives no notes."
+   - no beat: **"No Beat Found"** — "Stickler heard drums, but no steady beat to write them
+     on, as in a test tone or a song without a pulse."
+   - one button, **"Open Another Song…"**, the same action as on the empty window.
+   New design screens: GTK 12, Mac M12, Windows W12, each in light and dark.
+4. **What else the result offers:**
+   the song plays as any result does; the bar marker, the bar text and Previous/Next Bar are
+   off (there are no bars); the corrections inspector and sidebar show nothing (no correction
+   adds beats or hits); Export offers neither the PDF nor the MusicXML, nor Open With (an empty page
+   helps no one); the drum track stays (for "no beat" it holds the drums that were heard).
+5. **Texts** in English, German, Spanish and French through `po/` and the generated Mac and
+   Windows tables.
+
+**Testing.**
+- Python: `notate` with a scripted transcription: no hits gives `"no_drums"`; hits and no
+  beats gives `"no_beat"`; hits on a beat grid gives none; the bridge's `result` carries the
+  field; the controller offers no sheet export for an empty result.
+- GTK widget test of screen 12; the Mac's `SticklerCore` decodes `empty` (and its absence) and
+  a screenshot test draws M12; the Windows app's tests the same for W12.
+- The owner's check, in every app: a one-second silence and a 30 s sine tone (as in Claude's
+  Mac test) show their page; a song with drums shows its sheet as before.
+
+**Boundaries.**
+- **Always:** the core decides; the apps only draw what the state says. A song with notes is
+  never shown as empty.
+- **Ask first:** a guess at the cause beyond the two cases (the wrong mode, a too-quiet
+  recording measured in dB), or a hint to try the Quality mode.
+- **Never:** an error dialog for an empty sheet: nothing failed.
+
+**Success criteria.**
+1. The two test files give "No Drums Found" and "No Beat Found" in the GTK, Mac and Windows
+   apps, in all four languages; a song with drums is unchanged.
+2. `scripts/check.sh task`, the `mac` and `win` workflows green.
+
+**Decisions (owner, 2026-12-03: "Alle 4 ja").**
+1. **The PDF and MusicXML of an empty result** are left out of Export; the drum track stays.
+2. **The page:** the empty-state view in place of the sheet, not the empty sheet with a note.
+3. **The texts** as in scope 3.
+4. **Release:** with the next release, 13.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

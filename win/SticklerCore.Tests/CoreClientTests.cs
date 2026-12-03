@@ -159,9 +159,38 @@ public sealed class CoreClientTests
         var last = recorder.States().Last(s => s.Screen is ResultScreen or FailedScreen);
         Assert.IsInstanceOfType<ResultScreen>(last.Screen, (last.Screen as FailedScreen)?.Details);
         Assert.IsTrue(last.Can.Export);
+        Assert.IsNull(((ResultScreen)last.Screen).Empty); // a song with drums keeps its sheet
+        Assert.IsTrue(last.Can.ExportSheet);
         await core.QuitAsync(5);
         Assert.IsTrue(await Recorder.Eventually(() => recorder.Ended is not null));
         Assert.AreEqual(0, recorder.Ended!.Code);
+    }
+
+    [TestMethod]
+    [Timeout(300_000, CooperativeCancellation = true)]
+    public async Task TheRealBridgeSaysWhyASongWithoutDrumsHasNoNotes()
+    {
+        var (_, song) = Repo.StandIns.Value;
+        using var core = Repo.Bridge(noHits: true);
+        var recorder = new Recorder();
+        recorder.Start(core);
+        await core.SendAsync(Command.Start);
+        await core.SendAsync(Command.Open(song));
+        Assert.IsTrue(
+            await Recorder.Eventually(() => recorder.States().Any(s => s.Screen is ResultScreen or FailedScreen), 240),
+            "no result");
+        var last = recorder.States().Last(s => s.Screen is ResultScreen or FailedScreen);
+        var result = last.Screen as ResultScreen;
+        Assert.IsNotNull(result, (last.Screen as FailedScreen)?.Details);
+        Assert.AreEqual(EmptyReason.NoDrums, result.Empty?.Reason);
+        Assert.AreEqual("No Drums Found", result.Empty!.Title);
+        Assert.IsNull(result.Controls);
+        Assert.IsEmpty(result.Bars);
+        Assert.IsTrue(last.Can.Export); // the drum track
+        Assert.IsFalse(last.Can.ExportSheet);
+        var refused = await Assert.ThrowsExactlyAsync<CoreRefusedException>(() => core.SendAsync(Command.A4Pages));
+        Assert.AreEqual("not_now", refused.Error.Code);
+        await core.QuitAsync(5);
     }
 
     [TestMethod]

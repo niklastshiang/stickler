@@ -58,25 +58,27 @@ internal static class Repo
         return (parsed.RootElement.GetProperty("models").GetString()!, parsed.RootElement.GetProperty("song").GetString()!);
     });
 
-    /// <summary>The real bridge with the stand-ins, its files in a folder of its own.</summary>
-    public static CoreClient Bridge()
+    /// <summary>The real bridge with the stand-ins, its files in a folder of its own;
+    /// <paramref name="noHits"/>: the stand-in hears no drums (<c>STICKLER_TEST_NO_HITS</c>).</summary>
+    public static CoreClient Bridge(bool noHits = false)
     {
         var (models, _) = StandIns.Value;
         var home = Path.Combine(Path.GetTempPath(), $"stickler-home-{Guid.NewGuid():N}");
-        return new CoreClient(
-            Uv,
-            ["run", "python", "-m", "stickler_app.bridge"],
-            Root,
-            new Dictionary<string, string>
-            {
-                ["STICKLER_ADAPTERS"] = models,
-                ["STICKLER_RESULTS_CACHE"] = Path.Combine(home, "results"),
-                ["XDG_DATA_HOME"] = Path.Combine(home, "data"),
-                ["XDG_CONFIG_HOME"] = Path.Combine(home, "config"),
-                ["XDG_CACHE_HOME"] = Path.Combine(home, "cache"),
-                ["LANGUAGE"] = "en",
-                ["UV_SYSTEM_CERTS"] = "1",
-            });
+        var environment = new Dictionary<string, string>
+        {
+            ["STICKLER_ADAPTERS"] = models,
+            ["STICKLER_RESULTS_CACHE"] = Path.Combine(home, "results"),
+            ["XDG_DATA_HOME"] = Path.Combine(home, "data"),
+            ["XDG_CONFIG_HOME"] = Path.Combine(home, "config"),
+            ["XDG_CACHE_HOME"] = Path.Combine(home, "cache"),
+            ["LANGUAGE"] = "en",
+            ["UV_SYSTEM_CERTS"] = "1",
+        };
+        if (noHits)
+        {
+            environment["STICKLER_TEST_NO_HITS"] = "1";
+        }
+        return new CoreClient(Uv, ["run", "python", "-m", "stickler_app.bridge"], Root, environment);
     }
 
     private static string Find()

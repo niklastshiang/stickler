@@ -18,6 +18,7 @@ from stickler_app import (
     APP_NAME,
     backup,
     controller,
+    emptysheet,
     engraving,
     exports,
     paths,
@@ -184,8 +185,20 @@ class Window(Adw.ApplicationWindow):
             _("The song cannot be played: {reason}").format(reason=reason)
         )
         self.sheet.on_bar = self.jump_to_bar
+        # design screen 12: a sheet without notes says why, in place of the sheet (SPEC.md
+        # "Say why a sheet is empty"); the song still plays below it
+        another = Gtk.Button(
+            label=_("Open Another Song…"), halign=Gtk.Align.CENTER, action_name="win.open"
+        )
+        another.add_css_class("pill")
+        self.empty_sheet = Adw.StatusPage(
+            icon_name="audio-x-generic-symbolic", child=another, vexpand=True
+        )
+        self.sheet_or_empty = Gtk.Stack(vexpand=True)
+        self.sheet_or_empty.add_named(self.sheet, "sheet")
+        self.sheet_or_empty.add_named(self.empty_sheet, "empty")
         result_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        result_page.append(self.sheet)
+        result_page.append(self.sheet_or_empty)
         result_page.append(Gtk.Separator())
         result_page.append(self.playbar)
         self.panel = corrections_ui.CorrectionsPanel(on_change=self.change_corrections)
@@ -822,23 +835,18 @@ class Window(Adw.ApplicationWindow):
         )
         self.actions["retry"].set_enabled(can.retry)
         is_result = can.export  # a result: its exports, playback, bars and corrections
-        for name in (
-            "export",
-            "export-pdf",
-            "export-musicxml",
-            "export-drums",
-            "open-with",
-            "play",
-            "corrections",
-            "previous-bar",
-            "next-bar",
-            "to-start",
-        ):
+        for name in ("export", "export-drums", "play", "to-start"):
             self.actions[name].set_enabled(is_result)
+        # a sheet without notes has nothing to print, open, correct or step through
+        sheet = ("export-pdf", "export-musicxml", "open-with", "corrections")
+        for name in (*sheet, "previous-bar", "next-bar"):
+            self.actions[name].set_enabled(can.export_sheet)
         if not is_result:
             self.playbar.stop()
         self.export_box.set_visible(is_result)
-        self.corrections_button.set_visible(is_result)
+        self.corrections_button.set_visible(can.export_sheet)
+        if is_result and not can.export_sheet:
+            self.set_corrections_open(False)
         self.actions["cancel"].set_enabled(can.cancel)
         self.actions["close-song"].set_enabled(can.close)
         self.actions["remove-models"].set_enabled(can.remove_models)
@@ -889,7 +897,14 @@ class Window(Adw.ApplicationWindow):
             if state.notation is not self._shown:
                 corrected = state.info is self._shown_info  # same analysis, new notation
                 self._shown, self._shown_info = state.notation, state.info
-                self.sheet.show_musicxml(state.notation.musicxml.read_text(encoding="utf-8"))
+                if state.notation.empty:
+                    page = emptysheet.page(state.notation.empty)
+                    self.empty_sheet.set_title(page.title)
+                    self.empty_sheet.set_description(page.description)
+                    self.sheet_or_empty.set_visible_child_name("empty")
+                else:
+                    self.sheet_or_empty.set_visible_child_name("sheet")
+                    self.sheet.show_musicxml(state.notation.musicxml.read_text(encoding="utf-8"))
                 if corrected:  # the music goes on; the marker follows the new bars
                     self.playbar.set_bars(state.notation.bars)
                 else:

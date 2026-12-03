@@ -71,12 +71,13 @@ public sealed class SheetModel : INotifyPropertyChanged
     }
 
     /// <summary>The core's new state: a new result asks for its pages, an export keeps them,
-    /// any other screen empties the sheet.</summary>
+    /// any other screen empties the sheet, as does a result without notes (W12: its page stands
+    /// in place of the sheet, and the core engraves nothing for it).</summary>
     public void Show(Screen screen)
     {
         switch (screen)
         {
-            case ResultScreen result:
+            case ResultScreen result when result.Empty is null:
                 var next = new Music(result.Song, result.MusicXml, result.Sheet);
                 var fresh = next != music || owed;
                 music = next;

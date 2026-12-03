@@ -131,6 +131,28 @@ def test_a_song_becomes_a_result_and_its_pages_through_the_process(models, song,
         bridge.proc.wait()
 
 
+def test_a_song_without_drums_says_why_through_the_process(models, song, tmp_path):
+    """SPEC.md "Say why a sheet is empty": the stand-in hears no drums (as for the Windows
+    app's client test and its screenshot of W12); the drum track stays, the sheet goes."""
+    bridge = Process(models, tmp_path, STICKLER_TEST_NO_HITS="1")
+    try:
+        bridge.read()  # hello
+        bridge.send("open", path=str(song))
+        result = bridge.state("result")
+        assert result["empty"]["reason"] == "no_drums"
+        assert result["empty"]["title"] and result["empty"]["description"]
+        assert result["bars"] == [] and result["controls"] is None
+        assert result["can_export"] and not result["can_export_sheet"]
+        ident = bridge.send("a4_pages")
+        assert bridge.reply(ident)["error"]["code"] == "not_now"
+        ident = bridge.send("quit")
+        assert bridge.reply(ident) == {"id": ident, "ok": True}
+        assert bridge.proc.wait(10) == 0
+    finally:
+        bridge.proc.kill()
+        bridge.proc.wait()
+
+
 def test_closing_stdin_during_an_analysis_ends_the_model_and_leaves_no_cache_entry(
     models, song, tmp_path
 ):

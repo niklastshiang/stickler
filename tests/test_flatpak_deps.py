@@ -23,10 +23,10 @@ def test_each_package_gets_a_wheel_for_python_314_on_x86_64_or_a_pure_one():
     assert all(
         len(s["sha256"]) == 64 and s["url"].startswith("https://") for s in module["sources"]
     )
-    assert (
-        "--no-index" in module["build-commands"][0]
-        and "--prefix=/app" in module["build-commands"][0]
-    )
+    command = module["build-commands"][0]
+    assert "--no-index" in command and "--prefix=/app" in command
+    # the runtime's own copies in the read-only /usr are left alone, not uninstalled
+    assert "--ignore-installed" in command
 
 
 def test_an_unknown_package_is_an_error():

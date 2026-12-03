@@ -61,7 +61,7 @@ event is ever dropped.
 The first line. `language` is the catalogue found, `en` without one.
 
 ```json
-{"event": "hello", "protocol": 1, "version": "12", "language": "de"}
+{"event": "hello", "protocol": 1, "version": "13", "language": "de"}
 ```
 
 ### `state`
@@ -70,7 +70,7 @@ After every change, the whole state: see [States](#states). The SVG pages are no
 (see `pages`).
 
 ```json
-{"event": "state", "seq": 1, "state": {"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}}
+{"event": "state", "seq": 1, "state": {"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}}
 ```
 
 ### `recent`
@@ -115,7 +115,8 @@ items from these alone.
 | `can_cancel` | Something runs: `analysing`, `exporting`, `setting_up`. |
 | `can_retry` | A `failed` analysis can be tried again. |
 | `can_close` | A song is in the window: `analysing`, `result`, `exporting` or `failed` ("Close Song"). |
-| `can_export` | There is a `result`. |
+| `can_export` | There is a `result` (the export menu; the drum track). |
+| `can_export_sheet` | There is a `result` with notes: its PDF (`a4_pages`) and MusicXML. |
 | `can_agree` | The `consent` asks. |
 | `can_not_now` | The `consent` asks, or a download failed. |
 | `can_retry_setup` | A download failed. |
@@ -129,7 +130,7 @@ A step row has `id` (stable, not translated), `label`, `detail` and `state` (`wa
 The window to drop a song on.
 
 ```json
-{"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `consent`
@@ -143,7 +144,7 @@ every start" starts: ticked until the user has chosen (SPEC.md "Check for update
 sends the box with `agree` or `not_now`.
 
 ```json
-{"kind": "consent", "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "consent", "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `setting_up`
@@ -152,7 +153,7 @@ The models are being downloaded (design screen 2). About twice a second, the run
 `detail` says how much it has downloaded.
 
 ```json
-{"kind": "setting_up", "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 1.3 GB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "setting_up", "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 1.3 GB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `setup_failed`
@@ -161,7 +162,7 @@ A download did not work (design screen 3). What finished stays done. `step` is t
 failed, `server` names who did not answer, and `details` holds the error's last lines.
 
 ```json
-{"kind": "setup_failed", "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running"}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false}
+{"kind": "setup_failed", "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running"}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false}
 ```
 
 ### `analysing`
@@ -170,7 +171,7 @@ A song is being written as sheet music. `name` is the file's name, shown until t
 the title.
 
 ```json
-{"kind": "analysing", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running"}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "analysing", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running"}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `result`
@@ -194,8 +195,16 @@ rest share its first bar, a pickup bar is 0), and the text to show while it soun
 first bar the first one's text is shown, after the last the last one's. A correction sends new
 bars with its state.
 
+A sheet without notes (SPEC.md "Say why a sheet is empty"): `empty` says why, with its
+`reason`, `"no_drums"` (no hit was heard) or `"no_beat"` (hits, but no beat grid to write them
+on), and the page's `title` and `description`, translated as a `failed` state's are; `null` for
+a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", "description":
+"Stickler heard no drums in this song. …"}`. Then `controls` is `null` and `bars` is empty, `can_export_sheet` is false, and
+`a4_pages`, `export_musicxml` and `correct` answer `not_now`; the song still plays and its drum
+track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
+
 ```json
-{"kind": "result", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false}, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "result", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `exporting`
@@ -204,7 +213,7 @@ The drum track is being separated and saved. Cancelling goes back to the result.
 keeps the result's `title` and `subtitle`.
 
 ```json
-{"kind": "exporting", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "exporting", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `failed`
@@ -213,7 +222,7 @@ Something went wrong with a song. `reason` is `unreadable` (not a sound file), `
 be tried again) or `export`. `details` holds the technical message, for "Technical Details".
 
 ```json
-{"kind": "failed", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "reason": "analysis", "title": "The Analysis Failed", "description": "Something went wrong while listening to “Eye of the Tiger.flac”.", "details": "adtof (exit 1): out of memory", "can_open": true, "can_cancel": false, "can_retry": true, "can_close": true, "can_export": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "failed", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "reason": "analysis", "title": "The Analysis Failed", "description": "Something went wrong while listening to “Eye of the Tiger.flac”.", "details": "adtof (exit 1): out of memory", "can_open": true, "can_cancel": false, "can_retry": true, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ## Commands
@@ -447,7 +456,7 @@ backup Stickler can read is refused with the code `not_a_backup` and the reason.
 
 ```json
 {"id": 23, "cmd": "backup_summary", "src": "/Users/me/Documents/Stickler Backup 2026-11-22.zip"}
-{"id": 23, "ok": true, "created": "2026-11-22", "songs": 12, "size": 418000, "text": "Made on 2026-11-22, analysed songs: 12, 0.4 MB. Songs and corrections already on this computer stay; the settings are replaced."}
+{"id": 23, "ok": true, "created": "2026-11-22", "songs": 12, "size": 418000, "text": "Made on 2026-11-22, analysed songs: 12 (0.4 MB). Songs and corrections already on this computer stay; the settings are replaced."}
 ```
 
 ### `restore`

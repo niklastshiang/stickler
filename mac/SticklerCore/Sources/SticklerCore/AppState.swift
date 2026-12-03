@@ -81,6 +81,8 @@ public struct Abilities: Codable, Equatable, Sendable {
     public var retry = false
     public var close = false
     public var export = false
+    /// The sheet's own exports, its PDF and MusicXML: not for a sheet without notes.
+    public var exportSheet = false
     public var agree = false
     public var notNow = false
     public var retrySetup = false
@@ -88,14 +90,15 @@ public struct Abilities: Codable, Equatable, Sendable {
 
     public init(
         open: Bool = false, cancel: Bool = false, retry: Bool = false, close: Bool = false,
-        export: Bool = false, agree: Bool = false, notNow: Bool = false,
-        retrySetup: Bool = false, removeModels: Bool = false
+        export: Bool = false, exportSheet: Bool? = nil, agree: Bool = false,
+        notNow: Bool = false, retrySetup: Bool = false, removeModels: Bool = false
     ) {
         self.open = open
         self.cancel = cancel
         self.retry = retry
         self.close = close
         self.export = export
+        self.exportSheet = exportSheet ?? export
         self.agree = agree
         self.notNow = notNow
         self.retrySetup = retrySetup
@@ -104,12 +107,14 @@ public struct Abilities: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case open = "canOpen", cancel = "canCancel", retry = "canRetry", close = "canClose"
-        case export = "canExport", agree = "canAgree", notNow = "canNotNow"
+        case export = "canExport", exportSheet = "canExportSheet", agree = "canAgree"
+        case notNow = "canNotNow"
         case retrySetup = "canRetrySetup", removeModels = "canRemoveModels"
     }
 
     /// A field the core does not send means "not allowed": a button stays disabled rather
-    /// than offer a command the core may refuse.
+    /// than offer a command the core may refuse. Only `can_export_sheet`, which came with
+    /// `empty-sheet`, follows `can_export` when missing: an older core's sheets have notes.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         func flag(_ key: CodingKeys) throws -> Bool {
@@ -117,8 +122,9 @@ public struct Abilities: Codable, Equatable, Sendable {
         }
         self.init(
             open: try flag(.open), cancel: try flag(.cancel), retry: try flag(.retry),
-            close: try flag(.close), export: try flag(.export), agree: try flag(.agree),
-            notNow: try flag(.notNow), retrySetup: try flag(.retrySetup),
+            close: try flag(.close), export: try flag(.export),
+            exportSheet: try container.decodeIfPresent(Bool.self, forKey: .exportSheet),
+            agree: try flag(.agree), notNow: try flag(.notNow), retrySetup: try flag(.retrySetup),
             removeModels: try flag(.removeModels))
     }
 }
@@ -290,16 +296,20 @@ public struct SongResult: Codable, Equatable, Sendable {
     public var controls: CorrectionControls?
     /// Changes with every new notation shown, not when a correction starts: new pages then.
     public var sheet = 0
+    /// Why the sheet holds no note; nil for a sheet with notes, or in a line from before
+    /// `empty-sheet`.
+    public var empty: EmptySheet?
 }
 
 extension SongResult {
     private enum Keys: String, CodingKey {
         case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
-        case correcting, clicks, bars, controls, sheet
+        case correcting, clicks, bars, controls, sheet, empty
     }
 
     /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
-    /// `controls` and `sheet` with `mac-corrections`: without them nothing can be corrected.
+    /// `controls` and `sheet` with `mac-corrections`: without them nothing can be corrected;
+    /// `empty` with `empty-sheet`: without it the sheet has notes.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         song = try container.decode(String.self, forKey: .song)
@@ -316,9 +326,11 @@ extension SongResult {
         bars = try container.decodeIfPresent([SongBar].self, forKey: .bars) ?? []
         controls = try container.decodeIfPresent(CorrectionControls.self, forKey: .controls)
         sheet = try container.decodeIfPresent(Int.self, forKey: .sheet) ?? 0
+        empty = try container.decodeIfPresent(EmptySheet.self, forKey: .empty)
     }
 
-    /// `clicks` is sent as `null` when there are none, as the core does.
+    /// `clicks`, `controls` and `empty` are sent as `null` when there are none, as the core
+    /// does.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: Keys.self)
         try container.encode(song, forKey: .song)
@@ -333,8 +345,9 @@ extension SongResult {
         try container.encode(correcting, forKey: .correcting)
         try container.encode(clicks, forKey: .clicks)
         try container.encode(bars, forKey: .bars)
-        try container.encodeIfPresent(controls, forKey: .controls)
+        try container.encode(controls, forKey: .controls)
         try container.encode(sheet, forKey: .sheet)
+        try container.encode(empty, forKey: .empty)
     }
 }
 

@@ -54,9 +54,12 @@ def module(lock: Path, packages: list[str]) -> dict:
     return {
         "name": "python-deps",
         "buildsystem": "simple",
+        # --ignore-installed: the runtime has its own packaging in the read-only /usr, which
+        # pip would otherwise try to uninstall (2026-12-03: the release build of main failed with
+        # "Read-only file system" once the runtime moved to packaging 26.4)
         "build-commands": [
-            "pip3 install --no-index --no-deps --no-build-isolation --find-links=. "
-            "--prefix=/app *.whl"
+            "pip3 install --no-index --no-deps --no-build-isolation --ignore-installed "
+            "--find-links=. --prefix=/app *.whl"
         ],
         "sources": sources,
     }

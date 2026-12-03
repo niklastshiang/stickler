@@ -78,6 +78,16 @@ final class CorrectionsTests: XCTestCase {
         XCTAssertFalse(CorrectionsMenu.correcting(shown))
     }
 
+    /// With the inspector open the window holds the page's least width beside it; at 640
+    /// points the two were cut off at both edges (seen in Stickler 12, 2026-12-03).
+    func testTheWindowMakesRoomForTheInspector() {
+        XCTAssertEqual(ContentView.windowWidth(inspector: false), 640)
+        XCTAssertEqual(
+            ContentView.windowWidth(inspector: true),
+            ContentView.minimumWidth + CorrectionsInspector.width)
+        XCTAssertGreaterThan(ContentView.windowWidth(inspector: true), 640)
+    }
+
     func testTheMenuItemSaysWhatItDoesAndHasTheInspectorsKey() {
         XCTAssertEqual(CorrectionsMenu.title(presented: false), "Show Corrections")
         XCTAssertEqual(CorrectionsMenu.title(presented: true), "Hide Corrections")

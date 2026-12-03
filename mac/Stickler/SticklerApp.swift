@@ -11,7 +11,7 @@ struct SticklerApp: App {
     var body: some Scene {
         Window("Stickler", id: "main") {
             ContentView(model: delegate.model)
-                .frame(minWidth: 640, minHeight: 480)
+                .frame(minHeight: 480)  // the least width is ContentView's
         }
         .commands {
             SticklerCommands(model: delegate.model)

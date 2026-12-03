@@ -58,7 +58,10 @@ class Result:
 
     @property
     def subtitle(self) -> str:
-        """Artist, tempo and meter for the header: the page cannot show the tempo mark."""
+        """Artist, tempo and meter for the header: the page cannot show the tempo mark. A
+        sheet without notes has neither: its tempo and meter are the engraver's defaults."""
+        if self.notation.empty:
+            return self.info.artist
         num, den = self.notation.meter
         parts = [self.info.artist, f"♩ = {self.notation.tempo}", f"{num}/{den}"]
         return " · ".join(p for p in parts if p)
@@ -140,7 +143,8 @@ class Abilities:
     cancel: bool
     retry: bool
     close: bool
-    export: bool
+    export: bool  # the export menu: the drum track, and the sheet if `export_sheet`
+    export_sheet: bool  # the PDF and MusicXML: not of a sheet without notes
     agree: bool
     not_now: bool
     retry_setup: bool
@@ -156,6 +160,7 @@ def abilities(state: State, *, installed: bool, removing: bool) -> Abilities:
         retry=isinstance(state, Failed) and state.can_retry,
         close=shows_song(state),
         export=isinstance(state, Result),
+        export_sheet=isinstance(state, Result) and getattr(state.notation, "empty", None) is None,
         agree=isinstance(state, Consent),
         not_now=isinstance(state, Consent | SetupFailed),
         retry_setup=isinstance(state, SetupFailed),

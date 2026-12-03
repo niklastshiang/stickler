@@ -163,6 +163,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             bars = value;
             Changed();
             Changed(nameof(Label));
+            Changed(nameof(CanStep));
             Follow();
         }
     }
@@ -177,6 +178,10 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     /// <summary>A result is shown and there is a player: the controls and the Controls menu work.</summary>
     public bool CanPlay => song is not null && onScreen && player is not null;
+
+    /// <summary>Previous Bar and Next Bar work: the song plays and has bars (a result without
+    /// notes has none, W12).</summary>
+    public bool CanStep => CanPlay && bars.Count > 0;
 
     /// <summary>"Bar 2 of 110".</summary>
     public string Label => Timeline.Label(bars, position);
@@ -359,6 +364,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         {
             song = value;
             Changed(nameof(CanPlay));
+            Changed(nameof(CanStep));
             Follow();
         }
     }
@@ -369,6 +375,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         {
             onScreen = value;
             Changed(nameof(CanPlay));
+            Changed(nameof(CanStep));
         }
     }
 
@@ -564,7 +571,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     private void Step(int count)
     {
-        if (CanPlay && core is { } asked && song is { } wanted)
+        if (CanStep && core is { } asked && song is { } wanted)
         {
             Ask(asked, wanted, at => Command.StepBy(at, count));
         }

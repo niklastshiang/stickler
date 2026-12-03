@@ -6,6 +6,19 @@ struct EmptyWindowView: View {
     let model: AppModel
 
     var body: some View {
+        // ten recent songs are taller than a window of the least height (480): then the page
+        // scrolls, as Windows' W4 does; when it fits it stays centred (2026-12-03: the note
+        // at the top and the last songs were cut off, and nothing scrolled)
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView {
+                content
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 28) {
             ContentUnavailableView {
                 Label("Drop a Song Here", systemImage: "music.note")
@@ -56,6 +69,22 @@ struct RecentRowView: View {
     let row: RecentRow
 
     var body: some View {
+        if row.missing {
+            content
+        } else {
+            // a button, not a tap gesture: VoiceOver names and presses it, the keyboard
+            // reaches it (2026-12-03: the rows were bare texts in the accessibility tree)
+            Button {
+                model.open(row.path)
+            } label: {
+                content
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.state.can.open)
+        }
+    }
+
+    private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.title)
@@ -72,18 +101,15 @@ struct RecentRowView: View {
                 }
                 .buttonStyle(.borderless)
                 .help(Text("Remove from the List"))
+                .accessibilityLabel(Text("Remove from the List"))  // not the icon's "Trash"
             } else {
                 Image(systemName: "chevron.forward")
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .opacity(row.missing ? 0.5 : 1)
-        .onTapGesture {
-            if !row.missing, model.state.can.open {
-                model.open(row.path)
-            }
-        }
     }
 }

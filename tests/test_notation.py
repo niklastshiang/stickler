@@ -37,6 +37,16 @@ def test_quantize_detects_triplets():
     assert [n.position for n in q] == [(0, 3), (1, 3), (2, 3)]
 
 
+def test_hits_without_a_beat_grid_are_dropped_not_a_crash():
+    """A 30 s sine tone in Stickler 12: Beat This! found no beat, ADTOF one hit, and the
+    analysis failed with "index 0 is out of bounds" (an empty grid has n_beats = -1)."""
+    assert notation.quantize([(5.0, SNARE, 100)], []) == []
+    assert notation.quantize([(5.0, SNARE, 100)], [1.0]) == []  # one beat is no grid either
+    sheet = notation.engrave([(5.0, SNARE, 100)], [], [], simplify_bars=True, repeats=True)
+    assert sheet.bars == []
+    assert "<score-partwise" in sheet.musicxml
+
+
 def test_hit_just_before_the_beat_belongs_to_it():
     q = notation.quantize([(0.49, SNARE, 100)], BEATS)
     assert [(n.beat, n.position) for n in q] == [(1, (0, 4))]
