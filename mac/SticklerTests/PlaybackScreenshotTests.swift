@@ -128,8 +128,15 @@ extension ScreenshotTests {
             let window = NSWindow(contentViewController: host)
             window.appearance = NSAppearance(named: appearance)
             window.orderFront(nil)
-            try await Task.sleep(for: .milliseconds(300))
             let frame = try XCTUnwrap(window.contentView)
+            // SwiftUI sizes the window after it is shown, on a busy runner later than 300 ms
+            // (2026-12-02: an empty frame, so no bitmap); wait for a size, then for the drawing
+            try await wait(5) {
+                frame.layoutSubtreeIfNeeded()
+                return !frame.bounds.isEmpty
+            }
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertFalse(frame.bounds.isEmpty, "\(name) \(look) has no size")
             let bitmap = try XCTUnwrap(frame.bitmapImageRepForCachingDisplay(in: frame.bounds))
             frame.cacheDisplay(in: frame.bounds, to: bitmap)
             window.orderOut(nil)
