@@ -949,3 +949,24 @@ Design decisions:
 | A package's Python does not find the system's certificates (Mac's bundled Python, the AppImage) | Low (checked on Linux: `/etc/ssl/cert.pem`; macOS has the same file; Windows' Python reads the system store) | set `SSL_CERT_FILE` in that package's launcher, or `truststore` after checking its maintenance |
 | GitHub's limit (60 requests an hour per address) | Low | the reason says to try later; one request per click or start |
 | Opening a `.flatpak` bundle over an installed one does not update in some Software app | Medium | the hint gives the `flatpak install --user` command too |
+
+## Release 13: Say why a sheet is empty (approved 2026-12-03, SPEC.md "Say why a sheet is empty")
+
+A song that gives no notes says why: "No Drums Found" (no hit) or "No Beat Found" (hits, but
+no beat grid to write them on), on a page of its own in place of the empty sheet, with "Open
+Another Song…". Found in Claude's test of Stickler 12 (a second of silence, a 30 s sine tone).
+Tasks 250–255.
+
+Design decisions:
+- **The core decides, once** (250): `notate` knows the hits and the notes it wrote; the apps
+  only draw the state's `empty`. No app counts notes or reads the MusicXML for it.
+- **A result, not a failure**: nothing went wrong, so it is the result state with a field, not
+  `Failed`: the song is in the recent list, plays, and keeps its drum track export.
+- **What makes no sense is off, not explained**: no PDF or MusicXML export, no corrections
+  content, no bar marker or bar steps, since there are no bars.
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| A song with a few notes after a long silence is called empty | Low (a sheet with one note is not empty, by definition) | a test with one hit on a grid |
+| An empty result cached before release 13 lacks the field | Certain for songs analysed before | the core derives it at load from the cached transcription, as for a new one |
+| A correction of an empty result | Low (the inspector shows nothing) | the core keeps the field on every new notation |

@@ -5390,12 +5390,13 @@ the README say: on unless unticked on the welcome page or in the Windows install
 5. Texts complete in all four languages; the privacy page updated in both; `scripts/check.sh
    task`, the `mac` and `win` workflows green.
 
-## Say why a sheet is empty (module `empty-sheet`, proposed)
+## Say why a sheet is empty (module `empty-sheet`, release 13)
 
-> Status: **proposed**, asked for by the owner on 2026-12-03 ("Dein Vorschlag ist gut, bitte
-> Specs dafür anlegen") after Claude's test of Stickler 12 on the Mac. The open questions below
-> are the owner's to answer; then `tasks/plan.md` gets its tasks. Replaces the todo "Proposal:
-> say why a sheet is empty".
+> Status: **approved** by the owner on 2026-12-03 ("Alle 4 ja": the four proposals of the open
+> questions, below as decisions), asked for the same day ("Dein Vorschlag ist gut, bitte Specs
+> dafür anlegen") after Claude's test of Stickler 12 on the Mac. Plan: `tasks/plan.md` ("Say
+> why a sheet is empty"), tasks 250–255. Replaces the todo "Proposal: say why a sheet is
+> empty".
 
 **Objective.** A song that gives no notes says why, instead of showing an empty staff without a
 word. Seen in Stickler 12: a second of silence and a 30 s sine tone each ended in an empty
@@ -5427,7 +5428,7 @@ A sheet with at least one note is not empty, however few it has.
      on, as in a test tone or a song without a pulse."
    - one button, **"Open Another Song…"**, the same action as on the empty window.
    New design screens: GTK 12, Mac M12, Windows W12, each in light and dark.
-4. **What else the result offers** (see the open questions for the defaults proposed here):
+4. **What else the result offers:**
    the song plays as any result does; the bar marker, the bar text and Previous/Next Bar are
    off (there are no bars); the corrections inspector and sidebar show nothing (no correction
    adds beats or hits); Export offers neither the PDF nor the MusicXML (an empty page helps no
@@ -5456,13 +5457,11 @@ A sheet with at least one note is not empty, however few it has.
    apps, in all four languages; a song with drums is unchanged.
 2. `scripts/check.sh task`, the `mac` and `win` workflows green.
 
-**Open questions (owner).**
-1. **The PDF and MusicXML of an empty result:** left out of Export (proposed), or offered as
-   today?
-2. **The page:** the empty-state view in place of the sheet (proposed), or the empty sheet
-   with a note above it (as the "saved" note sits)?
-3. **The texts:** as above, or shorter (only the title and one sentence)?
-4. **Release:** with the next release (13), or on its own?
+**Decisions (owner, 2026-12-03: "Alle 4 ja").**
+1. **The PDF and MusicXML of an empty result** are left out of Export; the drum track stays.
+2. **The page:** the empty-state view in place of the sheet, not the empty sheet with a note.
+3. **The texts** as in scope 3.
+4. **Release:** with the next release, 13.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

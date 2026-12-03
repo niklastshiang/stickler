@@ -1758,12 +1758,33 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 - [x] **Fixed: with the inspector open the Mac's window could be made 640 points wide**, while the page and the inspector need 780: both were cut off at their edges. The window's least width holds both while the inspector is open (SPEC.md `mac-shell`).
 - [x] **Fixed: the restore question read "analysed songs: 8, 2 MB"**, in German "8, 2 MB" like 8,2 MB: the size stands in brackets, "8 (2 MB)", in every language.
 - [x] **Fixed: the release build of main failed at the Flatpak**: the GNOME runtime now has packaging 26.4 in its read-only `/usr`, which pip tried to uninstall. `pip install --ignore-installed` leaves the runtime's copies alone.
-- [ ] **Say why a sheet is empty** (owner, 2026-12-03: "Dein Vorschlag ist gut, bitte Specs dafür anlegen"): specified as a proposal, SPEC.md "Say why a sheet is empty (module `empty-sheet`, proposed)"; its four open questions are the owner's, then tasks in `tasks/plan.md`. A silent song or one without a beat (the sine tone) ends in an empty sheet without a word.
+- [x] **Say why a sheet is empty** (owner, 2026-12-03: "Dein Vorschlag ist gut, bitte Specs dafür anlegen"; approved the same day, "Alle 4 ja"): SPEC.md "Say why a sheet is empty (module `empty-sheet`, release 13)", tasks 250–255 in Phase 39. A silent song or one without a beat (the sine tone) ends in an empty sheet without a word.
 - [ ] **Check in the built app, once the screen is unlocked** (the CI build of 46c6c06 was installed, but the owner's screen locked before these could be clicked; release 12 is installed again): with the inspector open the window cannot be made narrower than 780 points; ten recent songs scroll; each recent row is a button in the accessibility tree. Seen in that build: the welcome page reads "1,3 GB", "0,9 GB", "etwa 2,2 GB", and the recent list starts at its top.
 - [ ] **Check by hand: ⌘+ on a German keyboard.** View › Zoom In works, ⌘− and ⌘0 work; the tool could not send the German + key, so whether ⌘+ reaches the menu item is unconfirmed.
 - Not a fault: a quit by Apple Event (`osascript … quit`) is refused while the welcome sheet is open (by AppKit, apparently because of the attached sheet). Ended with SIGTERM, the core ended with the app.
 - Not tested here: the model download itself (2.2 GB; the models are installed), dark mode (the CI screenshots cover it), the GTK and Windows apps, `pytest -m adapters` (the real models; the app ran ADTOF, Beat This! and Demucs).
 - [x] Released (owner: publishing the draft): published 2026-12-02 14:26 UTC at the owner's word ("Release 12 veröffentlichen"), marked Latest, seven files; the `site` run of the release (46902621994, build and deploy) is green.
+
+## Phase 39: Release 13, say why a sheet is empty (approved 2026-12-03, SPEC.md "Say why a sheet is empty")
+
+- [ ] **Task 250: The core and the bridge** (S): `notate` counts the notes it writes; `api.Notation.empty` is `"no_drums"` (no hit), `"no_beat"` (hits, no note written) or none; the controller offers no PDF or MusicXML export and no corrections for an empty result; the bridge's `result` state carries `empty`.
+  - Acceptance: a scripted transcription without hits gives `"no_drums"`, one with hits and no beats `"no_beat"`, one hit on a beat grid none; a cached result of an older release gets the field at load; `docs/bridge.md` documents it.
+  - Verify: `uv run pytest -q tests/test_api.py tests/app/test_controller.py tests/app/test_bridge.py`
+  - Dependencies: none · Files: `src/stickler/api.py`, `src/stickler_app/controller.py`, `src/stickler_app/session.py`, `src/stickler_app/bridge.py`, `docs/bridge.md`, tests
+- [ ] **Task 251: The GTK app** (M): design screen 12, an `Adw.StatusPage` in place of the sheet with the two texts and "Open Another Song…"; the playback bar without bar text and bar steps; Export without the sheet's items.
+  - Verify: a widget test of both cases; looked at in light and dark, in English and German
+  - Dependencies: 250 · Files: `src/stickler_gtk/ui/`, tests
+- [ ] **Task 252: The Mac app** (M): `SticklerCore` decodes `empty` (missing: none); design screen M12, a `ContentUnavailableView` in place of the sheet; the Export menu and the inspector follow the state.
+  - Verify: `swift test` in `mac/SticklerCore`; a screenshot test of M12 in light and dark; `mac` green
+  - Dependencies: 250 · Files: `mac/SticklerCore/`, `mac/Stickler/`, `mac/SticklerTests/`
+- [ ] **Task 253: The Windows app** (M): the same as W12, after the pattern of W4.
+  - Verify: the Windows app's tests and screenshots; `win` green
+  - Dependencies: 250 · Files: `win/SticklerCore/`, `win/Stickler/`, tests
+- [ ] **Task 254: Texts in four languages** (S): "No Drums Found", "No Beat Found", their sentences and "Open Another Song…" in `po/` (de, es, fr) and the generated Mac and Windows tables.
+  - Verify: `uv run pytest -q tests/app/test_translations.py`
+  - Dependencies: 251–253 · Files: `po/`, `mac/Stickler/Localizable.xcstrings`, `win/Stickler/Strings/`
+- [ ] **Task 255: The owner's check** (S, the owner's): in the GTK, Mac and Windows apps, a one-second silence shows "No Drums Found", a 30 s sine tone "No Beat Found", a song with drums its sheet as before.
+  - Dependencies: 250–254
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
