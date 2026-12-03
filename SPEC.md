@@ -5469,6 +5469,29 @@ A sheet with at least one note is not empty, however few it has.
 3. **The texts** as in scope 3.
 4. **Release:** with the next release, 13.
 
+## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
+
+The owner wants Stickler to write more than one instrument in time (piano first, see
+`tasks/todo.md`). What that means for the name and the look, decided before any second
+instrument exists:
+
+1. **The name stays "Stickler"** (owner, 2026-12-03). Someone who is a stickler takes it
+   exactly; only the pun on drumsticks belongs to the drums.
+2. **The subtitle becomes "Sheet music from your songs"** (owner, 2026-12-03) in place of
+   "Write the drums of a song as sheet music": the MetaInfo summary, the desktop file's comment,
+   the `.deb`/`.rpm` summary, the About texts of the three apps, the website's title, the
+   README's header and `CITATION.cff`, in all four languages.
+3. **The icon changes** from the page of drum notation with two drumsticks to a page of ordinary
+   notes with something that belongs to no instrument. The owner likes two directions, a pencil
+   and a sound wave that becomes notes, and decides after seeing drafts of both: three of each
+   (P1–P3, W1–W3) are on the design canvas and in `docs/design/mockups/Icon2-*.dc.html`.
+4. **When:** subtitle and icon are published with the release that brings the second instrument,
+   not before: until then the app writes drums only, and the package descriptions must not
+   promise more.
+
+Open: which icon draft; the subtitle's wording in German, Spanish and French; the macOS and
+Windows icons, the symbolic icon and the website's pictures from the chosen draft.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)

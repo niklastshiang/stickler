@@ -1973,6 +1973,10 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
     - RoFormer took 19 and 21 min per song. Mixes, stems, MIDIs and the scripts (`mix.py`, `sep.py`, `ev.py`, `miss.py`, `dev.py`) are in `data/spike-piano/synthmix/` and `data/spike-piano/scripts/` (not in the repository).
     - Not done: whether the lost bass notes sit in RoFormer's bass stem, other piano levels, ByteDance, a public dataset of band mixes with aligned notes.
 
+- [ ] **Subtitle and icon for more than one instrument (owner, 2026-12-03; SPEC.md "More than one instrument")**: the name stays; the subtitle becomes "Sheet music from your songs"; the icon loses the drum notation and the sticks. Published with the release that brings the second instrument.
+  - Done 2026-12-03: six icon drafts on the design canvas (row "App icon for more than one instrument") and in `docs/design/mockups/Icon2-*.dc.html`: pencil P1 (writing), P2 (laid in front), P3 (crossed with one stick); sound wave W1 (sound above, notes below), W2 (the wave becomes notes), W3 (page with a sound badge).
+  - Open (owner): choose a draft or ask for changes. Then: the subtitle in German, Spanish and French, the icon's files (`packaging/icons/`, symbolic, `scripts/mac_icon.py`, `scripts/win_icon.py`, the website's pictures) and every place that states the subtitle.
+
 - [ ] **Sheet music for bagpipe (Great Highland Bagpipe) (owner's brother, 2026-12-01: idea for after the piano)**
   - Builds on the pitched notation, evaluation and app work the piano needs; only the models and the bagpipe's own rules are new.
   - Easier than piano: the chanter is monophonic, nine notes (low G to high A, no accidentals), no rests and no dynamics; the drones hold A and can be filtered out.

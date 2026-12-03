@@ -136,6 +136,54 @@
       "h": 340,
       "title": "Icon draft D",
       "radius": 12
+    },
+    "Icon2-P1.dc.html": {
+      "x": 0,
+      "y": 5240,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · P1 pencil, writing",
+      "radius": 12
+    },
+    "Icon2-P2.dc.html": {
+      "x": 840,
+      "y": 5240,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · P2 pencil, laid in front",
+      "radius": 12
+    },
+    "Icon2-P3.dc.html": {
+      "x": 1680,
+      "y": 5240,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · P3 pencil and stick",
+      "radius": 12
+    },
+    "Icon2-W1.dc.html": {
+      "x": 0,
+      "y": 5700,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · W1 sound above, notes below",
+      "radius": 12
+    },
+    "Icon2-W2.dc.html": {
+      "x": 840,
+      "y": 5700,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · W2 the wave becomes notes",
+      "radius": 12
+    },
+    "Icon2-W3.dc.html": {
+      "x": 1680,
+      "y": 5700,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · W3 page with a sound badge",
+      "radius": 12
     }
   },
   "order": [
@@ -154,7 +202,13 @@
     "Icon-A.dc.html",
     "Icon-B.dc.html",
     "Icon-C.dc.html",
-    "Icon-D.dc.html"
+    "Icon-D.dc.html",
+    "Icon2-P1.dc.html",
+    "Icon2-P2.dc.html",
+    "Icon2-P3.dc.html",
+    "Icon2-W1.dc.html",
+    "Icon2-W2.dc.html",
+    "Icon2-W3.dc.html"
   ],
   "notes": {
     "row-setup": {
@@ -191,6 +245,13 @@
       "text": "App icon (drafts, GNOME HIG)",
       "kind": "title1",
       "maxW": 3280
+    },
+    "row-icon2": {
+      "x": 0,
+      "y": 4960,
+      "text": "App icon for more than one instrument (drafts, 2026-12-03)",
+      "kind": "title1",
+      "maxW": 2440
     }
   },
   "designSystems": []
