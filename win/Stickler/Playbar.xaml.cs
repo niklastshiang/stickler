@@ -88,6 +88,11 @@ public sealed partial class Playbar : UserControl
             {
                 IsEnabled = model.CanPlay;
             }
+            if (Is(nameof(PlaybackModel.CanStep)))
+            {
+                // a result without notes plays, but has no bars to step through (W12)
+                PreviousButton.IsEnabled = NextButton.IsEnabled = model.CanStep;
+            }
             if (Is(nameof(PlaybackModel.Playing)))
             {
                 PlayIcon.Glyph = model.Playing ? "\uE769" : "\uE768";

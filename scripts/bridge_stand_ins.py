@@ -29,7 +29,8 @@ stickler-adapter = {{ path = "{common}", editable = true }}
 """
 
 TRANSCRIBER = '''"""Stand-in for ADTOF: a groove; with STICKLER_TEST_HOLD it writes its pid
-there and waits like a long model."""
+there and waits like a long model; with STICKLER_TEST_NO_HITS it hears no drums (a sheet
+without notes, SPEC.md "Say why a sheet is empty")."""
 
 import os
 import time
@@ -44,6 +45,8 @@ def transcribe(audio: Path, out_dir: Path, device: str) -> None:
         Path(hold).write_text(str(os.getpid()), encoding="utf-8")
         time.sleep(60)
     notes = [(k * 0.5, 36 if k % 2 == 0 else 38, 100) for k in range(16)]
+    if os.environ.get("STICKLER_TEST_NO_HITS"):
+        notes = []
     write_drum_midi(out_dir / "drums.mid", notes)
 
 

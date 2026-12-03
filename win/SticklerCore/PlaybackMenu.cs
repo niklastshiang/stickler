@@ -48,6 +48,14 @@ public static class PlaybackMenu
     /// <summary>Only a shown result plays.</summary>
     public static bool Enabled(AppModel model) => model.Phase == Phase.Running && model.Playback.CanPlay;
 
+    /// <summary>Previous Bar and Next Bar: only when the result has bars (a result without notes
+    /// plays, but has none, W12).</summary>
+    public static bool BarSteps(AppModel model) => Enabled(model) && model.Playback.CanStep;
+
+    /// <summary>Whether the entry of <paramref name="key"/> is enabled.</summary>
+    public static bool Enabled(AppModel model, PlaybackKey key) =>
+        key is PlaybackKey.Left or PlaybackKey.Right ? BarSteps(model) : Enabled(model);
+
     /// <summary>Whether the playback takes <paramref name="key"/>: not while a text field, a
     /// slider or a menu has the focus (<paramref name="typing"/>, which the window decides).</summary>
     public static bool Handles(PlaybackKey key, bool typing) => !typing && Enum.IsDefined(key);
@@ -57,7 +65,7 @@ public static class PlaybackMenu
     /// event handled).</summary>
     public static bool Press(AppModel model, PlaybackKey key, bool typing = false)
     {
-        if (!Handles(key, typing) || !Enabled(model))
+        if (!Handles(key, typing) || !Enabled(model, key))
         {
             return false;
         }

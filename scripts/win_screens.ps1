@@ -10,7 +10,8 @@
 # scripts/bridge_stand_ins.py: a recent song is opened through UI Automation, the window is
 # captured once the pages are there, and the PDF is saved through Export's menu into -Out
 # (checked by scripts/check_pdf.py): the app's save dialog answers from STICKLER_SAVE_AS, as
-# Windows' own dialog cannot be driven by a script (owner, 2026-11-26).
+# Windows' own dialog cannot be driven by a script (owner, 2026-11-26). W12, a sheet without
+# notes, is the same song from a stand-in that hears no drums.
 param(
     [Parameter(Mandatory = $true)][string]$App,
     [Parameter(Mandatory = $true)][string]$Out,
@@ -22,6 +23,8 @@ param(
     # (its ellipsis written as a code: Windows PowerShell reads a file without a BOM in the ANSI code page)
     [string]$PdfEntry = "Sheet Music (PDF)" + [char]0x2026,
     [string]$Export = "Export",
+    # the title of an empty sheet's page (W12) in Windows' display language
+    [string]$NoDrums = "No Drums Found",
     # leave out the sheet's screens (they set up the stand-in models first)
     [switch]$NoSheet,
     # only the sheet's screens (on a PC whose models are there, no consent comes)
@@ -195,6 +198,50 @@ function Save-Sheet($look, $standIns) {
     }
 }
 
+# W12: the same song from a stand-in that hears no drums (STICKLER_TEST_NO_HITS): the page
+# that says why stands in place of the sheet, and Export keeps only the drum track
+function Save-EmptySheet($look, $standIns) {
+    Remove-Item -Recurse -Force $dataHome -ErrorAction SilentlyContinue
+    $recent = "$dataHome\data\stickler"
+    New-Item -ItemType Directory -Force $recent | Out-Null
+    $today = (Get-Date).ToString("yyyy-MM-dd")
+    $entry = @(@{ path = $standIns.song; title = "Groove"; artist = ""; opened = $today })
+    [IO.File]::WriteAllText("$recent\recent.json", (ConvertTo-Json -InputObject $entry))  # UTF-8 without a BOM
+    $env:STICKLER_ADAPTERS = $standIns.models
+    $env:STICKLER_TEST_NO_HITS = "1"
+    $process = Start-Process -FilePath $App -PassThru
+    try {
+        Invoke-Element (Find-Named $process "Groove" 60)
+        # the result enables Export (its drum track); the page's title says why
+        $exportButton = Find-Named $process $Export 60
+        $until = (Get-Date).AddSeconds(180)
+        while (-not $exportButton.Current.IsEnabled -and (Get-Date) -lt $until) { Start-Sleep -Seconds 1 }
+        if (-not $exportButton.Current.IsEnabled) { Save-Window $process "W12-empty-sheet-$look-no-result"; throw "no result" }
+        Find-Named $process $NoDrums 30 | Out-Null
+        Start-Sleep -Seconds 3
+        Save-Window $process "W12-empty-sheet-$look"
+        if ($look -eq "light") {
+            # Export's menu: the PDF entry is there but off
+            $entry = $null
+            foreach ($try in 1, 2) {
+                Invoke-Element (Find-Named $process $Export)
+                try { $entry = Find-Named $process $PdfEntry 10; break } catch { if ($try -eq 2) { throw } }
+            }
+            "empty sheet's PDF entry enabled: $($entry.Current.IsEnabled)"
+            if ($entry.Current.IsEnabled) { throw "the PDF of an empty sheet is offered" }
+        }
+    }
+    catch {
+        Save-Window $process "W12-empty-sheet-$look-failed"
+        throw
+    }
+    finally {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        Remove-Item Env:STICKLER_ADAPTERS, Env:STICKLER_TEST_NO_HITS -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+    }
+}
+
 $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 $before = (Get-ItemProperty $theme -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme
 try {
@@ -216,6 +263,7 @@ try {
         foreach ($look in @(@{ Name = "light"; Value = 1 }, @{ Name = "dark"; Value = 0 }) | Where-Object { $Looks -contains $_.Name }) {
             Set-ItemProperty $theme -Name AppsUseLightTheme -Value $look.Value -Type DWord
             Save-Sheet $look.Name $standIns
+            Save-EmptySheet $look.Name $standIns
         }
     }
 }

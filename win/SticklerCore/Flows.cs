@@ -47,6 +47,10 @@ public sealed class Flows
     public ResultScreen? Result =>
         model.State is { Screen: ResultScreen result, Can.Export: true } && !result.Correcting ? result : null;
 
+    /// <summary><see cref="Result"/> when its sheet can be exported: one with notes (the core
+    /// refuses the PDF's pages and the MusicXML of an empty one).</summary>
+    public ResultScreen? SheetResult => model.State.Can.ExportSheet ? Result : null;
+
     public async Task OpenSongAsync()
     {
         if (await ask.OpenFileAsync(SongEndings).ConfigureAwait(true) is { } song)
@@ -57,7 +61,7 @@ public sealed class Flows
 
     public async Task ExportMusicXmlAsync()
     {
-        if (Result is { } result
+        if (SheetResult is { } result
             && await ask.SaveFileAsync(WindowView.MusicXmlName(result.Song), ["musicxml"]).ConfigureAwait(true) is { } dest)
         {
             model.ExportMusicXml(dest);
@@ -88,7 +92,7 @@ public sealed class Flows
     public async Task ExportPdfAsync(Func<A4Pages, string, Task<bool>> print)
     {
         ArgumentNullException.ThrowIfNull(print);
-        if (Result is not { } result
+        if (SheetResult is not { } result
             || await ask.SaveFileAsync(WindowView.PdfName(result.Song), ["pdf"]).ConfigureAwait(true) is not { } dest)
         {
             return;
@@ -135,10 +139,10 @@ public sealed class Flows
         }
     }
 
-    /// <summary>The MusicXML in a program the reader picks.</summary>
+    /// <summary>The MusicXML in a program the reader picks; not that of an empty sheet.</summary>
     public async Task OpenWithAsync()
     {
-        if (Result is { } result)
+        if (SheetResult is { } result)
         {
             await ask.OpenWithAsync(result.MusicXml).ConfigureAwait(true);
         }

@@ -83,6 +83,19 @@ public static class WindowView
             && model.State.Screen is not ResultScreen { Correcting: true };
     }
 
+    /// <summary>Whether Export's PDF and MusicXML (and Open With…) can be used: as
+    /// <see cref="CanExport"/>, and the result has notes (an empty page helps no one; the drum
+    /// track stays).</summary>
+    public static bool CanExportSheet(AppModel model) => CanExport(model) && model.State.Can.ExportSheet;
+
+    /// <summary>Why the shown result has no notes (W12): its page stands in place of the sheet,
+    /// the playback bar stays. Null for a sheet with notes, and on any other page.</summary>
+    public static EmptySheet? WhyEmpty(AppModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Phase == Phase.Running && model.State.Screen is ResultScreen { Empty: { } empty } ? empty : null;
+    }
+
     /// <summary>A step row's state in words, as the other apps say it.</summary>
     public static string StepState(StepProgress state, Strings strings)
     {

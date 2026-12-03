@@ -3,7 +3,13 @@ using System.Text.Json;
 namespace Stickler.Core;
 
 /// <summary>The <c>can_*</c> fields (<c>docs/bridge.md</c>, "States"): which buttons and menu
-/// items are enabled. A field the core does not send means "not allowed".</summary>
+/// items are enabled. A field the core does not send means "not allowed", except
+/// <c>can_export_sheet</c>: a core from before <c>empty-sheet</c> does not send it, and every
+/// result it shows has a sheet to export, so <paramref name="ExportSheet"/> follows
+/// <paramref name="Export"/> then.</summary>
+/// <param name="Export">There is a result: the Export menu and its drum track.</param>
+/// <param name="ExportSheet">The result has notes: its PDF and MusicXML (SPEC.md "Say why a
+/// sheet is empty").</param>
 public sealed record Abilities(
     bool Open = false,
     bool Cancel = false,
@@ -13,7 +19,8 @@ public sealed record Abilities(
     bool Agree = false,
     bool NotNow = false,
     bool RetrySetup = false,
-    bool RemoveModels = false)
+    bool RemoveModels = false,
+    bool ExportSheet = false)
 {
     internal static Abilities Read(JsonElement s) => new(
         Json.Flag(s, "can_open"),
@@ -24,7 +31,8 @@ public sealed record Abilities(
         Json.Flag(s, "can_agree"),
         Json.Flag(s, "can_not_now"),
         Json.Flag(s, "can_retry_setup"),
-        Json.Flag(s, "can_remove_models"));
+        Json.Flag(s, "can_remove_models"),
+        Json.Has(s, "can_export_sheet") ? Json.Bool(s, "can_export_sheet") : Json.Flag(s, "can_export"));
 }
 
 public enum StepProgress
@@ -112,6 +120,29 @@ public sealed record CorrectionControls(
         Json.Bool(s, "corrected"));
 }
 
+/// <summary>Why a result holds no note (SPEC.md "Say why a sheet is empty"): no hit was heard,
+/// or hits but no beat to write them on (wire names <c>no_drums</c>, <c>no_beat</c>).</summary>
+public enum EmptyReason
+{
+    NoDrums,
+    NoBeat,
+}
+
+/// <summary>A result without notes (design screen W12): why, and the page's title and sentence,
+/// translated by the core as a failure's are.</summary>
+public sealed record EmptySheet(EmptyReason Reason, string Title, string Description)
+{
+    internal static EmptySheet Read(JsonElement s) => new(
+        Json.Str(s, "reason") switch
+        {
+            "no_drums" => EmptyReason.NoDrums,
+            "no_beat" => EmptyReason.NoBeat,
+            var other => throw new UnreadableLineException($"an empty sheet's reason \"{other}\""),
+        },
+        Json.Str(s, "title"),
+        Json.Str(s, "description"));
+}
+
 /// <summary>What the window shows: one screen of the core's states.</summary>
 public abstract record Screen(string Kind);
 
@@ -149,7 +180,8 @@ public sealed record ResultScreen(
     IReadOnlyList<SongBar> Bars,
     int Sheet = 0,
     CorrectionControls? Controls = null,
-    bool Correcting = false) : Screen("result");
+    bool Correcting = false,
+    EmptySheet? Empty = null) : Screen("result");
 
 public sealed record ExportingScreen(
     string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps) : Screen("exporting");
@@ -217,7 +249,8 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.OptList(s, "bars", SongBar.Read),
                 Json.OptInt(s, "sheet") ?? 0,
                 Json.Has(s, "controls") ? CorrectionControls.Read(Json.Field(s, "controls")) : null,
-                Json.Flag(s, "correcting")),
+                Json.Flag(s, "correcting"),
+                Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null),
             "exporting" => new ExportingScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),

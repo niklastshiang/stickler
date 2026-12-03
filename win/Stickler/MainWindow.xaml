@@ -169,6 +169,16 @@
                      needs stand before it. -->
                 <local:CorrectionsView x:Name="CorrectionsPaneView" Grid.Column="1" Visibility="Collapsed" />
                 <local:Playbar x:Name="PlayPane" Grid.Row="1" Grid.ColumnSpan="2" />
+                <!-- W12: a sheet without notes says why, in place of the sheet (SPEC.md "Say why a
+                     sheet is empty"), as the empty window does (W4); the song still plays below -->
+                <Grid x:Name="EmptySheetPage" Visibility="Collapsed">
+                    <StackPanel MaxWidth="480" Margin="24" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE8D6;" FontSize="40" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="EmptySheetTitle" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock x:Name="EmptySheetDescription" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button x:Name="EmptySheetOpenButton" Click="OnOpen" HorizontalAlignment="Center" Margin="0,12,0,0" Style="{StaticResource AccentButtonStyle}" />
+                    </StackPanel>
+                </Grid>
                 <local:SheetView x:Name="SheetPane" />
             </Grid>
 

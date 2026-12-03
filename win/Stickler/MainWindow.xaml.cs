@@ -16,8 +16,8 @@ using Page = Stickler.Core.Page;
 
 namespace Stickler;
 
-/// <summary>The window of design screens W1–W5, W7, W8, W10 and W11 (SPEC.md, modules
-/// <c>win-shell</c>, <c>win-playback</c> and <c>win-corrections</c>).
+/// <summary>The window of design screens W1–W5, W7, W8, W10, W11 and W12 (SPEC.md, modules
+/// <c>win-shell</c>, <c>win-playback</c>, <c>win-corrections</c> and <c>empty-sheet</c>).
 /// It draws what <see cref="AppModel"/> and <see cref="WindowView"/> say and forwards every
 /// click as one action; it decides nothing itself. A pure view: checked by screenshots and by
 /// hand, not counted for coverage.</summary>
@@ -162,7 +162,7 @@ public sealed partial class MainWindow : Window
         CancelButton.Content = T("Cancel");
         FailedDetailsExpander.Header = StoppedDetailsExpander.Header = T("Technical Details");
         RetryButton.Content = T("Try Again");
-        OpenAnotherButton.Content = T("Open Another Song…");
+        OpenAnotherButton.Content = EmptySheetOpenButton.Content = T("Open Another Song…");
         StoppedTitle.Text = T("Stickler Stopped Unexpectedly");
         StoppedText.Text = T("The part of Stickler that listens to the songs has ended. A song it was writing has to be opened again; finished ones are kept.");
         StartAgainButton.Content = T("Start Again");
@@ -182,7 +182,7 @@ public sealed partial class MainWindow : Window
     private void OnPlaybackChanged(object? sender, PropertyChangedEventArgs e)
     {
         // not the position, twenty times a second
-        if (e.PropertyName is nameof(PlaybackModel.Playing) or nameof(PlaybackModel.CanPlay) or nameof(PlaybackModel.Hear))
+        if (e.PropertyName is nameof(PlaybackModel.Playing) or nameof(PlaybackModel.CanPlay) or nameof(PlaybackModel.CanStep) or nameof(PlaybackModel.Hear))
         {
             RenderPlayback();
         }
@@ -240,7 +240,7 @@ public sealed partial class MainWindow : Window
         {
             items[i].Text = entries[i].Title;
             items[i].KeyboardAcceleratorTextOverride = strings.Text(entries[i].KeyName); // the key's name in the reader's language
-            items[i].IsEnabled = enabled;
+            items[i].IsEnabled = PlaybackMenu.Enabled(model, entries[i].Key); // the bar steps need bars
         }
         RadioMenuFlyoutItem[] hearing = [HearSongItem, HearHitsItem, HearBothItem];
         var choices = PlaybackMenu.Hearing(model.Playback, strings);
@@ -373,8 +373,21 @@ public sealed partial class MainWindow : Window
 
         var running = model.Phase == Phase.Running;
         ZoomInItem.IsEnabled = ZoomOutItem.IsEnabled = ActualSizeItem.IsEnabled = running && model.Sheet.CanZoom;
-        OpenItem.IsEnabled = OpenButton.IsEnabled = OpenSongButton.IsEnabled = running && state.Can.Open;
+        OpenItem.IsEnabled = OpenButton.IsEnabled = OpenSongButton.IsEnabled = EmptySheetOpenButton.IsEnabled = running && state.Can.Open;
         ExportMenu.IsEnabled = ExportButton.IsEnabled = WindowView.CanExport(model); // not while a correction is written
+        // a sheet without notes has no PDF or MusicXML to give (W12); its drum track stays
+        var sheetExport = WindowView.CanExportSheet(model);
+        ExportPdfItem.IsEnabled = ExportPdfButton.IsEnabled = sheetExport;
+        ExportMusicXmlItem.IsEnabled = ExportMusicXmlButton.IsEnabled = sheetExport;
+        OpenWithItem.IsEnabled = OpenWithButton.IsEnabled = sheetExport;
+        var empty = WindowView.WhyEmpty(model);
+        EmptySheetPage.Visibility = Shown(empty is not null);
+        SheetPane.Visibility = Shown(empty is null);
+        if (empty is not null)
+        {
+            EmptySheetTitle.Text = empty.Title;
+            EmptySheetDescription.Text = empty.Description;
+        }
         CloseSongItem.IsEnabled = running && state.Can.Close;
         BackUpItem.IsEnabled = RestoreItem.IsEnabled = RemoveItem.IsEnabled = UninstallItem.IsEnabled = running && state.Can.RemoveModels;
         CancelButton.IsEnabled = state.Can.Cancel;
