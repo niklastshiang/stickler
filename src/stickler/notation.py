@@ -93,7 +93,7 @@ def quantize(
     per_beat: dict[int, list[tuple[float, int, int]]] = {}
     for t, pitch, velocity in notes:
         i = int(np.searchsorted(b, t, side="right")) - 1
-        if i == -1 and n_beats and b[0] - t <= (b[1] - b[0]) / (2 * GRIDS[0]):
+        if i == -1 and n_beats > 0 and b[0] - t <= (b[1] - b[0]) / (2 * GRIDS[0]):
             i = 0  # a hair before the first beat (beat tracker set it slightly late)
         if velocity < min_velocity or not 0 <= i < n_beats:
             continue
