@@ -56,6 +56,22 @@ struct RecentRowView: View {
     let row: RecentRow
 
     var body: some View {
+        if row.missing {
+            content
+        } else {
+            // a button, not a tap gesture: VoiceOver names and presses it, the keyboard
+            // reaches it (2026-12-03: the rows were bare texts in the accessibility tree)
+            Button {
+                model.open(row.path)
+            } label: {
+                content
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.state.can.open)
+        }
+    }
+
+    private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.title)
@@ -75,15 +91,11 @@ struct RecentRowView: View {
             } else {
                 Image(systemName: "chevron.forward")
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .opacity(row.missing ? 0.5 : 1)
-        .onTapGesture {
-            if !row.missing, model.state.can.open {
-                model.open(row.path)
-            }
-        }
     }
 }
