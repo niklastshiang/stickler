@@ -2386,7 +2386,9 @@ with `mac-package`.
      the new ones of `mac-design` ("Show in Finder", "Takes about 15 seconds") and of this module
      are added to `po/` with German and Spanish. Window size: at least 640 × 480 points; the
      page beside an inspector at least as wide as the playback controls at their narrowest
-     (`mac-playback`, scope 4).
+     (`mac-playback`, scope 4). While the inspector is open the window is at least as wide as
+     that page and the inspector together (2026-12-03: at 640 points the page and the
+     inspector overflowed the window, and both were cut off at their edges).
 3. **The Xcode project** is generated from `mac/project.yml` by XcodeGen (pinned, in CI), not
    committed: a hand-edited `.xcodeproj` cannot be written or reviewed without Xcode, and no one
    here has one. The generated project is a CI artifact for the owner.

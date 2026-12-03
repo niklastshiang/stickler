@@ -10,9 +10,16 @@ struct ContentView: View {
     @AppStorage(CorrectionsMenu.shownKey) private var correctionsShown = false
 
     /// The page's least width beside an inspector: the playback controls at their narrowest
-    /// (`Playbar.Fit.narrowest`) with their margins, in every language. The window itself is
-    /// at least 640 points wide.
+    /// (`Playbar.Fit.narrowest`) with their margins, in every language. The window's own
+    /// least width is `windowWidth`.
     static let minimumWidth = 480.0
+
+    /// The window's least width: 640 points, and with the inspector open the page's least
+    /// width beside it (2026-12-03: at 640 points the two overflowed the window and were cut
+    /// off at both edges).
+    static func windowWidth(inspector: Bool) -> Double {
+        inspector ? minimumWidth + CorrectionsInspector.width : 640
+    }
 
     var body: some View {
         page
@@ -93,6 +100,7 @@ struct ContentView: View {
                 model.open(song.path)
                 return true
             }
+            .frame(minWidth: Self.windowWidth(inspector: inspectorShown.wrappedValue))
     }
 
     /// The first start's sheet the core's state calls for; only its next state closes it.
