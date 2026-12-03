@@ -2,7 +2,7 @@
   "name": "python-deps",
   "buildsystem": "simple",
   "build-commands": [
-    "pip3 install --no-index --no-deps --no-build-isolation --find-links=. --prefix=/app *.whl"
+    "pip3 install --no-index --no-deps --no-build-isolation --ignore-installed --find-links=. --prefix=/app *.whl"
   ],
   "sources": [
     {
