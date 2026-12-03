@@ -835,10 +835,11 @@ class Window(Adw.ApplicationWindow):
         )
         self.actions["retry"].set_enabled(can.retry)
         is_result = can.export  # a result: its exports, playback, bars and corrections
-        for name in ("export", "export-drums", "open-with", "play", "to-start"):
+        for name in ("export", "export-drums", "play", "to-start"):
             self.actions[name].set_enabled(is_result)
-        # a sheet without notes has nothing to print, correct or step through
-        for name in ("export-pdf", "export-musicxml", "corrections", "previous-bar", "next-bar"):
+        # a sheet without notes has nothing to print, open, correct or step through
+        sheet = ("export-pdf", "export-musicxml", "open-with", "corrections")
+        for name in (*sheet, "previous-bar", "next-bar"):
             self.actions[name].set_enabled(can.export_sheet)
         if not is_result:
             self.playbar.stop()

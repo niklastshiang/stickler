@@ -146,7 +146,8 @@ def test_a_sheet_without_notes_says_why_in_its_place(monkeypatch, tmp_path, reas
     assert window.heading.get_subtitle() == "Survivor"  # no tempo or meter: none was heard
     for name in ("play", "export", "export-drums", "open"):
         assert window.actions[name].get_enabled(), name
-    for name in ("export-pdf", "export-musicxml", "corrections", "previous-bar", "next-bar"):
+    sheet = ("export-pdf", "export-musicxml", "open-with", "corrections")
+    for name in (*sheet, "previous-bar", "next-bar"):
         assert not window.actions[name].get_enabled(), name
     assert not window.corrections_button.get_visible() and not window.corrections_open()
     window.close()

@@ -5435,8 +5435,8 @@ A sheet with at least one note is not empty, however few it has.
 4. **What else the result offers:**
    the song plays as any result does; the bar marker, the bar text and Previous/Next Bar are
    off (there are no bars); the corrections inspector and sidebar show nothing (no correction
-   adds beats or hits); Export offers neither the PDF nor the MusicXML (an empty page helps no
-   one); the drum track stays (for "no beat" it holds the drums that were heard).
+   adds beats or hits); Export offers neither the PDF nor the MusicXML, nor Open With (an empty page
+   helps no one); the drum track stays (for "no beat" it holds the drums that were heard).
 5. **Texts** in English, German, Spanish and French through `po/` and the generated Mac and
    Windows tables.
 
