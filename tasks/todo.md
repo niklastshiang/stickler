@@ -1959,11 +1959,19 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
     - Next: the owner listens to the compare files. A real note-level number needs a reference that is aligned to a recording (e.g. MAESTRO for solo piano, or one song the owner checks by ear), not a fan MIDI.
   - **Owner, 2026-12-03:** listened to the compare files, "sounds very good so far", but cannot judge them well by ear. Agreed instead: a test with an exact reference.
   - **Test with an exact reference (2026-12-03, laptop CPU):** MuseScore's own rendering of a reference MIDI (so the MIDI fits the audio exactly) laid over a real song without piano, the piano 10.4 dB below the mix (as RoFormer's piano stem is in the real Don't Stop Me Now); then RoFormer's piano stem and Transkun V2 on it. Note onset F1 (pitch and onset within 50 ms, `mir_eval`), precision / recall / F1:
-    - Don't Stop Me Now over Everlong (1827 notes): piano alone 0.993 / 0.997 / 0.995; RoFormer stem 0.828 / 0.741 / 0.782; the whole mix without separation 0.286 / 0.401 / 0.334.
-    - What I've Done (live; an electric piano in the rendering) over Highway to Hell (1333 notes): piano alone 0.990 / 0.960 / 0.975; RoFormer stem 0.954 / 0.803 / 0.872; the whole mix 0.869 / 0.350 / 0.499.
-    - Reading: separation is needed (the whole mix is useless), and it costs 0.10–0.21 F1, mostly missed notes (recall 0.74–0.80). An upper bound: a rendered piano is cleaner than a recorded one, and the backing song is in another key and tempo. Two songs, one level, Transkun only.
-    - RoFormer took 19 and 21 min per song. Mixes, stems, MIDIs and the three scripts (`mix.py`, `sep.py`, `ev.py`) are in `data/spike-piano/synthmix/` and `data/spike-piano/scripts/` (not in the repository).
-    - Not done: which notes are missed (quiet, low, inside chords), other piano levels, ByteDance, a public dataset of band mixes with aligned notes.
+    - Don't Stop Me Now over Everlong (1827 notes): piano alone 0.993 / 0.997 / 0.995; RoFormer stem 0.939 / 0.841 / 0.888; the whole mix without separation 0.313 / 0.439 / 0.366.
+    - What I've Done (live; an electric piano in the rendering) over Highway to Hell (1333 notes): piano alone 0.990 / 0.960 / 0.975; RoFormer stem 0.989 / 0.833 / 0.904; the whole mix 0.912 / 0.367 / 0.523.
+    - Corrected the same day: the first figures for the stems (F1 0.782 and 0.872) were too low. The evaluation took the time offset between MIDI and audio from the edge of the range that gives the best F1 on the clean piano (−90 ms; the middle is −48 ms), so stem notes a few milliseconds early fell out of the 50 ms window. The offset is now the median deviation of the clean transcription. The figures of 2026-12-01 may have the same flaw; their scripts are gone.
+    - Reading: separation is needed (the whole mix is useless), and it costs 0.07–0.11 F1, almost all of it missed notes (recall 0.83–0.84); what is written is right (precision 0.94–0.99). An upper bound: a rendered piano is cleaner than a recorded one, and the backing song is in another key and tempo. Two songs, one level, Transkun only.
+    - Which notes are missed (share found):
+      - Low notes in Don't Stop Me Now: below C3 0.47, C3–B3 0.88, C4 and above 0.98–1.00; the lowest note of a chord 0.75, inner and highest 0.94–0.95; notes struck alone (mostly the left hand's bass) 0.62. In What I've Done the register matters less (0.71 below C3 to 0.89 above C5).
+      - Quiet against the band: where the piano is more than 10 dB below the band at the onset 0.66 (DSMN) and 0.79 (WID), above −5 dB 0.94–0.97; the 50 MIDI notes with a velocity below 70 in DSMN are nearly all lost.
+      - Fast repeats of one key in What I've Done (0.15–0.3 s apart): 0.66 against 0.96 at 0.3–0.6 s.
+      - Later in the song in What I've Done (0.90 in the first half, 0.78 in the second, where the backing is denser).
+    - The extra notes (99 in DSMN, 12 in WID) are mostly an octave from a note struck at that moment (54 and 12): overtones, not notes from the band. Timing holds: 95 % of the stem's onsets lie within about 10 ms of the clean transcription's.
+    - For notation: the right hand comes out nearly whole; the left hand's bass is what gets lost, likely because RoFormer gives low piano notes to the bass stem (not checked).
+    - RoFormer took 19 and 21 min per song. Mixes, stems, MIDIs and the scripts (`mix.py`, `sep.py`, `ev.py`, `miss.py`, `dev.py`) are in `data/spike-piano/synthmix/` and `data/spike-piano/scripts/` (not in the repository).
+    - Not done: whether the lost bass notes sit in RoFormer's bass stem, other piano levels, ByteDance, a public dataset of band mixes with aligned notes.
 
 - [ ] **Sheet music for bagpipe (Great Highland Bagpipe) (owner's brother, 2026-12-01: idea for after the piano)**
   - Builds on the pitched notation, evaluation and app work the piano needs; only the models and the bagpipe's own rules are new.
