@@ -1965,6 +1965,14 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - Models: no maintained bagpipe-specific transcription model known; not checked on the web yet (do so before recommending one). A start would be a monophonic pitch tracker such as pYIN (in librosa).
   - Side note: pipe bands have snare drummers, whose part Stickler can transcribe today (though pipe-band snare, with its rolls and flams, is a style of its own).
   - Possible spike (about an hour, no new model): pYIN on one solo pipe recording, with sheet music if there is any (much is freely available in the BWW format), to see whether the melody comes out cleanly and the gracenotes show at all. Needs a solo recording from the owner's brother.
+  - **What the spike needs from the owner's brother and his teacher (owner, 2026-12-03: to be passed on once the piano has got that far; the owner has the list in German from that day's session):**
+    - Recordings: two or three tunes of 1–3 minutes, pipes alone (no band, drums, accompaniment, metronome or talking); if possible a slow air, a march and a fast tune (reel, strathspey or jig); played cleanly rather than hard, best by the teacher.
+    - Two short extras: the chanter's scale, each of the nine notes from low G to high A held for about two seconds, and the drones alone for a few seconds; if easy, one tune again on the practice chanter (no drones).
+    - How: a phone is enough, 2–3 m away (the pipes clip a close microphone), a room with little reverb or outdoors without wind, highest quality, sent as a file (not as a messenger voice message, which compresses).
+    - The sheet music of exactly what was played, with every gracenote: PDF or a sharp photo, and the BWW file if there is one; a note on what differs (repeats played, order of the parts).
+    - To state: the instrument (Great Highland Bagpipe or another), who plays, the rough tempo.
+    - Two questions for the teacher: what a usable sheet must hold at least (every gracenote, or the melody notes with the embellishment's name), and which errors would disturb practice most (wrong melody notes, missing gracenotes or wrong rhythm).
+    - The recordings stay private on the owner's computer and are not published.
 
 - [x] **App icon in GNOME style** (done 2026-11-15, see Phase 10)
   - Wish: An icon in the style of the GNOME app icons by Daudix (https://daudix.one/design/).
