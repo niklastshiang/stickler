@@ -10,7 +10,7 @@ from pathlib import Path
 
 from stickler import api
 from stickler_app import paths
-from stickler_app.i18n import _, ngettext
+from stickler_app.i18n import _, ngettext, number
 
 # Demucs on the development laptop's CPU (docs/requirements.md: real-time factor 1.84)
 SEPARATION_PER_SECOND = 1.84
@@ -52,7 +52,7 @@ def drum_track_cost(song_seconds: float, *, download: bool) -> Cost:
     ).format(minutes=minutes)
     if download:
         text += " " + _("Before that, Demucs is downloaded once (about {size:n} GB).").format(
-            size=SEPARATOR_DOWNLOAD_GB
+            size=number(SEPARATOR_DOWNLOAD_GB)
         )
     return Cost(minutes, text)
 

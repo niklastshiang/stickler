@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from stickler_app.i18n import N_, _
+from stickler_app.i18n import N_, _, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
 SIZES = {
@@ -84,8 +84,8 @@ def fraction(step_id: str, grown: int) -> float | None:
 def size_text(n: float) -> str:
     """ "650 MB" or "1.3 GB", in the reader's language."""
     if n >= 1_000_000_000:
-        return _("{size:n} GB").format(size=round(n / 1e9, 1))
-    return _("{size:n} MB").format(size=round(n / 1e6))
+        return _("{size:n} GB").format(size=number(round(n / 1e9, 1)))
+    return _("{size:n} MB").format(size=number(round(n / 1e6)))
 
 
 def amount(step_id: str, grown: int) -> str:
@@ -156,7 +156,7 @@ def _model_bytes(adapter: str) -> int:
 
 def _gb(n: float) -> str:
     """Sizes on the consent page are in GB, as design screen 1 has them."""
-    return _("{size:n} GB").format(size=round(n / 1e9, 1))
+    return _("{size:n} GB").format(size=number(round(n / 1e9, 1)))
 
 
 def model_size(adapter: str) -> str:

@@ -192,6 +192,33 @@ def test_the_app_speaks_the_language_it_finds(tmp_path, monkeypatch):
     assert isinstance(i18n.translation(), gettext.NullTranslations)
 
 
+def test_numbers_have_the_decimal_mark_of_the_texts_language(tmp_path, monkeypatch):
+    """The Mac and Windows apps start the core with LANGUAGE only, so the process's own
+    LC_NUMERIC stays "C"; their German dialogs read "3.9 GB" (seen in Stickler 12 on the Mac)."""
+    from stickler_app import exports, setup
+
+    monkeypatch.setattr(i18n, "_translation", i18n.translation())  # restored afterwards
+    header = "Content-Type: text/plain; charset=UTF-8\nLanguage: de\n"
+    _write_mo(tmp_path / "de" / "LC_MESSAGES" / "stickler.mo", {"": header})
+    _write_mo(tmp_path / "fr" / "LC_MESSAGES" / "stickler.mo", {"": header.replace("de", "fr_FR")})
+    monkeypatch.setenv("LANGUAGE", "de")
+    i18n.setup(tmp_path)
+    assert i18n.language() == "de"
+    assert setup.size_text(3.9e9) == "3,9 GB"
+    assert setup.size_text(650e6) == "650 MB"
+    assert setup.total_size(["adtof", "beat_this"]) == "2,2 GB"
+    assert "(about 1,2 GB)" in exports.drum_track_cost(246.0, download=True).text
+    assert f"{i18n.number(12.5):n} / {i18n.number(2.0):.1f}" == "12,5 / 2,0"
+    monkeypatch.setenv("LANGUAGE", "fr")
+    i18n.setup(tmp_path)
+    assert i18n.language() == "fr"
+    assert setup.size_text(1.3e9) == "1,3 GB"
+    monkeypatch.setenv("LANGUAGE", "en")
+    i18n.setup(tmp_path)  # no catalogue: English, with a point
+    assert i18n.language() == "en"
+    assert setup.size_text(3.9e9) == "3.9 GB"
+
+
 def test_the_app_finds_its_files_under_the_prefix_it_is_installed_in():
     """In the Flatpak the app is installed under /app while Python's own prefix is /usr."""
     import stickler_app

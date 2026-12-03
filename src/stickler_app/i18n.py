@@ -9,9 +9,12 @@ the same functions."""
 from __future__ import annotations
 
 import gettext
+from dataclasses import dataclass
 from pathlib import Path
 
 DOMAIN = "stickler"
+# the app's languages that write a decimal comma; English (and no catalogue) writes a point
+DECIMAL_COMMA = frozenset({"de", "es", "fr"})
 
 _translation: gettext.NullTranslations = gettext.NullTranslations()
 
@@ -43,3 +46,26 @@ def ngettext(singular: str, plural: str, n: int) -> str:
 
 def N_(message: str) -> str:
     return message
+
+
+def language() -> str:
+    """The language of the loaded catalogue ("de" for "de_DE"); "en" without one."""
+    found = _translation.info().get("language", "")
+    return found.replace("-", "_").split("_")[0].lower() or "en"
+
+
+@dataclass(frozen=True)
+class Number:
+    """A number for a `{name:n}` placeholder, written with the decimal mark of the language
+    the texts are in. Python's own `n` follows the process's LC_NUMERIC: GTK sets it, but the
+    Mac and Windows apps start the core with LANGUAGE alone, so their German read "3.9 GB"."""
+
+    value: float
+
+    def __format__(self, spec: str) -> str:
+        text = format(self.value, "g" if spec == "n" else spec)
+        return text.replace(".", ",") if language() in DECIMAL_COMMA else text
+
+
+def number(value: float) -> Number:
+    return Number(value)
