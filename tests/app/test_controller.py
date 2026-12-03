@@ -567,6 +567,21 @@ def test_the_musicxml_is_saved_where_chosen(monkeypatch, tmp_path, host):
     assert ctl.state is result
 
 
+def test_a_sheet_without_notes_has_no_sheet_export_and_no_corrections(monkeypatch, tmp_path, host):
+    """SPEC.md "Say why a sheet is empty": nothing to print, no correction adds a note; the
+    drum track stays."""
+    fake = FakeApi(monkeypatch)
+    fake.empty = "no_drums"
+    ctl = _made(host)
+    result = _result(ctl, tmp_path / "silence.wav")
+    assert result.notation.empty == "no_drums"
+    assert not ctl.export_musicxml(tmp_path / "out" / "silence.musicxml")
+    assert not (tmp_path / "out").exists()
+    assert not ctl.correct(api.Corrections(tempo="half"))
+    assert ctl.state is result and len(fake.runs) == 1
+    assert ctl.drum_track_cost() is not None
+
+
 def test_the_drum_track_cost_says_whether_demucs_comes_first(monkeypatch, tmp_path, host):
     FakeApi(monkeypatch)
     fake = FakeSetup(monkeypatch, missing=())

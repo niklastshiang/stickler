@@ -1767,7 +1767,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ## Phase 39: Release 13, say why a sheet is empty (approved 2026-12-03, SPEC.md "Say why a sheet is empty")
 
-- [ ] **Task 250: The core and the bridge** (S): `notate` counts the notes it writes; `api.Notation.empty` is `"no_drums"` (no hit), `"no_beat"` (hits, no note written) or none; the controller offers no PDF or MusicXML export and no corrections for an empty result; the bridge's `result` state carries `empty`.
+- [x] **Task 250: The core and the bridge** (S): done 2026-12-03. Beyond the spec: the header's second line of an empty result names the artist only (SPEC.md updated first), and `correct`, `a4_pages` and `export_musicxml` answer `not_now`, so no app needs its own check. `notate` counts the notes it writes; `api.Notation.empty` is `"no_drums"` (no hit), `"no_beat"` (hits, no note written) or none; the controller offers no PDF or MusicXML export and no corrections for an empty result; the bridge's `result` state carries `empty`.
   - Acceptance: a scripted transcription without hits gives `"no_drums"`, one with hits and no beats `"no_beat"`, one hit on a beat grid none; a cached result of an older release gets the field at load; `docs/bridge.md` documents it.
   - Verify: `uv run pytest -q tests/test_api.py tests/app/test_controller.py tests/app/test_bridge.py`
   - Dependencies: none · Files: `src/stickler/api.py`, `src/stickler_app/controller.py`, `src/stickler_app/session.py`, `src/stickler_app/bridge.py`, `docs/bridge.md`, tests

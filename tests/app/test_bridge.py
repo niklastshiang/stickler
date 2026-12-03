@@ -1,6 +1,7 @@
 """The bridge in process: its loop reads and writes in-memory streams; stickler.api is faked
 (SPEC.md, module `core-bridge`, Testing)."""
 
+import dataclasses
 import gettext
 import json
 import queue
@@ -123,6 +124,7 @@ def test_the_bridge_says_hello_then_sends_the_state_and_the_recent_songs(running
         "can_retry": False,
         "can_close": False,
         "can_export": False,
+        "can_export_sheet": False,
         "can_agree": False,
         "can_not_now": False,
         "can_retry_setup": False,
@@ -396,6 +398,22 @@ def test_an_export_a_correction_and_a_failed_export_are_encoded(tmp_path):
     assert encoded["reason"] == "export" and not encoded["can_retry"]
 
 
+def test_a_result_says_whether_and_why_its_sheet_is_empty(tmp_path):
+    """SPEC.md "Say why a sheet is empty": the apps draw its page from `empty` alone; an empty
+    sheet has no corrections to show and no PDF or MusicXML to export, but its drum track."""
+    song = tmp_path / "eye.flac"
+    info = api.SongInfo("Eye of the Tiger", "", 246.0)
+    full = bridge.encode(session.Result(song, info, _notation(tmp_path)))
+    assert full["empty"] is None and full["controls"] is not None and full["can_export_sheet"]
+    for reason in ("no_drums", "no_beat"):
+        silent = dataclasses.replace(_notation(tmp_path), empty=reason)
+        encoded = bridge.encode(session.Result(song, info, silent))
+        assert encoded["empty"] == reason and encoded["controls"] is None
+        assert encoded["subtitle"] == ""  # no artist, and no tempo or meter: none was heard
+        assert encoded["can_export"] and not encoded["can_export_sheet"]
+        assert encoded["bars"] == []
+
+
 def test_a_running_download_says_how_much_it_has(tmp_path):
     state = session.start_setup(("environment:adtof", "weights:beat_this"))
     running_row = steps.row("environment:adtof", "running")
@@ -512,6 +530,22 @@ def test_the_pages_come_as_svg_with_their_bars(monkeypatch, tmp_path):
         a4 = running.send("a4_pages")
         assert a4["title"] == "Eye of the Tiger"
         assert [(p["width"], p["height"]) for p in a4["pages"]] == [(1050.0, 1485.0)]
+    finally:
+        running.stop()
+
+
+def test_a_sheet_without_notes_is_neither_printed_nor_saved(monkeypatch, tmp_path):
+    FakeApi(monkeypatch).empty = "no_beat"
+    running = Running()
+    try:
+        running.send("open", path=str(tmp_path / "tone.wav"))
+        result = running.until("result")
+        assert result["empty"] == "no_beat" and not result["can_export_sheet"]
+        assert running.send("a4_pages")["error"]["code"] == "not_now"
+        dest = tmp_path / "tone.musicxml"
+        assert running.send("export_musicxml", dest=str(dest))["error"]["code"] == "not_now"
+        assert running.send("correct", tempo="half")["error"]["code"] == "not_now"
+        assert not dest.exists()
     finally:
         running.stop()
 

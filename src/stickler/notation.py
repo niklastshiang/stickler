@@ -534,6 +534,7 @@ class Engraving:
     bars: list[BarTime]
     tempo: int  # quarter notes per minute, as written
     meter: tuple[int, int]  # time signature, as written
+    notes: int = 0  # the notes written; none: the sheet is empty (SPEC.md "empty-sheet")
 
 
 def _credits(title: str, artist: str) -> str:
@@ -718,7 +719,7 @@ def engrave(
         f"{instruments}</score-part></part-list>"
         f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
     )
-    return Engraving(musicxml, bar_map, tempo, (num, den))
+    return Engraving(musicxml, bar_map, tempo, (num, den), len(q))
 
 
 # --- Legend (module `legend`): which staff positions a sheet uses, and a score that names them -

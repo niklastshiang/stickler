@@ -151,9 +151,10 @@ class Controller:
     def correct(self, fix: api.Corrections) -> bool:
         """A change of the beat: shown at once (`Result.wanted`), notated once the changes
         pause, so a few quick changes make one run; the newest wins and is stored for the
-        song. False without a result."""
+        song. False without a result, and for a sheet without notes: no correction adds a
+        beat or a hit."""
         with self._lock:
-            if not isinstance(self._state, session.Result):
+            if not isinstance(self._state, session.Result) or self._state.notation.empty:
                 return False
             self._set(session.correct(self._state, fix))
             if self._timer is not None:
@@ -237,6 +238,8 @@ class Controller:
             result = self._state
             if not isinstance(result, session.Result) or result.pending is not None:
                 return False  # a correction's notes are still being written
+            if result.notation.empty:
+                return False  # no note to save (SPEC.md "Say why a sheet is empty")
             try:
                 exports.save_musicxml(result.notation.musicxml, dest)
             except OSError as exc:

@@ -1083,6 +1083,16 @@ class Notation:
     tempo: int = 0  # quarter notes per minute, as written (0: not engraved)
     meter: tuple[int, int] = (4, 4)  # time signature, as written
     first_downbeat: int = 1  # the beat (1-based, on the corrected beats) that is the first one
+    # why the sheet holds no note (SPEC.md "Say why a sheet is empty"): "no_drums" (no hit was
+    # heard) or "no_beat" (hits, but no beat grid to write them on); None: a sheet with notes
+    empty: str | None = None
+
+
+def empty_reason(heard: SongTranscription, written: int) -> str | None:
+    """Why `written` notes is none, or None when there are some."""
+    if written:
+        return None
+    return "no_beat" if heard.hits else "no_drums"
 
 
 def _parse_pipeline(pipeline: str, registry: dict) -> tuple[str, str]:
@@ -1274,10 +1284,12 @@ def notate(
         return (engraving, first), False
 
     e, first = steps.run(engrave)
+    empty = empty_reason(t, e.notes)
+    bars = [] if empty else e.bars  # an empty sheet has no bar to mark or step through
     if not pdf:
-        return Notation(target, None, None, t, e.bars, e.tempo, e.meter, first)
+        return Notation(target, None, None, t, bars, e.tempo, e.meter, first, empty)
     pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
-    return Notation(target, pdf_path, pdf_error, t, e.bars, e.tempo, e.meter, first)
+    return Notation(target, pdf_path, pdf_error, t, bars, e.tempo, e.meter, first, empty)
 
 
 def _export_pdf(musicxml: Path) -> tuple[Path | None, str | None]:

@@ -5,11 +5,26 @@ from pathlib import Path
 
 import pytest
 
+from stickler import api
 from stickler_app import bridge, session
 
 SONG = Path("eye.flac")
 RESULT = session.Result(SONG, None, None)  # only the kind matters here
-FIELDS = ("open", "cancel", "retry", "close", "export", "agree", "not_now", "retry_setup")
+# a sheet without notes (SPEC.md "Say why a sheet is empty"): the drum track, not the sheet
+SILENT = session.Result(
+    SONG, None, api.Notation(Path("s.musicxml"), None, None, None, empty="no_drums")
+)
+FIELDS = (
+    "open",
+    "cancel",
+    "retry",
+    "close",
+    "export",
+    "export_sheet",
+    "agree",
+    "not_now",
+    "retry_setup",
+)
 
 # state → the abilities that are on (open is always on: a new song cancels what runs)
 TABLE = [
@@ -18,7 +33,8 @@ TABLE = [
     (session.SettingUp((), 1), {"open", "cancel"}),
     (session.SetupFailed((), "weights:adtof", "", ("adtof",)), {"open", "not_now", "retry_setup"}),
     (session.Analysing(SONG, (), 1, session.Empty()), {"open", "cancel", "close"}),
-    (RESULT, {"open", "close", "export"}),
+    (RESULT, {"open", "close", "export", "export_sheet"}),
+    (SILENT, {"open", "close", "export"}),
     (session.Exporting(SONG, (), 2, RESULT, Path("drums.flac")), {"open", "cancel", "close"}),
     (session.Failed(SONG, "analysis", "", "", "", session.Empty()), {"open", "retry", "close"}),
     (session.Failed(SONG, "unreadable", "", "", "", session.Empty()), {"open", "close"}),

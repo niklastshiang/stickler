@@ -141,7 +141,9 @@ def _result(state: session.Result) -> dict[str, Any]:
         "musicxml": str(state.notation.musicxml),
         "corrections": dataclasses.asdict(state.wanted),
         "correcting": state.pending is not None,
-        "controls": dataclasses.asdict(_controls(state)),
+        # none for a sheet without notes: no correction adds beats or hits
+        "controls": None if state.notation.empty else dataclasses.asdict(_controls(state)),
+        "empty": state.notation.empty,  # why the sheet holds no note, or null
         "sheet": state.sheet,
         "clicks": _path(clicks if (clicks := paths.hits_path(state.song)).is_file() else None),
         "bars": _bars(state.notation.bars),
@@ -505,6 +507,8 @@ class Bridge:
         `legend`) is deferred, as in the GTK app."""
         result = self._result()
         if result.pending is not None:  # the PDF would have the notes before the correction
+            raise _not_now()
+        if result.notation.empty:  # no note to print (SPEC.md "Say why a sheet is empty")
             raise _not_now()
         pages = engraving.a4_pages(self._musicxml())
         return {"title": result.title, "pages": [encode_page(p) for p in pages]}

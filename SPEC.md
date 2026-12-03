@@ -5421,7 +5421,9 @@ A sheet with at least one note is not empty, however few it has.
    null (an older core).
 3. **The page, in each app:** in place of the empty sheet, the platform's empty-state view
    (GTK `Adw.StatusPage`, Mac `ContentUnavailableView`, Windows the pattern of W4), centred,
-   with the song's title in the header as for any result:
+   with the song's title in the header as for any result; the header's second line names the
+   artist only, no tempo or time signature (Stickler 12 showed "♩ = 120 · 4/4" over a second of
+   silence, the engraver's defaults):
    - no drums: **"No Drums Found"** — "Stickler heard no drums in this song. A song without
      drums, a very quiet one or a test tone gives no notes."
    - no beat: **"No Beat Found"** — "Stickler heard drums, but no steady beat to write them
