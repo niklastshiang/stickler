@@ -5484,7 +5484,9 @@ instrument exists:
 3. **The icon changes** from the page of drum notation with two drumsticks to a page of ordinary
    notes with something that belongs to no instrument. The owner likes two directions, a pencil
    and a sound wave that becomes notes, and decides after seeing drafts of both: three of each
-   (P1–P3, W1–W3) are on the design canvas and in `docs/design/mockups/Icon2-*.dc.html`.
+   (P1–P3, W1–W3) are on the design canvas and in `docs/design/mockups/Icon2-*.dc.html`. The
+   owner then asked for a wholly different idea as well: X1 (a record sliding out of a sleeve of
+   sheet music), X2 (headphones around the page) and X3 (glasses made of two beamed notes).
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.

@@ -184,6 +184,30 @@
       "h": 340,
       "title": "Icon 2 · W3 page with a sound badge",
       "radius": 12
+    },
+    "Icon2-X1.dc.html": {
+      "x": 0,
+      "y": 6160,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · X1 record in a sleeve of notes",
+      "radius": 12
+    },
+    "Icon2-X2.dc.html": {
+      "x": 840,
+      "y": 6160,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · X2 headphones around the page",
+      "radius": 12
+    },
+    "Icon2-X3.dc.html": {
+      "x": 1680,
+      "y": 6160,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 2 · X3 glasses made of two notes",
+      "radius": 12
     }
   },
   "order": [
@@ -208,7 +232,10 @@
     "Icon2-P3.dc.html",
     "Icon2-W1.dc.html",
     "Icon2-W2.dc.html",
-    "Icon2-W3.dc.html"
+    "Icon2-W3.dc.html",
+    "Icon2-X1.dc.html",
+    "Icon2-X2.dc.html",
+    "Icon2-X3.dc.html"
   ],
   "notes": {
     "row-setup": {
