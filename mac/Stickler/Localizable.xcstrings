@@ -2463,25 +2463,25 @@
         }
       }
     },
-    "Made on %1$@, analysed songs: %2$@, %3$@. Songs and corrections already on this computer stay; the settings are replaced." : {
+    "Made on %1$@, analysed songs: %2$@ (%3$@). Songs and corrections already on this computer stay; the settings are replaced." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erstellt am %1$@, analysierte Songs: %2$@, %3$@. Songs und Korrekturen, die schon auf diesem Computer sind, bleiben; die Einstellungen werden ersetzt."
+            "value" : "Erstellt am %1$@, analysierte Songs: %2$@ (%3$@). Songs und Korrekturen, die schon auf diesem Computer sind, bleiben; die Einstellungen werden ersetzt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hecha el %1$@, canciones analizadas: %2$@, %3$@. Las canciones y correcciones que ya están en esta computadora se quedan; los ajustes se reemplazan."
+            "value" : "Hecha el %1$@, canciones analizadas: %2$@ (%3$@). Las canciones y correcciones que ya están en esta computadora se quedan; los ajustes se reemplazan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créée le %1$@, morceaux analysés : %2$@, %3$@. Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés."
+            "value" : "Créée le %1$@, morceaux analysés : %2$@ (%3$@). Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés."
           }
         }
       }

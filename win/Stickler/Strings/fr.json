@@ -98,7 +98,7 @@
   "Licences": "Licences",
   "Light Style": "Style clair",
   "MIT licence. Its model comes from the JKU Linz server.": "Licence MIT. Son modèle vient du serveur de la JKU Linz.",
-  "Made on {date}, analysed songs: {songs}, {size}. Songs and corrections already on this computer stay; the settings are replaced.": "Créée le {date}, morceaux analysés : {songs}, {size}. Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés.",
+  "Made on {date}, analysed songs: {songs} ({size}). Songs and corrections already on this computer stay; the settings are replaced.": "Créée le {date}, morceaux analysés : {songs} ({size}). Les morceaux et les corrections déjà présents sur cet ordinateur sont conservés ; les paramètres sont remplacés.",
   "Main Menu": "Menu principal",
   "Make the PDF": "Créer le PDF",
   "Mid Tom": "Tom médium",

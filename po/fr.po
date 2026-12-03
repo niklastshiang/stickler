@@ -20,10 +20,10 @@ msgstr ""
 #: src/stickler_app/backup.py:49
 #, python-brace-format
 msgid ""
-"Made on {date}, analysed songs: {songs}, {size}. Songs and corrections "
+"Made on {date}, analysed songs: {songs} ({size}). Songs and corrections "
 "already on this computer stay; the settings are replaced."
 msgstr ""
-"Créée le {date}, morceaux analysés : {songs}, {size}. Les morceaux et les "
+"Créée le {date}, morceaux analysés : {songs} ({size}). Les morceaux et les "
 "corrections déjà présents sur cet ordinateur sont conservés ; les paramètres "
 "sont remplacés."
 

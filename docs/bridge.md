@@ -447,7 +447,7 @@ backup Stickler can read is refused with the code `not_a_backup` and the reason.
 
 ```json
 {"id": 23, "cmd": "backup_summary", "src": "/Users/me/Documents/Stickler Backup 2026-11-22.zip"}
-{"id": 23, "ok": true, "created": "2026-11-22", "songs": 12, "size": 418000, "text": "Made on 2026-11-22, analysed songs: 12, 0.4 MB. Songs and corrections already on this computer stay; the settings are replaced."}
+{"id": 23, "ok": true, "created": "2026-11-22", "songs": 12, "size": 418000, "text": "Made on 2026-11-22, analysed songs: 12 (0.4 MB). Songs and corrections already on this computer stay; the settings are replaced."}
 ```
 
 ### `restore`
