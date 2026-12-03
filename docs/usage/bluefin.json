@@ -257,6 +257,18 @@
           "cache_write": 239011
         }
       }
+    },
+    "2026-12-03": {
+      "active_minutes": 6,
+      "models": {
+        "claude-fable-5-2": {
+          "responses": 7,
+          "input": 16,
+          "output": 3044,
+          "cache_read": 345772,
+          "cache_write": 37398
+        }
+      }
     }
   }
 }
