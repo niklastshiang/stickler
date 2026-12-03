@@ -208,6 +208,30 @@
       "h": 340,
       "title": "Icon 2 · X3 glasses made of two notes",
       "radius": 12
+    },
+    "Icon2-X1a.dc.html": {
+      "x": 0,
+      "y": 6900,
+      "w": 940,
+      "h": 340,
+      "title": "Icon 2 · X1a two systems",
+      "radius": 12
+    },
+    "Icon2-X1b.dc.html": {
+      "x": 1020,
+      "y": 6900,
+      "w": 940,
+      "h": 340,
+      "title": "Icon 2 · X1b large notes",
+      "radius": 12
+    },
+    "Icon2-X1c.dc.html": {
+      "x": 2040,
+      "y": 6900,
+      "w": 940,
+      "h": 340,
+      "title": "Icon 2 · X1c tilted sleeve",
+      "radius": 12
     }
   },
   "order": [
@@ -235,7 +259,10 @@
     "Icon2-W3.dc.html",
     "Icon2-X1.dc.html",
     "Icon2-X2.dc.html",
-    "Icon2-X3.dc.html"
+    "Icon2-X3.dc.html",
+    "Icon2-X1a.dc.html",
+    "Icon2-X1b.dc.html",
+    "Icon2-X1c.dc.html"
   ],
   "notes": {
     "row-setup": {
@@ -279,6 +306,13 @@
       "text": "App icon for more than one instrument (drafts, 2026-12-03)",
       "kind": "title1",
       "maxW": 2440
+    },
+    "row-icon2-x1": {
+      "x": 0,
+      "y": 6620,
+      "text": "X1 worked out: record in a sleeve of notes",
+      "kind": "title1",
+      "maxW": 2980
     }
   },
   "designSystems": []

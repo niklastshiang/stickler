@@ -5487,11 +5487,14 @@ instrument exists:
    (P1–P3, W1–W3) are on the design canvas and in `docs/design/mockups/Icon2-*.dc.html`. The
    owner then asked for a wholly different idea as well: X1 (a record sliding out of a sleeve of
    sheet music), X2 (headphones around the page) and X3 (glasses made of two beamed notes).
+   **The owner chose X1's style** (2026-12-03: "x1 gefällt mir am besten als Style"); three
+   variants of it (X1a two systems, X1b large notes, X1c tilted sleeve), each with the macOS
+   shape and a symbolic icon, are on the canvas.
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.
 
-Open: which icon draft; the subtitle's wording in German, Spanish and French; the macOS and
+Open: which variant of X1; the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
 ## Decisions (ADRs)
