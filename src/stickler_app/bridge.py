@@ -28,6 +28,7 @@ from stickler_app import (
     backup,
     controller,
     corrections,
+    emptysheet,
     engraving,
     i18n,
     paths,
@@ -143,11 +144,16 @@ def _result(state: session.Result) -> dict[str, Any]:
         "correcting": state.pending is not None,
         # none for a sheet without notes: no correction adds beats or hits
         "controls": None if state.notation.empty else dataclasses.asdict(_controls(state)),
-        "empty": state.notation.empty,  # why the sheet holds no note, or null
+        # why the sheet holds no note, with its page's texts; null for a sheet with notes
+        "empty": _empty(state.notation.empty),
         "sheet": state.sheet,
         "clicks": _path(clicks if (clicks := paths.hits_path(state.song)).is_file() else None),
         "bars": _bars(state.notation.bars),
     }
+
+
+def _empty(reason: str | None) -> dict[str, str] | None:
+    return None if reason is None else dataclasses.asdict(emptysheet.page(reason))
 
 
 def _controls(state: session.Result) -> corrections.Controls:

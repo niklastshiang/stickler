@@ -408,7 +408,7 @@ def test_a_result_says_whether_and_why_its_sheet_is_empty(tmp_path):
     for reason in ("no_drums", "no_beat"):
         silent = dataclasses.replace(_notation(tmp_path), empty=reason)
         encoded = bridge.encode(session.Result(song, info, silent))
-        assert encoded["empty"] == reason and encoded["controls"] is None
+        assert encoded["empty"]["reason"] == reason and encoded["controls"] is None
         assert encoded["subtitle"] == ""  # no artist, and no tempo or meter: none was heard
         assert encoded["can_export"] and not encoded["can_export_sheet"]
         assert encoded["bars"] == []
@@ -540,7 +540,13 @@ def test_a_sheet_without_notes_is_neither_printed_nor_saved(monkeypatch, tmp_pat
     try:
         running.send("open", path=str(tmp_path / "tone.wav"))
         result = running.until("result")
-        assert result["empty"] == "no_beat" and not result["can_export_sheet"]
+        assert result["empty"] == {
+            "reason": "no_beat",
+            "title": "No Beat Found",
+            "description": "Stickler heard drums, but no steady beat to write them on, as in a "
+            "test tone or a song without a pulse.",
+        }
+        assert not result["can_export_sheet"]
         assert running.send("a4_pages")["error"]["code"] == "not_now"
         dest = tmp_path / "tone.musicxml"
         assert running.send("export_musicxml", dest=str(dest))["error"]["code"] == "not_now"

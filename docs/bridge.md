@@ -195,9 +195,11 @@ rest share its first bar, a pickup bar is 0), and the text to show while it soun
 first bar the first one's text is shown, after the last the last one's. A correction sends new
 bars with its state.
 
-A sheet without notes (SPEC.md "Say why a sheet is empty"): `empty` says why, `"no_drums"` (no
-hit was heard) or `"no_beat"` (hits, but no beat grid to write them on); `null` for a sheet with
-notes. Then `controls` is `null` and `bars` is empty, `can_export_sheet` is false, and
+A sheet without notes (SPEC.md "Say why a sheet is empty"): `empty` says why, with its
+`reason`, `"no_drums"` (no hit was heard) or `"no_beat"` (hits, but no beat grid to write them
+on), and the page's `title` and `description`, translated as a `failed` state's are; `null` for
+a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", "description":
+"Stickler heard no drums in this song. …"}`. Then `controls` is `null` and `bars` is empty, `can_export_sheet` is false, and
 `a4_pages`, `export_musicxml` and `correct` answer `not_now`; the song still plays and its drum
 track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
 

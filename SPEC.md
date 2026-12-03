@@ -5417,8 +5417,10 @@ A sheet with at least one note is not empty, however few it has.
    MusicXML is still written (the score is valid, as today), so nothing else changes on disk or
    in the cache.
 2. **The bridge** (`stickler_app.bridge`, `docs/bridge.md`): the `result` state gets
-   `"empty": null | "no_drums" | "no_beat"`. The Mac and Windows apps read a missing field as
-   null (an older core).
+   `empty`: null, or the `reason` (`"no_drums"`, `"no_beat"`) with the page's `title` and
+   `description` translated, as a `failed` state sends its texts (the texts live once, in
+   `stickler_app/emptysheet.py`; the native apps need no new ones). The Mac and Windows apps
+   read a missing field as null (an older core).
 3. **The page, in each app:** in place of the empty sheet, the platform's empty-state view
    (GTK `Adw.StatusPage`, Mac `ContentUnavailableView`, Windows the pattern of W4), centred,
    with the song's title in the header as for any result; the header's second line names the

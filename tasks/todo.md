@@ -1780,7 +1780,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 - [ ] **Task 253: The Windows app** (M): the same as W12, after the pattern of W4.
   - Verify: the Windows app's tests and screenshots; `win` green
   - Dependencies: 250 · Files: `win/SticklerCore/`, `win/Stickler/`, tests
-- [ ] **Task 254: Texts in four languages** (S): "No Drums Found", "No Beat Found", their sentences and "Open Another Song…" in `po/` (de, es, fr) and the generated Mac and Windows tables.
+- [x] **Task 254: Texts in four languages** (S): done 2026-12-03, before the apps: the texts live once in `stickler_app/emptysheet.py` and the bridge sends them translated in `empty` (as a `failed` state's), so the native apps need no texts of their own; "Open Another Song…" was there already. "No Drums Found", "No Beat Found", their sentences and "Open Another Song…" in `po/` (de, es, fr) and the generated Mac and Windows tables.
   - Verify: `uv run pytest -q tests/app/test_translations.py`
   - Dependencies: 251–253 · Files: `po/`, `mac/Stickler/Localizable.xcstrings`, `win/Stickler/Strings/`
 - [ ] **Task 255: The owner's check** (S, the owner's): in the GTK, Mac and Windows apps, a one-second silence shows "No Drums Found", a 30 s sine tone "No Beat Found", a song with drums its sheet as before.
