@@ -1789,8 +1789,9 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 
 ### Release 13
 - [x] Prepared and committed as "Release 13" (2026-12-03; ADR 0006; owner: "beides", tested on Windows and release 13): no open Dependabot alerts; on `main`, `check` (with the new `gtk` job), `mac`, `win`, `models-windows`, `models-macos` and a `release` build green on fb146eb (ed03e59 after it adds only todo and usage); version 13 in `pyproject.toml`, `src/stickler/__init__.py`, `mac/project.yml` and `uv.lock`; the MetaInfo's `<release version="13">` from `tasks/release-13-notes.md` and `CITATION.cff` dated 2026-12-03; README, website and bridge doc name version 13, the roadmap has release 13; SPEC.md "Say why a sheet is empty" built. Key figures from the runs of fb146eb (check 47065457251, mac 47066792067, win 47065320431): 1391 tests, 66 widget tests, 240 Mac tests (SticklerCore 135, app 105), 285 Windows tests (SticklerCore 226, SticklerAudio 59), coverage 98%. Badges and the AI cost table from every device's record: about 1,124 USD, 3,338 M tokens.
-- [ ] The tag `v13`, the release job's draft with the notes from `tasks/release-13-notes.md`
-- [ ] The owner's check of the GTK and Mac apps (task 255), then released (owner: publishing the draft)
+- [x] The tag `v13` on 0643808 (all of `check`, `mac`, `win`, `models-windows`, `models-macos` and `site` green there); release.yml run 47114502226 green, its draft with the same seven files as release 12 (setup.exe, AppImage with zsync, dmg, flatpak, rpm, deb); the notes from `tasks/release-13-notes.md`
+- [x] Released 2026-12-03 by Claude on the owner's word ("veröffentlichen wenn fertig"), marked latest
+- [ ] The owner's check of the GTK and Mac apps (task 255) on release 13's packages; the owner chose to publish before it
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 

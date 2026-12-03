@@ -76,7 +76,7 @@
       }
     },
     "2026-12-03": {
-      "active_minutes": 151,
+      "active_minutes": 156,
       "models": {
         "<synthetic>": {
           "responses": 1,
@@ -86,11 +86,11 @@
           "cache_write": 0
         },
         "claude-opus-5-5": {
-          "responses": 747,
-          "input": 1556,
-          "output": 377131,
-          "cache_read": 153803686,
-          "cache_write": 1413060
+          "responses": 764,
+          "input": 1596,
+          "output": 382577,
+          "cache_read": 157143571,
+          "cache_write": 1420525
         }
       }
     }
