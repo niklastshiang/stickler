@@ -6,6 +6,19 @@ struct EmptyWindowView: View {
     let model: AppModel
 
     var body: some View {
+        // ten recent songs are taller than a window of the least height (480): then the page
+        // scrolls, as Windows' W4 does; when it fits it stays centred (2026-12-03: the note
+        // at the top and the last songs were cut off, and nothing scrolled)
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView {
+                content
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 28) {
             ContentUnavailableView {
                 Label("Drop a Song Here", systemImage: "music.note")
@@ -88,6 +101,7 @@ struct RecentRowView: View {
                 }
                 .buttonStyle(.borderless)
                 .help(Text("Remove from the List"))
+                .accessibilityLabel(Text("Remove from the List"))  // not the icon's "Trash"
             } else {
                 Image(systemName: "chevron.forward")
                     .foregroundStyle(.tertiary)
