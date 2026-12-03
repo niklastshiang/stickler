@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon F1: the record is the note</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 760px; height: 340px; box-sizing: border-box; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; background: #ffffff; font-family: Inter, sans-serif; color: rgba(0,0,6,.8);">
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <defs>
+      <symbol id="f1-icon" viewBox="0 0 128 128"><rect x="12" y="15" width="104" height="104" rx="24" fill="#c4662b"/><rect x="12" y="11" width="104" height="104" rx="24" fill="#e8894a"/><circle cx="52" cy="82" r="25" fill="#241f31"/><circle cx="52" cy="82" r="20" fill="none" stroke="#e8894a" stroke-opacity=".35" stroke-width="1.2"/><circle cx="52" cy="82" r="15" fill="none" stroke="#e8894a" stroke-opacity=".35" stroke-width="1.2"/><circle cx="52" cy="82" r="9" fill="#fff8f0"/><circle cx="52" cy="82" r="2.2" fill="#241f31"/><path d="M70 78V26h7V78z" fill="#241f31"/><path d="M77 26c3 14 24 15 21 38c-4 -11 -13 -15 -21 -17z" fill="#241f31"/></symbol>
+      <symbol id="f1-mono" viewBox="14 14 100 100"><circle cx="52" cy="82" r="25" fill="currentColor"/><circle cx="52" cy="82" r="20" fill="none" stroke="#fafafb" stroke-opacity=".35" stroke-width="1.2"/><circle cx="52" cy="82" r="15" fill="none" stroke="#fafafb" stroke-opacity=".35" stroke-width="1.2"/><circle cx="52" cy="82" r="9" fill="currentColor"/><circle cx="52" cy="82" r="2.2" fill="currentColor"/><path d="M70 78V26h7V78z" fill="currentColor"/><path d="M77 26c3 14 24 15 21 38c-4 -11 -13 -15 -21 -17z" fill="currentColor"/></symbol>
+    </defs>
+  </svg>
+  <div style="display: flex; align-items: baseline; gap: 12px;">
+    <strong style="font-size: 18px;">F1 · The record is the note</strong>
+    <span style="font-size: 13px; color: rgba(0,0,6,.6);">One mark: a note whose head is a record. The song and its notation in a single sign.</span>
+  </div>
+  <div style="display: flex; gap: 14px; flex-grow: 1;">
+    <div style="flex: 1 1 0; border-radius: 12px; background: #fafafb; box-shadow: inset 0 0 0 1px rgba(0,0,6,.08); display: flex; align-items: center; justify-content: space-evenly;">
+      <svg width="128" height="128" role="img" aria-label="F1 at 128 pixels"><use href="#f1-icon"/></svg>
+      <svg width="64" height="64" role="img" aria-label="F1 at 64 pixels"><use href="#f1-icon"/></svg>
+      <svg width="32" height="32" role="img" aria-label="F1 at 32 pixels"><use href="#f1-icon"/></svg>
+    </div>
+    <div style="flex: 1 1 0; border-radius: 12px; background: #222226; display: flex; align-items: center; justify-content: space-evenly;">
+      <svg width="128" height="128" role="img" aria-label="F1 on dark at 128 pixels"><use href="#f1-icon"/></svg>
+      <svg width="64" height="64" role="img" aria-label="F1 on dark at 64 pixels"><use href="#f1-icon"/></svg>
+      <svg width="32" height="32" role="img" aria-label="F1 on dark at 32 pixels"><use href="#f1-icon"/></svg>
+    </div>
+    <div style="width: 120px; border-radius: 12px; background: #fafafb; box-shadow: inset 0 0 0 1px rgba(0,0,6,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #241f31;">
+      <svg width="48" height="48" role="img" aria-label="One colour, enlarged"><use href="#f1-mono"/></svg>
+      <svg width="16" height="16" role="img" aria-label="One colour at 16 pixels"><use href="#f1-mono"/></svg>
+      <span style="font-size: 12px; color: rgba(0,0,6,.6);">one colour</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

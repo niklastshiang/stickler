@@ -24,6 +24,7 @@ the live copy; when a screen changes there, the files here are replaced with the
 | `SheetPage.dc.html` | The engraved page, a stand-in for Verovio's SVG (used by 6–11) |
 | `Icon-A.dc.html` … `Icon-D.dc.html` | App icon drafts A–D; B was chosen (`packaging/icons/`) |
 | `Icon2-P1.dc.html` … `Icon2-W3.dc.html` | Drafts of an icon for more than one instrument (2026-12-03): pencil P1–P3, sound wave W1–W3, and three other ideas X1–X3 (record in a sleeve of notes, headphones around the page, glasses made of two notes). The owner chose X1's style (2026-12-03); `Icon2-X1a` … `Icon2-X1c` work it out in three variants with the macOS shape and a symbolic icon; no variant chosen yet |
+| `Icon3-F1.dc.html` … `Icon3-F4.dc.html` | Free ideas, not bound to the page of notes (owner's question, 2026-12-03): one mark on a tile. F1 a note whose head is a record, F2 a note drawn as a tick, F3 an S of staff lines, F4 a bass clef as an ear; none chosen |
 
 Each screen has light and dark variants (the canvas's `dark` switch); the page is inverted in
 dark mode. Fonts in the mockups: Inter stands in for Adwaita Sans.

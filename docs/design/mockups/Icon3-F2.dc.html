@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon F2: the note that ticks the box</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 760px; height: 340px; box-sizing: border-box; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; background: #ffffff; font-family: Inter, sans-serif; color: rgba(0,0,6,.8);">
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <defs>
+      <symbol id="f2-icon" viewBox="0 0 128 128"><rect x="12" y="15" width="104" height="104" rx="24" fill="#1a7a4c"/><rect x="12" y="11" width="104" height="104" rx="24" fill="#26a269"/><path d="M30 62L50 86L98 32" fill="none" stroke="#fff8f0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="46" cy="86" rx="17" ry="12.5" transform="rotate(-22 46 86)" fill="#fff8f0"/><ellipse cx="42" cy="82" rx="5" ry="2.6" transform="rotate(-22 42 82)" fill="#26a269" fill-opacity=".45"/></symbol>
+      <symbol id="f2-mono" viewBox="14 14 100 100"><path d="M30 62L50 86L98 32" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="46" cy="86" rx="17" ry="12.5" transform="rotate(-22 46 86)" fill="currentColor"/><ellipse cx="42" cy="82" rx="5" ry="2.6" transform="rotate(-22 42 82)" fill="#fafafb" fill-opacity=".45"/></symbol>
+    </defs>
+  </svg>
+  <div style="display: flex; align-items: baseline; gap: 12px;">
+    <strong style="font-size: 18px;">F2 · The note that ticks the box</strong>
+    <span style="font-size: 13px; color: rgba(0,0,6,.6);">A note drawn as a tick: the stickler has checked it, it is right.</span>
+  </div>
+  <div style="display: flex; gap: 14px; flex-grow: 1;">
+    <div style="flex: 1 1 0; border-radius: 12px; background: #fafafb; box-shadow: inset 0 0 0 1px rgba(0,0,6,.08); display: flex; align-items: center; justify-content: space-evenly;">
+      <svg width="128" height="128" role="img" aria-label="F2 at 128 pixels"><use href="#f2-icon"/></svg>
+      <svg width="64" height="64" role="img" aria-label="F2 at 64 pixels"><use href="#f2-icon"/></svg>
+      <svg width="32" height="32" role="img" aria-label="F2 at 32 pixels"><use href="#f2-icon"/></svg>
+    </div>
+    <div style="flex: 1 1 0; border-radius: 12px; background: #222226; display: flex; align-items: center; justify-content: space-evenly;">
+      <svg width="128" height="128" role="img" aria-label="F2 on dark at 128 pixels"><use href="#f2-icon"/></svg>
+      <svg width="64" height="64" role="img" aria-label="F2 on dark at 64 pixels"><use href="#f2-icon"/></svg>
+      <svg width="32" height="32" role="img" aria-label="F2 on dark at 32 pixels"><use href="#f2-icon"/></svg>
+    </div>
+    <div style="width: 120px; border-radius: 12px; background: #fafafb; box-shadow: inset 0 0 0 1px rgba(0,0,6,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #241f31;">
+      <svg width="48" height="48" role="img" aria-label="One colour, enlarged"><use href="#f2-mono"/></svg>
+      <svg width="16" height="16" role="img" aria-label="One colour at 16 pixels"><use href="#f2-mono"/></svg>
+      <span style="font-size: 12px; color: rgba(0,0,6,.6);">one colour</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

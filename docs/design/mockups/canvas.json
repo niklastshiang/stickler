@@ -232,6 +232,38 @@
       "h": 340,
       "title": "Icon 2 · X1c tilted sleeve",
       "radius": 12
+    },
+    "Icon3-F1.dc.html": {
+      "x": 0,
+      "y": 7640,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 3 · F1 the record is the note",
+      "radius": 12
+    },
+    "Icon3-F2.dc.html": {
+      "x": 840,
+      "y": 7640,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 3 · F2 the note that ticks the box",
+      "radius": 12
+    },
+    "Icon3-F3.dc.html": {
+      "x": 1680,
+      "y": 7640,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 3 · F3 an s of staff lines",
+      "radius": 12
+    },
+    "Icon3-F4.dc.html": {
+      "x": 2520,
+      "y": 7640,
+      "w": 760,
+      "h": 340,
+      "title": "Icon 3 · F4 the clef that listens",
+      "radius": 12
     }
   },
   "order": [
@@ -262,7 +294,11 @@
     "Icon2-X3.dc.html",
     "Icon2-X1a.dc.html",
     "Icon2-X1b.dc.html",
-    "Icon2-X1c.dc.html"
+    "Icon2-X1c.dc.html",
+    "Icon3-F1.dc.html",
+    "Icon3-F2.dc.html",
+    "Icon3-F3.dc.html",
+    "Icon3-F4.dc.html"
   ],
   "notes": {
     "row-setup": {
@@ -313,6 +349,13 @@
       "text": "X1 worked out: record in a sleeve of notes",
       "kind": "title1",
       "maxW": 2980
+    },
+    "row-icon3": {
+      "x": 0,
+      "y": 7360,
+      "text": "Free ideas: one mark on a tile (2026-12-03)",
+      "kind": "title1",
+      "maxW": 3280
     }
   },
   "designSystems": []
