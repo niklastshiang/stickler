@@ -2843,6 +2843,49 @@ widgets of GNOME or macOS.
 
 **Open questions.** None (the owner, 2026-11-22: it replaces the cards; no sound on the stage, as "Hear it, read it" follows right after it, proposed and agreed).
 
+### Change 2026-12-03: tshia.ng's look
+
+> Status: **approved** by the owner on 2026-12-03 (in chat, on a before-and-after prototype of
+> the start page and the text pages, light and dark). It replaces the decision "Look of its
+> own, matching the app" of 2026-11-18 below.
+
+**Objective.** Someone who comes from tshia.ng to `stickler.tshia.ng` sees that both are by the
+same person, and Stickler's page keeps what is its own.
+
+**Taken from tshia.ng** (its theme säksiboii 2.0.0, `assets/css/`, read 2026-12-03):
+1. **Unbounded** (weights 500 and 800) for headings, the name in the header, the navigation,
+   buttons, the step numbers and big numbers, and the system switch. Running text stays
+   Figtree. Unbounded runs wide, so the heading sizes are smaller than before, and a long
+   German word may break at a hyphen below 40rem only.
+2. **The base tones:** light `#f6f1eb` page, `#ece4da` cards and tinted bands, `#e3d8cb`
+   raised, `#d6cabc` lines, `#1c1613` text, `#5c5047` muted; dark `#141110`, `#211c19`,
+   `#2a2420`, `#3a302a`, `#f3ede6`, `#bdb2a6`. In a tinted band the cards take the page's
+   colour.
+3. **Round, filled surfaces** instead of thin frames: cards 32 px, rows 24 px, pictures 26 px;
+   the second button is an outline. The app's screenshots keep their line, they are white on
+   a light page.
+4. **Links** in the text's colour with a 2 px Apricot line under them.
+5. **The first download row** is filled with Apricot and has a dark button, as tshia.ng's
+   highlighted card.
+6. **The footer** of every page links to `https://tshia.ng/`.
+
+**Kept:** Apricot as the accent (buttons `#f4a26b` with `#2b160a`; numbers and hovered links
+`#9e4710` on light, tshia.ng's own tone for text on light, and `#f6b083` on dark), the order
+of the page, the tinted bands, the story of "How it works", the sticky header, every text and
+picture. No new script, no request to another server.
+
+**Not taken (owner, 2026-12-03):** Space Mono for small things (the badge, the facts, hints):
+tried in the prototype, "does not fit here"; they stay in Figtree, the terminal lines in the
+system's monospace.
+
+**What the owner accepts:** the page is louder than the app. The apps look native on each
+system (libadwaita, macOS, Windows) and have no look of their own beyond the icon, whose warm
+tones the page still matches.
+
+**Checks:** `tests/test_site.py` (the page weight counts all three font files), axe-core on
+every page in light and dark, the computed contrasts in `site/style.css`, and a look in
+Chromium and Firefox at phone and laptop width. Safari is the owner's to look at.
+
 ### Decisions (owner, 2026-11-18)
 - **Plain HTML and CSS, no generator.** Two languages are two hand-kept files per page; a test
   keeps them in step (same sections and anchors, same images).
@@ -2851,7 +2894,9 @@ widgets of GNOME or macOS.
   verified in the GitHub account first (TXT record, against takeover), "Enforce HTTPS" once the
   certificate is there. With a workflow, GitHub needs no `CNAME` file (GitHub Docs, "Managing a
   custom domain", read 2026-11-18).
-- **Look of its own, matching the app:** calm like libadwaita, on a warm light grey; not
+- **Look of its own, matching the app** (replaced on 2026-12-03 by "Change 2026-12-03:
+  tshia.ng's look" above; Apricot stays, and Figtree for running text): calm like libadwaita,
+  on a warm light grey; not
   TuxTalk's look, not GymMane's. Chosen on the mockup (owner, 2026-11-18): **Figtree** as the
   typeface and **Apricot** as the accent (buttons `#f4a26b` with dark text `#2b160a`; links
   and numbers `#a14a16` on light, `#f6b083` on dark; soft fills `#fde4d2` / `#3d2a1f`).
@@ -2913,6 +2958,9 @@ Target: **WCAG 2.2, level AA**, for both languages and both colour schemes.
 - Typeface: Figtree (SIL Open Font License 1.1), weights 400, 500 and 700 as WOFF2 subsets
   (Latin with German), served from `site/fonts/` with its licence; source and version checked
   on the web when it is added.
+- From 2026-12-03 also Unbounded v12 (SIL Open Font License 1.1, github.com/googlefonts/unbounded),
+  weights 500 and 800: the Latin subsets of `@fontsource/unbounded` 5.3.0 (npm, read
+  2026-12-03), about 21 KB each, with the licence as `site/fonts/OFL-Unbounded.txt`.
 
 ### Commands (planned)
 ```

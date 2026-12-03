@@ -17,3 +17,7 @@ Confirmed by the owner on 2026-11-18 (interview). The spec is SPEC.md, "Website"
 - **Open:** the typeface; the owner does not like TuxTalk's.
 - **Out of scope:** a documentation site (report, CLI guide), Spanish, a static site generator,
   the owner's VPS. The older "GitHub Pages site" idea is dropped.
+
+Changed since: the site moved to the owner's server (2026-12-02), and it took tshia.ng's look
+while keeping Apricot (owner, 2026-12-03; SPEC.md "Website", "Change 2026-12-03: tshia.ng's
+look").

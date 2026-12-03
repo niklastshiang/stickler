@@ -168,8 +168,14 @@ def test_every_picture_has_a_dark_twin(path):
 
 @pytest.mark.parametrize("path", PAGES, ids=lambda p: p.relative_to(SITE).as_posix())
 def test_the_first_view_stays_light(path):
-    """HTML, CSS and the font under 300 KB; with the overview video under 2 MB."""
-    shared = sum((SITE / f).stat().st_size for f in ("style.css", "site.js", "fonts/figtree.woff2"))
+    """HTML, CSS and the fonts under 300 KB; with the overview video under 2 MB."""
+    fonts = sorted(f.relative_to(SITE).as_posix() for f in (SITE / "fonts").glob("*.woff2"))
+    assert [f.removeprefix("fonts/") for f in fonts] == [
+        "figtree.woff2",
+        "unbounded-500.woff2",
+        "unbounded-800.woff2",
+    ]
+    shared = sum((SITE / f).stat().st_size for f in ("style.css", "site.js", *fonts))
     assert path.stat().st_size + shared < 300_000
     video = max((SITE / "images").glob("overview*.*"), key=lambda v: v.stat().st_size)
     assert path.stat().st_size + shared + video.stat().st_size < 2_000_000
