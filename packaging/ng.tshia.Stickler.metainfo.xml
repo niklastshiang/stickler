@@ -82,6 +82,16 @@
   </keywords>
 
   <releases>
+    <release version="13" date="2026-12-03">
+      <description>
+        <p>A song without notes says why.</p>
+        <ul>
+          <li>A sheet without notes says "No Drums Found" or "No Beat Found" in its place, with a button to open another song; the song still plays and its drum track can still be exported</li>
+          <li>A 30-second test tone no longer ends with an error while the notes are written</li>
+          <li>Sizes use the decimal mark of the app's language, and the question when restoring a backup keeps the number of songs apart from their size</li>
+        </ul>
+      </description>
+    </release>
     <release version="12" date="2026-12-01">
       <description>
         <p>Stickler in French, and a way to find out about new releases.</p>

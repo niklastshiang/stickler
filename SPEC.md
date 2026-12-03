@@ -5392,7 +5392,9 @@ the README say: on unless unticked on the welcome page or in the Windows install
 
 ## Say why a sheet is empty (module `empty-sheet`, release 13)
 
-> Status: **approved** by the owner on 2026-12-03 ("Alle 4 ja": the four proposals of the open
+> Status: **built**, released with release 13 (2026-12-03; tasks 250–254 done, the GTK, Mac and
+> Windows tests and screenshots in CI, the owner's check on Windows). Approved by the owner on
+> 2026-12-03 ("Alle 4 ja": the four proposals of the open
 > questions, below as decisions), asked for the same day ("Dein Vorschlag ist gut, bitte Specs
 > dafür anlegen") after Claude's test of Stickler 12 on the Mac. Plan: `tasks/plan.md` ("Say
 > why a sheet is empty"), tasks 250–255. Replaces the todo "Proposal: say why a sheet is

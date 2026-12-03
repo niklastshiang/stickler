@@ -1785,6 +1785,12 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Dependencies: 251–253 · Files: `po/`, `mac/Stickler/Localizable.xcstrings`, `win/Stickler/Strings/`
 - [ ] **Task 255: The owner's check** (S, the owner's): in the GTK, Mac and Windows apps, a one-second silence shows "No Drums Found", a 30 s sine tone "No Beat Found", a song with drums its sheet as before.
   - Dependencies: 250–254
+  - 2026-12-03, owner: tested on Windows with release.yml run 47067208108's `windows` artifact (fb146eb), then asked for release 13 ("beides"). Left: the GTK app (screen 12 light and dark, not drawn in CI) and the Mac app, on the release's packages before the draft is published.
+
+### Release 13
+- [x] Prepared and committed as "Release 13" (2026-12-03; ADR 0006; owner: "beides", tested on Windows and release 13): no open Dependabot alerts; on `main`, `check` (with the new `gtk` job), `mac`, `win`, `models-windows`, `models-macos` and a `release` build green on fb146eb (ed03e59 after it adds only todo and usage); version 13 in `pyproject.toml`, `src/stickler/__init__.py`, `mac/project.yml` and `uv.lock`; the MetaInfo's `<release version="13">` from `tasks/release-13-notes.md` and `CITATION.cff` dated 2026-12-03; README, website and bridge doc name version 13, the roadmap has release 13; SPEC.md "Say why a sheet is empty" built. Key figures from the runs of fb146eb (check 47065457251, mac 47066792067, win 47065320431): 1391 tests, 66 widget tests, 240 Mac tests (SticklerCore 135, app 105), 285 Windows tests (SticklerCore 226, SticklerAudio 59), coverage 98%. Badges and the AI cost table from every device's record: about 1,124 USD, 3,338 M tokens.
+- [ ] The tag `v13`, the release job's draft with the notes from `tasks/release-13-notes.md`
+- [ ] The owner's check of the GTK and Mac apps (task 255), then released (owner: publishing the draft)
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
