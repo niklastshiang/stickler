@@ -75,6 +75,8 @@ final class ControlsMenuTests: XCTestCase {
     func testTheItemsWorkOnlyWithAResult() async throws {
         let (model, core) = try await playing()
         XCTAssertTrue(ControlsMenu.enabled(model))
+        let items = ControlsMenu.items(model.playback)
+        XCTAssertTrue(items.allSatisfy { ControlsMenu.enabled($0, model) }, "a song with bars")
         model.close()
         try await until { core.sent.contains(.close) }
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "controls-\(UUID().uuidString)"))

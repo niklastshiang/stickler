@@ -4,22 +4,27 @@ import SwiftUI
 
 /// Design screen M7: the Export menu, in the toolbar and in File. Each item has the GTK
 /// menu's second line.
+/// The sheet's own items are off for a sheet without notes (SPEC.md "Say why a sheet is
+/// empty", decision 1); its drum track can still be saved.
 struct ExportMenu: View {
     let model: AppModel
 
     var body: some View {
+        let sheet = Exports.sheet(model) != nil
         Button {
             Task { await Exports.pdf(model) }
         } label: {
             Text("Sheet Music (PDF)…")
             Text("To print or to read on a tablet")
         }
+        .disabled(!sheet)
         Button {
             Exports.musicXML(model)
         } label: {
             Text("MusicXML…")
             Text("To edit in MuseScore or another notation program")
         }
+        .disabled(!sheet)
         Button {
             Task { await Exports.drumTrack(model) }
         } label: {
@@ -33,6 +38,7 @@ struct ExportMenu: View {
             Text("Open With…")
             Text("The MusicXML in another program")
         }
+        .disabled(!sheet)
     }
 }
 
@@ -50,9 +56,14 @@ enum Exports {
         return nil
     }
 
+    /// The result being shown if its sheet has notes to print or to save (`can_export_sheet`).
+    static func sheet(_ model: AppModel) -> SongResult? {
+        model.state.can.exportSheet ? result(model) : nil
+    }
+
     /// The sheet music as an A4 PDF, written by the app (the core engraves the pages).
     static func pdf(_ model: AppModel) async {
-        guard let result = result(model),
+        guard let result = sheet(model),
             let dest = Ask.reader.saveLocation(named: ExportName.pdf(result.song), endings: []),
             let pages = await model.a4Pages()
         else { return }
@@ -67,7 +78,7 @@ enum Exports {
     }
 
     static func musicXML(_ model: AppModel) {
-        guard let result = result(model),
+        guard let result = sheet(model),
             let dest = Ask.reader.saveLocation(named: ExportName.musicXML(result.song), endings: [])
         else { return }
         model.exportMusicXML(to: dest.path)
@@ -95,7 +106,7 @@ enum Exports {
 
     /// The MusicXML in a program the reader picks.
     static func openWith(_ model: AppModel) {
-        guard let result = result(model), let app = Ask.reader.application() else { return }
+        guard let result = sheet(model), let app = Ask.reader.application() else { return }
         Ask.reader.open(URL(fileURLWithPath: result.musicxml), with: app)
     }
 }

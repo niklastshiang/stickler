@@ -152,8 +152,12 @@ struct ContentView: View {
                     canCancel: model.state.can.cancel, cancel: model.cancel)
             case .failed(let failure):
                 FailurePage(model: model, failure: failure)
-            case .result:
-                SheetView(model: model)
+            case .result(let result):
+                if let empty = result.empty {
+                    EmptySheetPage(model: model, empty: empty)
+                } else {
+                    SheetView(model: model)
+                }
             default:
                 EmptyWindowView(model: model)
             }

@@ -84,6 +84,7 @@ struct Playbar: View {
                 Label("Previous Bar", systemImage: "backward.end.fill")
             }
             .help(Text("Previous Bar"))
+            .disabled(!playback.canStep)  // a sheet without notes has no bars
             Button(action: playback.toggle) {
                 Label(
                     playback.playing ? LocalizedStringKey("Pause") : "Play",
@@ -97,6 +98,7 @@ struct Playbar: View {
                 Label("Next Bar", systemImage: "forward.end.fill")
             }
             .help(Text("Next Bar"))
+            .disabled(!playback.canStep)
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)

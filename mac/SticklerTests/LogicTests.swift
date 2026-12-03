@@ -371,3 +371,26 @@ extension LogicTests {
         XCTAssertFalse(core.sent.contains { $0.name == "backup_summary" })
     }
 }
+
+// MARK: A sheet without notes (an extension, as the backups)
+
+extension LogicTests {
+    func testASheetWithoutNotesOffersOnlyItsDrumTrack() async throws {
+        let (model, core) = try await model(
+            [ScreenshotTests.noDrums], replies: ["drum_track_cost": Self.cost])
+        try await until { Exports.result(model) != nil }
+        XCTAssertNil(Exports.sheet(model))
+        asking.save = temporary("x")
+        asking.program = URL(fileURLWithPath: "/Applications/MuseScore 4.app")
+        Exports.musicXML(model)
+        Exports.openWith(model)
+        await Exports.pdf(model)
+        XCTAssertTrue(asking.offered.isEmpty && asking.opened.isEmpty)
+        asking.goOn = true
+        await Exports.drumTrack(model)
+        XCTAssertEqual(asking.offered, ["Silence (drums).flac"])
+        try await until { core.sent.contains { $0.name == "export_drum_track" } }
+        XCTAssertFalse(
+            core.sent.contains { $0.name == "a4_pages" || $0.name == "export_musicxml" })
+    }
+}

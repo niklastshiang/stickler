@@ -109,6 +109,30 @@ struct FailurePage: View {
     }
 }
 
+/// Design screen M12: a sheet without notes says why in its place (SPEC.md "Say why a sheet is
+/// empty"), with the core's texts; the song still plays under it. Centred above the controls.
+struct EmptySheetPage: View {
+    let model: AppModel
+    let empty: EmptySheet
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text(verbatim: empty.title)
+            } icon: {
+                Image(systemName: "music.note")
+            }
+        } description: {
+            Text(verbatim: empty.description)
+        } actions: {
+            Button("Open Another Song…") { Panels.openSong(model) }
+                .controlSize(.large)
+                .disabled(!model.state.can.open)
+        }
+        .padding(.bottom, model.playback.canPlay ? Playbar.room : 0)
+    }
+}
+
 /// The core has ended: the window says so and starts a new one on request.
 struct StoppedPage: View {
     let model: AppModel

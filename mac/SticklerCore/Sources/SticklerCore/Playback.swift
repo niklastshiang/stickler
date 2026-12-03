@@ -59,6 +59,9 @@ public final class PlaybackModel {
 
     /// A result is shown and there is a player: the controls and the Controls menu work.
     public var canPlay: Bool { song != nil && onScreen && player != nil }
+    /// Previous Bar and Next Bar work: the song plays and has bars (a sheet without notes has
+    /// none).
+    public var canStep: Bool { canPlay && !bars.isEmpty }
     /// "Bar 2 of 110".
     public var label: String { Timeline.label(bars, at: position) }
     /// "0:06".
@@ -321,7 +324,7 @@ public final class PlaybackModel {
 
 extension PlaybackModel {
     private func step(by count: Int) {
-        guard canPlay else { return }
+        guard canStep else { return }
         ask { .step(from: $0, count: count) }
     }
 
