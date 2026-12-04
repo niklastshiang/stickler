@@ -218,8 +218,7 @@ public struct Corrections: Codable, Equatable, Sendable {
     public var firstDownbeat: Int?
     public var simplify: Bool
     public var repeats: Bool
-    /// What a beat divides in (2 or 3); `nil` as detected, and in a line from before
-    /// `compound-time`.
+    /// What a beat divides in (2 or 3); `nil` as detected and in a line from an older core.
     public var dividedIn: Int?
 
     private enum CodingKeys: String, CodingKey {
@@ -307,8 +306,7 @@ public struct SongResult: Codable, Equatable, Sendable {
     /// Why the sheet holds no note; nil for a sheet with notes, or in a line from before
     /// `empty-sheet`.
     public var empty: EmptySheet?
-    /// Compound time: `tempo` counts dotted quarters; false in a line from before
-    /// `compound-time`.
+    /// Compound time: `tempo` counts dotted quarters; false in a line from an older core.
     public var dotted = false
 }
 
