@@ -186,6 +186,27 @@ def _with_legend(page: Page, key: Page, top: float, fit: float) -> Page:
     return replace(page, svg=head + legend + "</svg>" + tail)
 
 
+_REPEAT_STAFF = re.compile(r"<staff\b[^>]*>(?:(?!</staff>).)*?<mRpt\b.*?</staff>", re.DOTALL)
+_REPEAT_SIGN = re.compile(r"<mRpt\b[^>]*/>")
+_SPACE = '<space dur="1"/>'  # invisible, as wide as a whole note
+
+
+def widen_bar_repeats(mei: str) -> str:
+    """Verovio (6.4.1) gives a bar that holds only a bar-repeat sign no width: a run of signs
+    is drawn on top of each other. Each such bar keeps one sign and gets an invisible space
+    in a second layer, which takes the room of a whole note."""
+
+    def widen(found: re.Match) -> str:
+        staff = found.group(0)
+        first = _REPEAT_SIGN.search(staff)
+        head, tail = staff[: first.end()], _REPEAT_SIGN.sub(_SPACE, staff[first.end() :])
+        if _SPACE not in tail:  # one voice only: a layer of its own for the space
+            tail = tail.replace("</staff>", f'<layer n="9">{_SPACE}</layer></staff>', 1)
+        return head + tail
+
+    return _REPEAT_STAFF.sub(widen, mei)
+
+
 def render(musicxml: str, settings: dict) -> list[Page]:
     verovio.enableLog(verovio.LOG_ERROR)  # layout warnings (tight bars) are not the user's
     with c_numbers():
@@ -193,7 +214,11 @@ def render(musicxml: str, settings: dict) -> list[Page]:
         toolkit.setResourcePath(RESOURCES)
         toolkit.setOptions(settings)
         toolkit.loadData(musicxml)
-        numbers = _measure_numbers(toolkit.getMEI())
+        mei = toolkit.getMEI()
+        if "<mRpt" in mei:  # bar-repeat signs (notation after Gould)
+            mei = widen_bar_repeats(mei)
+            toolkit.loadData(mei)
+        numbers = _measure_numbers(mei)
         svgs = [toolkit.renderToSVG(k) for k in range(1, toolkit.getPageCount() + 1)]
     return [_page(_keep_edge_spaces(svg), numbers) for svg in svgs]
 

@@ -866,3 +866,107 @@ def test_simplify_and_repeats_work_on_the_compound_grid():
     e = notation.engrave(notes, beats, downbeats, simplify_bars=True, repeats=True)
     assert 'times="8"' in e.musicxml and "tuplet" not in e.musicxml
     assert [bar.written for bar in e.bars] == [1] * 8
+
+
+# --- Notation after Gould (SPEC.md "Notation after Gould") -------------------------------------
+
+
+def voices(xml: str) -> dict[str, set[str]]:
+    """Display step and octave of the notes → the stem directions they are written with."""
+    found: dict[str, set[str]] = {}
+    for step, octave, stem in re.findall(
+        r"<display-step>(\w)</display-step><display-octave>(\d)</display-octave>"
+        r".*?<stem>(\w+)</stem>",
+        xml,
+    ):
+        found.setdefault(step + octave, set()).add(stem)
+    return found
+
+
+def test_the_default_style_is_sticklers_and_an_unknown_one_is_refused():
+    plain = notation.to_musicxml(groove(), BEATS, DOWNBEATS, repeats=True)
+    assert notation.to_musicxml(groove(), BEATS, DOWNBEATS, repeats=True, style="stickler") == plain
+    with pytest.raises(ValueError, match="style"):
+        notation.to_musicxml(groove(), BEATS, DOWNBEATS, style="other")
+
+
+def test_after_gould_cymbals_have_stems_up_and_every_drum_down():
+    notes = [*groove(), (0.25, FLOOR, 90), (0.75, 44, 90)]  # a tom and the pedal hi-hat
+    today = voices(notation.to_musicxml(notes, BEATS, DOWNBEATS))
+    assert today["C5"] == {"up"} and today["A4"] == {"up"} and today["F4"] == {"down"}
+    gould = voices(notation.to_musicxml(notes, BEATS, DOWNBEATS, style="gould"))
+    assert gould["G5"] == {"up"}  # hi-hat
+    assert gould["C5"] == gould["A4"] == gould["F4"] == gould["D4"] == {"down"}
+    assert notation.voice_of(SNARE) == 1 and notation.voice_of(SNARE, "gould") == 2
+    assert notation.voice_of(CRASH, "gould") == 1 and notation.voice_of(44, "gould") == 2
+
+
+def test_after_gould_a_bar_of_drums_alone_is_one_part():
+    notes = [(k * 0.5, KICK if k % 2 == 0 else SNARE, 100) for k in range(16)]
+    xml = notation.to_musicxml(notes, BEATS, DOWNBEATS, style="gould")
+    assert "<backup>" not in xml and 'measure="yes"' not in xml
+    assert set(re.findall(r"<voice>(\d)</voice>", xml)) == {"2"}
+    part = parse(xml).parts[0]
+    assert len(list(part.recurse().notes)) == 16
+
+
+def test_after_gould_a_repeated_bar_is_written_once_and_then_as_signs():
+    e = notation.engrave(groove(), BEATS, DOWNBEATS, repeats=True, style="gould")
+    assert "<repeat " not in e.musicxml and "4×" not in e.musicxml
+    assert e.musicxml.count('<measure-repeat type="start">1</measure-repeat>') == 1
+    measures = e.musicxml.split("<measure ")[1:]
+    assert len(measures) == 4 and "measure-repeat" not in measures[0]
+    assert 'measure-repeat type="start"' in measures[1]
+    assert [bar.written for bar in e.bars] == [1, 2, 3, 4]  # each sign is a bar of its own
+    today = notation.engrave(groove(), BEATS, DOWNBEATS, repeats=True)
+    assert [bar.written for bar in today.bars] == [1, 1, 1, 1]
+
+
+def test_a_run_of_signs_ends_in_the_bar_after_it_and_a_phrase_keeps_its_repeat_barlines():
+    beats = [k * 0.5 for k in range(49)]  # 12 bars
+    notes = groove(4)  # bars 1-4 equal
+    for bar in range(4, 12):  # bars 5-12: a phrase of two bars, four times
+        t0 = bar * 2.0
+        notes += [(t0, KICK, 100), (t0 + (0.5 if bar % 2 else 1.0), SNARE, 100)]
+    e = notation.engrave(notes, beats, beats[:-1:4], repeats=True, style="gould")
+    measures = e.musicxml.split("<measure ")[1:]
+    assert len(measures) == 6  # the bar, three signs, the phrase of two
+    assert '<measure-repeat type="stop"/>' in measures[4]
+    assert '<repeat direction="forward"/>' in measures[4]
+    assert 'times="4"' in measures[5] and "4×" in measures[5]
+    assert [bar.written for bar in e.bars] == [1, 2, 3, 4, 5, 6, 5, 6, 5, 6, 5, 6]
+
+
+def test_after_gould_a_time_signature_stands_only_in_the_first_bar_of_a_run():
+    e = notation.engrave(groove(), BEATS, DOWNBEATS, repeats=True, style="gould")
+    assert e.musicxml.count("<time>") == 1 and e.musicxml.count("<metronome>") == 1
+
+
+def test_after_gould_a_ringing_cymbal_before_a_rest_gets_an_open_tie():
+    notes = [(0.0, CRASH, 100), (0.0, KICK, 100), (1.0, CRASH, 100), (1.5, HAT, 90)]
+    xml = notation.to_musicxml(notes, BEATS, DOWNBEATS, style="gould")
+    assert xml.count('<tied type="let-ring"/>') == 1  # the first: a rest follows on beat 2
+    assert "let-ring" not in notation.to_musicxml(notes, BEATS, DOWNBEATS)
+    hat_only = [(0.0, HAT, 90)]
+    assert "let-ring" not in notation.to_musicxml(hat_only, BEATS, DOWNBEATS, style="gould")
+
+
+def test_after_gould_an_open_hi_hat_is_a_cross_with_an_o():
+    notes = [(0.0, 46, 90), (0.5, HAT, 90)]
+    xml = notation.to_musicxml(notes, BEATS, DOWNBEATS, style="gould")
+    assert "circle-x" not in xml and xml.count("<technical><open-string/></technical>") == 1
+    today = notation.to_musicxml(notes, BEATS, DOWNBEATS)
+    assert "circle-x" in today and "open-string" not in today
+
+
+def test_after_gould_a_bar_of_six_quarters_rests_in_two_halves_of_three():
+    beats = [k * 0.5 for k in range(13)]  # two bars of 6/4
+    notes = [(0.0, HAT, 90), (0.5, HAT, 90), (1.0, HAT, 90), (3.0, HAT, 90)]
+    today = notation.to_musicxml(notes, beats, [0.0, 3.0])
+    assert "<duration>24</duration><voice>1</voice><type>half</type>" in today
+    xml = notation.to_musicxml(notes, beats, [0.0, 3.0], style="gould")
+    first = xml.split("</measure>")[0]
+    assert "<rest/><duration>36</duration><voice>1</voice><type>half</type><dot/>" in first
+    assert "<duration>24</duration>" not in xml
+    for m in parse(xml).parts[0].getElementsByClass("Measure"):
+        assert (m.voices[0] if m.voices else m).duration.quarterLength == pytest.approx(6.0)

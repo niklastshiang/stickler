@@ -260,3 +260,30 @@ def test_a_short_legend_keeps_the_size_of_the_music():
     alone = engraving.render(_legend(xml), settings)[0]
     assert box.width < page.width / 2
     assert box.height == pytest.approx(alone.height, abs=0.1)
+
+
+def test_bar_repeat_signs_are_bars_of_their_own_with_room_to_stand_in():
+    """Notation after Gould: Verovio gave a bar that holds only the sign no width, and a run
+    of signs was drawn on top of each other (found 2026-12-04)."""
+    notes = [n for n in groove() if n[1] != SNARE + 1] + [
+        (b * 2.0 + 1.5, SNARE, 100) for b in range(8)
+    ]
+    xml = _xml(notes, repeats=True, style="gould")
+    bars = engraving.engrave(xml, width=800)[0].bars
+    assert sorted(bars) == _written(xml) == list(range(1, 9))
+    played, sign = bars[1], bars[2]
+    assert sign.width > 0.3 * played.width
+    for left, right in zip(range(1, 8), range(2, 9), strict=True):
+        same_system = abs(bars[left].y - bars[right].y) < 1
+        assert not same_system or bars[left].x + bars[left].width <= bars[right].x + 1
+
+
+def test_a_bar_repeat_sign_of_one_voice_gets_its_room_too():
+    mei = (
+        '<measure n="2"><staff n="1"><layer n="1"><mRpt xml:id="a"/></layer></staff></measure>'
+        '<measure n="3"><staff n="1"><layer n="1"><mRpt xml:id="b"/></layer>'
+        '<layer n="2"><mRpt xml:id="c"/></layer></staff></measure>'
+    )
+    wide = engraving.widen_bar_repeats(mei)
+    assert wide.count("<mRpt") == 2 and wide.count("<space") == 2
+    assert '<layer n="9"><space dur="1"/></layer></staff></measure><measure n="3">' in wide

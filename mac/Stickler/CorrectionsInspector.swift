@@ -2,9 +2,9 @@ import SticklerCore
 import SwiftUI
 
 /// Design screen M11: the corrections in an inspector at the window's trailing edge. Beat:
-/// Tempo, Beats per bar, the first "one", what a beat divides in; Easier to Read: Simplify and Repeat signs; Back to
-/// Detected under them. It draws the core's `controls` and sends one change per action; the
-/// steppers send steps, which the core counts from its newest values.
+/// Tempo, Beats per bar, the first "one", what a beat divides in; Easier to Read: Simplify and
+/// Repeat signs; Back to Detected under them. It draws the core's `controls` and sends one
+/// change per action; the steppers send steps, which the core counts from its newest values.
 struct CorrectionsInspector: View {
     let model: AppModel
     let controls: CorrectionControls

@@ -5754,7 +5754,8 @@ byte for byte. The owner saw both for two songs on 2026-12-04
 
 **Rules in detail.**
 1. **Stems (3).** The voices are "cymbals" (stems up) and "drums" (stems down) instead of
-   "hands" and "feet". Every rule that works per voice keeps working on the new voices: rests,
+   "hands" and "feet". A bar in which only drums play is written as one part, without a
+   rest for the cymbals above it. Every rule that works per voice keeps working on the new voices: rests,
    beams, a bar without the second voice has only one. The legend's notes take the stems of
    the style.
 2. **Bar-repeat signs (4)** replace repeat barlines only for a phrase of one bar. A phrase of
@@ -5762,6 +5763,11 @@ byte for byte. The owner saw both for two songs on 2026-12-04
    published drum parts, and a sign for longer phrases does not exist. A run is cut into
    systems by the engraver; the count goes on across them. The numbers are the engraver's
    (Verovio writes them itself; the spike's own labels doubled them).
+   Verovio (6.4.1) gives a bar that holds only the sign no width, so a run was drawn on top
+   of itself (on the spike's sheets too); the app adds an invisible space to each such bar
+   before it draws the pages (`engraving.widen_bar_repeats`). The saved MusicXML is not
+   touched by that. A sheet with many repeated bars gets longer than with "N×": Smells Like
+   Teen Spirit has 135 written bars instead of 41.
 3. **The bar map.** With bar-repeat signs every song bar is a written bar of its own, so the
    marker moves through the signs during playback instead of staying on the first bar, and a
    click on a sign jumps to that bar. "Bar n of N" is unchanged.

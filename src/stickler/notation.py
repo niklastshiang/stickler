@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from html import escape
 
@@ -78,6 +79,21 @@ STAFF: dict[int, Staff] = {
     55: Staff("B", 5, "x", 1),  # splash
 }
 OTHER = Staff("B", 4, "triangle", 1)  # percussion without a standard drum-kit position
+
+# The style of a sheet (SPEC.md "Notation after Gould"): Stickler's own, or Elaine Gould's
+# "Behind Bars" in the five points where the two differ.
+STYLES = ("stickler", "gould")
+_CYMBALS = frozenset({42, 46, 49, 57, 51, 59, 53, 52, 55})  # stems up after Gould (p. 281)
+_RINGING = frozenset({49, 57, 52, 55})  # crash, china, splash: an open tie before a rest
+_OPEN_HI_HAT = 46
+
+
+def voice_of(pitch: int, style: str = "stickler") -> int:
+    """The voice a drum is written in: hands (1, stems up) and feet (2); after Gould cymbals
+    (1) and drums (2), the pedal hi-hat staying with the feet."""
+    if style == "gould":
+        return 1 if pitch in _CYMBALS else 2
+    return STAFF.get(pitch, OTHER).voice
 
 
 @dataclass(frozen=True, order=True)
@@ -199,7 +215,11 @@ def _note_xml(
     beam: str | None = None,
     voice: int = 1,
     instrument: str | None = None,
+    ring: bool = False,
+    open_hat: bool = False,
 ) -> str:
+    """One note or rest. `ring`: an open tie (l.v.); `open_hat`: a cross with "o" above
+    instead of the staff's own notehead (both after Gould)."""
     parts = ["<note>"]
     if chord:
         parts.append("<chord/>")
@@ -226,11 +246,16 @@ def _note_xml(
     if staff is not None:
         parts.append(f"<stem>{'up' if voice == 1 else 'down'}</stem>")
         paren = ' parentheses="yes"' if ghost else ""
-        parts.append(f"<notehead{paren}>{staff.notehead}</notehead>")
+        parts.append(f"<notehead{paren}>{'x' if open_hat else staff.notehead}</notehead>")
     if beam:
         parts.append(f'<beam number="1">{beam}</beam>')
+    notations = '<tied type="let-ring"/>' if ring else ""
     if tuplet:
-        parts.append(f'<notations><tuplet type="{tuplet}"/></notations>')
+        notations += f'<tuplet type="{tuplet}"/>'
+    if open_hat:
+        notations += "<technical><open-string/></technical>"
+    if notations:
+        parts.append(f"<notations>{notations}</notations>")
     parts.append("</note>")
     return "".join(parts)
 
@@ -248,25 +273,42 @@ def _voice_xml(
     ghost: int,
     merge_halves: bool,
     beat: int = DIVISIONS,
+    rings: Callable[[int], bool] | None = None,
 ) -> list[str]:
     """One voice of one bar. Two empty beats that form half of a bar (beats 1-2 or 3-4 of an
     even meter) become one half rest instead of two quarter rests; two beats of plain eighths
-    that form half of a bar share one beam. `beat`: a beat's length in DIVISIONS."""
+    that form half of a bar share one beam. `beat`: a beat's length in DIVISIONS. `rings`
+    (after Gould only): whether a cymbal that ends the given beat rings into a rest; then a
+    bar of six quarters also rests in two halves of three, not in three of two."""
     out: list[str] = []
     k = 0
+    gould = rings is not None
+    threes = gould and beat == DIVISIONS and len(bar) == 6 and merge_halves
+
+    def ring(i: int) -> bool:
+        return rings is not None and rings(bar[i])
+
     while k < len(bar):
-        pair = merge_halves and k % 2 == 0 and k + 1 < len(bar)
+        if threes and k % 3 == 0 and not any(hits.get(i) for i in bar[k : k + 3]):
+            out.append(_note_xml(None, 3 * beat, False, voice=voice))
+            k += 3
+            continue
+        pair = merge_halves and not threes and k % 2 == 0 and k + 1 < len(bar)
         if pair and not hits.get(bar[k]) and not hits.get(bar[k + 1]):
             out.append(_note_xml(None, 2 * beat, False, voice=voice))
             k += 2
             continue
         first = _EIGHTH_BEAMS.get(_slots(hits.get(bar[k], [])))
         if pair and first and _slots(hits.get(bar[k + 1], [])) == _TWO_EIGHTHS:
-            out.extend(_beat_xml(hits[bar[k]], voice, ghost, first, beat))
-            out.extend(_beat_xml(hits[bar[k + 1]], voice, ghost, ["continue", "end"], beat))
+            out.extend(_beat_xml(hits[bar[k]], voice, ghost, first, beat, gould=gould))
+            out.extend(
+                _beat_xml(
+                    hits[bar[k + 1]], voice, ghost, ["continue", "end"], beat, ring(k + 1), gould
+                )
+            )
             k += 2
             continue
-        out.extend(_beat_xml(hits.get(bar[k], []), voice, ghost, None, beat))
+        out.extend(_beat_xml(hits.get(bar[k], []), voice, ghost, None, beat, ring(k), gould))
         k += 1
     return out
 
@@ -303,10 +345,14 @@ def _beat_xml(
     ghost_velocity: int,
     beams: list[str | None] | None = None,
     beat: int = DIVISIONS,
+    rings: bool = False,
+    gould: bool = False,
 ) -> list[str]:
     """One beat of one voice: rests and chords that add up to the beat (`beat` DIVISIONS: a
     quarter note, or a dotted quarter in compound time). `beams` replaces the beat's own beam
-    values when the beam continues from or into a neighbouring beat."""
+    values when the beam continues from or into a neighbouring beat. After Gould (`gould`): an
+    open hi-hat is a cross with "o", and a crash, china or splash before a written rest gets
+    an open tie; `rings` says that a rest follows this beat's last note."""
     if not hits:
         return [_note_xml(None, beat, False, voice=voice)]
     g = hits[0].position[1]
@@ -333,6 +379,7 @@ def _beat_xml(
         if not chord:
             out.append(_note_xml(None, duration, triplet, voice=voice, tuplet=tuplet))
             continue
+        before_rest = not items[n + 1][1] if n + 1 < len(items) else rings
         for c, h in enumerate(sorted(chord, key=lambda h: h.pitch)):
             out.append(
                 _note_xml(
@@ -345,6 +392,8 @@ def _beat_xml(
                     beam=beams[n] if c == 0 else None,
                     voice=voice,
                     instrument=f"P1-I{h.pitch}",
+                    ring=gould and before_rest and h.pitch in _RINGING,
+                    open_hat=gould and h.pitch == _OPEN_HI_HAT,
                 )
             )
     return out
@@ -359,6 +408,15 @@ class _Measure:
 
 
 MAX_PHRASE = 8  # longest phrase (in bars) that repeat signs enclose
+# A run of bar-repeat signs (after Gould): the bars after the first carry the bar again, and
+# an engraver draws the sign for each (Verovio numbers them itself: 2, 3, 4 ...).
+_REPEAT_START = (
+    '<attributes><measure-style><measure-repeat type="start">1</measure-repeat>'
+    "</measure-style></attributes>"
+)
+_REPEAT_STOP = (
+    '<attributes><measure-style><measure-repeat type="stop"/></measure-style></attributes>'
+)
 
 
 def _repeat_blocks(measures: list[_Measure]) -> list[tuple[int, int, int]]:
@@ -719,6 +777,7 @@ def engrave(
     simplify_bars: bool = False,
     repeats: bool = False,
     divided_in: int | None = None,
+    style: str = "stickler",
 ) -> Engraving:
     """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
     bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
@@ -726,7 +785,12 @@ def engrave(
     `repeats` writes runs of equal bars or phrases once, between repeat signs. A song whose
     beats divide in three, or that is counted in fast eighths, six to a bar, is written in
     compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
-    what a beat divides in, instead of the detection."""
+    what a beat divides in, instead of the detection. `style`: Stickler's own way of writing
+    drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat signs,
+    open hi-hat, l.v. ties, the rests of a bar of six quarters)."""
+    if style not in STYLES:
+        raise ValueError(f"style must be one of {STYLES}, not {style!r}")
+    gould = style == "gould"
     if divided_in not in DIVISIONS_IN:
         raise ValueError(f"divided_in must be one of {DIVISIONS_IN}, not {divided_in!r}")
     q = quantize(notes, beats, min_velocity)
@@ -750,7 +814,7 @@ def engrave(
         q = simplify(q, bars, n_beats=len(beats) - 1, beat=beat)
     by_voice: dict[tuple[int, int], list[QNote]] = {}
     for n in q:
-        by_voice.setdefault((STAFF.get(n.pitch, OTHER).voice, n.beat), []).append(n)
+        by_voice.setdefault((voice_of(n.pitch, style), n.beat), []).append(n)
     # average beat over the song: Beat This! rounds single beats to its 20 ms frame grid
     tempo = round(_tempo(b))
     sounding = round(1.5 * _tempo(b)) if compound else tempo  # in quarter notes per minute
@@ -774,6 +838,11 @@ def engrave(
             multi_rest[m] = run
         m += max(run, 1)
 
+    def into_rest(voice: int) -> Callable[[int], bool]:
+        """Whether the voice starts the beat after `i` with a rest (or the song ends)."""
+        return lambda i: not any(h.position[0] == 0 for h in by_voice.get((voice, i + 1), []))
+
+    rings = {v: into_rest(v) if gould else None for v in (1, 2)}
     measures = []
     written_length = num  # the bar length of the time signature in force
     for m, bar in enumerate(bars):
@@ -807,22 +876,37 @@ def engrave(
         merge = (len(bar) == 4 if compound else den == 4 and len(bar) % 2 == 0) and not implicit
         meta = "".join(body)
         body = []
-        for voice in (1, 2):
+        # after Gould a bar of drums alone is one part: no rest for the cymbals above it
+        drums_alone = gould and not any((1, i) in by_voice for i in bar)
+        drums_alone = drums_alone and any((2, i) in by_voice for i in bar)
+        for voice in (2,) if drums_alone else (1, 2):
             hits = {i: by_voice[(voice, i)] for i in bar if (voice, i) in by_voice}
-            if voice == 2:
+            if voice == 2 and not drums_alone:
                 if not hits:
                     continue
                 body.append(f"<backup><duration>{len(bar) * beat}</duration></backup>")
             if not hits and not implicit:
                 body.append(_measure_rest_xml(len(bar) * beat, voice))
                 continue
-            body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge, beat))
+            body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge, beat, rings[voice]))
         measures.append(_Measure(implicit, empty[m], meta, "".join(body)))
     blocks = _repeat_blocks(measures) if repeats else [(k, 1, 1) for k in range(len(measures))]
     out = []
     number = 0 if pickup else 1
     written = [0] * len(measures)  # song bar → number of its written bar
+    stop = ""  # ends a run of bar-repeat signs, in the bar after it
     for start, length, times in blocks:
+        if gould and length == 1 and times > 1:  # Gould 232, 282: the bar, then its signs
+            ms = measures[start]
+            for t in range(times):
+                written[start + t] = number
+                sign = _REPEAT_START if t == 1 else ""
+                meta = ms.meta if t == 0 else ""
+                out.append(f'<measure number="{number}">{stop}{meta}{sign}{ms.content}</measure>')
+                stop = ""
+                number += 1
+            stop = _REPEAT_STOP
+            continue
         for t in range(times):
             for j in range(length):
                 written[start + t * length + j] = number + j
@@ -843,9 +927,10 @@ def engrave(
                     )
             flag = ' implicit="yes"' if ms.implicit else ""
             out.append(
-                f'<measure number="{number}"{flag}>{left}{ms.meta}{words}{ms.content}{right}'
+                f'<measure number="{number}"{flag}>{left}{stop}{ms.meta}{words}{ms.content}{right}'
                 "</measure>"
             )
+            stop = ""
             number += 1
 
     instruments = "".join(
