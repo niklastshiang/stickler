@@ -12,9 +12,10 @@ import Testing
 func emptyResultEvent(seq: Int, reason: String = "no_drums") -> String {
     #"{"event": "state", "seq": \#(seq), "state": {"kind": "result", "song": "/m/quiet.flac", "#
         + #""title": "Quiet", "subtitle": "Nobody", "artist": "Nobody", "seconds": 12.0, "#
-        + #""tempo": 120, "meter": [4, 4], "musicxml": "/c/q.musicxml", "corrections": "#
-        + #"{"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "#
-        + #""simplify": true, "repeats": true}, "correcting": false, "controls": null, "#
+        + #""tempo": 120, "meter": [4, 4], "dotted": false, "musicxml": "/c/q.musicxml", "#
+        + #""corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "#
+        + #""simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "#
+        + #""controls": null, "#
         + #""empty": {"reason": "\#(reason)", "title": "No Drums Found", "#
         + #""description": "Stickler heard no drums in this song."}, "sheet": 1, "#
         + #""clicks": null, "bars": [], "can_open": true, "can_cancel": false, "#

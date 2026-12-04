@@ -56,6 +56,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public var checkUpdates: Bool
     public var updateShown: Int
     public var updatesAsked: Bool
+    /// How drums are written: "stickler" or "gould"; nil from an older core.
+    public var notationStyle: String?
     public var percent: String
 }
 
