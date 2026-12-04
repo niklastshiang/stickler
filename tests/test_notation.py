@@ -587,3 +587,141 @@ def test_the_legend_score_writes_each_position_stemless_with_its_name():
 def test_the_legend_needs_one_name_per_position():
     with pytest.raises(ValueError, match="name"):
         notation.legend_musicxml([notation.STAFF[36]], [])
+
+
+# --- Bars follow the downbeats (SPEC.md, module `bar-anchor`) ---------------------------------
+
+
+def _grid(n_beats: int, ones: list[int]) -> tuple[list[float], list[float]]:
+    beats = [k * 0.5 for k in range(n_beats + 1)]
+    return beats, [beats[i] for i in ones]
+
+
+def _lengths(layout) -> list[int]:
+    return [len(bar) for bar in layout.bars]
+
+
+def test_regular_downbeats_give_the_bars_counted_from_the_first_one():
+    layout = notation.bar_layout(*_grid(40, list(range(1, 40, 4))))
+    assert (layout.pickup, layout.first, layout.num) == (1, 1, 4)
+    assert layout.bars[0] == [0] and layout.bars[1] == [1, 2, 3, 4]
+    assert set(_lengths(layout)[1:]) == {4}
+
+
+def test_before_a_late_first_one_the_bars_are_counted_back_and_the_pickup_opens_the_song():
+    """Until release 13 the short bar stood right before the first downbeat, after full bars,
+    without a time signature of its own."""
+    layout = notation.bar_layout(*_grid(41, list(range(9, 41, 4))))
+    assert (layout.pickup, layout.first) == (1, 9)
+    assert [bar[0] for bar in layout.bars[:4]] == [0, 1, 5, 9] and _lengths(layout)[0] == 1
+    xml = notation.to_musicxml([(4.5, KICK, 100)], *_grid(41, list(range(9, 41, 4))))
+    assert xml.count("<time>") == 1 and 'number="0" implicit="yes"' in xml
+
+
+def test_half_tempo_keeps_the_beats_of_the_layouts_first_one():
+    beats, downbeats = _grid(43, [0, *range(3, 43, 4)])  # the first downbeat is a stray one
+    halved, _ = notation.corrected_grid(beats, downbeats, tempo="half")
+    assert halved[1:4] == [beats[1], beats[3], beats[5]]
+
+
+def test_a_short_first_gap_becomes_the_pickup():
+    """As in "What I've Done": the first two downbeats 3 beats apart, the others 4."""
+    layout = notation.bar_layout(*_grid(43, [0, *range(3, 43, 4)]))
+    assert (layout.pickup, layout.first) == (3, 3)
+    assert _lengths(layout) == [3] + [4] * 10
+
+
+def test_one_stray_downbeat_changes_nothing():
+    ones = [0, 4, 8, 13, 16, 20, 24, 28, 32, 36]
+    layout = notation.bar_layout(*_grid(40, ones))
+    assert _lengths(layout) == [4] * 10 and layout.pickup == 0
+
+
+def test_downbeats_that_move_for_good_get_one_bar_of_another_length():
+    ones = [*range(0, 36, 4), *range(37, 73, 4)]
+    layout = notation.bar_layout(*_grid(73, ones))
+    assert _lengths(layout) == [4] * 8 + [5] + [4] * 9
+    assert [bar[0] for bar in layout.bars[8:11]] == [32, 37, 41]
+
+
+def test_a_few_bars_before_a_move_do_not_earn_a_bar_of_another_length():
+    """The layout is the cheapest as a whole: three bars before the move count as stray."""
+    ones = [0, 4, 8, 12, *range(17, 61, 4)]
+    layout = notation.bar_layout(*_grid(61, ones))
+    assert (layout.first, _lengths(layout)) == (1, [1] + [4] * 15)
+
+
+def test_a_move_that_only_two_bars_follow_is_not_written():
+    ones = [*range(0, 36, 4), 37, 41]
+    layout = notation.bar_layout(*_grid(45, ones))
+    assert set(_lengths(layout)) == {4}
+
+
+def test_the_layout_of_a_long_song_takes_no_time():
+    import time
+
+    ones = [i for i in range(0, 3000, 4)] + [i for i in range(1501, 3000, 97)]
+    grid = _grid(3000, sorted(set(ones)))
+    start = time.perf_counter()
+    notation.bar_layout(*grid)
+    assert time.perf_counter() - start < 0.5
+
+
+def _moved():
+    """Eighteen bars of the groove; the ninth has a fifth beat, and the downbeats after it
+    follow."""
+    ones = [*range(0, 36, 4), *range(37, 73, 4)]
+    beats, downbeats = _grid(73, ones)
+    notes = []
+    for one in ones:
+        t0 = one * 0.5
+        notes += [(t0 + k * 0.25, HAT, 90) for k in range(8)]
+        notes += [(t0, KICK, 100), (t0 + 1.0, KICK, 100), (t0 + 0.5, SNARE, 100)]
+        notes.append((t0 + 1.5, SNARE, 100))
+    notes.append((18.0, CRASH, 100))  # the fifth beat of the long bar
+    return notes, beats, downbeats
+
+
+def _times(measure: str) -> list[str]:
+    return [t.split("</beats>")[0] for t in measure.split("<time><beats>")[1:]]
+
+
+def test_a_bar_of_another_length_carries_its_time_signature_and_the_usual_one_returns():
+    engraving = notation.engrave(*_moved())
+    measures = _measures(engraving.musicxml)
+    assert [_times(m) for m in measures[:11]] == [["4"], *[[]] * 7, ["5"], ["4"], []]
+    assert engraving.meter == (4, 4)
+    assert [(b.start, b.end) for b in engraving.bars[8:10]] == [(16.0, 18.5), (18.5, 20.5)]
+    score = parse(engraving.musicxml)
+    lengths = [m.barDuration.quarterLength for m in score.parts[0].getElementsByClass("Measure")]
+    assert lengths[7:10] == [4.0, 5.0, 4.0]
+
+
+def test_no_repeat_encloses_a_change_of_the_time_signature():
+    xml = notation.to_musicxml(*_moved(), repeats=True)
+    measures = _measures(xml)
+    assert any('<repeat direction="forward"/>' in m for m in measures)  # the groove repeats
+    open_since = None
+    for k, m in enumerate(measures):
+        if '<repeat direction="forward"/>' in m:
+            open_since = k
+        if k and _times(m):
+            assert open_since in (None, k), f"bar {k} changes the metre inside a repeat"
+        if '<repeat direction="backward"' in m:
+            open_since = None
+
+
+def test_a_multi_measure_rest_ends_where_the_bar_length_changes():
+    notes, beats, downbeats = _moved()
+    xml = notation.to_musicxml([n for n in notes if n[0] < 2.0], beats, downbeats)
+    measures = _measures(xml)
+    rests = [m.split("<multiple-rest>")[1].split("<")[0] for m in measures if "multiple-rest" in m]
+    assert rests == ["7", "9"]  # bars 2-8, the long bar alone, bars 10-18
+    long_bar = next(m for m in measures if _times(m) == ["5"])
+    assert 'measure="yes"' in long_bar and "<duration>60</duration>" in long_bar
+
+
+def test_the_readers_bar_length_gives_regular_bars():
+    _, beats, downbeats = _moved()
+    fixed = notation.corrected_grid(beats, downbeats, beats_per_bar=4)
+    assert set(_lengths(notation.bar_layout(*fixed))) == {4}

@@ -356,7 +356,8 @@ def corrected_grid(
     first_downbeat: int | None = None,
 ) -> tuple[list[float], list[float]]:
     """Beats and downbeats after the reader's corrections; the hits are not touched.
-    `tempo`: "half" keeps every second beat (those on the first downbeat's parity, plus one
+    `tempo`: "half" keeps every second beat (those on the parity of the first "one" of the
+    layout, see bar_layout, plus one
     beat before the song if that drops the first beat, so no hit falls off the grid);
     "double" adds the midpoints. `beats_per_bar` overrides the detected meter;
     `first_downbeat` (1-based, counted on the corrected beats) says which beat is the first
@@ -364,7 +365,7 @@ def corrected_grid(
     if tempo not in TEMPOS:
         raise ValueError(f"tempo must be one of {TEMPOS}, not {tempo!r}")
     b = list(beats)
-    first = _nearest_index(np.asarray(b), downbeats[0]) if downbeats else 0
+    first = bar_layout(b, downbeats).first if downbeats else 0
     if tempo == "half" and len(b) > 1:
         kept = b[first % 2 :: 2]
         if first % 2:  # beat 0 would be dropped: extend the grid back by one (half) beat
@@ -388,24 +389,74 @@ def corrected_grid(
 class BarLayout:
     bars: list[list[int]]  # beat indices per bar, in order
     pickup: int  # beats of the pickup bar before the first downbeat (0: none)
-    num: int  # time signature
+    num: int  # time signature: the usual bar; single bars may have another length
     den: int
+    first: int = 0  # the beat (index) of the first bar line that is a "one"
+
+
+# What a layout of the bars costs (SPEC.md "Bars follow the downbeats"; the costs of the spike
+# of 2026-12-04, measured on the own songs: mean F1 of the bar lines 0.92, counted from the
+# first downbeat 0.62). A bar of another length pays for itself when about seven later bars
+# agree with it: each of them would otherwise have a downbeat inside and a bar line without one.
+ODD_BAR = 5.0  # a bar that is not the usual length
+INNER_DOWNBEAT = 0.5  # a detected downbeat that starts no bar
+UNMARKED_LINE = 0.25  # a bar line where no downbeat was detected
+
+
+def _bar_lines(marks: set[int], n_beats: int, num: int) -> list[int]:
+    """The beats that start a bar, from the first "one" on: the cheapest way through the song
+    (see the costs above). The last bar has the usual length and may run past the beats, or
+    ends with them. Regular downbeats give the bars counted from the first of them."""
+    start = min(marks)
+    lengths = [num, *(n for n in range(1, max(7, 2 * num - 1) + 1) if n != num)]
+    cost: dict[int, float] = {}
+    back: dict[int, int | None] = {}
+    skipped = 0.0
+    for s in range(start, min(start + num, n_beats)):  # the first downbeats may be stray too
+        cost[s] = skipped + (0.0 if s in marks else UNMARKED_LINE)
+        back[s] = None
+        skipped += INNER_DOWNBEAT if s in marks else 0.0
+    if not cost:
+        return [start]
+    best: tuple[float, int] | None = None
+    for p in range(start, n_beats):
+        if p not in cost:
+            continue
+        for length in lengths:
+            e = p + length
+            if e > n_beats and length != num:
+                continue
+            c = cost[p] + (0.0 if length == num else ODD_BAR)
+            c += INNER_DOWNBEAT * sum(1 for d in range(p + 1, min(e, n_beats)) if d in marks)
+            if e < n_beats and e not in marks:
+                c += UNMARKED_LINE
+            if c < cost.get(e, float("inf")):
+                cost[e], back[e] = c, p
+    for e in range(n_beats, n_beats + num):
+        if e in cost and (best is None or cost[e] < best[0]):
+            best = (cost[e], e)
+    lines: list[int] = [best[1]] if best else [start]
+    while (prev := back.get(lines[-1])) is not None:
+        lines.append(prev)
+    return lines[::-1]
 
 
 def bar_layout(beats: list[float], downbeats: list[float]) -> BarLayout:
-    """Bars start at the downbeats; beats before the first downbeat form a pickup bar (and full
-    bars before it, if there are enough)."""
+    """Bars of the song's usual length, laid so that as many detected downbeats as possible
+    start one; where the downbeats move to another beat for good, one bar of another length is
+    written (see _bar_lines). Before the first "one" the bars are counted back from it; the
+    beats that are left at the start form the pickup bar."""
     b = np.asarray(beats, dtype=float)
     num, den = time_signature(beats, downbeats)
-    first = _nearest_index(b, downbeats[0]) if len(downbeats) else 0
     n_beats = len(b) - 1
+    marks = {_nearest_index(b, d) for d in downbeats}
+    lines = _bar_lines(marks, n_beats, num) if marks else [0, *range(num, n_beats + num, num)]
+    first = lines[0]
     pickup = first % num
-    bars = ([list(range(first - pickup, first))] if pickup else []) + [
-        list(range(s, s + num)) for s in range(first, n_beats, num)
-    ]
-    if first - pickup > 0:  # full bars before the first downbeat
-        bars = [list(range(s, s + num)) for s in range(0, first - pickup, num)] + bars
-    return BarLayout(bars, pickup, num, den)
+    bars = [list(range(pickup))] if pickup else []
+    bars += [list(range(s, s + num)) for s in range(pickup, first, num)]
+    bars += [list(range(s, e)) for s, e in zip(lines, lines[1:], strict=False)]
+    return BarLayout(bars, pickup, num, den, first)
 
 
 # Simplification for readability: bars that differ in only a few hits get the pattern most of
@@ -613,13 +664,14 @@ def engrave(
     m = 1 if empty and empty[0] else 0
     while m < len(bars):
         run = 0
-        while m + run < len(bars) and empty[m + run]:
-            run += 1
+        while m + run < len(bars) and empty[m + run] and len(bars[m + run]) == len(bars[m]):
+            run += 1  # a rest never runs across a change of the bar length
         if run >= 2:
             multi_rest[m] = run
         m += max(run, 1)
 
     measures = []
+    written_length = num  # the bar length of the time signature in force
     for m, bar in enumerate(bars):
         implicit = m == 0 and pickup > 0
         body = []
@@ -630,6 +682,9 @@ def engrave(
                 f"<time><beats>{num}</beats><beat-type>{den}</beat-type></time>"
                 "<clef><sign>percussion</sign><line>2</line></clef>"
             )
+        elif len(bar) != written_length:  # a bar of another length, or the usual one again
+            written_length = len(bar)
+            attributes += f"<time><beats>{len(bar)}</beats><beat-type>{den}</beat-type></time>"
         if m in multi_rest:
             attributes += (
                 f"<measure-style><multiple-rest>{multi_rest[m]}</multiple-rest></measure-style>"
@@ -643,7 +698,7 @@ def engrave(
             )
         if attributes:
             body.append(f"<attributes>{attributes}</attributes>")
-        merge = den == 4 and num % 2 == 0 and not implicit
+        merge = den == 4 and len(bar) % 2 == 0 and not implicit
         meta = "".join(body)
         body = []
         for voice in (1, 2):

@@ -1280,7 +1280,7 @@ def notate(
             repeats=fix.repeats,
         )
         target.write_text(engraving.musicxml, encoding="utf-8")
-        first = notation.nearest_beat(beats, downbeats[0]) + 1 if downbeats and beats else 1
+        first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
         return (engraving, first), False
 
     e, first = steps.run(engrave)
