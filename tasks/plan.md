@@ -970,3 +970,29 @@ Design decisions:
 | A song with a few notes after a long silence is called empty | Low (a sheet with one note is not empty, by definition) | a test with one hit on a grid |
 | An empty result cached before release 13 lacks the field | Certain for songs analysed before | the core derives it at load from the cached transcription, as for a new one |
 | A correction of an empty result | Low (the inspector shows nothing) | the core keeps the field on every new notation |
+
+## Bars follow the downbeats (approved 2026-12-04, SPEC.md "Bars follow the downbeats")
+
+The bar lines are laid so that as many detected downbeats as possible start a bar, with the
+song's usual bar length; where the downbeats move for good, one bar of another length is
+written, with its time signature. Today the bars are counted from the first downbeat, and in 7
+of 22 measured own songs nearly every bar line sits on the wrong beat. Tasks 256–259.
+
+Design decisions:
+- **One place** (256): `notation.bar_layout` returns the bars; everything else (`engrave`,
+  `simplify`, the bar map, `first_downbeat`) already works on its list of bars.
+- **The spike's costs, unchanged** (256): a bar of another length 5, a detected downbeat
+  inside a bar 0.5, a bar line without a detected downbeat 0.25; measured, not tuned further.
+- **The reader's corrections give regular downbeats** (`corrected_grid`), so the rule finds
+  nothing to move and the bars are as today.
+- **The measurement moves into the repository** (258) as a benchmark command, so the spec's
+  table can be made again and a later change of the rule is held against it.
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| A sheet with regular downbeats changes | Low | a test compares `engrave` on regular downbeats with today's output, byte for byte |
+| The layout is slow on a long song | Low (beats × 7 lengths) | a test with 3000 beats under half a second |
+| A bar of another length inside a repeat or a multi-measure rest | Medium | repeats never enclose a time signature (as today for attributes); a rest run ends at a change; tests for both |
+| Verovio or MuseScore draw the change badly | Low (the spike's sheets drew them) | the owner's check on two songs |
+| The apps' header or bar counter assume one bar length | Medium | the header keeps the usual metre (`Engraving.meter`); the bar map already holds each bar's times |
+

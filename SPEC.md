@@ -5518,6 +5518,100 @@ A sheet with at least one note is not empty, however few it has.
 3. **The texts** as in scope 3.
 4. **Release:** with the next release, 13.
 
+## Bars follow the downbeats (module `bar-anchor`, approved 2026-12-04)
+
+> Status: **approved**, being built. Asked for by the owner on 2026-12-04 ("ja", to specifying
+> it) after the measurement of the bar lines of the own songs (todo "Drum notation held against
+> Gould's 'Behind Bars'"); approved the same day ("Die Regel ist gut. Sichtbar": the two
+> decisions at the end). Plan: `tasks/plan.md` ("Bars follow the downbeats"), tasks 256–259.
+
+**Objective.** The bar lines of a sheet stand where the song's bars are. Today the bars are
+counted from the first downbeat Beat This! reports, with one length for the whole song
+(`notation.bar_layout`); one short or long bar near the start leaves every later bar line on
+the wrong beat. "What I've Done": the first two downbeats are 3 beats apart, the next 98 are 4
+apart, and 99 of 101 downbeats sit one beat beside the sheet's bar lines.
+
+**Measured (2026-12-04, `data/spike-drums-gould/scripts/bars.py`, outside the repository).**
+Each own song's score gives its bar lines; `stickler.align` lays them onto the recording; a
+bar line counts as found within 70 ms, in the aligned parts only. 22 of the 28 songs are
+usable (the alignment failed for three; in three the tracker's beat level is not the score's).
+
+| Bar lines from | median F1 | mean F1 | songs below 0.5 | songs at 0.95 or more |
+|---|---|---|---|---|
+| Beat This!'s downbeats as they are | 0.95 | 0.91 | 0 | 12 |
+| today: counted from the first downbeat | 0.72 | 0.62 | 7 | 8 |
+| one bar length, counted from the beat most downbeats agree on | 0.82 | 0.80 | 1 | 9 |
+| the rule below | 0.99 | 0.92 | 0 | 13 |
+
+The rule below is in no usable song worse than today. In the 16 usable songs whose score has
+one metre it writes 10 bars of another length (none in 7 songs, one in 8, two in 1).
+
+**The rule.** The bars keep the song's usual length (`time_signature`, as today) and are laid
+so that as many detected downbeats as possible start a bar:
+1. A downbeat that disagrees with its neighbours changes nothing: the bar line stays on the
+   grid of the bars around it.
+2. Where the downbeats move to another beat and stay there, one bar of another length is
+   written at that place, and the bars after it follow the new downbeats. Such a bar must pay
+   for itself: it is written only when about seven or more bars on each side of it agree
+   with their downbeats; a few bars before or after a move count as stray. (A bar of another
+   length costs 5, a detected downbeat inside a bar 0.5, a bar line without a detected
+   downbeat 0.25; the cheapest layout of the whole song wins.)
+3. A bar of another length carries its own time signature (5/4, 3/4 …), and the usual one
+   returns after it. This is not the detection of metre changes (Gould's point 2 in
+   `docs/notation/drum-check.md`): the measurement shows that the downbeats do not carry that
+   (64 false changes in the 16 songs with one metre when every agreeing pair of downbeats may
+   change the bar).
+4. The first downbeats may be stray too: the first "one" is where the cheapest layout
+   starts. Before it the bars are counted back from it, and the beats left at the start of
+   the song form the pickup. (Until release 13 the short bar stood right before the first
+   downbeat, after full bars, without a time signature.)
+
+**Scope.**
+1. **The core** (`stickler/notation.py`): `bar_layout` lays the bars by the rule; `engrave`
+   writes a time signature where a bar's length differs from the one before; `simplify`
+   already groups bars by length; repeat signs never enclose a time signature change; a
+   multi-measure rest ends where the bar length changes; the bar map (`BarTime`) follows the
+   new bars. `Notation.first_downbeat` is the first bar line of the layout.
+2. **Corrections** (`corrected_grid`, the inspector in every app): unchanged in their meaning.
+   With "beats per bar" or "first one" set, the bars are regular from that beat, as today, and
+   no bar of another length is written: the reader's word overrides the rule. "Half" keeps the
+   beats on the layout's first bar line.
+3. **The apps and the exports** draw what the core writes; no new text. The header's time
+   signature stays the usual one.
+4. **Not in scope:** compound time (Gould's point 1), the setting for Gould's points 3 to 7,
+   metre changes by section, a correction "from this bar on".
+
+**Testing.**
+- `bar_layout` with scripted downbeats: regular ones give today's bars; a first gap of 3
+  followed by gaps of 4 gives a pickup of 3 and regular bars; one stray downbeat changes
+  nothing; a lasting move gives exactly one bar of another length at its place; a move that
+  only two bars follow gives none.
+- `engrave`: the time signature before and after a bar of another length; no repeat across
+  it; the bar map's times.
+- The measurement becomes a command of the benchmark (`stickler` CLI) over the own songs, so
+  the table above can be made again.
+
+**Boundaries.**
+- **Always:** the reader's corrections win over the rule. A song whose downbeats are regular
+  gets the sheet it gets today.
+- **Ask first:** other costs than the spike's; writing metre changes by section.
+- **Never:** a second beat tracker or a model's confidence in this module (they belong to a
+  later one, if at all).
+
+**Success criteria.**
+1. On the own songs the bar lines' mean F1 is at least 0.90 (today 0.62) and no usable song is
+   worse than today.
+2. The sheets of songs with regular downbeats (e.g. Everlong, Eye of the Tiger) are unchanged
+   byte for byte.
+3. `scripts/check.sh task`, the `mac` and `win` workflows green.
+
+**Decisions (owner, 2026-12-04: "Die Regel ist gut. Sichtbar").**
+1. **The rule** as above (0.92, at the price of a bar of another length in about every second
+   song), not only "one bar length, counted from the beat most downbeats agree on" (0.80,
+   never a bar of another length).
+2. **A bar of another length is visible:** it carries its time signature; it is what is
+   played against the beat grid.
+
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see
