@@ -5728,6 +5728,106 @@ fast waltz whose downbeats are found only every second bar (then 6/8 instead of 
 same bar lines). Not measured on waltzes with a band: the Ballroom dataset's server did not
 answer on 2026-12-04. The correction "Beat divided in" overrules it either way.
 
+## Notation after Gould (module `gould-style`, proposed 2026-12-04)
+
+> Status: **proposed**, not approved, nothing built. Asked for by the owner on 2026-12-04
+> ("Für 3-7 führen wir eine neue Einstellung ein, dass die Noten nach Gould gerendert werden":
+> points 3 to 7 of `docs/notation/drum-check.md`). The open questions at the end are the
+> owner's. Points 1 (module `compound-time`) and 2 (metre changes; a bar of another length is
+> written since `bar-anchor`) are not part of the setting: they hold for every sheet.
+
+**Objective.** One setting makes every sheet follow Elaine Gould's *Behind Bars* where
+Stickler's own way differs from it and both are in use. Off, the sheet is what it is today,
+byte for byte. The owner saw both for two songs on 2026-12-04
+(`data/spike-drums-gould/sheets/*.now.pdf`, `*.gould.pdf`, outside the repository).
+
+**What the setting changes.**
+
+| | Today | With the setting | Book |
+|---|---|---|---|
+| 3. Stems | hands up (snare and toms with the cymbals), feet down | cymbals up, every drum down (snare and toms with the bass drum); the pedal hi-hat stays down | 281 |
+| 4. A bar repeated | once between repeat barlines, "4×" above | written once, then a bar-repeat sign in each following bar, the bars numbered above (2, 3, 4), the first statement counting as 1 | 232, 282 |
+| 5. Open hi-hat | a circled cross | a cross with "o" above | 281 |
+| 6. A ringing cymbal | as short as any hit | a crash, china or splash that is followed by a rest in its voice gets an open tie (l.v.) | 289–290 |
+| 7. Six quarters in a bar | half rests on beats 1–2, 3–4, 5–6 | the bar rests in two halves of three (a dotted half rest) | 161 |
+
+**Rules in detail.**
+1. **Stems (3).** The voices are "cymbals" (stems up) and "drums" (stems down) instead of
+   "hands" and "feet". Every rule that works per voice keeps working on the new voices: rests,
+   beams, a bar without the second voice has only one. The legend's notes take the stems of
+   the style.
+2. **Bar-repeat signs (4)** replace repeat barlines only for a phrase of one bar. A phrase of
+   two to eight bars keeps repeat barlines and "N×": the book's two-bar sign is rare in
+   published drum parts, and a sign for longer phrases does not exist. A run is cut into
+   systems by the engraver; the count goes on across them. The numbers are the engraver's
+   (Verovio writes them itself; the spike's own labels doubled them).
+3. **The bar map.** With bar-repeat signs every song bar is a written bar of its own, so the
+   marker moves through the signs during playback instead of staying on the first bar, and a
+   click on a sign jumps to that bar. "Bar n of N" is unchanged.
+4. **Open hi-hat (5).** No model of the app tells open from closed today, so nothing changes
+   on a sheet until one does; the rule is written so that it then holds. The "+" on the next
+   closed hit is left out: with a cross on every hi-hat hit, a hit without "o" is closed.
+5. **l.v. (6)** only before a rest that is written; a cymbal followed by another note of its
+   voice has none.
+6. **Rests in six quarters (7)** also for a single bar of six quarters in a song of four
+   (module `bar-anchor`).
+7. **Everything else is the same in both styles:** positions on the staff, noteheads, ghost
+   notes in brackets, simplifying, multi-measure rests, compound time, the bars, the tempo
+   mark, playback, the hits that are played, the corrections.
+
+**Where the setting lives.** One setting of the app, for every song (as the note size), not
+a correction of one song: it is a taste of the reader, not a property of the song. Stored in
+`settings.json` (`notation_style`: `"stickler"` or `"gould"`), default `"stickler"`. A change
+re-engraves the open song without running a model and applies to every later one; the saved
+sheet and the PDF follow what is shown. In the CLI: `stickler notate --style gould`. In the
+core: `notation.engrave(..., style=)`, `api.notate(..., style=)`; the bridge's `settings`
+and a command `set_notation_style` for the Mac and Windows apps.
+
+**In the apps.** A choice of two with the names of open question 1, where each app has the
+note size today: the GTK app's primary menu, the Mac app's View menu, the Windows app's main
+menu. No app has a settings window, and this setting is no reason for one. The design
+canvases get the entry before it is built (GTK, Mac, Windows), as for every screen.
+
+**Scope.** `stickler/notation.py` (voices by style, bar-repeat signs and the bar map, the
+open tie, the "o", the rests of a bar of six), `stickler/api.py`, `stickler/cli.py`,
+`stickler_app/settings.py`, `stickler_app/legend.py`, the bridge, the three apps' settings,
+translations, `docs/notation/drum-check.md` (what is now answered by the setting). Not in
+scope: a new model for open hi-hats; other books' conventions; a per-point choice.
+
+**Testing.** For each point a test of the MusicXML with the setting on and one that the
+setting off leaves today's output; the bar map with bar-repeat signs (written numbers, the
+marker's bar, a click); the 28 own songs' sheets byte for byte as before with the setting
+off; with it on, each sheet is engraved by Verovio without a warning and has the same number
+of notes. MuseScore opens the exported MusicXML with the signs (checked by hand once).
+
+**Boundaries.**
+- **Always:** the default stays today's sheet; the hits and their times are the same in both
+  styles.
+- **Ask first:** making the setting the default; splitting it into single switches; another
+  book's rule.
+- **Never:** text or figures copied from the book (the rules are given in our own words with
+  the pages, as in the drum check).
+
+**Success criteria.**
+1. With the setting off, the sheets of the 28 own songs are unchanged byte for byte.
+2. With it on, Down with the Sickness and Everybody Wants to Rule the World show the five
+   differences where they occur, as on the spike's sheets the owner saw.
+3. During playback the marker moves through bar-repeat signs bar by bar.
+4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in the app.
+
+**Open questions (the owner's).**
+1. **The names in the app.** Proposed: the row "Notation" with the choices "Stickler" and
+   "Behind Bars (Gould)". A book title in the interface names a source, it is no claim of an
+   endorsement; a neutral pair would be "Standard" and "By the book".
+2. **Two-bar phrases.** Proposed: only single bars get the sign (rule 2). The alternative:
+   the two-bar sign for phrases of two bars as well.
+3. **The marker on a bar-repeat sign.** Proposed: it moves through the signs (rule 3). The
+   alternative keeps today's behaviour, staying on the bar that is written out.
+4. **Open hi-hat.** Proposed: specified now, visible once a model tells open from closed
+   (rule 4), without a "+".
+5. **The legend.** Proposed: it follows the style's stems and shows the bar-repeat sign and
+   the l.v. tie with a word each when the sheet uses them.
+
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see
