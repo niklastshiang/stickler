@@ -64,11 +64,17 @@ def test_a_broken_entry_is_dropped_alone(tmp_path):
                 "/music/bad.flac": {"tempo": "triple"},
                 "/music/worse.flac": "half",
                 "/music/zero.flac": {"beats_per_bar": 0},
+                "/music/three.flac": {"divided_in": 3},
+                "/music/five.flac": {"divided_in": 5},
+                "/music/word.flac": {"divided_in": "3"},
             }
         ),
         encoding="utf-8",
     )
-    assert corrections.load(store) == {Path("/music/good.flac"): api.Corrections(tempo="double")}
+    assert corrections.load(store) == {
+        Path("/music/good.flac"): api.Corrections(tempo="double"),
+        Path("/music/three.flac"): api.Corrections(divided_in=3),
+    }
     store.write_text("not json", encoding="utf-8")
     assert corrections.load(store) == {}
 
@@ -129,6 +135,11 @@ def test_the_controls_show_the_engraved_values_until_they_are_corrected():
         simplify=True,
         repeats=True,
         corrected=False,
+        divided_in=corrections.AUTOMATIC,
+    )
+    assert (
+        corrections.controls(api.Corrections(divided_in=3), beats_per_bar=2, first_one=1).divided_in
+        == 3
     )
     fixed = api.Corrections(tempo="half", beats_per_bar=3, first_downbeat=3, simplify=False)
     shown = corrections.controls(fixed, beats_per_bar=4, first_one=2)
@@ -167,6 +178,9 @@ def test_a_change_from_a_control_is_kept_in_range():
     assert change(DETECTED, "first_one_by", 5, first=2).first_downbeat == 4
     assert not change(DETECTED, "simplify", False).simplify
     assert not change(DETECTED, "repeats", False).repeats
+    assert change(DETECTED, "divided_in", 3).divided_in == 3
+    assert change(api.Corrections(divided_in=3), "divided_in", corrections.AUTOMATIC) == DETECTED
+    assert change(DETECTED, "divided_in", 7) == DETECTED
     assert change(api.Corrections(tempo="half", repeats=False), "detected", True) == DETECTED
     # a step past an end changes nothing: no correction is made of it
     assert change(DETECTED, "beats_per_bar_by", 1, beats=12) == DETECTED

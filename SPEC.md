@@ -5617,11 +5617,13 @@ so that as many detected downbeats as possible start a bar:
 2. **A bar of another length is visible:** it carries its time signature; it is what is
    played against the beat grid.
 
-## Compound time (module `compound-time`, proposed 2026-12-04)
+## Compound time (module `compound-time`, approved 2026-12-04)
 
-> Status: **proposed**, not approved, nothing built. Asked for by the owner on 2026-12-04
-> ("1 lohnt sich": point 1 of `docs/notation/drum-check.md`). The open question at the end is
-> the owner's.
+> Status: **approved** by the owner on 2026-12-04 ("gebe ich frei"), with the rule for case B
+> proposed at the end. Asked for the same day ("1 lohnt sich": point 1 of
+> `docs/notation/drum-check.md`). Plan: `tasks/plan.md` ("Compound time"), tasks 260–265.
+> Built on 2026-12-04: the core, the correction, the bridge and the GTK app (tasks 260–262);
+> the Mac and Windows apps' row and the owner's check are open (263–265).
 
 **Objective.** A song whose beats divide in three is written in compound time (6/8, 12/8) with
 a dotted quarter as the beat and plain eighths and sixteenths, as Gould has it (*Behind Bars*,
@@ -5644,23 +5646,30 @@ No One Knows (36 %) and Seven Nation Army (27 %), whose scores are in 4/4.
 
 **The rule.**
 1. **Case A, the beat is the dotted quarter.** When more than half of the subdivided beats
-   are divided in three, the song is in compound time: a beat is a dotted quarter, the time
+   are divided in three, and at least eight of them (one triplet fill in a song of quarters
+   is no metre), the song is in compound time: a beat is a dotted quarter, the time
    signature is three times the beats per bar over 8 (2 beats: 6/8, 4 beats: 12/8, 3 beats:
    9/8), and a beat is quantized to three eighths or, where that fits clearly better (the
    advantage the triplet grid needs today), six sixteenths. No triplet bracket is written. A
    bar of another length (module `bar-anchor`) shows its time signature the same way (one beat
    more in 6/8: 9/8).
-2. **Case B, the beat is the eighth** (the open question): a song with three or six beats per
-   bar is written over 8 instead of over 4 (3/8, 6/8), each hit where it is today, with the
-   beams by dotted quarters.
+2. **Case B, the beat is the eighth.** A song with six beats per bar at 140 beats per minute
+   or more (by the median beat: the average says too little where the tracker lost the beat
+   for a while) is counted in eighths: every third beat, counted from the first "one", becomes
+   a dotted-quarter beat and the bar lines stay where they are, so a bar of six eighths is a
+   6/8 bar written as in case A. A beat is added before the song or after it where a beat
+   would fall off, so no hit is lost. Three beats per bar stay 3/4 whatever the tempo.
 3. **Written by the book:** beams join one dotted-quarter beat (153–154); a rest never covers
    more than one beat except a whole empty half of a 12/8 bar and a whole empty bar (161);
    the tempo mark gives the dotted quarter per minute.
 4. **Simplifying and repeats** work on the compound grid as they do on the simple one: the
    common pattern of similar bars, repeat barlines and "N×" only around equal music.
-5. **Corrections.** "Half tempo" and "double tempo" keep their meaning (the beat). A new
-   correction "Beat divided in" (automatic, two, three) overrules the detection, as every
-   correction does.
+5. **Corrections.** They count the tracked beats, as before ("beats per bar" 6 for a song
+   counted in eighths, 2 for a 6/8 by the dotted quarter), so the sheet's time signature is
+   no longer what the controls start from (`Notation.beats_per_bar`). A new correction "Beat
+   divided in" (as detected, two, three; `Corrections.divided_in`) overrules the detection of
+   both cases: "two" is simple time, "three" takes the tracked beat as a dotted quarter. The
+   header shows "♩. = 62" where the tempo counts dotted quarters (`Notation.dotted`).
 6. The marker that follows playback, the hits that are played and the count-in need no change:
    they read beats and bars, not note values. The Mac and Windows apps draw what the core
    writes.
@@ -5685,7 +5694,8 @@ byte for byte as before.
 **Success criteria.**
 1. "Everybody Wants to Rule the World" is written in 6/8 without a triplet bracket; its bar
    lines (`stickler bar-lines`) are not worse than today. The Kill and Happier Than Ever are
-   written in 6/8 (if case B is approved as proposed).
+   written in 6/8. (Met on 2026-12-04: the three sheets change, the other 25 are unchanged
+   byte for byte; the layout of the bars is not touched by case A.)
 2. Believer, No One Knows and Seven Nation Army stay in 4/4 with triplets; the other simple
    songs' sheets are unchanged byte for byte.
 3. `scripts/check.sh task`, the `mac` and `win` workflows green.
@@ -5694,8 +5704,8 @@ byte for byte as before.
 score has 12/8 (two beats per bar by the tracker's downbeats); the existing correction "beats
 per bar" (4) gives 12/8 ("belassen").
 
-**Open question (the owner's): case B.** The owner wants it as automatic as possible, and by
-hand only if that does not work (2026-12-04). Measured the same day
+**Case B (owner, 2026-12-04: "gebe ich frei").** The owner wanted it as automatic as possible,
+and by hand only if that does not work. Measured the same day
 (`data/spike-meter/scripts/meter.py`, outside the repository) on the twelve recordings of the
 Groove MIDI Dataset (Google, CC BY 4.0) that are not in 4/4, with the app's beat tracker:
 
@@ -5710,7 +5720,7 @@ Groove MIDI Dataset (Google, CC BY 4.0) that are not in 4/4, with the app's beat
 The tempo alone does not tell them apart: two of five recordings in 3/4 are as fast as the own
 songs in 6/8, and "three or six beats at 140 or more" would write them over 8. The length of
 the bar does better: every 3/4 recording has three beats per bar, and no own song in simple
-time has six. Proposed: **a song with six beats per bar at 140 beats per minute or more is
+time has six. Decided: **a song with six beats per bar at 140 beats per minute or more is
 written in 6/8** (two dotted quarters), automatically; three beats per bar stay 3/4. That
 catches The Kill and Happier Than Ever; Nothing Else Matters (three beats per bar) stays 3/4
 until the reader sets "beats per bar" to 6. What it gets wrong: a real 6/4 that fast, and a

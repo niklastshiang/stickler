@@ -1129,13 +1129,16 @@ class Corrections:
     """The reader's fixes to a detected beat grid (notation.corrected_grid); the hits never
     change. `tempo`: "half", "normal" or "double"; `beats_per_bar` overrides the detected
     meter; `first_downbeat` (1-based, on the corrected beats) is the first "one", the beats
-    before it form the pickup. `simplify` and `repeats` as in notate."""
+    before it form the pickup. `simplify` and `repeats` as in notate. `divided_in` (2 or 3)
+    says what a beat divides in, instead of the detection: three is compound time (SPEC.md
+    "Compound time")."""
 
     tempo: str = "normal"
     beats_per_bar: int | None = None
     first_downbeat: int | None = None
     simplify: bool = True
     repeats: bool = True
+    divided_in: int | None = None
 
     def __post_init__(self) -> None:  # fail before any model runs
         if self.tempo not in notation.TEMPOS:
@@ -1144,6 +1147,10 @@ class Corrections:
             value = getattr(self, name)
             if value is not None and value < 1:
                 raise ValueError(f"{name} must be at least 1, not {value}")
+        if self.divided_in not in notation.DIVISIONS_IN:
+            raise ValueError(
+                f"divided_in must be one of {notation.DIVISIONS_IN}, not {self.divided_in!r}"
+            )
 
 
 @dataclass(frozen=True)
@@ -1153,12 +1160,14 @@ class Notation:
     pdf_error: str | None  # why there is no PDF (MuseScore missing or failed)
     transcription: SongTranscription
     bars: list[BarTime] = field(default_factory=list)  # every song bar in played order
-    tempo: int = 0  # quarter notes per minute, as written (0: not engraved)
+    tempo: int = 0  # beats per minute, as written (0: not engraved)
     meter: tuple[int, int] = (4, 4)  # time signature, as written
     first_downbeat: int = 1  # the beat (1-based, on the corrected beats) that is the first one
     # why the sheet holds no note (SPEC.md "Say why a sheet is empty"): "no_drums" (no hit was
     # heard) or "no_beat" (hits, but no beat grid to write them on); None: a sheet with notes
     empty: str | None = None
+    dotted: bool = False  # compound time: the written beat (of `tempo`) is a dotted quarter
+    beats_per_bar: int = 4  # on the corrected beats, which the corrections count (not `meter`)
 
 
 def empty_reason(heard: SongTranscription, written: int) -> str | None:
@@ -1351,6 +1360,7 @@ def notate(
             artist=artist if artist is not None else found.get("artist", ""),
             simplify_bars=fix.simplify,
             repeats=fix.repeats,
+            divided_in=fix.divided_in,
         )
         target.write_text(engraving.musicxml, encoding="utf-8")
         first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
@@ -1359,10 +1369,11 @@ def notate(
     e, first = steps.run(engrave)
     empty = empty_reason(t, e.notes)
     bars = [] if empty else e.bars  # an empty sheet has no bar to mark or step through
+    written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
     if not pdf:
-        return Notation(target, None, None, t, bars, e.tempo, e.meter, first, empty)
+        return Notation(target, None, None, t, *written)
     pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
-    return Notation(target, pdf_path, pdf_error, t, bars, e.tempo, e.meter, first, empty)
+    return Notation(target, pdf_path, pdf_error, t, *written)
 
 
 def _export_pdf(musicxml: Path) -> tuple[Path | None, str | None]:

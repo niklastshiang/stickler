@@ -1,5 +1,7 @@
 """Tests for quantization and MusicXML drum notation."""
 
+import re
+
 import music21
 import pytest
 
@@ -725,3 +727,142 @@ def test_the_readers_bar_length_gives_regular_bars():
     _, beats, downbeats = _moved()
     fixed = notation.corrected_grid(beats, downbeats, beats_per_bar=4)
     assert set(_lengths(notation.bar_layout(*fixed))) == {4}
+
+
+# --- Compound time (SPEC.md "Compound time") ---------------------------------------------------
+
+
+def in_three(bars=6, beats_per_bar=2, beat=0.6):
+    """A groove whose beats divide in three: hi-hat on every third of a beat."""
+    notes = []
+    for k in range(bars * beats_per_bar):
+        t0 = k * beat
+        notes += [(t0 + j * beat / 3, HAT, 90) for j in range(3)]
+        notes.append((t0, SNARE if k % 2 else KICK, 100))
+    beats = [k * beat for k in range(bars * beats_per_bar + 1)]
+    return notes, beats, beats[:-1:beats_per_bar]
+
+
+def in_eighths(bars=6, beat=0.4):
+    """A 6/8 groove tracked by the eighth: six beats per bar at 150 per minute."""
+    notes = []
+    for k in range(bars * 6):
+        notes.append((k * beat, HAT, 90))
+        if k % 6 in (0, 3):
+            notes.append((k * beat, KICK if k % 6 == 0 else SNARE, 100))
+    beats = [k * beat for k in range(bars * 6 + 1)]
+    return notes, beats, beats[:-1:6]
+
+
+def test_beats_in_three_are_written_in_six_eight_without_brackets():
+    e = notation.engrave(*in_three())
+    assert e.meter == (6, 8) and e.dotted and e.beats_per_bar == 2
+    assert "<time><beats>6</beats><beat-type>8</beat-type></time>" in e.musicxml
+    assert "tuplet" not in e.musicxml and "time-modification" not in e.musicxml
+    assert e.tempo == 100  # dotted quarters per minute
+    assert (
+        "<beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>100</per-minute>" in e.musicxml
+    )
+    assert '<sound tempo="150"/>' in e.musicxml
+    part = parse(e.musicxml).parts[0]
+    for m in part.getElementsByClass("Measure"):
+        for voice in m.voices or [m]:
+            assert voice.duration.quarterLength == pytest.approx(3.0)
+    hats = [n for n in part.recurse().notes if n.duration.quarterLength == pytest.approx(0.5)]
+    assert len(hats) >= 6 * 2 * 2  # eighths, three to a beat
+
+
+def test_four_beats_in_three_are_twelve_eight_and_half_a_bar_rests_as_one():
+    notes, beats, downbeats = in_three(bars=4, beats_per_bar=4)
+    notes = [n for n in notes if not 0.6 * 2 <= n[0] < 0.6 * 4]  # bar 1: second half empty
+    e = notation.engrave(notes, beats, downbeats)
+    assert e.meter == (12, 8)
+    first = e.musicxml.split("</measure>")[0]
+    assert "<rest/><duration>36</duration><voice>1</voice><type>half</type><dot/>" in first
+
+
+def test_a_beat_in_three_is_beamed_as_one_group():
+    xml = notation.to_musicxml(*in_three())
+    first = xml.split("</measure>")[0].split("<backup>")[0]
+    assert re.findall(r'<beam number="1">(\w+)</beam>', first) == ["begin", "continue", "end"] * 2
+
+
+def test_sixteenths_in_compound_time_where_they_fit_clearly_better():
+    notes, beats, downbeats = in_three()
+    notes.append((0.6 * 4 + 0.1, SNARE, 100))  # a sixth of a beat after the fifth beat
+    q = notation.quantize(notes, beats, grids=notation.COMPOUND_GRIDS)
+    assert notation.QNote(4, (1, 6), SNARE, 100) in q
+    assert all(n.position[1] == 3 for n in q if n.beat != 4)
+    assert "<type>16th</type>" in notation.to_musicxml(notes, beats, downbeats)
+
+
+def test_a_length_of_five_sixteenths_is_written_as_values_that_exist():
+    assert notation._values(15, notation.COMPOUND_BEAT) == [12, 3]
+    assert notation._values(9, notation.DIVISIONS) == [9]
+
+
+def test_a_shuffle_stays_in_simple_time_with_triplets():
+    notes, beats, downbeats = in_three(bars=8, beats_per_bar=4)
+    straight = [(k * 0.6 + 0.3, HAT, 90) for k in range(32, 96)]  # twice as many beats in two
+    beats = [k * 0.6 for k in range(97)]
+    e = notation.engrave(notes + straight, beats, beats[:-1:4])
+    assert e.meter == (4, 4) and not e.dotted
+    assert "<actual-notes>3</actual-notes>" in e.musicxml
+
+
+def test_one_triplet_fill_is_no_compound_time():
+    notes = [(k * 0.5 + j * 0.5 / 3, SNARE, 100) for k in range(4) for j in range(3)]
+    e = notation.engrave(notes, BEATS, DOWNBEATS)
+    assert e.meter == (4, 4) and "<actual-notes>3</actual-notes>" in e.musicxml
+
+
+def test_six_fast_beats_per_bar_are_six_eight_by_dotted_quarters():
+    notes, beats, downbeats = in_eighths()
+    e = notation.engrave(notes, beats, downbeats)
+    assert e.meter == (6, 8) and e.dotted
+    assert e.beats_per_bar == 6  # the reader's corrections count the tracked beats
+    assert e.tempo == 50 and len(e.bars) == 6
+    assert [round(bar.start, 3) for bar in e.bars] == [round(k * 2.4, 3) for k in range(6)]
+    assert e.notes == len(notes)
+
+
+def test_six_slow_beats_or_three_fast_ones_stay_in_quarters():
+    notes, beats, downbeats = in_eighths(beat=0.5)  # 120 per minute
+    assert notation.engrave(notes, beats, downbeats).meter == (6, 4)
+    notes, beats, downbeats = in_eighths()
+    assert notation.engrave(notes, beats, beats[:-1:3]).meter == (3, 4)
+
+
+def test_counted_in_eighths_with_a_pickup_keeps_every_hit():
+    notes, beats, downbeats = in_eighths()
+    e = notation.engrave(notes, beats, beats[4:-1:6])  # the first "one" is the fifth beat
+    assert e.meter == (6, 8) and e.notes == len(notes)
+    assert round(e.bars[1].start, 3) == round(beats[4], 3)
+
+
+def test_the_readers_word_on_the_division_wins():
+    notes, beats, downbeats = in_three()
+    e = notation.engrave(notes, beats, downbeats, divided_in=2)
+    assert e.meter == (2, 4) and not e.dotted and "<actual-notes>3</actual-notes>" in e.musicxml
+    e = notation.engrave(groove(), BEATS, DOWNBEATS, divided_in=3)
+    assert e.meter == (12, 8) and e.dotted and e.notes
+    notes, beats, downbeats = in_eighths()
+    assert notation.engrave(notes, beats, downbeats, divided_in=2).meter == (6, 4)
+    with pytest.raises(ValueError, match="divided_in"):
+        notation.engrave(notes, beats, downbeats, divided_in=4)
+
+
+def test_a_bar_of_another_length_in_compound_time_shows_its_time_signature():
+    notes, beats, _ = in_three(bars=19)
+    downbeats = [beats[k] for k in [*range(0, 18, 2), *range(19, 38, 2)]]  # one bar of three
+    e = notation.engrave(notes, beats, downbeats)
+    assert e.meter == (6, 8)
+    assert "<time><beats>9</beats><beat-type>8</beat-type></time>" in e.musicxml
+
+
+def test_simplify_and_repeats_work_on_the_compound_grid():
+    notes, beats, downbeats = in_three(bars=8)
+    notes.append((0.6 * 6 + 0.2, SNARE, 60))  # one bar differs by one hit
+    e = notation.engrave(notes, beats, downbeats, simplify_bars=True, repeats=True)
+    assert 'times="8"' in e.musicxml and "tuplet" not in e.musicxml
+    assert [bar.written for bar in e.bars] == [1] * 8

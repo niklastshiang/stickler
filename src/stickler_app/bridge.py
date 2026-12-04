@@ -139,6 +139,7 @@ def _result(state: session.Result) -> dict[str, Any]:
         "seconds": state.info.seconds,
         "tempo": state.notation.tempo,
         "meter": [num, den],
+        "dotted": state.notation.dotted,  # the tempo counts dotted quarters (compound time)
         "musicxml": str(state.notation.musicxml),
         "corrections": dataclasses.asdict(state.wanted),
         "correcting": state.pending is not None,
@@ -160,7 +161,7 @@ def _controls(state: session.Result) -> corrections.Controls:
     """What the corrections controls show for the wanted values (SPEC.md "Mac corrections")."""
     engraved = state.notation
     return corrections.controls(
-        state.wanted, beats_per_bar=engraved.meter[0], first_one=engraved.first_downbeat
+        state.wanted, beats_per_bar=engraved.beats_per_bar, first_one=engraved.first_downbeat
     )
 
 
@@ -606,6 +607,10 @@ class Bridge:
                 raise _bad_argument(name)
         elif name in ("beats_per_bar", "beats_per_bar_by", "first_one", "first_one_by"):
             value = _whole(command, name)
+        elif name == "divided_in":
+            value = _whole(command, name)
+            if value not in (corrections.AUTOMATIC, 2, 3):
+                raise _bad_argument(name)
         else:
             value = _flag(command, name)
             if name == "detected" and not value:

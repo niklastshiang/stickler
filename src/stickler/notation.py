@@ -25,6 +25,18 @@ import numpy as np
 DIVISIONS = 12  # per quarter note: 16th = 3, triplet 8th = 4
 GRIDS = (4, 3)  # sixteenths, eighth-note triplets
 TRIPLET_ADVANTAGE = 0.5  # triplets must halve the timing error to be chosen
+# Compound time (SPEC.md "Compound time"): the beat is a dotted quarter of three eighths or,
+# where they halve the timing error, six sixteenths.
+COMPOUND_GRIDS = (3, 6)
+COMPOUND_BEAT = 18  # a dotted quarter, in DIVISIONS
+COMPOUND_SHARE = 0.5  # more than this share of the subdivided beats in three: compound time
+COMPOUND_MIN_BEATS = 8  # and at least this many of them: one triplet fill is no metre
+# A song counted in eighths: six beats per bar this fast are a 6/8 bar (measured 2026-12-04:
+# recordings in 3/4 have three beats per bar at up to 200 per minute, the own songs in 6/8 and
+# 12/8 that are tracked by the eighth have six at 158 and 188).
+EIGHTH_BEATS_PER_BAR = 6
+EIGHTH_BEAT_TEMPO = 140
+DIVISIONS_IN = (None, 2, 3)  # the reader's "beat divided in": detected, two, three
 
 
 @dataclass(frozen=True)
@@ -76,18 +88,24 @@ class QNote:
     velocity: int
 
 
-def _grid(fracs: list[float]) -> int:
+def _grid(fracs: list[float], grids: tuple[int, int] = GRIDS) -> int:
     def error(g: int) -> float:
         return float(np.mean([abs(f - round(f * g) / g) for f in fracs]))
 
-    return 3 if error(3) < TRIPLET_ADVANTAGE * error(4) else 4
+    usual, other = grids
+    return other if error(other) < TRIPLET_ADVANTAGE * error(usual) else usual
 
 
 def quantize(
-    notes: list[tuple[float, int, int]], beats: list[float], min_velocity: int = 0
+    notes: list[tuple[float, int, int]],
+    beats: list[float],
+    min_velocity: int = 0,
+    grids: tuple[int, int] = GRIDS,
 ) -> list[QNote]:
     """(time, pitch, velocity) → hits on the beat grid. Hits outside the grid or quieter than
-    `min_velocity` are dropped; the same drum twice on one slot keeps the louder hit."""
+    `min_velocity` are dropped; the same drum twice on one slot keeps the louder hit. `grids`:
+    the slots per beat, the usual ones and those that must fit clearly better (GRIDS in simple
+    time, COMPOUND_GRIDS in compound time)."""
     b = np.asarray(beats, dtype=float)
     n_beats = len(b) - 1
     per_beat: dict[int, list[tuple[float, int, int]]] = {}
@@ -98,7 +116,7 @@ def quantize(
         if velocity < min_velocity or not 0 <= i < n_beats:
             continue
         per_beat.setdefault(i, []).append(((t - b[i]) / (b[i + 1] - b[i]), pitch, velocity))
-    grid = {i: _grid([f for f, _, _ in hits]) for i, hits in per_beat.items()}
+    grid = {i: _grid([f for f, _, _ in hits], grids) for i, hits in per_beat.items()}
     best: dict[tuple[int, tuple[int, int], int], int] = {}
     for i, hits in per_beat.items():
         g = grid[i]
@@ -111,6 +129,14 @@ def quantize(
             key = (beat, (slot, grid.get(beat, g) if slot == 0 else g), pitch)
             best[key] = max(velocity, best.get(key, 0))
     return sorted(QNote(beat, pos, pitch, vel) for (beat, pos, pitch), vel in best.items())
+
+
+def divided_in_three(q: list[QNote]) -> bool:
+    """Whether most beats that are subdivided at all (simple grids) are divided in three, and
+    more than a fill's worth of them."""
+    grid = {n.beat: n.position[1] for n in q if n.position[0]}
+    threes = sum(1 for g in grid.values() if g == 3)
+    return threes >= COMPOUND_MIN_BEATS and threes > COMPOUND_SHARE * len(grid)
 
 
 def _nearest_index(beats: np.ndarray, t: float) -> int:
@@ -135,6 +161,7 @@ _TYPES = {
     6: ("eighth", 0),
     9: ("eighth", 1),
     12: ("quarter", 0),
+    18: ("quarter", 1),
     24: ("half", 0),
     36: ("half", 1),
     48: ("whole", 0),
@@ -208,34 +235,38 @@ def _note_xml(
     return "".join(parts)
 
 
-def _measure_rest_xml(beats: int, voice: int = 1) -> str:
+def _measure_rest_xml(duration: int, voice: int = 1) -> str:
     return (
-        f'<note><rest measure="yes"/><duration>{beats * DIVISIONS}</duration>'
-        f"<voice>{voice}</voice></note>"
+        f'<note><rest measure="yes"/><duration>{duration}</duration><voice>{voice}</voice></note>'
     )
 
 
 def _voice_xml(
-    bar: list[int], hits: dict[int, list[QNote]], voice: int, ghost: int, merge_halves: bool
+    bar: list[int],
+    hits: dict[int, list[QNote]],
+    voice: int,
+    ghost: int,
+    merge_halves: bool,
+    beat: int = DIVISIONS,
 ) -> list[str]:
     """One voice of one bar. Two empty beats that form half of a bar (beats 1-2 or 3-4 of an
     even meter) become one half rest instead of two quarter rests; two beats of plain eighths
-    that form half of a bar share one beam."""
+    that form half of a bar share one beam. `beat`: a beat's length in DIVISIONS."""
     out: list[str] = []
     k = 0
     while k < len(bar):
         pair = merge_halves and k % 2 == 0 and k + 1 < len(bar)
         if pair and not hits.get(bar[k]) and not hits.get(bar[k + 1]):
-            out.append(_note_xml(None, 2 * DIVISIONS, False, voice=voice))
+            out.append(_note_xml(None, 2 * beat, False, voice=voice))
             k += 2
             continue
         first = _EIGHTH_BEAMS.get(_slots(hits.get(bar[k], [])))
         if pair and first and _slots(hits.get(bar[k + 1], [])) == _TWO_EIGHTHS:
-            out.extend(_beat_xml(hits[bar[k]], voice, ghost, first))
-            out.extend(_beat_xml(hits[bar[k + 1]], voice, ghost, ["continue", "end"]))
+            out.extend(_beat_xml(hits[bar[k]], voice, ghost, first, beat))
+            out.extend(_beat_xml(hits[bar[k + 1]], voice, ghost, ["continue", "end"], beat))
             k += 2
             continue
-        out.extend(_beat_xml(hits.get(bar[k], []), voice, ghost))
+        out.extend(_beat_xml(hits.get(bar[k], []), voice, ghost, None, beat))
         k += 1
     return out
 
@@ -253,23 +284,43 @@ def _slots(hits: list[QNote]) -> frozenset[tuple[int, int]]:
     return frozenset(h.position for h in hits)
 
 
+def _values(duration: int, beat: int) -> list[int]:
+    """A length as note values that exist. In simple time every length inside a beat is one
+    value; a dotted-quarter beat knows lengths that are not (five sixteenths: a quarter and a
+    sixteenth)."""
+    if beat == DIVISIONS:
+        return [duration]
+    out = []
+    while duration:
+        out.append(max(v for v in _TYPES if v <= duration))
+        duration -= out[-1]
+    return out
+
+
 def _beat_xml(
-    hits: list[QNote], voice: int, ghost_velocity: int, beams: list[str | None] | None = None
+    hits: list[QNote],
+    voice: int,
+    ghost_velocity: int,
+    beams: list[str | None] | None = None,
+    beat: int = DIVISIONS,
 ) -> list[str]:
-    """One beat of one voice: rests and chords that add up to a quarter note. `beams` replaces
-    the beat's own beam values when the beam continues from or into a neighbouring beat."""
+    """One beat of one voice: rests and chords that add up to the beat (`beat` DIVISIONS: a
+    quarter note, or a dotted quarter in compound time). `beams` replaces the beat's own beam
+    values when the beam continues from or into a neighbouring beat."""
     if not hits:
-        return [_note_xml(None, DIVISIONS, False, voice=voice)]
+        return [_note_xml(None, beat, False, voice=voice)]
     g = hits[0].position[1]
-    unit = DIVISIONS // g
+    unit = beat // g
     slots = sorted({h.position[0] for h in hits})
     items: list[tuple[int, list[QNote]]] = []
     if slots[0] > 0:
-        items.append((slots[0] * unit, []))
+        items.extend((value, []) for value in _values(slots[0] * unit, beat))
     for k, slot in enumerate(slots):
         end = slots[k + 1] if k + 1 < len(slots) else g
-        items.append(((end - slot) * unit, [h for h in hits if h.position[0] == slot]))
-    triplet = g == 3 and len(items) > 1
+        first, *rests = _values((end - slot) * unit, beat)
+        items.append((first, [h for h in hits if h.position[0] == slot]))
+        items.extend((value, []) for value in rests)
+    triplet = beat == DIVISIONS and g == 3 and len(items) > 1
     if beams is None:
         beams = _beams([bool(chord) and _flagged(duration, triplet) for duration, chord in items])
     out = []
@@ -471,14 +522,17 @@ SIMILARITY = 0.8  # Jaccard index of the hit patterns
 MIN_GROUP = 3
 
 
-def _key(n: QNote, start: int) -> tuple[int, int, int]:
+def _key(n: QNote, start: int, beat: int = DIVISIONS) -> tuple[int, int, int]:
     slot, per_beat = n.position
-    return (n.beat - start, slot * DIVISIONS // per_beat, n.pitch)
+    return (n.beat - start, slot * beat // per_beat, n.pitch)
 
 
-def _beat_grid(slots: set[int]) -> int | None:
+def _beat_grid(slots: set[int], beat: int = DIVISIONS) -> int | None:
     """Slots per beat for positions given in DIVISIONS: 3 if the beat has triplet eighths,
-    4 for sixteenths, None if it mixes both."""
+    4 for sixteenths, None if it mixes both. In compound time (`beat` is a dotted quarter): 3
+    for eighths, 6 for sixteenths."""
+    if beat == COMPOUND_BEAT:
+        return 3 if all(s % (beat // 3) == 0 for s in slots) else 6
     if all(s % (DIVISIONS // 3) == 0 for s in slots) and any(s for s in slots):
         return 3
     if all(s % (DIVISIONS // 4) == 0 for s in slots):
@@ -497,17 +551,19 @@ def simplify(
     similarity: float = SIMILARITY,
     min_group: int = MIN_GROUP,
     n_beats: int | None = None,
+    beat: int = DIVISIONS,
 ) -> list[QNote]:
     """Groups similar bars of equal length and gives every bar of a group with at least
     `min_group` bars the group's majority pattern (hits at least half of its bars have).
     `n_beats`: number of beat intervals; nothing is added at or beyond it (the last bar may
-    reach past the tracked beats)."""
+    reach past the tracked beats). `beat`: a beat's length in DIVISIONS (COMPOUND_BEAT for
+    hits on the compound grids)."""
     in_bar: dict[int, list[QNote]] = {k: [] for k in range(len(bars))}
     bar_of = {beat: k for k, bar in enumerate(bars) for beat in bar}
     outside = []
     for n in notes:
         (in_bar[bar_of[n.beat]] if n.beat in bar_of else outside).append(n)
-    keys = [frozenset(_key(n, bars[k][0]) for n in in_bar[k]) for k in range(len(bars))]
+    keys = [frozenset(_key(n, bars[k][0], beat) for n in in_bar[k]) for k in range(len(bars))]
 
     groups: list[list[int]] = []
     reps: list[frozenset] = []
@@ -544,11 +600,11 @@ def simplify(
         velocity: dict[tuple[int, int, int], list[int]] = {}
         for other in g:
             for n in in_bar[other]:
-                velocity.setdefault(_key(n, bars[other][0]), []).append(n.velocity)
+                velocity.setdefault(_key(n, bars[other][0], beat), []).append(n.velocity)
         slots_of: dict[int, set[int]] = {}
-        for beat, slot, _ in rep:
-            slots_of.setdefault(beat, set()).add(slot)
-        grids = {beat: _beat_grid(slots) for beat, slots in slots_of.items()}
+        for i, slot, _ in rep:
+            slots_of.setdefault(i, set()).add(slot)
+        grids = {i: _beat_grid(slots, beat) for i, slots in slots_of.items()}
         for k in g:
             if len(g) < min_group:
                 out.extend(in_bar[k])
@@ -556,14 +612,12 @@ def simplify(
             start = bars[k][0]
             # a beat whose majority mixes sixteenths and triplets keeps the bar's own hits
             out.extend(n for n in in_bar[k] if grids.get(n.beat - start, 4) is None)
-            for beat, slot, pitch in sorted(rep):
-                if (grid := grids[beat]) is None or (
-                    n_beats is not None and start + beat >= n_beats
-                ):
+            for i, slot, pitch in sorted(rep):
+                if (grid := grids[i]) is None or (n_beats is not None and start + i >= n_beats):
                     continue
-                vels = sorted(velocity[(beat, slot, pitch)])
-                unit = DIVISIONS // grid
-                out.append(QNote(start + beat, (slot // unit, grid), pitch, vels[len(vels) // 2]))
+                vels = sorted(velocity[(i, slot, pitch)])
+                unit = beat // grid
+                out.append(QNote(start + i, (slot // unit, grid), pitch, vels[len(vels) // 2]))
     out.extend(n for k in range(len(bars)) if not keys[k] for n in in_bar[k])
     return sorted(out)
 
@@ -583,9 +637,11 @@ class BarTime:
 class Engraving:
     musicxml: str
     bars: list[BarTime]
-    tempo: int  # quarter notes per minute, as written
+    tempo: int  # beats per minute, as written (quarter notes, or dotted quarters: `dotted`)
     meter: tuple[int, int]  # time signature, as written
     notes: int = 0  # the notes written; none: the sheet is empty (SPEC.md "empty-sheet")
+    dotted: bool = False  # compound time: the written beat is a dotted quarter
+    beats_per_bar: int = 4  # of the grid that was given (the reader's corrections count on it)
 
 
 def _credits(title: str, artist: str) -> str:
@@ -623,6 +679,34 @@ def _beat_time(b: np.ndarray, i: int) -> float:
     return float(b[-1]) + (i - (len(b) - 1)) * step
 
 
+def _tempo(b: np.ndarray) -> float:
+    """Beats per minute."""
+    return 60.0 * (len(b) - 1) / float(b[-1] - b[0]) if len(b) > 1 else 120.0
+
+
+def _counted_in_eighths(beats: list[float], layout: BarLayout) -> bool:
+    """Six fast beats to a bar: the tracker counts the eighths of a 6/8 bar. Fast by the
+    median beat: where the tracker lost the beat for a while, the average says too little."""
+    if layout.num != EIGHTH_BEATS_PER_BAR or len(beats) < 4:
+        return False
+    return 60.0 / float(np.median(np.diff(beats))) >= EIGHTH_BEAT_TEMPO
+
+
+def _dotted_grid(beats: list[float], layout: BarLayout) -> tuple[list[float], list[float]]:
+    """The grid of a song counted in eighths, by dotted quarters: every third beat, counted
+    from the first "one" (one beat is added before the song or after it where that would drop
+    a beat, so no hit falls off the grid), and the bar lines of the layout as downbeats."""
+    b = list(beats)
+    start = layout.first % 3
+    kept = b[start::3]
+    if start:
+        kept.insert(0, kept[0] - (kept[1] - kept[0]))
+    if (len(b) - 1 - start) % 3:
+        kept.append(kept[-1] + (kept[-1] - kept[-2]))
+    lines = [b[bar[0]] for bar in layout.bars if layout.first <= bar[0] < len(b)]
+    return kept, lines
+
+
 def engrave(
     notes: list[tuple[float, int, int]],
     beats: list[float],
@@ -634,22 +718,42 @@ def engrave(
     ghost_velocity: int = 0,
     simplify_bars: bool = False,
     repeats: bool = False,
+    divided_in: int | None = None,
 ) -> Engraving:
     """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
     bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
     readability, `simplify_bars` gives similar bars their common pattern (see simplify) and
-    `repeats` writes runs of equal bars or phrases once, between repeat signs."""
+    `repeats` writes runs of equal bars or phrases once, between repeat signs. A song whose
+    beats divide in three, or that is counted in fast eighths, six to a bar, is written in
+    compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
+    what a beat divides in, instead of the detection."""
+    if divided_in not in DIVISIONS_IN:
+        raise ValueError(f"divided_in must be one of {DIVISIONS_IN}, not {divided_in!r}")
     q = quantize(notes, beats, min_velocity)
-    b = np.asarray(beats, dtype=float)
     layout = bar_layout(beats, downbeats)
+    beats_per_bar = layout.num
+    compound = divided_in == 3 or (divided_in is None and divided_in_three(q))
+    if divided_in is None and not compound and _counted_in_eighths(beats, layout):
+        beats, downbeats = _dotted_grid(beats, layout)
+        layout, compound = bar_layout(beats, downbeats), True
+    b = np.asarray(beats, dtype=float)
+    beat = COMPOUND_BEAT if compound else DIVISIONS
+    if compound:
+        q = quantize(notes, beats, min_velocity, COMPOUND_GRIDS)
     bars, pickup, num, den = layout.bars, layout.pickup, layout.num, layout.den
+
+    def time_xml(length: int) -> str:
+        over = (3 * length, 8) if compound else (length, den)
+        return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
+
     if simplify_bars:
-        q = simplify(q, bars, n_beats=len(beats) - 1)
+        q = simplify(q, bars, n_beats=len(beats) - 1, beat=beat)
     by_voice: dict[tuple[int, int], list[QNote]] = {}
     for n in q:
         by_voice.setdefault((STAFF.get(n.pitch, OTHER).voice, n.beat), []).append(n)
     # average beat over the song: Beat This! rounds single beats to its 20 ms frame grid
-    tempo = round(60.0 * (len(b) - 1) / float(b[-1] - b[0])) if len(b) > 1 else 120
+    tempo = round(_tempo(b))
+    sounding = round(1.5 * _tempo(b)) if compound else tempo  # in quarter notes per minute
     used = sorted({n.pitch for n in q})
 
     # Readability: an empty bar is one whole-bar rest, a run of them one multi-measure rest
@@ -679,12 +783,12 @@ def engrave(
         if m == 0:
             attributes += (
                 f"<divisions>{DIVISIONS}</divisions><key><fifths>0</fifths></key>"
-                f"<time><beats>{num}</beats><beat-type>{den}</beat-type></time>"
+                f"{time_xml(num)}"
                 "<clef><sign>percussion</sign><line>2</line></clef>"
             )
         elif len(bar) != written_length:  # a bar of another length, or the usual one again
             written_length = len(bar)
-            attributes += f"<time><beats>{len(bar)}</beats><beat-type>{den}</beat-type></time>"
+            attributes += time_xml(len(bar))
         if m in multi_rest:
             attributes += (
                 f"<measure-style><multiple-rest>{multi_rest[m]}</multiple-rest></measure-style>"
@@ -693,12 +797,14 @@ def engrave(
             # attributes of a bar starting a multi-measure rest (MusicXML allows either order)
             body.append(
                 '<direction placement="above"><direction-type><metronome>'
-                f"<beat-unit>quarter</beat-unit><per-minute>{tempo}</per-minute>"
-                f'</metronome></direction-type><sound tempo="{tempo}"/></direction>'
+                f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if compound else ''}"
+                f"<per-minute>{tempo}</per-minute>"
+                f'</metronome></direction-type><sound tempo="{sounding}"/></direction>'
             )
         if attributes:
             body.append(f"<attributes>{attributes}</attributes>")
-        merge = den == 4 and len(bar) % 2 == 0 and not implicit
+        # half of a bar as one rest: of an even bar of quarters, of a 12/8 bar
+        merge = (len(bar) == 4 if compound else den == 4 and len(bar) % 2 == 0) and not implicit
         meta = "".join(body)
         body = []
         for voice in (1, 2):
@@ -706,11 +812,11 @@ def engrave(
             if voice == 2:
                 if not hits:
                     continue
-                body.append(f"<backup><duration>{len(bar) * DIVISIONS}</duration></backup>")
+                body.append(f"<backup><duration>{len(bar) * beat}</duration></backup>")
             if not hits and not implicit:
-                body.append(_measure_rest_xml(len(bar), voice))
+                body.append(_measure_rest_xml(len(bar) * beat, voice))
                 continue
-            body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge))
+            body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge, beat))
         measures.append(_Measure(implicit, empty[m], meta, "".join(body)))
     blocks = _repeat_blocks(measures) if repeats else [(k, 1, 1) for k in range(len(measures))]
     out = []
@@ -774,7 +880,8 @@ def engrave(
         f"{instruments}</score-part></part-list>"
         f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
     )
-    return Engraving(musicxml, bar_map, tempo, (num, den), len(q))
+    meter = (3 * num, 8) if compound else (num, den)
+    return Engraving(musicxml, bar_map, tempo, meter, len(q), compound, beats_per_bar)
 
 
 # --- Legend (module `legend`): which staff positions a sheet uses, and a score that names them -

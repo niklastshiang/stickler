@@ -810,6 +810,29 @@ def test_a_sheet_without_notes_says_why(tmp_path, monkeypatch):
     assert one.empty is None and one.bars  # a single note is a sheet
 
 
+def test_a_song_in_three_is_notated_in_compound_time_and_the_reader_can_overrule_it(
+    tmp_path, monkeypatch
+):
+    """SPEC.md "Compound time": the sheet says 6/8 and counts dotted quarters; the corrections
+    still count the tracked beats."""
+    beats = [k * 0.6 for k in range(25)]
+    hits = [(k * 0.6 + j * 0.2, 42, 90) for k in range(24) for j in range(3)]
+    heard = (hits, beats, beats[:-1:2])
+    found = _notate_with(tmp_path, monkeypatch, *heard)
+    assert found.meter == (6, 8) and found.dotted and found.tempo == 100
+    assert found.beats_per_bar == 2 and len(found.bars) == 12
+    audio = found.transcription.audio
+    kw = {"pdf": False, "cache_dir": tmp_path}
+    plain = api.notate(
+        audio, tmp_path / "p.musicxml", corrections=api.Corrections(divided_in=2), **kw
+    )
+    assert plain.meter == (2, 4) and not plain.dotted
+    wide = api.notate(
+        audio, tmp_path / "w.musicxml", corrections=api.Corrections(beats_per_bar=4), **kw
+    )
+    assert wide.meter == (12, 8) and wide.beats_per_bar == 4
+
+
 def test_corrections_change_the_bars_but_never_the_hits(tmp_path, monkeypatch):
     audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)  # 8 beats of 0.5 s, 4/4
     target = tmp_path / "o.musicxml"
@@ -1507,7 +1530,10 @@ def test_finale_after_the_last_spot(monkeypatch, tmp_path):
     assert "SHOWDOWN" in text and "Badges:" in text
 
 
-@pytest.mark.parametrize("kw", [{"tempo": "triple"}, {"beats_per_bar": 0}, {"first_downbeat": -1}])
+@pytest.mark.parametrize(
+    "kw",
+    [{"tempo": "triple"}, {"beats_per_bar": 0}, {"first_downbeat": -1}, {"divided_in": 4}],
+)
 def test_impossible_corrections_fail_before_any_model_runs(kw):
     with pytest.raises(ValueError):
         api.Corrections(**kw)

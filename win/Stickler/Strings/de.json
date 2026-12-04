@@ -17,6 +17,7 @@
   "Bars, repeats, beams": "Takte, Wiederholungen, Balken",
   "Bass Drum": "Bassdrum",
   "Beat": "Beat",
+  "Beat divided in": "Schlag geteilt in",
   "Beat {number}": "Schlag {number}",
   "Beats before it are a pickup": "Schläge davor sind ein Auftakt",
   "Beats per bar": "Schläge pro Takt",
@@ -224,6 +225,7 @@
   "This is not possible right now.": "Das geht gerade nicht.",
   "This removes Stickler and frees {size}. Your songs and exports stay.": "Das entfernt Stickler und gibt {size} frei. Deine Songs und Exporte bleiben.",
   "This removes Stickler, its models and the saved analyses. Your songs and exports stay.": "Das entfernt Stickler, seine Modelle und die gespeicherten Analysen. Deine Songs und Exporte bleiben.",
+  "Three": "Drei",
   "To edit in MuseScore or another notation program": "Zum Bearbeiten in MuseScore oder einem anderen Notenprogramm",
   "To hear the drums, Stickler needs a trained model. It is downloaded once; after that, everything runs on this computer, offline.": {
     "one": "Um das Schlagzeug zu hören, braucht Stickler ein trainiertes Modell. Es wird einmal heruntergeladen; danach läuft alles auf diesem Computer, ohne Internet.",
@@ -233,6 +235,7 @@
   "To remove it, run in a terminal:": "Um es zu entfernen, führe im Terminal aus:",
   "Together, on disk": "Zusammen auf der Festplatte",
   "Try Again": "Erneut versuchen",
+  "Two": "Zwei",
   "Uninstall": "Deinstallieren",
   "Uninstall Stickler?": "Stickler deinstallieren?",
   "Uninstall Stickler…": "Stickler deinstallieren …",

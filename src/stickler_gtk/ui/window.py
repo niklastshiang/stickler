@@ -916,7 +916,7 @@ class Window(Adw.ApplicationWindow):
                     )
             self.panel.show_values(
                 state.wanted,
-                beats_per_bar=state.notation.meter[0],
+                beats_per_bar=state.notation.beats_per_bar,
                 first_one=state.notation.first_downbeat,
             )
             self.pages.set_visible_child_name("result")

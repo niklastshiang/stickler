@@ -806,6 +806,11 @@ def test_the_corrections_panel_shows_values_and_reports_each_change():
     assert changes[-1].tempo == "half"
     panel.simplify.set_active(False)
     assert changes[-1].simplify is False
+    assert panel.division.get_active_name() == "0"  # as detected
+    panel.division.set_active_name("3")
+    assert changes[-1].divided_in == 3
+    panel.division.set_active_name("0")
+    assert changes[-1].divided_in is None
     panel.show_values(changes[-1], beats_per_bar=3, first_one=1)
     assert panel.back.get_sensitive()
     count = len(changes)

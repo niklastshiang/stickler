@@ -218,7 +218,9 @@ def test_a_song_becomes_a_result_with_events_in_order(monkeypatch, tmp_path):
             "first_downbeat": None,
             "simplify": True,
             "repeats": True,
+            "divided_in": None,
         }
+        assert result["dotted"] is False and result["controls"]["divided_in"] == 0
         assert not result["correcting"]
         assert result["can_export"] and result["can_close"] and not result["can_cancel"]
         analysing = [s for s in running.states() if s["kind"] == "analysing"]
@@ -951,6 +953,7 @@ def test_a_result_carries_what_the_corrections_controls_show_and_its_sheet(monke
             "simplify": True,
             "repeats": True,
             "corrected": False,
+            "divided_in": 0,
         }
         assert isinstance(result["sheet"], int)
     finally:
@@ -1000,6 +1003,14 @@ def test_each_correction_is_kept_in_range_and_one_that_changes_nothing_sends_no_
         running.send("correct", simplify=False)
         shown = running.state()["controls"]
         assert (shown["repeats"], shown["simplify"]) == (False, False)
+        running.send("correct", divided_in=3)
+        assert running.state()["controls"]["divided_in"] == 3
+        assert running.state()["corrections"]["divided_in"] == 3
+        seen = len(running.states())
+        assert running.send("correct", divided_in=3)["ok"]
+        assert len(running.states()) == seen
+        running.send("correct", divided_in=0)
+        assert running.state()["corrections"]["divided_in"] is None
     finally:
         running.stop()
 
@@ -1019,6 +1030,9 @@ def test_a_correction_needs_one_valid_change(monkeypatch, tmp_path):
             {"beats_per_bar_by": None},
             {"simplify": "no"},
             {"repeats": 0},
+            {"divided_in": 4},
+            {"divided_in": "3"},
+            {"divided_in": True},
             {"detected": False},
         ):
             assert running.send("correct", **bad)["error"]["code"] == "bad_argument", bad

@@ -53,6 +53,28 @@ class CorrectionsPanel(Gtk.Box):
         tempo_box.append(self.tempo)
         tempo_row.set_child(tempo_box)
 
+        self.division = Adw.ToggleGroup(valign=Gtk.Align.CENTER)
+        self.division.update_property([Gtk.AccessibleProperty.LABEL], [_("Beat divided in")])
+        for number, label in (
+            (corrections.AUTOMATIC, _("As Detected")),
+            (2, _("Two")),
+            (3, _("Three")),
+        ):
+            self.division.add(Adw.Toggle(name=str(number), label=label))
+        self.division.connect("notify::active-name", lambda *_a: self._division_changed())
+        division_row = Adw.PreferencesRow(activatable=False)
+        division_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=8,
+            margin_top=10,
+            margin_bottom=10,
+            margin_start=12,
+            margin_end=12,
+        )
+        division_box.append(Gtk.Label(label=_("Beat divided in"), xalign=0))
+        division_box.append(self.division)
+        division_row.set_child(division_box)
+
         self.beats = Adw.SpinRow.new_with_range(corrections.FEWEST_BEATS, corrections.MOST_BEATS, 1)
         self.beats.set_title(_("Beats per bar"))
         self.beats.connect("notify::value", lambda *_a: self._beats_changed())
@@ -79,7 +101,7 @@ class CorrectionsPanel(Gtk.Box):
             first_row.add_suffix(widget)
 
         beat = Adw.PreferencesGroup(title=_("Beat"))
-        for row in (tempo_row, self.beats, first_row):
+        for row in (tempo_row, self.beats, first_row, division_row):
             beat.add(row)
 
         self.simplify = Adw.SwitchRow(
@@ -116,6 +138,7 @@ class CorrectionsPanel(Gtk.Box):
             self.first_one.set_label(shown.first_one_label)
             self.earlier.set_sensitive(shown.earlier)
             self.later.set_sensitive(shown.later)
+            self.division.set_active_name(str(shown.divided_in))
             self.simplify.set_active(shown.simplify)
             self.repeats.set_active(shown.repeats)
             self.back.set_sensitive(shown.corrected)
@@ -132,6 +155,10 @@ class CorrectionsPanel(Gtk.Box):
 
     def _tempo_changed(self) -> None:
         self._report(corrections.with_tempo(self.fix, self.tempo.get_active_name() or "normal"))
+
+    def _division_changed(self) -> None:
+        chosen = int(self.division.get_active_name() or corrections.AUTOMATIC)
+        self._report(corrections.with_division(self.fix, chosen))
 
     def _beats_changed(self) -> None:
         beats = round(self.beats.get_value())

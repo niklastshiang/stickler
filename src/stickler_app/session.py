@@ -63,7 +63,8 @@ class Result:
         if self.notation.empty:
             return self.info.artist
         num, den = self.notation.meter
-        parts = [self.info.artist, f"♩ = {self.notation.tempo}", f"{num}/{den}"]
+        beat = "♩." if self.notation.dotted else "♩"
+        parts = [self.info.artist, f"{beat} = {self.notation.tempo}", f"{num}/{den}"]
         return " · ".join(p for p in parts if p)
 
 

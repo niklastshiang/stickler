@@ -50,9 +50,9 @@ def test_progress_after_the_analysis_changes_nothing():
     assert session.on_step(result, state.job, _step("engrave", 3, 3, "done")) is result
 
 
-def _notation(tempo=109, meter=(4, 4)):
+def _notation(tempo=109, meter=(4, 4), dotted=False):
     t = api.SongTranscription(Path("s.flac"), "fast", None, [], [], [])
-    return api.Notation(Path("s.musicxml"), None, None, t, [], tempo, meter)
+    return api.Notation(Path("s.musicxml"), None, None, t, [], tempo, meter, dotted=dotted)
 
 
 def test_the_result_names_artist_tempo_and_meter():
@@ -65,6 +65,10 @@ def test_the_result_names_artist_tempo_and_meter():
         state, state.job, api.SongInfo("eye", "", 1.0), _notation(96, (3, 4))
     )
     assert untagged.subtitle == "♩ = 96 · 3/4"
+    compound = session.finished(
+        state, state.job, api.SongInfo("eye", "", 1.0), _notation(62, (6, 8), dotted=True)
+    )
+    assert compound.subtitle == "♩. = 62 · 6/8"
 
 
 def test_a_failed_analysis_leads_to_an_error_page_that_can_go_back():

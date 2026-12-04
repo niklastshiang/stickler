@@ -16,7 +16,8 @@ from stickler_app.i18n import _
 
 DETECTED = api.Corrections()
 FEWEST_BEATS, MOST_BEATS = 1, 12
-FIELDS = ("tempo", "beats_per_bar", "first_downbeat", "simplify", "repeats")
+FIELDS = ("tempo", "beats_per_bar", "first_downbeat", "simplify", "repeats", "divided_in")
+AUTOMATIC = 0  # "Beat divided in": as detected (the controls' value for no correction)
 
 
 def corrected(fix: api.Corrections) -> bool:
@@ -53,6 +54,11 @@ def with_repeats(fix: api.Corrections, on: bool) -> api.Corrections:
     return dataclasses.replace(fix, repeats=on)
 
 
+def with_division(fix: api.Corrections, divided_in: int) -> api.Corrections:
+    """What a beat divides in: 2, 3 or AUTOMATIC (as detected)."""
+    return dataclasses.replace(fix, divided_in=divided_in if divided_in in (2, 3) else None)
+
+
 def beat_label(beat: int) -> str:
     return _("Beat {number}").format(number=beat)
 
@@ -72,6 +78,7 @@ class Controls:
     simplify: bool
     repeats: bool
     corrected: bool  # "Back to Detected" has something to undo
+    divided_in: int = AUTOMATIC  # what a beat divides in: AUTOMATIC, 2 or 3
 
 
 def controls(fix: api.Corrections, *, beats_per_bar: int, first_one: int) -> Controls:
@@ -91,6 +98,7 @@ def controls(fix: api.Corrections, *, beats_per_bar: int, first_one: int) -> Con
         simplify=fix.simplify,
         repeats=fix.repeats,
         corrected=corrected(fix),
+        divided_in=fix.divided_in or AUTOMATIC,
     )
 
 
@@ -102,6 +110,7 @@ CHANGES = (
     "first_one_by",
     "simplify",
     "repeats",
+    "divided_in",
     "detected",
 )
 
@@ -127,6 +136,8 @@ def change(
         return with_simplify(fix, bool(value))
     if name == "repeats":
         return with_repeats(fix, bool(value))
+    if name == "divided_in":
+        return with_division(fix, int(value))
     return DETECTED
 
 
@@ -166,7 +177,7 @@ def _parse(values: object) -> api.Corrections | None:
 
 
 def _types_fit(fix: api.Corrections) -> bool:
-    numbers = (fix.beats_per_bar, fix.first_downbeat)
+    numbers = (fix.beats_per_bar, fix.first_downbeat, fix.divided_in)
     whole = all(n is None or (isinstance(n, int) and not isinstance(n, bool)) for n in numbers)
     return whole and isinstance(fix.simplify, bool) and isinstance(fix.repeats, bool)
 

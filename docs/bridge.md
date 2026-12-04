@@ -204,7 +204,7 @@ a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", 
 track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
 
 ```json
-{"kind": "result", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "result", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
 ```
 
 ### `exporting`
@@ -545,7 +545,8 @@ One change from the corrections controls (SPEC.md "Mac corrections"), exactly on
 (`"half"`, `"normal"` or `"double"`), `beats_per_bar` (kept within 1 to 12), `first_one` (kept
 within the bar as `controls` shows it), `beats_per_bar_by` or `first_one_by` (a stepper's click,
 e.g. 1 or -1, counted from the newest values, so quick clicks are never lost), `simplify`,
-`repeats` (true or false), or `detected: true` ("Back to Detected"). The new values come at once
+`repeats` (true or false), `divided_in` (what a beat divides in: 2, 3, or 0 for "as detected";
+three is compound time, SPEC.md "Compound time"), or `detected: true` ("Back to Detected"). The new values come at once
 in a `state` event before the reply, with `correcting` true; the new notation follows 250 ms
 after the changes pause, the newest winning, and the song keeps its corrections. A change that
 changes nothing sends no state, a step past an end too. While a correction is written, the

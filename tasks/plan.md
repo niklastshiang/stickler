@@ -971,6 +971,32 @@ Design decisions:
 | An empty result cached before release 13 lacks the field | Certain for songs analysed before | the core derives it at load from the cached transcription, as for a new one |
 | A correction of an empty result | Low (the inspector shows nothing) | the core keeps the field on every new notation |
 
+## Compound time (approved 2026-12-04, SPEC.md "Compound time")
+
+A song whose beats divide in three, or that the tracker counts in fast eighths, six to a bar,
+is written in 6/8 or 12/8 with a dotted quarter as the beat instead of quarters with triplet
+brackets (Gould, point 1 of `docs/notation/drum-check.md`). Tasks 260–265.
+
+Design decisions:
+- **One beat length through the engraver** (260): `engrave` passes the beat's length in
+  divisions (12 or 18) to the functions that write a beat, a voice, a rest and to `simplify`;
+  the simple path computes what it computed before, so its sheets stay byte for byte.
+- **Case B becomes case A** (260): a song counted in eighths is regrouped to dotted-quarter
+  beats before anything is written; there is one way to write compound time, not two.
+- **The corrections keep counting the tracked beats** (261): the controls start from
+  `Notation.beats_per_bar`, no longer from the time signature's numerator.
+- **The bridge only grows** (261): `dotted`, `controls.divided_in`, `corrections.divided_in`
+  and the change `divided_in`; a Mac or Windows app from before reads past them.
+- **One row per app** (262–264): a segmented choice as the tempo's (as detected, two, three).
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| A simple sheet changes | Low | compared on the 28 own songs, byte for byte: 25 unchanged, the 3 compound ones changed |
+| A shuffle is taken for compound time | Medium | more than half of the subdivided beats and at least eight; the own shuffles are at 27–36 %; the reader's "two" |
+| A fast waltz with downbeats every second bar becomes 6/8 | Low to medium, not measured (the Ballroom dataset's server did not answer) | same bar lines, the reader's "two"; measure when the data can be had |
+| A bar of another length in a song counted in eighths shifts the dotted grid | Low | every hit stays (sixteenth slots hold every eighth); the beams are off until the next such bar |
+| Verovio draws a dotted tempo mark or 12/8 rests badly | Low (the spike's sheets drew them) | the owner's check |
+
 ## Bars follow the downbeats (approved 2026-12-04, SPEC.md "Bars follow the downbeats")
 
 The bar lines are laid so that as many detected downbeats as possible start a bar, with the
