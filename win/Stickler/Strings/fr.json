@@ -218,6 +218,7 @@
   "The models can be removed once the current work is done": "Les modèles pourront être supprimés une fois le travail en cours terminé",
   "The part of Stickler that listens to the songs has ended. A song it was writing has to be opened again; finished ones are kept.": "La partie de Stickler qui écoute les morceaux s’est arrêtée. Un morceau en cours d’écriture doit être rouvert ; ceux qui sont terminés sont conservés.",
   "The request could not be read.": "La requête n’a pas pu être lue.",
+  "The setting could not be saved: {reason}": "Le réglage n’a pas pu être enregistré : {reason}",
   "The song cannot be played: {reason}": "Le morceau ne peut pas être lu : {reason}",
   "The value of “{argument}” is not valid.": "La valeur de « {argument} » n’est pas valide.",
   "This Stickler runs from its source code: run “git pull”.": "Ce Stickler fonctionne depuis son code source : exécutez « git pull ».",

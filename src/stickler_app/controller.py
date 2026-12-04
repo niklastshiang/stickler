@@ -164,6 +164,21 @@ class Controller:
             self._timer.start()
             return True
 
+    def set_notation_style(self, style: str) -> bool:
+        """How drums are written, for every song (SPEC.md "Notation after Gould"): remembered,
+        and the open song is written again from what was heard, as after a correction. False
+        if the setting could not be saved (it then holds for nothing)."""
+        try:
+            settings.update(settings.store_path(), notation_style=style)
+        except OSError as exc:
+            self._notice(_("The setting could not be saved: {reason}").format(reason=exc.strerror))
+            return False
+        with self._lock:
+            result = self._state
+        if isinstance(result, session.Result):
+            self.correct(result.wanted)
+        return True
+
     # the setup assistant (SPEC.md, module `setup-assistant`)
 
     def start(self) -> None:

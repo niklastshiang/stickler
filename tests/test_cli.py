@@ -320,6 +320,23 @@ def test_notate_can_write_every_bar_exactly(monkeypatch, tmp_path):
     assert seen["simplify"] is False and seen["repeats"] is False
 
 
+def test_notate_can_write_after_gould(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_notate(audio, out=None, **kw):
+        seen.update(kw)
+        raise ValueError("stop here")
+
+    monkeypatch.setattr(api, "notate", fake_notate)
+    CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3")])
+    assert seen["style"] == "stickler"
+    CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3"), "--style", "gould"])
+    assert seen["style"] == "gould"
+    seen.clear()
+    result = CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3"), "--style", "x"])
+    assert result.exit_code == 2 and not seen
+
+
 def test_notate_error_exits_nonzero(monkeypatch, tmp_path):
     def boom(audio, out=None, **kw):
         raise ValueError("pipeline: unknown transcriber 'nix'")

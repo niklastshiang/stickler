@@ -1831,7 +1831,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Dependencies: 266 · Files: `src/stickler/notation.py`, `src/stickler_app/marker.py` if needed, tests
 - [ ] **Task 268: The legend follows the style** (S): its notes take the style's stems; the bar-repeat sign and the l.v. tie get a word each when the sheet uses them (German, French, Spanish).
   - Dependencies: 266, 267 · Files: `src/stickler/notation.py` (legend), `src/stickler_app/legend.py`, `po/`, tests
-- [ ] **Task 269: The setting** (M): `settings.notation_style`, `api.notate(..., style=)`, `stickler notate --style`, the controller re-engraves the open song on a change, the bridge's `settings` and `set_notation_style`, `docs/bridge.md`, `docs/cli.md`.
+- [ ] **Task 269: The setting** (M): `settings.notation_style`, `api.notate(..., style=)`, `stickler notate --style`, the controller re-engraves the open song on a change, the bridge's `settings` and `set_notation_style`, `docs/bridge.md`, `docs/cli.md`. Partly done 2026-12-04: the setting, `api.notate(style=)`, `stickler notate --style`, the app writes every song in the stored style and `Controller.set_notation_style` writes the open one again. Open: the bridge command `set_notation_style` (it goes in with the Mac and Windows entries, 272 and 273: their tests hold every documented command against the client).
   - Dependencies: 266 · Files: `src/stickler/api.py`, `src/stickler/cli.py`, `src/stickler_app/settings.py`, `controller.py`, `bridge.py`, docs, tests
 - [ ] **Task 270: The entry on the design canvases** (S): "Notation: Stickler / Behind Bars (Gould)" where each app has the note size (GTK, Mac, Windows); `docs/design/` follows.
 - [ ] **Task 271: The GTK app's entry** (S). Dependencies: 269, 270.

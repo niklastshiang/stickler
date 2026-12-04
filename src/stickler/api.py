@@ -1124,6 +1124,9 @@ def song_info(path: Path) -> SongInfo:
     return SongInfo(found.get("title") or path.stem, found.get("artist", ""), audio.duration(path))
 
 
+NOTATION_STYLES = notation.STYLES  # how drums are written (SPEC.md "Notation after Gould")
+
+
 @dataclass(frozen=True)
 class Corrections:
     """The reader's fixes to a detected beat grid (notation.corrected_grid); the hits never
@@ -1324,6 +1327,7 @@ def notate(
     progress: Progress | None = None,
     cancel: CancelToken | None = None,
     corrections: Corrections | None = None,
+    style: str = "stickler",
 ) -> Notation:
     """Song → drum sheet music as MusicXML (default: next to the song, <song>.musicxml), plus a
     PDF next to it if MuseScore is installed. Title and artist default to the file's tags.
@@ -1333,7 +1337,10 @@ def notate(
     cached song they re-engrave without starting a model. `progress` receives every step as
     it starts and ends, including engraving and the PDF (see Step); setting `cancel` stops the
     call with Cancelled (a running model at once, otherwise before the next step). Raises
-    SetupMissing before anything runs if a model is not set up."""
+    SetupMissing before anything runs if a model is not set up. `style`: "stickler" or "gould"
+    (SPEC.md "Notation after Gould")."""
+    if style not in notation.STYLES:  # fail before any model runs
+        raise ValueError(f"style must be one of {notation.STYLES}, not {style!r}")
     fix = corrections or Corrections(simplify=simplify, repeats=repeats)
     registry = adapters.discover(adapters_root)
     plan = _planned(pipeline, mode, drums, registry, device)
@@ -1361,6 +1368,7 @@ def notate(
             simplify_bars=fix.simplify,
             repeats=fix.repeats,
             divided_in=fix.divided_in,
+            style=style,
         )
         target.write_text(engraving.musicxml, encoding="utf-8")
         first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1

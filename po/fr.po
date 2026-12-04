@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-03 09:15+0100\n"
+"POT-Creation-Date: 2026-12-04 16:27+0100\n"
 "PO-Revision-Date: 2026-11-27 11:38+0100\n"
 "Last-Translator: Claude (AI), unreviewed\n"
 "Language-Team: none\n"
@@ -54,7 +54,7 @@ msgstr "Une erreur s’est produite dans Stickler."
 msgid "“{name}” cannot be played."
 msgstr "« {name} » ne peut pas être lu."
 
-#: src/stickler_app/bridge.py:670 src/stickler_app/controller.py:398
+#: src/stickler_app/bridge.py:670 src/stickler_app/controller.py:413
 #: src/stickler_gtk/ui/window.py:663
 #, python-brace-format
 msgid "This is no Stickler backup: {reason}"
@@ -80,60 +80,65 @@ msgstr ""
 "Cela libère {size}. Stickler vous demandera votre accord avant de "
 "télécharger à nouveau les modèles."
 
-#: src/stickler_app/controller.py:196 src/stickler_gtk/ui/window.py:602
+#: src/stickler_app/controller.py:174
+#, python-brace-format
+msgid "The setting could not be saved: {reason}"
+msgstr "Le réglage n’a pas pu être enregistré : {reason}"
+
+#: src/stickler_app/controller.py:211 src/stickler_gtk/ui/window.py:602
 #: src/stickler_gtk/ui/window.py:687
 #, python-brace-format
 msgid "Could not check the models: {reason}"
 msgstr "Impossible de vérifier les modèles : {reason}"
 
-#: src/stickler_app/controller.py:246 src/stickler_gtk/ui/window.py:463
+#: src/stickler_app/controller.py:261 src/stickler_gtk/ui/window.py:463
 #, python-brace-format
 msgid "Could not save: {reason}"
 msgstr "Impossible d’enregistrer : {reason}"
 
-#: src/stickler_app/controller.py:330
+#: src/stickler_app/controller.py:345
 msgid "The downloaded models are removed"
 msgstr "Les modèles téléchargés ont été supprimés"
 
-#: src/stickler_app/controller.py:335
+#: src/stickler_app/controller.py:350
 #, python-brace-format
 msgid "Could not remove everything: {reason}"
 msgstr "Impossible de tout supprimer : {reason}"
 
-#: src/stickler_app/controller.py:366
+#: src/stickler_app/controller.py:381
 msgid "Backup saved"
 msgstr "Sauvegarde enregistrée"
 
-#: src/stickler_app/controller.py:369
+#: src/stickler_app/controller.py:384
 #, python-brace-format
 msgid "The backup could not be saved: {reason}"
 msgstr "La sauvegarde n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:392
+#: src/stickler_app/controller.py:407
 msgid "Backup restored"
 msgstr "Sauvegarde restaurée"
 
-#: src/stickler_app/controller.py:400
+#: src/stickler_app/controller.py:415
 #, python-brace-format
 msgid "The backup could not be restored: {reason}"
 msgstr "La sauvegarde n’a pas pu être restaurée : {reason}"
 
-#: src/stickler_app/controller.py:490
+#: src/stickler_app/controller.py:505
 #, python-brace-format
 msgid "The correction did not work: {reason}"
 msgstr "La correction n’a pas fonctionné : {reason}"
 
-#: src/stickler_app/controller.py:511
+#: src/stickler_app/controller.py:526
 #, python-brace-format
 msgid "The correction could not be saved: {reason}"
 msgstr "La correction n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:519
+#: src/stickler_app/controller.py:534
 #, python-brace-format
 msgid "Recent songs could not be saved: {reason}"
 msgstr "La liste des morceaux récents n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:580 src/stickler_gtk/ui/window.py:465
+#: src/stickler_app/controller.py:595 src/stickler_gtk/ui/window.py:465
 #, python-brace-format
 msgid "Saved “{name}”"
 msgstr "« {name} » enregistré"

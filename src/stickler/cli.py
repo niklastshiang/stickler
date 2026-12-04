@@ -324,9 +324,15 @@ def notate_cmd(
         bool,
         typer.Option("--repeats/--no-repeats", help="write equal bars once with repeat signs"),
     ] = True,
+    style: Annotated[
+        str,
+        typer.Option(help="stickler, or gould: stems, bar-repeat signs and rests as in the book"),
+    ] = "stickler",
     device: Device = None,
 ) -> None:
     """Song → drum sheet music (MusicXML, PDF if MuseScore is installed)."""
+    if style not in api.NOTATION_STYLES:
+        raise typer.BadParameter(f"one of {', '.join(api.NOTATION_STYLES)}", param_hint="--style")
     try:
         with _ctrl_c_cancels() as cancel:
             result = api.notate(
@@ -340,6 +346,7 @@ def notate_cmd(
                 pdf=pdf,
                 simplify=simplify,
                 repeats=repeats,
+                style=style,
                 device=device or "auto",
                 progress=_print_step,
                 cancel=cancel,

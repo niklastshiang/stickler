@@ -5231,6 +5231,29 @@
         }
       }
     },
+    "The setting could not be saved: %1$@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einstellung ließ sich nicht speichern: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el ajuste: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réglage n’a pas pu être enregistré : %1$@"
+          }
+        }
+      }
+    },
     "The song cannot be played: %1$@" : {
       "extractionState" : "manual",
       "localizations" : {

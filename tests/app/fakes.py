@@ -31,6 +31,7 @@ class FakeApi:
 
     def __init__(self, monkeypatch, hold=False):
         self.runs: list[tuple[Path, api.Corrections]] = []
+        self.styles: list[str | None] = []  # how each run was asked to write the drums
         self.cancelled: list[Path] = []
         self.hold = hold
         self.release = threading.Event()
@@ -48,6 +49,7 @@ class FakeApi:
     def notate(self, song, out, *, progress, cancel, corrections=None, **kw):
         fix = corrections or api.Corrections()
         self.runs.append((song, fix))
+        self.styles.append(kw.get("style"))
         for i, step_id in enumerate(("transcribe", "beats", "engrave"), 1):
             progress(api.Step(step_id, i, 3, "started", False, None))
             if i == 1 and self.hold:

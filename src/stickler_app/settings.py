@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
+from stickler import notation
 from stickler_app import paths, zoom
 
 APPEARANCES = ("system", "light", "dark")
@@ -26,6 +27,8 @@ class Settings:
     check_updates: bool = False  # ask GitHub for a newer release at start ("Check for updates")
     update_shown: int = 0  # the newest release the notice at start has shown
     updates_asked: bool = False  # the welcome page (or the Windows installer) offered the check
+    # how drums are written: Stickler's way or Gould's (SPEC.md "Notation after Gould")
+    notation_style: str = "stickler"
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -51,6 +54,7 @@ def load(store: Path) -> Settings:
         raw.get("check_updates") is True,
         _release(raw.get("update_shown")),
         raw.get("updates_asked") is True,
+        style if (style := raw.get("notation_style")) in notation.STYLES else "stickler",
     )
 
 

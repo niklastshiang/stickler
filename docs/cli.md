@@ -68,6 +68,7 @@ a **PDF** next to it.
 | `--drums drums.flac` | also save the separated drum track (in Fast mode, Demucs runs for it) |
 | `--no-pdf` | MusicXML only |
 | `--no-simplify` | write every hit as detected; by default, nearly equal bars (a missed hi-hat, a stray ghost note) get the pattern most of them share, while fills stay as they are |
+| `--style gould` | write the drums as Elaine Gould's *Behind Bars* has them where Stickler's own way differs: cymbals on stems up and every drum down, a repeated bar as bar-repeat signs, open ties on ringing cymbals (default: `stickler`) |
 | `--no-repeats` | write every bar out; by default, runs of equal bars or phrases are written once between repeat signs |
 | `--device auto\|cpu\|gpu` | where to compute |
 

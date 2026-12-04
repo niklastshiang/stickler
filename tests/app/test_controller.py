@@ -8,7 +8,7 @@ import pytest
 from fakes import FakeApi, FakeSetup, wait
 
 from stickler import api
-from stickler_app import backup, controller, corrections, recent, session
+from stickler_app import backup, controller, corrections, recent, session, settings
 
 
 class Host:
@@ -226,6 +226,34 @@ def test_quick_corrections_make_one_run_and_the_newest_is_stored(monkeypatch, tm
     assert wait(lambda: isinstance(ctl.state, session.Result))
     assert fake.runs[-1] == (song, api.Corrections(tempo="half"))
     assert ctl.state.notation.tempo == 54
+
+
+def test_the_notation_style_is_remembered_and_the_open_song_is_written_again(
+    monkeypatch, tmp_path, host
+):
+    """SPEC.md "Notation after Gould": a setting of the app, not of the song."""
+    fake = FakeApi(monkeypatch)
+    ctl = _made(host)
+    assert ctl.set_notation_style("gould")  # without a song: only remembered
+    assert settings.load(settings.store_path()).notation_style == "gould"
+    assert fake.runs == []
+    song = tmp_path / "eye.flac"
+    _result(ctl, song)
+    assert fake.styles == ["gould"]
+    assert ctl.correct(api.Corrections(tempo="half"))
+    assert wait(lambda: ctl.state.pending is None)
+    assert ctl.set_notation_style("stickler")
+    assert wait(lambda: ctl.state.pending is None and len(fake.runs) == 3)
+    assert fake.styles == ["gould", "gould", "stickler"]
+    assert fake.runs[-1] == (song, api.Corrections(tempo="half"))  # the corrections stay
+
+    def full(*_a, **_kw):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(settings, "update", full)
+    assert not ctl.set_notation_style("gould")
+    assert host.notices()[-1] == "The setting could not be saved: No space left on device"
+    assert len(fake.runs) == 3
 
 
 def test_a_correction_does_not_read_the_song_again(monkeypatch, tmp_path, host):

@@ -833,6 +833,17 @@ def test_a_song_in_three_is_notated_in_compound_time_and_the_reader_can_overrule
     assert wide.meter == (12, 8) and wide.beats_per_bar == 4
 
 
+def test_notate_writes_after_gould_when_asked(tmp_path, monkeypatch):
+    audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
+    target = tmp_path / "o.musicxml"
+    api.notate(audio, target, pdf=False, cache_dir=tmp_path)
+    plain = target.read_text(encoding="utf-8")
+    api.notate(audio, target, pdf=False, cache_dir=tmp_path, style="gould")
+    assert target.read_text(encoding="utf-8") != plain
+    with pytest.raises(ValueError, match="style"):
+        api.notate(audio, target, pdf=False, cache_dir=tmp_path, style="other")
+
+
 def test_corrections_change_the_bars_but_never_the_hits(tmp_path, monkeypatch):
     audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)  # 8 beats of 0.5 s, 4/4
     target = tmp_path / "o.musicxml"
