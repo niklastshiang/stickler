@@ -2,7 +2,7 @@ import SticklerCore
 import SwiftUI
 
 /// Design screen M11: the corrections in an inspector at the window's trailing edge. Beat:
-/// Tempo, Beats per bar, the first "one"; Easier to Read: Simplify and Repeat signs; Back to
+/// Tempo, Beats per bar, the first "one", what a beat divides in; Easier to Read: Simplify and Repeat signs; Back to
 /// Detected under them. It draws the core's `controls` and sends one change per action; the
 /// steppers send steps, which the core counts from its newest values.
 struct CorrectionsInspector: View {
@@ -58,6 +58,16 @@ struct CorrectionsInspector: View {
                     Text("First “one”")
                     Text("Beats before it are a pickup")
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Beat divided in")
+                    Picker("Beat divided in", selection: dividedIn) {
+                        Text("As Detected").tag(0)
+                        Text("Two").tag(2)
+                        Text("Three").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
             }
             Section {
                 Toggle(isOn: simplify) {
@@ -87,6 +97,10 @@ struct CorrectionsInspector: View {
 
     private var tempo: Binding<Tempo> {
         Binding(get: { controls.tempo }, set: { model.correct(.tempo($0)) })
+    }
+
+    private var dividedIn: Binding<Int> {
+        Binding(get: { controls.dividedIn ?? 0 }, set: { model.correct(.dividedIn($0)) })
     }
 
     private var simplify: Binding<Bool> {

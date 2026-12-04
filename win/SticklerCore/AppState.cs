@@ -98,7 +98,8 @@ public sealed record CorrectionControls(
     bool Later,
     bool Simplify,
     bool Repeats,
-    bool Corrected)
+    bool Corrected,
+    int DividedIn = 0) // what a beat divides in: 2, 3, or 0 for "as detected"
 {
     internal static CorrectionControls Read(JsonElement s) => new(
         Json.Str(s, "tempo") switch
@@ -117,7 +118,11 @@ public sealed record CorrectionControls(
         Json.Bool(s, "later"),
         Json.Bool(s, "simplify"),
         Json.Bool(s, "repeats"),
-        Json.Bool(s, "corrected"));
+        Json.Bool(s, "corrected"),
+        // absent in a line of a core from before compound time
+        s.TryGetProperty("divided_in", out var parts) && parts.ValueKind == JsonValueKind.Number
+            ? parts.GetInt32()
+            : 0);
 }
 
 /// <summary>Why a result holds no note (SPEC.md "Say why a sheet is empty"): no hit was heard,

@@ -172,4 +172,7 @@ public sealed class Correction
     public static Correction Simplify(bool on) => new("simplify", on);
 
     public static Correction Repeats(bool on) => new("repeats", on);
+
+    /// <summary>What a beat divides in: 2, 3, or 0 for "as detected".</summary>
+    public static Correction DividedIn(int parts) => new("divided_in", parts);
 }

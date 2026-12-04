@@ -223,7 +223,7 @@ func refusal(_ message: String) -> String {
         model.launch()
         let changes: [Correction] = [
             .tempo(.half), .beatsPerBar(3), .beatsPerBarBy(1), .beatsPerBarBy(1), .firstOne(2),
-            .firstOneBy(-1), .simplify(false), .repeats(false), .detected
+            .firstOneBy(-1), .simplify(false), .repeats(false), .dividedIn(3), .detected
         ]
         for change in changes {
             model.correct(change)
@@ -241,7 +241,8 @@ func refusal(_ message: String) -> String {
             (.tempo(.double), #""tempo":"double""#), (.beatsPerBar(3), #""beats_per_bar":3"#),
             (.beatsPerBarBy(-1), #""beats_per_bar_by":-1"#), (.firstOne(2), #""first_one":2"#),
             (.firstOneBy(1), #""first_one_by":1"#), (.simplify(false), #""simplify":false"#),
-            (.repeats(true), #""repeats":true"#), (.detected, #""detected":true"#)
+            (.repeats(true), #""repeats":true"#), (.detected, #""detected":true"#),
+            (.dividedIn(3), #""divided_in":3"#), (.dividedIn(0), #""divided_in":0"#)
         ]
         for (change, argument) in lines {
             let line = try Command.correct(change).line(id: 7)

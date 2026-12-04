@@ -93,6 +93,8 @@ public enum Correction: Equatable, Sendable {
     case firstOneBy(Int)
     case simplify(Bool)
     case repeats(Bool)
+    /// What a beat divides in: 2, 3, or 0 for "as detected".
+    case dividedIn(Int)
     case detected
 }
 
@@ -108,6 +110,7 @@ private struct CommandWire: Encodable {
         case tempo, simplify, repeats, detected
         case beatsPerBar = "beats_per_bar", beatsPerBarBy = "beats_per_bar_by"
         case firstOne = "first_one", firstOneBy = "first_one_by"
+        case dividedIn = "divided_in"
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -172,6 +175,7 @@ private struct CommandWire: Encodable {
         case .firstOneBy(let step): try box.encode(step, forKey: .firstOneBy)
         case .simplify(let value): try box.encode(value, forKey: .simplify)
         case .repeats(let value): try box.encode(value, forKey: .repeats)
+        case .dividedIn(let parts): try box.encode(parts, forKey: .dividedIn)
         case .detected: try box.encode(true, forKey: .detected)
         }
     }

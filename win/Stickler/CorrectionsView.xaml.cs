@@ -46,6 +46,11 @@ public sealed partial class CorrectionsView : UserControl
         FirstNote.Text = T("Beats before it are a pickup");
         Call(LaterButton, T("One beat later"));
         Call(EarlierButton, T("One beat earlier"));
+        DivisionText.Text = T("Beat divided in");
+        AutomationProperties.SetName(DivisionGroup, T("Beat divided in"));
+        DetectedDivisionButton.Content = T("As Detected");
+        TwoButton.Content = T("Two");
+        ThreeButton.Content = T("Three");
         ReadHeading.Text = T("Easier to Read");
         SimplifyText.Text = T("Simplify");
         SimplifyNote.Text = T("Nearly equal bars get one pattern");
@@ -72,6 +77,9 @@ public sealed partial class CorrectionsView : UserControl
             FirstValue.Text = controls.FirstOneLabel;
             LaterButton.IsEnabled = controls.Later;
             EarlierButton.IsEnabled = controls.Earlier;
+            DetectedDivisionButton.IsChecked = controls.DividedIn == 0;
+            TwoButton.IsChecked = controls.DividedIn == 2;
+            ThreeButton.IsChecked = controls.DividedIn == 3;
             SimplifySwitch.IsOn = controls.Simplify;
             RepeatsSwitch.IsOn = controls.Repeats;
             DetectedButton.IsEnabled = controls.Corrected;
@@ -89,7 +97,8 @@ public sealed partial class CorrectionsView : UserControl
     }
 
     // Checked, not Click: Narrator toggles a button without clicking it. The core's values are
-    // shown again at once; its new state follows with the chosen tempo.
+    // shown again at once; its new state follows with the chosen tempo (or division: the same
+    // kind of group).
     private void SetTempo(Correction change)
     {
         if (showing)
@@ -100,7 +109,15 @@ public sealed partial class CorrectionsView : UserControl
         Again();
     }
 
-    // the chosen tempo was switched off: one of the three is always on
+    // the chosen tempo or division was switched off: one of the three is always on
+    private void OnDivisionKept(object sender, RoutedEventArgs e) => OnTempoKept(sender, e);
+
+    private void OnDivisionDetected(object sender, RoutedEventArgs e) => SetTempo(Correction.DividedIn(0));
+
+    private void OnTwo(object sender, RoutedEventArgs e) => SetTempo(Correction.DividedIn(2));
+
+    private void OnThree(object sender, RoutedEventArgs e) => SetTempo(Correction.DividedIn(3));
+
     private void OnTempoKept(object sender, RoutedEventArgs e)
     {
         if (!showing)

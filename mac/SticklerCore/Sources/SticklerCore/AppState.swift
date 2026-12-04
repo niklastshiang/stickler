@@ -256,11 +256,14 @@ public struct CorrectionControls: Codable, Equatable, Sendable {
     public var repeats: Bool
     /// "Back to Detected" has something to undo.
     public var corrected: Bool
+    /// What a beat divides in (SPEC.md "Compound time"): 2, 3, or 0 for "as detected"; nil in
+    /// a line from before `compound-time`.
+    public var dividedIn: Int?
 
     public init(
         tempo: Tempo, beatsPerBar: Int, fewer: Bool, more: Bool, firstOne: Int,
         firstOneLabel: String, earlier: Bool, later: Bool, simplify: Bool, repeats: Bool,
-        corrected: Bool
+        corrected: Bool, dividedIn: Int? = nil
     ) {
         self.tempo = tempo
         self.beatsPerBar = beatsPerBar
@@ -273,6 +276,7 @@ public struct CorrectionControls: Codable, Equatable, Sendable {
         self.simplify = simplify
         self.repeats = repeats
         self.corrected = corrected
+        self.dividedIn = dividedIn
     }
 }
 

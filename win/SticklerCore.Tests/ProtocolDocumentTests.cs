@@ -107,6 +107,8 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual("""{"id":31,"cmd":"correct","simplify":false}""", Line(Correction.Simplify(false)));
         Assert.AreEqual("""{"id":31,"cmd":"correct","repeats":true}""", Line(Correction.Repeats(true)));
         Assert.AreEqual("""{"id":31,"cmd":"correct","detected":true}""", Line(Correction.Detected));
+        Assert.AreEqual("""{"id":31,"cmd":"correct","divided_in":3}""", Line(Correction.DividedIn(3)));
+        Assert.AreEqual("""{"id":31,"cmd":"correct","divided_in":0}""", Line(Correction.DividedIn(0)));
     }
 
     [TestMethod]

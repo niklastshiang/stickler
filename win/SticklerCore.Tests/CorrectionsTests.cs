@@ -93,6 +93,12 @@ public sealed class CorrectionsTests
         Assert.AreEqual(Tempo.Doubled, Read(ResultLine(1, tempo: "double")).Controls!.Tempo);
         Assert.IsFalse(Read(ResultLine(1)).Controls!.Corrected);
         Assert.IsFalse(Read(ResultLine(1)).Correcting);
+        // what a beat divides in: 0 (as detected) in a line from before compound time
+        Assert.AreEqual(0, Read(ResultLine(1)).Controls!.DividedIn);
+        var inThree = ResultLine(1).Replace("\"corrected\":", "\"divided_in\": 3, \"corrected\":", StringComparison.Ordinal);
+        Assert.AreEqual(3, Read(inThree).Controls!.DividedIn);
+        var unreadable = ResultLine(1).Replace("\"corrected\":", "\"divided_in\": null, \"corrected\":", StringComparison.Ordinal);
+        Assert.AreEqual(0, Read(unreadable).Controls!.DividedIn);
     }
 
     [TestMethod]
@@ -262,6 +268,7 @@ public sealed class CorrectionsTests
             "Corrections", "Beat", "Tempo", "Half", "As Detected", "Double", "Beats per bar", "First “one”",
             "Beats before it are a pickup", "Easier to Read", "Simplify", "Nearly equal bars get one pattern",
             "Repeat signs", "Equal bars are written once", "Back to Detected", "Show Corrections", "Hide Corrections",
+            "Beat divided in", "Two", "Three",
         ];
         foreach (var text in texts.Where(t => t is not ("Beat" or "Tempo"))) // German says them the same
         {

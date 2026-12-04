@@ -69,6 +69,21 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        <StackPanel Padding="12,10,12,10" Spacing="8">
+                            <TextBlock x:Name="DivisionText" />
+                            <!-- what a beat divides in: three joined toggle buttons, as the tempo's -->
+                            <Grid x:Name="DivisionGroup">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleButton x:Name="DetectedDivisionButton" Height="32" Padding="4,0,4,0" HorizontalAlignment="Stretch" CornerRadius="4,0,0,4" Checked="OnDivisionDetected" Unchecked="OnDivisionKept" />
+                                <ToggleButton x:Name="TwoButton" Grid.Column="1" Height="32" Padding="4,0,4,0" HorizontalAlignment="Stretch" CornerRadius="0" Margin="-1,0,0,0" Checked="OnTwo" Unchecked="OnDivisionKept" />
+                                <ToggleButton x:Name="ThreeButton" Grid.Column="2" Height="32" Padding="4,0,4,0" HorizontalAlignment="Stretch" CornerRadius="0,4,4,0" Margin="-1,0,0,0" Checked="OnThree" Unchecked="OnDivisionKept" />
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
