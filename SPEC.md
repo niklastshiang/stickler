@@ -5830,7 +5830,9 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 4. **Open hi-hat** is specified now and visible once a model tells open from closed, without
    a "+".
 5. **The legend** follows the style's stems and shows the bar-repeat sign and the l.v. tie
-   with a word each when the sheet uses them.
+   with a word each when the sheet uses them. (Found the same day: the legend's notes are stemless
+   noteheads, so there are no stems to follow; the two words need legend entries of a new
+   kind. Open again, see task 268.)
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
