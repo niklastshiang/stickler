@@ -218,9 +218,12 @@ public struct Corrections: Codable, Equatable, Sendable {
     public var firstDownbeat: Int?
     public var simplify: Bool
     public var repeats: Bool
+    /// What a beat divides in (2 or 3); `nil` as detected, and in a line from before
+    /// `compound-time`.
+    public var dividedIn: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case tempo, beatsPerBar, firstDownbeat, simplify, repeats
+        case tempo, beatsPerBar, firstDownbeat, simplify, repeats, dividedIn
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -230,6 +233,7 @@ public struct Corrections: Codable, Equatable, Sendable {
         try container.encode(firstDownbeat, forKey: .firstDownbeat)
         try container.encode(simplify, forKey: .simplify)
         try container.encode(repeats, forKey: .repeats)
+        try container.encode(dividedIn, forKey: .dividedIn)
     }
 }
 
@@ -303,12 +307,15 @@ public struct SongResult: Codable, Equatable, Sendable {
     /// Why the sheet holds no note; nil for a sheet with notes, or in a line from before
     /// `empty-sheet`.
     public var empty: EmptySheet?
+    /// Compound time: `tempo` counts dotted quarters; false in a line from before
+    /// `compound-time`.
+    public var dotted = false
 }
 
 extension SongResult {
     private enum Keys: String, CodingKey {
         case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
-        case correcting, clicks, bars, controls, sheet, empty
+        case correcting, clicks, bars, controls, sheet, empty, dotted
     }
 
     /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
@@ -331,6 +338,7 @@ extension SongResult {
         controls = try container.decodeIfPresent(CorrectionControls.self, forKey: .controls)
         sheet = try container.decodeIfPresent(Int.self, forKey: .sheet) ?? 0
         empty = try container.decodeIfPresent(EmptySheet.self, forKey: .empty)
+        dotted = try container.decodeIfPresent(Bool.self, forKey: .dotted) ?? false
     }
 
     /// `clicks`, `controls` and `empty` are sent as `null` when there are none, as the core
@@ -352,6 +360,7 @@ extension SongResult {
         try container.encode(controls, forKey: .controls)
         try container.encode(sheet, forKey: .sheet)
         try container.encode(empty, forKey: .empty)
+        try container.encode(dotted, forKey: .dotted)
     }
 }
 
