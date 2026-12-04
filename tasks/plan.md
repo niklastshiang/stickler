@@ -971,6 +971,36 @@ Design decisions:
 | An empty result cached before release 13 lacks the field | Certain for songs analysed before | the core derives it at load from the cached transcription, as for a new one |
 | A correction of an empty result | Low (the inspector shows nothing) | the core keeps the field on every new notation |
 
+## Notation after Gould (approved 2026-12-04, SPEC.md "Notation after Gould")
+
+One setting of the app, "Notation: Stickler / Behind Bars (Gould)", off by default, writes the
+sheet as Gould's book has it in the five points where Stickler's own way differs: stems,
+bar-repeat signs, open hi-hat, l.v. ties, rests in a bar of six quarters. Tasks 266–274.
+
+Design decisions:
+- **A style, not five flags** (266): `notation.engrave(..., style=)` with `STYLES =
+  ("stickler", "gould")`; each point asks the style in one place. The default path computes
+  what it computes today, so its sheets stay byte for byte.
+- **Voices by style** (266): a function gives a pitch's voice for the style; `Staff.voice`
+  stays the Stickler voice. Everything per voice (rests, beams, the second voice left out)
+  already works on whatever the voices are.
+- **Bar-repeat signs reuse the repeat blocks** (267): `_repeat_blocks` already finds runs of
+  equal bars; for a phrase of one bar the style writes the bar and then `measure-repeat`
+  bars, each a written bar of its own in the bar map. Longer phrases are written as today.
+- **A setting, re-engraved from the cache** (269): like a correction, a change engraves the
+  open song again without a model; unlike one, it is stored for the app, not for the song.
+- **The bridge only grows** (269): `settings.notation_style` and `set_notation_style`.
+- **Design first** (270): the entry is drawn on the three canvases before the apps get it.
+
+| Risk | Likelihood | What then |
+|---|---|---|
+| The default sheet changes | Low | the 28 own songs compared byte for byte, as for compound time |
+| Verovio draws `measure-repeat`, the open tie or the "o" differently from the spike | Low (the spike's sheets drew them) | checked on the rendered pages before the apps are touched |
+| The marker or a click misses a bar-repeat sign (no notes in it) | Medium | the bar's rectangle comes from the engraved measure, not its notes; a test with a click on a sign |
+| MuseScore reads the exported signs differently | Medium | opened by hand once; what differs is written into `docs/notation/drum-check.md` |
+| A system break inside a run of signs loses the count | Low | Verovio numbers them itself; looked at on a long run |
+| The Mac and Windows entries cannot be compiled here | Certain | written to the pattern of the note size, built by the `mac` and `win` workflows on their branches |
+
 ## Compound time (approved 2026-12-04, SPEC.md "Compound time")
 
 A song whose beats divide in three, or that the tracker counts in fast eighths, six to a bar,

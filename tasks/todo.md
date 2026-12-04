@@ -1821,6 +1821,24 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 - [ ] **Task 264: The Windows app's row** (S): the same in `CorrectionsView.xaml`; the `win` workflow green. Written 2026-12-04 without a compiler (no Swift or .NET on this computer): the row, the change `divided_in` and their tests; open until the `win` workflow has built and tested it.
 - [ ] **Task 265: The owner's check** (S, the owner's): Everybody Wants to Rule the World and The Kill in the app: 6/8 reads as played; "Beat divided in" set to two gives the old sheet; Nothing Else Matters with "beats per bar" 6 becomes 6/8.
 
+## Phase 42: Notation after Gould (approved 2026-12-04, SPEC.md "Notation after Gould")
+
+- [ ] **Task 266: The style in the core, four points** (M): `engrave(..., style=)`; with "gould" cymbals stems up and every drum down, a ringing cymbal before a written rest with an open tie, an open hi-hat as a cross with "o", a bar of six quarters resting in two halves.
+  - Acceptance: each point has a test with the style on and one that the default output is today's; the 28 own songs' default sheets are unchanged byte for byte; Verovio engraves the Gould sheets of the own songs without a warning and with the same number of notes
+  - Dependencies: none · Files: `src/stickler/notation.py`, `tests/test_notation.py`
+- [ ] **Task 267: Bar-repeat signs and the bar map** (M): a repeated single bar is written once and then as bar-repeat signs, each a written bar of its own; phrases of two to eight bars keep repeat barlines and "N×".
+  - Acceptance: tests for a run, a run after a pickup, a run cut by a bar of another length, the bar map's written numbers; the marker's bar and a click on a sign (`stickler_app.marker` with engraved pages)
+  - Dependencies: 266 · Files: `src/stickler/notation.py`, `src/stickler_app/marker.py` if needed, tests
+- [ ] **Task 268: The legend follows the style** (S): its notes take the style's stems; the bar-repeat sign and the l.v. tie get a word each when the sheet uses them (German, French, Spanish).
+  - Dependencies: 266, 267 · Files: `src/stickler/notation.py` (legend), `src/stickler_app/legend.py`, `po/`, tests
+- [ ] **Task 269: The setting** (M): `settings.notation_style`, `api.notate(..., style=)`, `stickler notate --style`, the controller re-engraves the open song on a change, the bridge's `settings` and `set_notation_style`, `docs/bridge.md`, `docs/cli.md`.
+  - Dependencies: 266 · Files: `src/stickler/api.py`, `src/stickler/cli.py`, `src/stickler_app/settings.py`, `controller.py`, `bridge.py`, docs, tests
+- [ ] **Task 270: The entry on the design canvases** (S): "Notation: Stickler / Behind Bars (Gould)" where each app has the note size (GTK, Mac, Windows); `docs/design/` follows.
+- [ ] **Task 271: The GTK app's entry** (S). Dependencies: 269, 270.
+- [ ] **Task 272: The Mac app's entry** (S), on a branch `claude/mac-*` so the `mac` workflow builds it. Dependencies: 269, 270.
+- [ ] **Task 273: The Windows app's entry** (S), on a branch `claude/win-*`. Dependencies: 269, 270.
+- [ ] **Task 274: The owner's check** (S, the owner's): Down with the Sickness and Everybody Wants to Rule the World with the setting on and off; the marker through bar-repeat signs; the saved PDF.
+
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
 - [x] **A website for Stickler** (owner, 2026-11-18; online 2026-11-20, Phase 22): interviewed 2026-11-18 (`docs/intent/website.md`), spec approved 2026-11-18 (SPEC.md "Website"): plain HTML/CSS in English and German, GitHub Pages at `stickler.tshia.ng`, a look of its own matching the app, built now and online with release 8. Figtree and Apricot chosen, light and dark follow the browser (pictures and video too), WCAG 2.2 AA, "About the author" instead of "How it's made" (owner). Mockup on the private canvas "Stickler website" (https://claude.ai/artifact/UwYfekTuMnMWTVhWb5xk4s). Open: the hero's line, the author text and photo, an imprint (legal, owner). Example song: "Fluffing a Duck" (owner). First noted from tuxtalk.app; the older "GitHub Pages site" idea is dropped in its favour.
