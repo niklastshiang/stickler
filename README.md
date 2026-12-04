@@ -463,6 +463,7 @@ uv tool install --editable .           # optional: `stickler` in every folder
 uv run stickler run      # computes the matrix from config/benchmark.yaml (overnight)
 uv run stickler eval     # results/metrics.csv and results/summary.csv
 uv run stickler align    # align own songs, check them and write click.wav
+uv run stickler bar-lines   # the sheet's bar lines against the own songs' scores
 uv run stickler notate song.mp3                  # sheet music (MusicXML, PDF), Fast mode
 uv run stickler notate song.mp3 --mode quality --drums drums.flac   # more accurate, plus drum track
 uv run stickler report   # results/report.html

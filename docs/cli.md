@@ -173,6 +173,13 @@ download).
 reference hits right) to judge a borderline song yourself; to accept it anyway, add
 `approved_by_ear: "<why>"` to its YAML file.
 
+`uv run stickler bar-lines` (or `bar-lines everlong`) compares the bar lines of the sheet with
+those of each song's score: the score's time signatures give its bar lines, the alignment lays
+them onto the recording, and a bar line of the sheet counts as found within 70 ms. It reads the
+Demucs stem and the beats from the cache and starts no model. Songs whose notes could not be
+laid onto the recording, or whose beat the tracker counts at half or double the score's, are
+listed and not counted in the sum.
+
 Recordings, scores and alignments stay on your machine (`data/` is gitignored).
 
 ### 3.5 Tuning: `tune`

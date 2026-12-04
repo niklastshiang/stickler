@@ -100,6 +100,34 @@ def test_doctor_prints_checks(monkeypatch):
     assert "✓ gpu" in result.output and "✗ x" in result.output
 
 
+def test_bar_lines_prints_each_song_and_the_sum(monkeypatch):
+    from stickler.barlines import Fit
+
+    reports = [
+        api.BarLineReport("gut", "G", True, None, ("4/4",), 100, Fit(1.0, 1.0), Fit(0.9, 0.9), 1),
+        api.BarLineReport("halb", "H", True, None, ("4/4", "6/4"), 80, Fit(0.5, 0.5), Fit(1, 1)),
+        api.BarLineReport(
+            "anders", "A", False, "another beat", ("6/8",), 90, Fit(0.0, 0.0), Fit(0.0, 0.0)
+        ),
+        api.BarLineReport("ohne", "O", False, "Score missing"),
+    ]
+    monkeypatch.setattr(api, "bar_lines", lambda song=None: reports)
+    out = CliRunner().invoke(cli.app, ["bar-lines"]).output
+    assert "✓ gut" in out and "F1 1.00" in out and "other lengths: 1" in out
+    assert "4/4,6/4" in out and "✗ anders" in out and "not counted: another beat" in out
+    assert "✗ ohne" in out and "Score missing" in out
+    assert "2 of 4 songs counted: mean F1 0.75, median 0.75, below 0.5: 0, 0.95 or more: 1" in out
+
+
+def test_bar_lines_reports_an_unknown_song(monkeypatch):
+    def unknown(song=None):
+        raise ValueError("Song 'nix' unknown")
+
+    monkeypatch.setattr(api, "bar_lines", unknown)
+    result = CliRunner().invoke(cli.app, ["bar-lines", "nix"])
+    assert result.exit_code == 1 and "unknown" in result.output
+
+
 def test_align_prints_quality_and_reasons(monkeypatch, tmp_path):
     q = {
         "beat_fit": 1.0,

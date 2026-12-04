@@ -79,6 +79,7 @@ uv run stickler run   --config config/benchmark.yaml --device auto   # compute m
 uv run stickler eval  --config config/benchmark.yaml        # metrics → results/metrics.csv
 uv run stickler report                                       # → results/report.html
 uv run stickler align [song]                                 # check own references, verify + click.wav
+uv run stickler bar-lines [song]                             # the sheet's bar lines against the own songs' scores
 uv run stickler notate song.mp3 --pipeline demucs+adtof --drums drums.flac   # → MusicXML (+ PDF via MuseScore), drum track
 ```
 
@@ -93,6 +94,7 @@ src/stickler/
   classes.py                   # GM pitch → class mapping (5/3 classes)
   datasets/mdb.py, own.py      # loaders → unified reference (onsets per class)
   align.py                     # score beats → audio beats
+  barlines.py                  # the score's bar lines against the sheet's
   evaluate.py                  # mir_eval metrics
   report.py                    # CSV + HTML
   notation.py                  # quantization + MusicXML
@@ -5524,6 +5526,9 @@ A sheet with at least one note is not empty, however few it has.
 > it) after the measurement of the bar lines of the own songs (todo "Drum notation held against
 > Gould's 'Behind Bars'"); approved the same day ("Die Regel ist gut. Sichtbar": the two
 > decisions at the end). Plan: `tasks/plan.md` ("Bars follow the downbeats"), tasks 256–259.
+> Built on 2026-12-04 (tasks 256–258; `stickler bar-lines` on the own songs: 22 of 28 counted,
+> mean F1 0.92, median 0.99, none below 0.5, 13 at 0.95 or more); the owner's check (259) is
+> open.
 
 **Objective.** The bar lines of a sheet stand where the song's bars are. Today the bars are
 counted from the first downbeat Beat This! reports, with one length for the whole song
@@ -5588,8 +5593,8 @@ so that as many detected downbeats as possible start a bar:
   only two bars follow gives none.
 - `engrave`: the time signature before and after a bar of another length; no repeat across
   it; the bar map's times.
-- The measurement becomes a command of the benchmark (`stickler` CLI) over the own songs, so
-  the table above can be made again.
+- The measurement becomes a command of the benchmark (`stickler bar-lines`, `api.bar_lines`,
+  `stickler/barlines.py`) over the own songs, so the table above can be made again.
 
 **Boundaries.**
 - **Always:** the reader's corrections win over the rule. A song whose downbeats are regular

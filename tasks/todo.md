@@ -1805,7 +1805,7 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
   - Verify: `uv run pytest -q tests/test_notation.py tests/test_api.py`; two own songs engraved and looked at as PDF
   - Dependencies: 256 · Files: `src/stickler/notation.py`, `src/stickler/api.py` if needed, tests
 
-- [ ] **Task 258: The measurement as a command** (M)
+- [x] **Task 258: The measurement as a command** (M): done 2026-12-04. `stickler bar-lines [song]` (`api.bar_lines`, `stickler/barlines.py`); `align.read_score` also reads the bar lines from the time signatures, and an `Alignment` lays any score time onto the recording (`audio_time`). In compound time the score is laid on its dotted-quarter beat, which lets "Everybody Wants to Rule the World" align (it does not with `stickler align`, which is unchanged). On the own songs: 22 of 28 counted, mean F1 0.92, median 0.99, none below 0.5, 13 at 0.95 or more: the spike's figures. Not counted: Happier Than Ever, Something, The Kill (notes not laid onto the recording), Bat Country, Emptiness Machine, Nothing Else Matters (the tracker counts another beat).
   - Acceptance: a benchmark command of the `stickler` CLI lays each own song's bar lines (from the score's time signatures) onto the recording and prints, per song and in sum, the F1 of the sheet's bar lines within 70 ms, from the cache only; songs whose alignment failed are named and left out; the CLI holds no logic.
   - Verify: tests with a scripted score and beats; the command on the own songs gives a mean of at least 0.90 and no usable song worse than the table in SPEC.md
   - Dependencies: 257 · Files: `src/stickler/api.py`, `src/stickler/cli.py`, a module for the bar lines, tests

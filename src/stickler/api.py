@@ -22,6 +22,7 @@ from stickler import (
     adapters,
     align,
     audio,
+    barlines,
     cachemigration,
     combine,
     doctor,
@@ -942,6 +943,78 @@ def align_songs(
             raise ValueError(f"Song {song!r} unknown (references/own/{song}.yaml missing)")
     registry = adapters.discover(adapters_root)
     return [_align_song(s, registry, cache_dir, device) for s in found]
+
+
+@dataclass(frozen=True)
+class BarLineReport:
+    """One own song's bar lines: the score's against the sheet's (stickler.barlines). `fit`
+    is the sheet's (notation.bar_layout), `downbeats` the beat tracker's downbeats as they
+    are. A song counts in a sum only if `usable`; `reason` says why it is not."""
+
+    song: str
+    title: str
+    usable: bool
+    reason: str | None = None
+    meters: tuple[str, ...] = ()  # the score's time signatures in order of appearance
+    bars: int = 0  # reference bar lines that could be compared
+    fit: barlines.Fit | None = None
+    downbeats: barlines.Fit | None = None
+    other_lengths: int = 0  # bars of the sheet that have another length than the usual one
+
+
+def _bar_lines_song(song: own.Song, registry: dict, cache_dir: Path) -> BarLineReport:
+    def unusable(reason: str, **known) -> BarLineReport:
+        return BarLineReport(song.id, song.title, False, reason, **known)
+
+    if not song.score.exists():
+        return unusable(f"Score missing: {song.score}")
+    stem = runner.cached_or_run(registry["demucs"], song.audio, cache_dir, "auto", False)
+    found = runner.cached_or_run(registry["beat_this"], song.audio, cache_dir, "auto", False)
+    for step in (stem, found):
+        if not step.ok:
+            return unusable(step.error)
+    grid = json.loads(found.output.read_text(encoding="utf-8"))
+    beats, downbeats = list(grid["beats"]), list(grid["downbeats"])
+    score = align.read_score(song.score)
+    score = align.on_beat_level(score, barlines.beat_quarters(score))
+    times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
+    result = align.align(score, np.array(beats), times, flux, song.exclude)
+    ref = barlines.reference(score, result)
+    lines, other = barlines.sheet_lines(beats, downbeats)
+    known = {
+        "meters": tuple(f"{n}/{d}" for n, d in dict.fromkeys(score.meters)),
+        "bars": len(ref),
+        "fit": barlines.fit(ref, lines, result.excluded),
+        "downbeats": barlines.fit(ref, downbeats, result.excluded),
+        "other_lengths": other,
+    }
+    if not (result.quality.passed or song.approved_by_ear):
+        return unusable("the notes could not be laid onto the recording", **known)
+    if len(ref) < barlines.MIN_BARS:
+        return unusable("too few bar lines could be laid onto the recording", **known)
+    if not barlines.same_beat_level(score, beats):
+        return unusable("the beat tracker counts another beat than the score", **known)
+    return BarLineReport(song.id, song.title, True, None, **known)
+
+
+def bar_lines(
+    song: str | None = None,
+    *,
+    references_dir: Path | None = None,
+    data_dir: Path = DATA_DIR,
+    cache_dir: Path = CACHE_DIR,
+    adapters_root: Path = ADAPTERS_ROOT,
+) -> list[BarLineReport]:
+    """How well the sheet's bar lines meet those of the own songs' scores (SPEC.md "Bars
+    follow the downbeats"). The Demucs stem and the Beat This! beats come from the cache;
+    nothing is run. In compound time the score is laid on its dotted-quarter beat."""
+    found = own.songs(references_dir or REFERENCES_DIR, data_dir)
+    if song is not None:
+        found = [s for s in found if s.id == song]
+        if not found:
+            raise ValueError(f"Song {song!r} unknown (references/own/{song}.yaml missing)")
+    registry = adapters.discover(adapters_root)
+    return [_bar_lines_song(s, registry, cache_dir) for s in found]
 
 
 @dataclass(frozen=True)

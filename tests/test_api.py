@@ -456,6 +456,94 @@ def test_align_songs_end_to_end(tmp_path, monkeypatch):
     assert any(b <= 2.0 for a, b in track.excluded)  # silence before the song is excluded
 
 
+def _own_synth(tmp_path, monkeypatch, downbeats_from: int = 0, cached: bool = True):
+    """The synthetic song as an own song with its score, and its stem and beats "cached"."""
+    import json
+
+    from stickler import adapters as ad
+
+    wav, mid, _, beats = _synth_song(tmp_path)
+    refs, data = tmp_path / "references", tmp_path / "data"
+    refs.mkdir()
+    (refs / "synth.yaml").write_text(
+        f'title: "Synth"\naudio: "{wav.as_posix()}"\n', encoding="utf-8"
+    )
+    (data / "own" / "synth").mkdir(parents=True)
+    mid.save(data / "own" / "synth" / "score.mid")
+
+    def fake_cached_or_run(spec, audio_in, cache, device, execute, timeout=None):
+        assert not execute  # the measurement never starts a model
+        if not cached:
+            return ad.AdapterResult(False, None, None, f"{spec.id}: not computed")
+        if spec.stage == "beats":
+            out = tmp_path / "beats.json"
+            grid = {"beats": beats, "downbeats": beats[downbeats_from::4]}
+            out.write_text(json.dumps(grid), encoding="utf-8")
+            return ad.AdapterResult(True, out, {}, None)
+        return ad.AdapterResult(True, wav, {}, None)  # stem = the mix itself
+
+    monkeypatch.setattr(runner, "cached_or_run", fake_cached_or_run)
+    registry = {
+        "demucs": ad.AdapterSpec("demucs", "separators", tmp_path),
+        "beat_this": ad.AdapterSpec("beat_this", "beats", tmp_path),
+    }
+    monkeypatch.setattr(ad, "discover", lambda root: registry)
+    return {"references_dir": refs, "data_dir": data, "cache_dir": tmp_path}
+
+
+def test_bar_lines_of_a_song_whose_downbeats_are_right(tmp_path, monkeypatch):
+    (report,) = api.bar_lines(**_own_synth(tmp_path, monkeypatch))
+    assert report.usable and report.reason is None
+    assert report.meters == ("4/4",) and report.bars >= 60 and report.other_lengths == 0
+    assert report.fit.f1 > 0.97 and report.downbeats.f1 > 0.97
+
+
+def test_bar_lines_of_a_song_whose_downbeats_sit_on_the_second_beat(tmp_path, monkeypatch):
+    (report,) = api.bar_lines(**_own_synth(tmp_path, monkeypatch, downbeats_from=1))
+    assert report.usable and report.fit.f1 < 0.05  # every bar line one beat late
+
+
+def test_bar_lines_names_what_is_not_cached_or_has_no_score(tmp_path, monkeypatch):
+    folders = _own_synth(tmp_path, monkeypatch, cached=False)
+    (report,) = api.bar_lines(**folders)
+    assert not report.usable and "not computed" in report.reason and report.fit is None
+    (folders["data_dir"] / "own" / "synth" / "score.mid").unlink()
+    (report,) = api.bar_lines("synth", **folders)
+    assert not report.usable and "score.mid" in report.reason
+    with pytest.raises(ValueError, match="unknown"):
+        api.bar_lines("nix", **folders)
+
+
+def test_bar_lines_leaves_out_a_song_whose_notes_or_bar_lines_could_not_be_laid(
+    tmp_path, monkeypatch
+):
+    import dataclasses
+
+    from stickler import align
+
+    folders = _own_synth(tmp_path, monkeypatch)
+    monkeypatch.setattr(api.barlines, "MIN_BARS", 10**6)
+    (report,) = api.bar_lines(**folders)
+    assert not report.usable and "too few bar lines" in report.reason
+    real = align.align
+
+    def failed(*args):
+        result = real(*args)
+        quality = dataclasses.replace(result.quality, reasons=["coverage = 0.100"])
+        return dataclasses.replace(result, quality=quality)
+
+    monkeypatch.setattr(align, "align", failed)
+    (report,) = api.bar_lines(**folders)
+    assert not report.usable and "could not be laid" in report.reason and report.bars > 0
+
+
+def test_bar_lines_leaves_out_a_song_counted_on_another_beat(tmp_path, monkeypatch):
+    folders = _own_synth(tmp_path, monkeypatch)
+    monkeypatch.setattr(api.barlines, "same_beat_level", lambda score, beats: False)
+    (report,) = api.bar_lines(**folders)
+    assert not report.usable and "another beat" in report.reason and report.fit is not None
+
+
 def test_align_songs_missing_score_is_reported(tmp_path, monkeypatch):
     refs = tmp_path / "references"
     refs.mkdir()

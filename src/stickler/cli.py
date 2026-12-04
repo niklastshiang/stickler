@@ -257,6 +257,37 @@ def align_cmd(song: Annotated[str | None, typer.Argument()] = None) -> None:
         typer.echo(f"    Check: {r.click}")
 
 
+@app.command("bar-lines")
+def bar_lines_cmd(song: Annotated[str | None, typer.Argument()] = None) -> None:
+    """Compare the sheet's bar lines with the own songs' scores (from the cache only)."""
+    try:
+        reports = api.bar_lines(song)
+    except (ValueError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    for r in reports:
+        if r.fit is None or r.downbeats is None:
+            typer.echo(f"✗ {r.song:36} {r.reason}")
+            continue
+        typer.echo(
+            f"{'✓' if r.usable else '✗'} {r.song:36} F1 {r.fit.f1:.2f}  "
+            f"(downbeats as detected {r.downbeats.f1:.2f})  {r.bars:3} bars  "
+            f"{','.join(r.meters):14} other lengths: {r.other_lengths}"
+        )
+        if r.reason:
+            typer.echo(f"    not counted: {r.reason}")
+    scores = sorted(r.fit.f1 for r in reports if r.usable and r.fit)
+    if scores:
+        mean, median = sum(scores) / len(scores), scores[len(scores) // 2]
+        if len(scores) % 2 == 0:
+            median = (scores[len(scores) // 2 - 1] + median) / 2
+        typer.echo(
+            f"\n{len(scores)} of {len(reports)} songs counted: mean F1 {mean:.2f}, "
+            f"median {median:.2f}, below 0.5: {sum(1 for s in scores if s < 0.5)}, "
+            f"0.95 or more: {sum(1 for s in scores if s >= 0.95)}"
+        )
+
+
 def _print_step(step: api.Step) -> None:
     """`[2/4] transcribe (adtof) … done` as the step starts and ends."""
     if step.state == "started":

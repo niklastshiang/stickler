@@ -55,6 +55,8 @@ THRESHOLDS = {"beat_fit": 0.95, "coverage": 0.85, "explained": 0.90, "evaluated_
 class Score:
     beats: np.ndarray  # quarter beats in score seconds, one beyond the last note
     notes: list[tuple[float, int]]  # (score second, GM pitch)
+    bars: np.ndarray = field(default_factory=lambda: np.zeros(0))  # bar lines, score seconds
+    meters: tuple[tuple[int, int], ...] = ()  # each bar's time signature
 
 
 @dataclass(frozen=True)
@@ -80,21 +82,43 @@ class Alignment:
     excluded: list[tuple[float, float]]  # audio-time intervals without scoring
     quality: Quality
     shift: float  # subtracted systematic offset (s)
+    score_beats: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    # score beat index → (audio time before the offset is subtracted, section no.)
+    beat_times: dict[int, tuple[float, int]] = field(default_factory=dict)
+
+    def audio_time(self, t: float) -> float:
+        """The audio time of a score time (a bar line, say), NaN where the alignment paired
+        nothing. Between two paired beats of one section it is laid linearly, as the notes
+        are; a time on the last beat of a section takes that beat's time."""
+        sb, mapping = self.score_beats, self.beat_times
+        i = int(np.searchsorted(sb, t + 1e-6, side="right")) - 1
+        if i in mapping and i + 1 in mapping and mapping[i][1] == mapping[i + 1][1]:
+            (a0, _), (a1, _) = mapping[i], mapping[i + 1]
+            return float(a0 + (t - sb[i]) / (sb[i + 1] - sb[i]) * (a1 - a0) + self.shift)
+        if i in mapping and abs(t - sb[i]) < 1e-3:
+            return float(mapping[i][0] + self.shift)
+        return float("nan")
 
 
 def read_score(path: Path) -> Score:
-    """Drum notes (channel 10) and quarter beats from a MIDI with a tempo map."""
+    """Drum notes (channel 10), quarter beats and bar lines from a MIDI with a tempo map. The
+    bar lines follow the time signatures (4/4 where the file names none)."""
     mid = mido.MidiFile(path)
     tpb = mid.ticks_per_beat
     tick, sec, tempo = 0, 0.0, 500000
     changes = [(0, 0.0, tempo)]
     notes = []
+    signatures: list[tuple[int, int, int]] = []  # tick, numerator, denominator
     for msg in mido.merge_tracks(mid.tracks):
         sec += mido.tick2second(msg.time, tpb, tempo)
         tick += msg.time
         if msg.type == "set_tempo":
             tempo = msg.tempo
             changes.append((tick, sec, tempo))
+        elif msg.type == "time_signature":
+            if signatures and signatures[-1][0] == tick:
+                signatures.pop()  # the same place twice (one per track): the last one counts
+            signatures.append((tick, msg.numerator, msg.denominator))
         elif msg.type == "note_on" and msg.velocity > 0 and msg.channel == 9:
             notes.append((round(sec, 6), msg.note))
 
@@ -103,7 +127,23 @@ def read_score(path: Path) -> Score:
         return c_sec + mido.tick2second(t - c_tick, tpb, c_tempo)
 
     beats = np.array([to_sec(k * tpb) for k in range(tick // tpb + 2)])
-    return Score(beats=beats, notes=sorted(notes))
+    if not signatures or signatures[0][0] > 0:
+        signatures.insert(0, (0, 4, 4))
+    bars, meters = [], []
+    for k, (start, num, den) in enumerate(signatures):
+        stop = signatures[k + 1][0] if k + 1 < len(signatures) else tick
+        for t in range(start, max(stop, start + 1), tpb * 4 * num // den):
+            bars.append(to_sec(t))
+            meters.append((num, den))
+    return Score(beats=beats, notes=sorted(notes), bars=np.array(bars), meters=tuple(meters))
+
+
+def on_beat_level(score: Score, quarters: float) -> Score:
+    """The score with a beat every `quarters` quarter notes (1.5: the dotted quarter of 6/8 and
+    12/8, which is the beat a tracker reports there)."""
+    at = np.arange(0, len(score.beats) - 1 + 1e-9, quarters)
+    beats = np.interp(at, np.arange(len(score.beats)), score.beats)
+    return Score(beats=beats, notes=score.notes, bars=score.bars, meters=score.meters)
 
 
 def _group(pitch: int) -> int:
@@ -391,4 +431,6 @@ def align(
             reasons=reasons,
         ),
         shift=shift,
+        score_beats=sb,
+        beat_times=mapping,
     )

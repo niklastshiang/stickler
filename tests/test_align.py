@@ -77,6 +77,51 @@ def test_aligns_offset_and_rubato():
     errors = [abs(got[(round(t, 3), p)] - warp(t)) for t, p in notes]
     assert max(errors) < 0.02  # flux grid 10 ms + beat jitter
     assert result.quality.passed, result.quality.reasons
+    # any score time is laid as the notes are: a bar line, the last paired beat, nothing beyond
+    assert abs(result.audio_time(16.0) - warp(16.0)) < 0.02
+    last = max(result.beat_times)
+    assert abs(result.audio_time(score.beats[last]) - warp(score.beats[last])) < 0.03
+    assert np.isnan(result.audio_time(score.beats[-1] + 30.0))
+
+
+def _midi_with_signatures(tmp_path, signatures, quarters):
+    mid = mido.MidiFile(ticks_per_beat=480)
+    track = mido.MidiTrack()
+    mid.tracks.append(track)
+    track.append(mido.MetaMessage("set_tempo", tempo=500000, time=0))  # 120 BPM
+    now = 0
+    for quarter, num, den in signatures:
+        track.append(
+            mido.MetaMessage(
+                "time_signature", numerator=num, denominator=den, time=quarter * 480 - now
+            )
+        )
+        now = quarter * 480
+    track.append(mido.Message("note_on", channel=9, note=KICK, velocity=100, time=0))
+    track.append(
+        mido.Message("note_off", channel=9, note=KICK, velocity=0, time=quarters * 480 - now)
+    )
+    path = tmp_path / "s.mid"
+    mid.save(path)
+    return path
+
+
+def test_read_score_bar_lines_follow_the_time_signatures(tmp_path):
+    path = _midi_with_signatures(tmp_path, [(0, 4, 4), (8, 6, 8), (14, 4, 4)], quarters=22)
+    score = align.read_score(path)
+    assert np.allclose(score.bars, [0.0, 2.0, 4.0, 5.5, 7.0, 9.0])
+    assert score.meters == ((4, 4), (4, 4), (6, 8), (6, 8), (4, 4), (4, 4))
+
+
+def test_read_score_without_a_time_signature_is_in_four_four(tmp_path):
+    score = align.read_score(_midi_with_signatures(tmp_path, [], quarters=8))
+    assert np.allclose(score.bars, [0.0, 2.0]) and set(score.meters) == {(4, 4)}
+
+
+def test_a_score_in_compound_time_can_be_laid_on_its_dotted_quarter():
+    score = align.Score(beats=np.arange(13) * 0.5, notes=[(0.0, KICK)])
+    assert np.allclose(align.on_beat_level(score, 1.5).beats, np.arange(9) * 0.75)
+    assert np.allclose(align.on_beat_level(score, 1.0).beats, score.beats)
 
 
 def test_audio_section_missing_in_score_is_excluded():
