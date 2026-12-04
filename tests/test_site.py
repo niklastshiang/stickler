@@ -532,6 +532,15 @@ def test_uninstalling_and_the_author_are_sections_of_their_own(folder):
         assert section.count("<h2") == 1 and f'<h2 id="{heading}">' in section
 
 
+@pytest.mark.parametrize("folder", ["", "de/"])
+def test_the_author_section_links_to_the_authors_site(folder):
+    """Owner, 2026-12-04: a cross-reference to tshia.ng in "About the author"."""
+    html = (SITE / folder / "index.html").read_text(encoding="utf-8")
+    start = html.index('aria-labelledby="author">')
+    section = html[start : html.index("</section>", start)]
+    assert '<a href="https://tshia.ng/">tshia.ng</a>' in section
+
+
 def test_the_switch_hides_the_other_rows_only_where_the_browser_can():
     css = (SITE / "style.css").read_text(encoding="utf-8")
     block = _braced(css, css.index("@supports selector(:has(*))"))

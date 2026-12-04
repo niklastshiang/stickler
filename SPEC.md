@@ -2867,7 +2867,8 @@ same person, and Stickler's page keeps what is its own.
 4. **Links** in the text's colour with a 2 px Apricot line under them.
 5. **The first download row** is filled with Apricot and has a dark button, as tshia.ng's
    highlighted card.
-6. **The footer** of every page links to `https://tshia.ng/`.
+6. **The footer** of every page links to `https://tshia.ng/`, and so does the last sentence
+   of "About the author" on the start page ("More about me: tshia.ng"; owner, 2026-12-04).
 
 **Kept:** Apricot as the accent (buttons `#f4a26b` with `#2b160a`; numbers and hovered links
 `#9e4710` on light, tshia.ng's own tone for text on light, and `#f6b083` on dark), the order
