@@ -5617,6 +5617,89 @@ so that as many detected downbeats as possible start a bar:
 2. **A bar of another length is visible:** it carries its time signature; it is what is
    played against the beat grid.
 
+## Compound time (module `compound-time`, proposed 2026-12-04)
+
+> Status: **proposed**, not approved, nothing built. Asked for by the owner on 2026-12-04
+> ("1 lohnt sich": point 1 of `docs/notation/drum-check.md`). The two open questions at the end
+> are the owner's.
+
+**Objective.** A song whose beats divide in three is written in compound time (6/8, 12/8) with
+a dotted quarter as the beat and plain eighths and sixteenths, as Gould has it (*Behind Bars*,
+154), not in quarters with a triplet bracket on almost every beat. "Everybody Wants to Rule the
+World" is written in 2/4 today, with triplet brackets in 124 of 182 bars.
+
+**Measured (2026-12-04, the Fast analysis of the 28 own songs from the cache).** Four of the
+scores are in compound time. They reach the sheet in two different ways:
+
+| Song | Score | Tracker's beat | Beats divided in three | Sheet today |
+|---|---|---|---|---|
+| Everybody Wants to Rule the World | 12/8 | the dotted quarter (111 bpm) | 73 % | 2/4 with triplets |
+| Nothing Else Matters | 6/8, 3/8 | the eighth (143 bpm) | 0 % | 3/4 |
+| The Kill | 6/8 | the eighth (188 bpm) | 0 % | 6/4 |
+| Happier Than Ever | 12/8 | the eighth (158 bpm) | 3 % | 6/4 |
+
+"Divided in three": of the beats that hold a hit off the beat, the share `notation.quantize`
+puts on the triplet grid. The 24 other songs are at 0–2 %, except the shuffles Believer (35 %),
+No One Knows (36 %) and Seven Nation Army (27 %), whose scores are in 4/4.
+
+**The rule.**
+1. **Case A, the beat is the dotted quarter.** When more than half of the subdivided beats
+   are divided in three, the song is in compound time: a beat is a dotted quarter, the time
+   signature is three times the beats per bar over 8 (2 beats: 6/8, 4 beats: 12/8, 3 beats:
+   9/8), and a beat is quantized to three eighths or, where that fits clearly better (the
+   advantage the triplet grid needs today), six sixteenths. No triplet bracket is written. A
+   bar of another length (module `bar-anchor`) shows its time signature the same way (one beat
+   more in 6/8: 9/8).
+2. **Case B, the beat is the eighth** (open question 1): a song with three or six beats per
+   bar is written over 8 instead of over 4 (3/8, 6/8), each hit where it is today, with the
+   beams by dotted quarters.
+3. **Written by the book:** beams join one dotted-quarter beat (153–154); a rest never covers
+   more than one beat except a whole empty half of a 12/8 bar and a whole empty bar (161);
+   the tempo mark gives the dotted quarter per minute.
+4. **Simplifying and repeats** work on the compound grid as they do on the simple one: the
+   common pattern of similar bars, repeat barlines and "N×" only around equal music.
+5. **Corrections.** "Half tempo" and "double tempo" keep their meaning (the beat). A new
+   correction "Beat divided in" (automatic, two, three) overrules the detection, as every
+   correction does.
+6. The marker that follows playback, the hits that are played and the count-in need no change:
+   they read beats and bars, not note values. The Mac and Windows apps draw what the core
+   writes.
+
+**Scope.** `stickler/notation.py` (quantize, the beat's writing, time signature, tempo mark,
+simplify's grid), `stickler/api.py` (the correction), `stickler_app/corrections.py` and the
+three apps' corrections view (one more row), translations. Not in scope: the stems, bar-repeat
+signs and the other points of the drum check (the later setting "render after Gould"); metre
+changes by section.
+
+**Testing.** Unit tests for the detection (a song in three, a shuffle at 36 %, a straight
+song), the writing of a 6/8 and a 12/8 bar (values, beams, rests, no bracket), a bar of
+another length, the correction in both directions; the sheets of the 24 simple own songs
+byte for byte as before.
+
+**Boundaries.**
+- **Always:** a song in simple time gets the sheet it gets today, byte for byte.
+- **Ask first:** another threshold than "more than half"; swing written as plain eighths with
+  a swing mark (the shuffles stay in triplets here).
+- **Never:** a change of metre inside a song by this module.
+
+**Success criteria.**
+1. "Everybody Wants to Rule the World" is written in 6/8 without a triplet bracket; its bar
+   lines (`stickler bar-lines`) are not worse than today.
+2. Believer, No One Knows and Seven Nation Army stay in 4/4 with triplets; the other simple
+   songs' sheets are unchanged byte for byte.
+3. `scripts/check.sh task`, the `mac` and `win` workflows green.
+
+**Open questions (the owner's).**
+1. **Case B.** Three of the four compound songs come with the eighth as the beat and are
+   written in 3/4 or 6/4 today. Nothing in the analysis tells a 6/8 from a waltz in 3/4 except
+   the tempo. Options: (a) only case A, and the reader sets "over 8" by hand in the
+   corrections; (b) automatic above a tempo (three or six beats per bar and 140 beats per
+   minute or more: over 8), with the same correction to overrule it. No own song is in 3/4 or
+   6/4, so (b) cannot be measured against a counterexample. Proposed: (a).
+2. **12/8 or 6/8.** "Everybody Wants to Rule the World" has two beats per bar by the tracker's
+   downbeats, so it becomes 6/8 where the score has 12/8. The existing correction "beats per
+   bar" (4) gives 12/8. Proposed: leave it at that.
+
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see

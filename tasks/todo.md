@@ -2020,6 +2020,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
     - Reading: the downbeats are good enough to anchor the bar lines (follow the phase most downbeats agree on, not the first one), and not good enough to write metre changes from.
     - Two more rules measured the same day: one bar length counted from the beat most downbeats agree on (median 0.82, mean 0.80, one song below 0.5), and the clean-up with a dearer bar of another length (cost 5: median 0.99, mean 0.92, no usable song worse than today, 10 such bars in the 16 songs with one metre).
   - Owner, 2026-12-04 ("ja"): specify the bars following the downbeats. SPEC.md "Bars follow the downbeats" (module `bar-anchor`), approved the same day ("Die Regel ist gut. Sichtbar"): the rule with a visible bar of another length. Phase 40, tasks 256–259.
+  - Compound time (point 1, owner 2026-12-04: "1 lohnt sich"): proposed in SPEC.md "Compound time" (module `compound-time`) on 2026-12-04, with a measurement of the four compound own songs (one comes with the dotted quarter as the beat, three with the eighth). Waiting for the owner: approval and the two open questions (case B by hand or by tempo; 6/8 where the score has 12/8).
   - Open: the spec for point 1 and for the setting; point 2.
 
 - [ ] **Subtitle and icon for more than one instrument (owner, 2026-12-03; SPEC.md "More than one instrument")**: the name stays; the subtitle becomes "Sheet music from your songs"; the icon loses the drum notation and the sticks. Published with the release that brings the second instrument.
