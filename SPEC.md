@@ -5728,11 +5728,12 @@ fast waltz whose downbeats are found only every second bar (then 6/8 instead of 
 same bar lines). Not measured on waltzes with a band: the Ballroom dataset's server did not
 answer on 2026-12-04. The correction "Beat divided in" overrules it either way.
 
-## Notation after Gould (module `gould-style`, proposed 2026-12-04)
+## Notation after Gould (module `gould-style`, approved 2026-12-04)
 
-> Status: **proposed**, not approved, nothing built. Asked for by the owner on 2026-12-04
+> Status: **approved** by the owner on 2026-12-04 ("1-5 wie du empfohlen"), nothing built yet.
+> Asked for by the owner on 2026-12-04
 > ("Für 3-7 führen wir eine neue Einstellung ein, dass die Noten nach Gould gerendert werden":
-> points 3 to 7 of `docs/notation/drum-check.md`). The open questions at the end are the
+> points 3 to 7 of `docs/notation/drum-check.md`). The five decisions at the end are the
 > owner's. Points 1 (module `compound-time`) and 2 (metre changes; a bar of another length is
 > written since `bar-anchor`) are not part of the setting: they hold for every sheet.
 
@@ -5783,7 +5784,7 @@ sheet and the PDF follow what is shown. In the CLI: `stickler notate --style gou
 core: `notation.engrave(..., style=)`, `api.notate(..., style=)`; the bridge's `settings`
 and a command `set_notation_style` for the Mac and Windows apps.
 
-**In the apps.** A choice of two with the names of open question 1, where each app has the
+**In the apps.** A choice of two with the names of decision 1, where each app has the
 note size today: the GTK app's primary menu, the Mac app's View menu, the Windows app's main
 menu. No app has a settings window, and this setting is no reason for one. The design
 canvases get the entry before it is built (GTK, Mac, Windows), as for every screen.
@@ -5815,18 +5816,15 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 3. During playback the marker moves through bar-repeat signs bar by bar.
 4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in the app.
 
-**Open questions (the owner's).**
-1. **The names in the app.** Proposed: the row "Notation" with the choices "Stickler" and
-   "Behind Bars (Gould)". A book title in the interface names a source, it is no claim of an
-   endorsement; a neutral pair would be "Standard" and "By the book".
-2. **Two-bar phrases.** Proposed: only single bars get the sign (rule 2). The alternative:
-   the two-bar sign for phrases of two bars as well.
-3. **The marker on a bar-repeat sign.** Proposed: it moves through the signs (rule 3). The
-   alternative keeps today's behaviour, staying on the bar that is written out.
-4. **Open hi-hat.** Proposed: specified now, visible once a model tells open from closed
-   (rule 4), without a "+".
-5. **The legend.** Proposed: it follows the style's stems and shows the bar-repeat sign and
-   the l.v. tie with a word each when the sheet uses them.
+**Decisions (owner, 2026-12-04: "1-5 wie du empfohlen").**
+1. **The names in the app:** the entry "Notation" with the choices "Stickler" and "Behind Bars
+   (Gould)". The book's title names a source; it claims no endorsement.
+2. **Two-bar phrases** keep repeat barlines; only a single repeated bar gets the sign.
+3. **The marker** moves through the bar-repeat signs bar by bar.
+4. **Open hi-hat** is specified now and visible once a model tells open from closed, without
+   a "+".
+5. **The legend** follows the style's stems and shows the bar-repeat sign and the l.v. tie
+   with a word each when the sheet uses them.
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
