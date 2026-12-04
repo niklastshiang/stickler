@@ -5620,8 +5620,8 @@ so that as many detected downbeats as possible start a bar:
 ## Compound time (module `compound-time`, proposed 2026-12-04)
 
 > Status: **proposed**, not approved, nothing built. Asked for by the owner on 2026-12-04
-> ("1 lohnt sich": point 1 of `docs/notation/drum-check.md`). The two open questions at the end
-> are the owner's.
+> ("1 lohnt sich": point 1 of `docs/notation/drum-check.md`). The open question at the end is
+> the owner's.
 
 **Objective.** A song whose beats divide in three is written in compound time (6/8, 12/8) with
 a dotted quarter as the beat and plain eighths and sixteenths, as Gould has it (*Behind Bars*,
@@ -5650,7 +5650,7 @@ No One Knows (36 %) and Seven Nation Army (27 %), whose scores are in 4/4.
    advantage the triplet grid needs today), six sixteenths. No triplet bracket is written. A
    bar of another length (module `bar-anchor`) shows its time signature the same way (one beat
    more in 6/8: 9/8).
-2. **Case B, the beat is the eighth** (open question 1): a song with three or six beats per
+2. **Case B, the beat is the eighth** (the open question): a song with three or six beats per
    bar is written over 8 instead of over 4 (3/8, 6/8), each hit where it is today, with the
    beams by dotted quarters.
 3. **Written by the book:** beams join one dotted-quarter beat (153–154); a rest never covers
@@ -5684,21 +5684,39 @@ byte for byte as before.
 
 **Success criteria.**
 1. "Everybody Wants to Rule the World" is written in 6/8 without a triplet bracket; its bar
-   lines (`stickler bar-lines`) are not worse than today.
+   lines (`stickler bar-lines`) are not worse than today. The Kill and Happier Than Ever are
+   written in 6/8 (if case B is approved as proposed).
 2. Believer, No One Knows and Seven Nation Army stay in 4/4 with triplets; the other simple
    songs' sheets are unchanged byte for byte.
 3. `scripts/check.sh task`, the `mac` and `win` workflows green.
 
-**Open questions (the owner's).**
-1. **Case B.** Three of the four compound songs come with the eighth as the beat and are
-   written in 3/4 or 6/4 today. Nothing in the analysis tells a 6/8 from a waltz in 3/4 except
-   the tempo. Options: (a) only case A, and the reader sets "over 8" by hand in the
-   corrections; (b) automatic above a tempo (three or six beats per bar and 140 beats per
-   minute or more: over 8), with the same correction to overrule it. No own song is in 3/4 or
-   6/4, so (b) cannot be measured against a counterexample. Proposed: (a).
-2. **12/8 or 6/8.** "Everybody Wants to Rule the World" has two beats per bar by the tracker's
-   downbeats, so it becomes 6/8 where the score has 12/8. The existing correction "beats per
-   bar" (4) gives 12/8. Proposed: leave it at that.
+**Decided (owner, 2026-12-04).** "Everybody Wants to Rule the World" becomes 6/8 where the
+score has 12/8 (two beats per bar by the tracker's downbeats); the existing correction "beats
+per bar" (4) gives 12/8 ("belassen").
+
+**Open question (the owner's): case B.** The owner wants it as automatic as possible, and by
+hand only if that does not work (2026-12-04). Measured the same day
+(`data/spike-meter/scripts/meter.py`, outside the repository) on the twelve recordings of the
+Groove MIDI Dataset (Google, CC BY 4.0) that are not in 4/4, with the app's beat tracker:
+
+| Recording | Tracked | Sheet's beats per bar |
+|---|---|---|
+| 3/4 jazz, 200 bpm | 200 bpm | 3 |
+| 3/4 chacarera, 157 bpm | 158 bpm | 3 |
+| 3/4 (three more), 102–125 bpm | 103–125 bpm | 3 |
+| 6/8 rock (five), dotted quarter at 60–80 | the dotted quarter or slower | 2 (one: 4) |
+| Own songs in 6/8 and 12/8 by the eighth | 143, 158, 188 bpm | 3, 6, 6 |
+
+The tempo alone does not tell them apart: two of five recordings in 3/4 are as fast as the own
+songs in 6/8, and "three or six beats at 140 or more" would write them over 8. The length of
+the bar does better: every 3/4 recording has three beats per bar, and no own song in simple
+time has six. Proposed: **a song with six beats per bar at 140 beats per minute or more is
+written in 6/8** (two dotted quarters), automatically; three beats per bar stay 3/4. That
+catches The Kill and Happier Than Ever; Nothing Else Matters (three beats per bar) stays 3/4
+until the reader sets "beats per bar" to 6. What it gets wrong: a real 6/4 that fast, and a
+fast waltz whose downbeats are found only every second bar (then 6/8 instead of 3/4, with the
+same bar lines). Not measured on waltzes with a band: the Ballroom dataset's server did not
+answer on 2026-12-04. The correction "Beat divided in" overrules it either way.
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 
