@@ -352,6 +352,30 @@
    "h": 340,
    "title": "Icon 2 · W2b chosen",
    "radius": 12
+  },
+  "Brand-Web-Light.dc.html": {
+   "x": 0,
+   "y": 10960,
+   "w": 1340,
+   "h": 1050,
+   "title": "Website · light, today / A / B",
+   "radius": 12
+  },
+  "Brand-Web-Dark.dc.html": {
+   "x": 1420,
+   "y": 10960,
+   "w": 900,
+   "h": 1050,
+   "title": "Website · dark, today / A and B",
+   "radius": 12
+  },
+  "Brand-MetaInfo.dc.html": {
+   "x": 2400,
+   "y": 10960,
+   "w": 1000,
+   "h": 560,
+   "title": "MetaInfo branding, today / night blue",
+   "radius": 12
   }
  },
  "order": [
@@ -397,7 +421,10 @@
   "Icon2-W2b1.dc.html",
   "Icon2-W2b2.dc.html",
   "Icon2-W2b3.dc.html",
-  "Icon2-W2b-chosen.dc.html"
+  "Icon2-W2b-chosen.dc.html",
+  "Brand-Web-Light.dc.html",
+  "Brand-Web-Dark.dc.html",
+  "Brand-MetaInfo.dc.html"
  ],
  "notes": {
   "row-setup": {
@@ -492,6 +519,20 @@
    "size": "m",
    "fill": "blue",
    "text": "Chosen by the owner on 2026-12-05 (\"Wir nehmen w2b\"), with the notes set correctly: stems flush with each head's right edge, ending inside a beam half a space thick that rises half a space for the third; both heads on lines (4th and 3rd). Then, by the owner: a squarer sheet (88 by 88 instead of 80 by 100), stems of 3 spaces instead of 3.5 (\"eine Spur zu lang\"), and the macOS tile in night blue #183a63 (\"wir nehmen night blue\"). On the tile the wave runs from white through blue to the staff's grey without a hard edge."
+  },
+  "row-brand-night": {
+   "x": 0,
+   "y": 10680,
+   "text": "Brand colour night blue: website and MetaInfo (draft, 2026-12-05)",
+   "kind": "title1",
+   "maxW": 3400
+  },
+  "brand-night": {
+   "x": 2400,
+   "y": 11580,
+   "w": 1000,
+   "size": "m",
+   "text": "Draft for the owner (asked 2026-12-05: \"zeig Website und MetaInfo in Nachtblau als Entwurf\"). Website: only the colour tokens change (style.css --accent, --accent-fg, --ink, --accent-soft, the kick dots); tshia.ng's warm base tones stay. A puts night blue on every button, B uses a light blue as Apricot is used today; dark mode is the same in both, a lighter blue, as night blue would vanish there. MetaInfo: light #a5c4ea, dark #183a63."
   }
  },
  "designSystems": []
