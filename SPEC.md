@@ -6042,6 +6042,74 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
    `piano-benchmark`), then the apps with the new subtitle. (The icon came earlier, with
    release 15.)
 
+### Module `piano-measure` (approved 2026-12-05)
+
+> Status: **approved**: the owner asked for this spec and for building it without a further
+> stop ("Ja, schreib die piano-measure Spec und danach build auto", 2026-12-05).
+
+**Objective.** Decide the piano's separator and transcriber with figures, as decisions 2 and 3
+ask: the whole piano analysis should take a few minutes on a laptop, longer only where no other
+model does the job. Nothing in the app changes; the drums, their adapters and their cache stay
+as they are.
+
+**What is compared.** Two separators times two transcribers, four pipelines:
+- Separators: Demucs `htdemucs_6s` (the six-stem model of the maintained fork, its piano
+  source; `demucs==4.1.0` as in the drum adapter) and RoFormer `BS-Roformer-SW` (the drum
+  adapter's own six-stem weights, its piano stem).
+- Transcribers: Transkun V2 and ByteDance (`piano_transcription_inference`).
+
+**Material.**
+- **Exact references** (the spike's, 2026-12-03): MuseScore's rendering of a reference MIDI laid
+  under a song without piano, 10.4 dB below the mix: "Don't Stop Me Now" over "Everlong" (1827
+  notes) and "What I've Done" (live) over "Highway to Hell" (1333 notes). The MIDI fits the audio
+  exactly, so these give note F1.
+- **Own songs with a real piano**, no exact reference: "Don't Stop Me Now" (Queen),
+  "Unfaithful" (Rihanna), "My Immortal" (Evanescence). They give the time on a real song and how
+  far the pipelines agree.
+
+**Figures.**
+1. **Note F1** on the exact mixes: pitch and onset within 50 ms (`mir_eval`, no offsets), with
+   precision and recall. The time offset between MIDI and audio is taken per transcriber from
+   its transcription of the clean rendering (the median deviation of the matched notes, as
+   corrected in the spike).
+2. **The low register:** the share of the reference's notes below C3 that are found.
+3. **Time** on the laptop's CPU, each stage alone (separation, transcription), one run after
+   another, nothing else running; given per song and scaled to a 4-minute song.
+4. **Agreement** on the own songs: each pipeline's note F1 against RoFormer + Transkun V2 (the
+   spike's best), and the number of notes.
+
+**Decision rule** (fixed before the figures):
+- "A few minutes" is at most **5 minutes** for the whole piano analysis of a 4-minute song.
+- **Separator:** `htdemucs_6s` if, with the chosen transcriber, its note F1 on both exact mixes is
+  at least 0.85 (success criterion 1) and at most 0.03 below RoFormer's; else RoFormer, and the
+  app says the piano takes longer.
+- **Transcriber:** Transkun V2. If Transkun is what takes the analysis past 5 minutes while
+  ByteDance stays within them at a note F1 at most 0.02 lower, the figures go to the owner, who
+  decides again (decision 3).
+
+**Where it lives.** `scripts/piano_measure.py` runs the pipelines and writes the figures; the
+separators run in the drum adapters' environments (`htdemucs_6s`'s weights in a cache folder of
+their own, not the adapter's); the transcribers in two locked environments of their own under
+`scripts/piano_measure/` (they become adapters in `piano-adapter`). Stems, MIDIs and raw
+figures go to `data/piano-measure/` (not in the repository); the report to
+`docs/piano/measure.md`, with the decision, and the decision into this section.
+
+**Testing.** Unit tests of the measuring (`tests/test_piano_measure.py`): the offset from a
+clean transcription, note F1 against hand-made notes, the low register's share, the scaling of
+times; `scripts/check.sh task` green.
+
+**Boundaries.**
+- **Always:** the laptop's CPU for the times; the exact references for F1; RoFormer's stems may be
+  taken from the spike only for F1 and agreement, its time is measured anew on the two mixes.
+- **Ask first:** a model beyond these four; a decision the rule does not give.
+- **Never:** weights in the repository; a change to the drum adapters or their cache keys.
+
+**Success criteria.**
+1. The four pipelines' figures for both exact mixes and the three own songs are in
+   `docs/piano/measure.md`.
+2. The rule gives a separator and a transcriber, or the figures are put to the owner.
+3. `scripts/check.sh task` green.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)

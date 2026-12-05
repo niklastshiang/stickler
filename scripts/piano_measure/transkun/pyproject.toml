@@ -1,0 +1,24 @@
+# The environment for Transkun V2 in piano-measure (SPEC.md "Piano", module `piano-measure`);
+# it becomes an adapter in `piano-adapter`.
+[project]
+name = "stickler-piano-measure-transkun"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "transkun==2.0.1",  # github.com/Yujia-Yan/Transkun, code MIT; weights ship in the wheel, licence not stated
+    "setuptools<81",  # transkun imports pkg_resources, which setuptools 81 removed; not declared
+    "torch>=2.3",
+    "torchaudio",  # transkun needs it; from the CPU index as torch, or PyPI brings a CUDA build
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
