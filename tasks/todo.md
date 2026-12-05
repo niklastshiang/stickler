@@ -2104,3 +2104,9 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 
 - [x] Prepared and committed as "Release 15" (2026-12-05; ADR 0006; owner: "genau so" to icon, small things, then release 15): the icon W2b in every package and on the website, night blue on the website, in the MetaInfo and on the Mac tile, filelock 4.3.3 in every adapter. Key figures: 1460 tests, 68 widget tests, 244 Mac tests, 289 Windows tests, coverage 98%. Badges: version 15, AI cost about 1,212 USD, 3,529 M tokens from every device's record. Dependabot: the 300 filelock alerts were still open right after the push (its scan follows); check before the tag.
 - [ ] The tag `v15`, the release workflow's draft with its seven files, and publishing (the owner's word).
+
+## Phase 45: Piano (module `piano`, SPEC.md "Piano")
+
+- [x] The spec approved (owner, 2026-12-05): both staves; a few minutes at best, longer only without another model; Transkun V2 under that condition; the switch "Drums | Piano", and the piano's models downloaded only on the first switch, never by the setup; the detected notes audible from the first version (a WAV rendered by the core, "Song · Notes · Both"); two releases, the command line first.
+- [ ] `piano-measure` specified in detail and approved (next): `htdemucs_6s` against RoFormer and Transkun V2 against ByteDance on the two exact-reference mixes and three own songs: note F1, the low register, the time of the whole piano analysis on the laptop.
+- [ ] Transkun's weights: their licence asked of the author (before the release that brings the piano).

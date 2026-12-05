@@ -5919,11 +5919,11 @@ The website, the MetaInfo's branding and the macOS tile are night blue since 202
 ("Website", "Change 2026-12-05: night blue"). Open: the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
-## Piano (module `piano`, proposed 2026-12-05)
+## Piano (module `piano`, approved 2026-12-05)
 
-> Status: **proposed** by Claude on 2026-12-05, after the owner asked for it ("Ja, schreib die
-> Klavier-Spec"); nothing built. The questions at the end are the owner's to decide; each has a
-> recommendation. Built on the piano entries in `tasks/todo.md` ("Sheet music for piano or
+> Status: **approved** by the owner on 2026-12-05 (the six answers under "Decisions" at the end);
+> nothing built. Proposed by Claude the same day, after the owner asked for it ("Ja, schreib die
+> Klavier-Spec"). Built on the piano entries in `tasks/todo.md` ("Sheet music for piano or
 > (electric) guitar", "Piano notation spike"), `docs/notation/piano-rules.md` and the section
 > above. Once approved, this section becomes a plan and tasks, as for every module.
 
@@ -5975,17 +5975,19 @@ this order:
    command line only, as release 1 did for the drums).
 5. **`piano-app`** (L): the core, the bridge and the GTK, Mac and Windows apps (below), design
    canvases first.
-6. **`multi-instrument-look`** (S): subtitle and icon (the section above), in the same release as
-   the piano in the apps.
+6. **`multi-instrument-look`** (S): the subtitle (the section above), in the same release as the
+   piano in the apps; the icon came with release 15.
 
 **In the apps (proposal, details in `piano-app`).**
 - **Choosing the instrument:** a switch "Drums | Piano" in the window's header. A song opens with
   the drums as today; the first switch to the piano starts its analysis, which is then cached as
-  the drums' is. The progress says how long it takes, as it does for the first download.
+  the drums' is. The progress says how long it takes, as it does for the first download. The
+  piano's models are downloaded only then, never by the setup (decision 4).
 - **No piano:** a song whose piano stem holds almost nothing (Supernova's band version gave 11
   notes) gets a page "No Piano Found", like "No Drums Found".
-- **Playback:** the song plays and the marker follows the bars, as for the drums. "Hits" (hearing
-  the detected notes) needs a synthesizer and a SoundFont in three apps; left out at first.
+- **Playback:** the song plays and the marker follows the bars, as for the drums. The detected
+  notes can be heard from the first version: the core renders them into a WAV, and the switch
+  reads "Song · Notes · Both" for the piano (decision 5).
 - **Corrections:** tempo, beats per bar, the first "one" and "Beat divided in" act on the beat
   grid and hold for both instruments of a song. Simplify and repeat signs once `piano-notation`
   has them. No key correction at first.
@@ -6000,8 +6002,8 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
 **Boundaries.**
 - **Always:** the drums' sheet, figures and cache stay as they are; the piano's figures come from
   references that fit the audio exactly, not from fan MIDIs.
-- **Ask first:** a model beyond those named here; an instrument beyond the piano; a synthesizer
-  for playback; chord symbols.
+- **Ask first:** a model beyond those named here; an instrument beyond the piano; a SoundFont or
+  another synthesizer than the core's plain tone; chord symbols.
 - **Never:** weights shipped with Stickler; a figure from a fan MIDI reported as accuracy.
 
 **Success criteria.**
@@ -6012,26 +6014,33 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
 3. A song without piano says so; a song's drums are byte for byte as before.
 4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in the apps.
 
-**Open questions (owner), with recommendations.**
-1. **Which sheet:** both staves (the grand staff), or the right hand with chord symbols?
-   *Recommended: both staves.* The spike's right hand is the accompaniment, not the tune (the
-   tune is sung), and its chord symbols were too many and partly wrong; the grand staff was
-   right in key and bars and needs the clean-ups named under `piano-notation`.
-2. **How long may the piano take?** The drums take about 15 s; the piano needs a separator.
-   *Recommended: accept a few minutes, decided by `piano-measure`:* `htdemucs_6s` if it keeps
-   the notes (likely a few minutes on a laptop, to be measured), else RoFormer (15–25 min on a laptop,
-   with a note in the progress that a GPU makes it faster).
-3. **Which transcriber:** *recommended: Transkun V2* (the best figures, the more careful one:
-   ByteDance writes more notes from bleed), as an exception to "actively maintained" as the
-   spike had it, with ByteDance (maintained, CC BY 4.0 weights) as the fallback if Transkun stops
-   installing. Transkun's weights state no licence: to be asked of its author before release.
-4. **Where the choice lives:** *recommended: a switch "Drums | Piano" in the header* (above).
-   The alternative, choosing the instrument when a song is opened, asks before the reader has
-   seen anything.
-5. **Hearing the detected notes:** *recommended: not in the first version* (above).
-6. **Releases:** *recommended: two.* First the command line (`piano-measure` to
-   `piano-benchmark`), so the figures and sheets can be judged before the apps change; then the
-   apps with the new subtitle and icon.
+**Decisions (owner, 2026-12-05).** The six questions as the proposal asked them, answered:
+1. **Which sheet:** both staves, the grand staff ("beide").
+2. **How long may the piano take:** a few minutes at best; longer only where no other model
+   does the job ("Optimal wäre nur ein paar Minuten. Wenn es länger geht und wir keine
+   Alternative als Model haben, eben auch länger"). `piano-measure` therefore prefers
+   `htdemucs_6s` and takes RoFormer only if `htdemucs_6s` loses notes the sheet needs; it
+   measures the transcriber's time too, so the whole piano analysis is judged, not the
+   separator alone.
+3. **Which transcriber:** Transkun V2, under question 2: if it alone takes the analysis well past
+   a few minutes on a laptop and ByteDance reaches about the same note F1 faster, `piano-measure`
+   reports it and the owner decides again. Transkun's weights state no licence: to be asked of its
+   author before the release that brings the piano.
+4. **Where the choice lives:** the switch "Drums | Piano" in the header, as recommended, and
+   **the setup downloads only what the drums need** (owner: no models downloaded for nothing).
+   The piano's separator and transcriber are fetched the first time a song is switched to the
+   piano, with the setup's consent (what is downloaded, how large, from where) and its progress;
+   a reader who never opens the piano never downloads them. Removing the models removes them too.
+5. **Hearing the detected notes:** yes, from the first version (owner, asked twice: "Ja, hörbar ab
+   Version 1"). As the drums' hits are (`api.render_hits`, a WAV the apps play beside the song),
+   the core renders the detected notes into a WAV (`api.render_notes`), and "Song · Hits · Both"
+   plays it; for the piano the middle choice reads "Notes". The apps need no synthesizer of their
+   own. The sound: a plain synthesized piano-like tone in the core (decaying harmonics, no new
+   dependency, no licence question), as the drums have clicks rather than samples; a SoundFont
+   would be a later decision ("Ask first"), after a licence and maintenance check on the web.
+6. **Releases:** two, as recommended: first the command line (`piano-measure` to
+   `piano-benchmark`), then the apps with the new subtitle. (The icon came earlier, with
+   release 15.)
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
