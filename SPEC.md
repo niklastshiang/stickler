@@ -648,11 +648,12 @@ is drawn here; a change of a screen is agreed on the canvas first and copied to 
   buttons, toggle groups); no colours or styles of our own.
 - **Appearance:** follows the system by default; the main menu has the three-way switch
   (follow system, light, dark), as GNOME's own apps do. No preferences window for it.
-- **App icon (owner, 2026-11-15):** draft B, a page of drum notation with two drumsticks crossed
-  over it, drawn to the GNOME HIG (128 px, a darker bottom profile, palette colours, a symbolic
-  variant): `packaging/icons/`. Its parts are separate layers (paper, staff, notes, sticks), so a
-  macOS icon (square layers on a background, masked to a rounded rectangle by the system) can
-  reuse them; other platforms' variants are made when a release for them comes.
+- **App icon (owner, 2026-12-05; before: draft B of 2026-11-15, a page of drum notation with two
+  drumsticks):** design W2b, a sound wave that fans out into a staff on a sheet, with two beamed
+  eighths on it ("More than one instrument", point 3), drawn to the GNOME HIG (128 px, a darker
+  bottom profile, palette colours, a symbolic variant of filled outlines): `packaging/icons/`.
+  Its parts are separate layers (paper, wave, notes), so the macOS icon (square layers on a
+  background, masked to a rounded rectangle by the system) reuses them.
 - **Note size (owner, 2026-11-15):** a "−  100 %  +" row under the appearance switch in the
   main menu, as in GNOME Text Editor; the percentage resets to the window's width. The size
   holds for every song and is remembered. Still no preferences window.
@@ -2109,8 +2110,8 @@ stays as it is); the macOS app icon is part of this module.
   Window, Help.
 - **App icon:** the GTK icon's layers on the macOS shape, background night blue `#183a63`
   (owner, 2026-12-05, "Change 2026-12-05: night blue"; `#e8894a` from 2026-11-20, `#2f5d8c`
-  before; the sticks keep their colours), a dark variant on
-  `#1c1c1e`.
+  before); on the tile the wave starts white and fades into its blue; a dark variant with a dark
+  sheet and white notes.
 - **New texts for `po/`** (added by `mac-shell`): "Show in Finder", "Takes about 15 seconds",
   "Open Recent", "Clear Menu" (the last two may come from the system).
 
@@ -3937,7 +3938,7 @@ before it starts; no Settings window (appearance follows the system, zoom is in 
   Microsoft recommends an About section on a Settings page; Stickler has no Settings page, and
   Microsoft's own menu bar example has Help › About.
 - **App icon:** the free-standing GNOME icon (`packaging/icons/ng.tshia.Stickler.svg`), not the
-  Mac's orange square: Windows icons have no fixed shape and look best on a transparent
+  Mac's night blue square: Windows icons have no fixed shape and look best on a transparent
   background. The `.ico` holds 16, 24, 32, 48 and 256 px (`win-package` builds it). The mockups
   show a simplified stand-in.
 
@@ -5904,10 +5905,13 @@ instrument exists:
    (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). The macOS tile is night blue `#183a63`
    (owner, 2026-12-05, chosen from six blues); on it the wave runs from white through blue to the
    staff's grey without a hard edge. Its colours are GNOME's: the wave
-   `#3584e4` turning to the staff's grey, the notes `#241f31`.
-4. **When:** subtitle and icon are published with the release that brings the second instrument,
-   not before: until then the app writes drums only, and the package descriptions must not
-   promise more.
+   `#3584e4` turning to the staff's grey, the notes `#241f31`. Built the same day: the GTK icon
+   and the symbolic one (`packaging/icons/`), the Mac's tile (`scripts/mac_icon.py`), the
+   Windows `.ico` (`scripts/win_icon.py`) and the website's icons.
+4. **When:** the icon comes with release 15 (owner, 2026-12-05: "genau so", to the proposal to
+   ship it with the night blue rather than wait); it promises no instrument. The subtitle comes
+   with the release that brings the second instrument, not before: until then the app writes
+   drums only, and the package descriptions must not promise more.
 
 The website, the MetaInfo's branding and the macOS tile are night blue since 2026-12-05
 ("Website", "Change 2026-12-05: night blue"). Open: the subtitle's wording in German, Spanish and French; the macOS and

@@ -27,10 +27,10 @@ def _gtk_icon() -> str:
 def test_the_master_is_the_gtk_icons_layers_on_the_macos_shape():
     master = mac_icon.master_svg(_gtk_icon())
     assert 'viewBox="0 0 1024 1024"' in master
-    # the design board's numbers (docs/design/mac/Icon.dc.html)
+    # the design board's numbers (docs/design/mac/Icon.dc.html; W2b's place since 2026-12-05)
     assert '<rect x="100" y="100" width="824" height="824" rx="185" fill="#183a63"/>' in master
-    assert '<svg x="98" y="127" width="720" height="720" viewBox="0 0 128 128">' in master
-    for layer in ("paper", "staff", "notes", "sticks"):
+    assert '<svg x="154" y="152" width="720" height="720" viewBox="0 0 128 128">' in master
+    for layer in ("paper", "wave", "notes"):
         assert f'<g id="{layer}">' in master
     assert master.count("<?xml") == 1 and "<!--" not in master
 
@@ -47,11 +47,29 @@ def test_the_stored_master_and_bundle_follow_the_gtk_icon():
     assert stored == files
 
 
-def test_an_icon_without_its_four_layers_is_refused():
+def test_an_icon_without_its_three_layers_is_refused():
     try:
         mac_icon.drawing('<svg xmlns="http://www.w3.org/2000/svg"><g id="paper"/></svg>')
     except ValueError as error:
-        assert "staff" in str(error)
+        assert "wave" in str(error)
+    else:
+        raise AssertionError("accepted")
+
+
+def test_on_the_tile_the_wave_starts_white_and_turns_blue_without_a_cut():
+    """Owner, 2026-12-05: the blue wave would vanish on the night blue tile; it starts white and
+    fades into the blue, then into the staff's grey, as the GTK icon's wave does."""
+    gtk = _gtk_icon()
+    assert '<stop offset="0" stop-color="#3584e4"/><stop offset="1" stop-color="#9a9996"/>' in gtk
+    tile = mac_icon.drawing(gtk)
+    assert (
+        '<stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#3584e4"/>'
+        '<stop offset="1" stop-color="#9a9996"/>'
+    ) in tile
+    try:
+        mac_icon.drawing(gtk.replace('stop-color="#3584e4"', 'stop-color="#1c71d8"'))
+    except ValueError as error:
+        assert "blue" in str(error)
     else:
         raise AssertionError("accepted")
 
@@ -64,13 +82,12 @@ def test_the_dark_drawing_has_dark_paper_and_white_notes_and_keeps_the_rest():
         start = text.index(f'<g id="{layer}">')
         return text[start : text.index(f'<g id="{following}">') if following else len(text)]
 
-    paper, notes = part(dark, "paper", "staff"), part(dark, "notes", "sticks")
+    paper, notes = part(dark, "paper", "wave"), part(dark, "notes", None)
     assert {"#241f31", "#3d3846", "#5e5c64"} <= set(re.findall(r"#[0-9a-f]{6}", paper))
     assert not {"#ffffff", "#deddda", "#c0bfbc"} & set(re.findall(r"#[0-9a-f]{6}", paper))
     assert set(re.findall(r"#[0-9a-f]{6}", notes)) == {"#ffffff"}
-    # the staff lines and the sticks are the light icon's
-    assert part(dark, "staff", "notes") == part(light, "staff", "notes")
-    assert part(dark, "sticks", None) == part(light, "sticks", None)
+    # the wave is the light icon's
+    assert part(dark, "wave", "notes") == part(light, "wave", "notes")
 
 
 def test_a_missing_colour_is_refused_instead_of_a_half_dark_icon():
@@ -86,8 +103,8 @@ def test_a_missing_colour_is_refused_instead_of_a_half_dark_icon():
 def test_the_layers_fill_icon_composers_canvas_as_the_drawing_fills_the_board():
     layer = mac_icon.layer_svg("<g/>")
     assert 'viewBox="0 0 1024 1024"' in layer
-    # 98 and 127 on the 824 square from 100, scaled to 1024; 720 of 128 units, scaled too
-    assert '<g transform="translate(-2.485 33.553) scale(6.99029)">' in layer
+    # 154 and 152 on the 824 square from 100, scaled to 1024; 720 of 128 units, scaled too
+    assert '<g transform="translate(67.107 64.621) scale(6.99029)">' in layer
 
 
 def test_the_descriptor_is_the_night_blue_with_a_light_and_a_dark_picture_for_macos():

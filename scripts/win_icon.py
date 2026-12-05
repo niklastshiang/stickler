@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Windows app's icon from the GTK icon (SPEC.md, `win-design`: the free-standing GNOME
-icon on a transparent background, not the Mac's orange square; module `win-package`, scope 7).
+icon on a transparent background, not the Mac's night blue square; module `win-package`, scope 7).
 
 It writes `win/Stickler/Stickler.ico` with one PNG frame per size Windows asks for (16, 20, 24,
 32, 40, 48, 64 and 256 pixels: the title bar, the taskbar, Explorer and Settings › Apps at

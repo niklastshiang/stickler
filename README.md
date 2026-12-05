@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="packaging/icons/ng.tshia.Stickler.svg" width="96" alt="Stickler's icon: a page of drum notation with two drumsticks crossed over it" />
+  <img src="packaging/icons/ng.tshia.Stickler.svg" width="96" alt="Stickler's icon: a sound wave that fans out into a staff on a sheet, with two beamed eighth notes" />
 </p>
 
 <h1 align="center">

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""The Mac app's icon from the GTK icon's layers (SPEC.md, `mac-design`: paper, staff, notes
-and sticks on the macOS shape, background night blue #183a63 since 2026-12-05;
-`docs/design/mac/Icon.dc.html`).
+"""The Mac app's icon from the GTK icon's layers (SPEC.md, `mac-design`: paper, wave and notes
+on the macOS shape, background night blue #183a63 and the design W2b since 2026-12-05;
+`docs/design/mockups/Icon2-W2b-chosen.dc.html`).
 
 It writes two things:
 
 - `mac/Stickler/AppIcon.icon`, the icon the app is built with: an Icon Composer bundle
   (macOS 26) with the night blue as its fill and the drawing as one layer, in a light and a dark
-  version (owner, 2026-11-20: in dark the paper is dark and the notes white; the staff, the
-  sticks and the night blue stay). macOS draws its own shape around it, and Xcode makes the
-  pictures for the Dock, Finder and older systems from it.
+  version (owner, 2026-11-20: in dark the paper is dark and the notes white; the wave and the
+  night blue stay). On the tile the wave starts white and turns blue, or it would vanish on the
+  blue (owner, 2026-12-05: a soft transition, no hard cut). macOS draws its own shape around
+  it, and Xcode makes the pictures for the Dock, Finder and older systems from it.
 - `packaging/icons/ng.tshia.Stickler-macos.svg`, a flat picture of the light icon on the
   design board's rounded square, for documents and the design board.
 
@@ -33,29 +34,37 @@ GTK_ICON = ROOT / "packaging" / "icons" / "ng.tshia.Stickler.svg"
 MASTER = ROOT / "packaging" / "icons" / "ng.tshia.Stickler-macos.svg"
 BUNDLE = ROOT / "mac" / "Stickler" / "AppIcon.icon"  # the name is the build setting's
 OLD_CATALOG = ROOT / "mac" / "Stickler" / "Assets.xcassets"  # the icon set before 2026-11-22
-LAYERS = ("paper", "staff", "notes", "sticks")
+LAYERS = ("paper", "wave", "notes")
 # night blue, as on the website (owner, 2026-12-05); #e8894a before, #2f5d8c first
 BACKGROUND = "#183a63"
 LIGHT, DARK = "drawing.svg", "drawing-dark.svg"
 
 # the design board's rounded square (824 of 1024) and where the drawing sits on it
 BOARD_EDGE, BOARD_SIZE = 100, 824
-DRAWING_X, DRAWING_Y, DRAWING_SIZE = 98, 127, 720
+# W2b's drawing (x 5 to 109, y 18 to 110 of 128) a little left of the middle, as on the
+# approved board: the wave's thin start weighs less than the sheet
+DRAWING_X, DRAWING_Y, DRAWING_SIZE = 154, 152, 720
 
 # dark appearance (owner, 2026-11-20, draft 2 of three): the paper's three sheets and the notes
 DARK_PAPER = {"#ffffff": "#241f31", "#deddda": "#3d3846", "#c0bfbc": "#5e5c64"}
 DARK_NOTES = {"#241f31": "#ffffff"}
+# the wave on the tile: white where it leaves the sheet, blue at the sheet's edge, then grey
+GTK_WAVE_START = '<stop offset="0" stop-color="#3584e4"/>'
+TILE_WAVE_START = '<stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#3584e4"/>'
 
 
 def drawing(gtk_icon: str) -> str:
-    """The GTK icon's drawing (its four layers, in its 128-unit coordinates)."""
+    """The GTK icon's drawing for the tile (its three layers, in its 128-unit coordinates), the
+    wave starting white."""
     inner = re.search(r"<svg\b[^>]*>(.*)</svg>", gtk_icon, re.DOTALL)
     content = inner.group(1).strip() if inner else ""
     content = re.sub(r"<!--.*?-->\s*", "", content, flags=re.DOTALL)
     missing = [layer for layer in LAYERS if f'<g id="{layer}">' not in content]
     if missing:
         raise ValueError(f"the GTK icon has no layer {', '.join(missing)}")
-    return content
+    if content.count(GTK_WAVE_START) != 1:
+        raise ValueError("the GTK icon's wave does not start in GNOME's blue")
+    return content.replace(GTK_WAVE_START, TILE_WAVE_START)
 
 
 def master_svg(gtk_icon: str) -> str:
@@ -83,19 +92,18 @@ def _recolour(part: str, colours: dict[str, str], name: str) -> str:
 
 
 def dark_drawing(light: str) -> str:
-    """The drawing for the dark appearance: the paper dark, the notes white."""
+    """The drawing for the dark appearance: the paper dark, the notes white, the wave as it is."""
     starts = [light.index(f'<g id="{layer}">') for layer in LAYERS]
     if starts != sorted(starts):
         raise ValueError(f"the GTK icon's layers are not in the order {', '.join(LAYERS)}")
-    paper, staff, notes, sticks = (
+    paper, wave, notes = (
         light[start:end] for start, end in zip(starts, [*starts[1:], len(light)], strict=True)
     )
     return (
         light[: starts[0]]
         + _recolour(paper, DARK_PAPER, "paper")
-        + staff
+        + wave
         + _recolour(notes, DARK_NOTES, "notes")
-        + sticks
     )
 
 
