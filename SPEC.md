@@ -5784,16 +5784,18 @@ byte for byte. The owner saw both for two songs on 2026-12-04
 
 **Where the setting lives.** One setting of the app, for every song (as the note size), not
 a correction of one song: it is a taste of the reader, not a property of the song. Stored in
-`settings.json` (`notation_style`: `"stickler"` or `"gould"`), default `"stickler"`. A change
+`settings.json` (`notation_style`: `"compact"` or `"gould"`), default `"compact"`. A change
 re-engraves the open song without running a model and applies to every later one; the saved
 sheet and the PDF follow what is shown. In the CLI: `stickler notate --style gould`. In the
 core: `notation.engrave(..., style=)`, `api.notate(..., style=)`; the bridge's `settings`
 and a command `set_notation_style` for the Mac and Windows apps.
 
-**In the apps.** A choice of two with the names of decision 1, where each app has the
-note size today: the GTK app's primary menu, the Mac app's View menu, the Windows app's main
-menu. No app has a settings window, and this setting is no reason for one. The design
-canvases get the entry before it is built (GTK, Mac, Windows), as for every screen.
+**In the apps.** A choice of two with the names of decision 1, as a row "Notation" in the
+corrections panel, beside "Repeat signs" (decision 6): the GTK app's panel, the Mac app's
+inspector, the Windows app's pane. The row applies to every song, unlike the panel's other
+rows; "Back to Detected" leaves it as it is. No app has a settings window, and this setting is
+no reason for one. The design canvases get the row before it is built (GTK, Mac, Windows), as
+for every screen.
 
 **Scope.** `stickler/notation.py` (voices by style, bar-repeat signs and the bar map, the
 open tie, the "o", the rests of a bar of six), `stickler/api.py`, `stickler/cli.py`,
@@ -5822,9 +5824,12 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 3. During playback the marker moves through bar-repeat signs bar by bar.
 4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in the app.
 
-**Decisions (owner, 2026-12-04: "1-5 wie du empfohlen").**
-1. **The names in the app:** the entry "Notation" with the choices "Stickler" and "Behind Bars
-   (Gould)". The book's title names a source; it claims no endorsement.
+**Decisions (owner, 2026-12-04: "1-5 wie du empfohlen"; 1 and 6 on 2026-12-05).**
+1. **The names in the app:** the entry "Notation" with the choices "Compact" and "Behind Bars
+   (Gould)" (owner, 2026-12-05; first "Stickler"). "Compact" says what the reader gets: a
+   repeated bar or phrase once with "N×", fewer pages. "MuseScore" was weighed and left: only
+   the stems (hands up, feet down) are MuseScore's drum set; the other four points are
+   Stickler's own. The book's title names a source; it claims no endorsement.
 2. **Two-bar phrases** keep repeat barlines; only a single repeated bar gets the sign.
 3. **The marker** moves through the bar-repeat signs bar by bar.
 4. **Open hi-hat** is specified now and visible once a model tells open from closed, without
@@ -5834,6 +5839,8 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
    The bar-repeat sign and the l.v. tie get no word: they would need legend entries of a new
    kind (a sign is a bar, an open tie hangs on a note), and the owner left them out
    (2026-12-05: "Weglassen").
+6. **Where (owner, 2026-12-05):** in the corrections panel beside "Repeat signs", not in the
+   menus beside the note size (draft 1 on the canvases), and for every song, not per song.
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 

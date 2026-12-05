@@ -329,7 +329,7 @@ def test_notate_can_write_after_gould(monkeypatch, tmp_path):
 
     monkeypatch.setattr(api, "notate", fake_notate)
     CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3")])
-    assert seen["style"] == "stickler"
+    assert seen["style"] == "compact"
     CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3"), "--style", "gould"])
     assert seen["style"] == "gould"
     seen.clear()

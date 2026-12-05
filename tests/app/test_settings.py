@@ -76,9 +76,9 @@ def test_whether_the_check_for_updates_was_offered_is_remembered(tmp_path):
     assert settings.load(store).updates_asked is False
 
 
-def test_the_notation_style_is_sticklers_until_the_reader_chooses_goulds(tmp_path):
+def test_the_notation_style_is_compact_until_the_reader_chooses_goulds(tmp_path):
     store = tmp_path / "settings.json"
-    assert settings.load(store).notation_style == "stickler"
+    assert settings.load(store).notation_style == "compact"
     settings.update(store, notation_style="gould")
     assert settings.load(store).notation_style == "gould"
     store.write_text('{"notation_style": "other", "zoom": 1.5}', encoding="utf-8")

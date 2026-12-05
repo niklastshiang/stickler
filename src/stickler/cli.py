@@ -326,8 +326,10 @@ def notate_cmd(
     ] = True,
     style: Annotated[
         str,
-        typer.Option(help="stickler, or gould: stems, bar-repeat signs and rests as in the book"),
-    ] = "stickler",
+        typer.Option(
+            help="compact (Stickler's own) or gould: stems, bar-repeat signs, rests as in the book"
+        ),
+    ] = "compact",
     device: Device = None,
 ) -> None:
     """Song → drum sheet music (MusicXML, PDF if MuseScore is installed)."""

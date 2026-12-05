@@ -1327,7 +1327,7 @@ def notate(
     progress: Progress | None = None,
     cancel: CancelToken | None = None,
     corrections: Corrections | None = None,
-    style: str = "stickler",
+    style: str = "compact",
 ) -> Notation:
     """Song → drum sheet music as MusicXML (default: next to the song, <song>.musicxml), plus a
     PDF next to it if MuseScore is installed. Title and artist default to the file's tags.
@@ -1337,7 +1337,7 @@ def notate(
     cached song they re-engrave without starting a model. `progress` receives every step as
     it starts and ends, including engraving and the PDF (see Step); setting `cancel` stops the
     call with Cancelled (a running model at once, otherwise before the next step). Raises
-    SetupMissing before anything runs if a model is not set up. `style`: "stickler" or "gould"
+    SetupMissing before anything runs if a model is not set up. `style`: "compact" or "gould"
     (SPEC.md "Notation after Gould")."""
     if style not in notation.STYLES:  # fail before any model runs
         raise ValueError(f"style must be one of {notation.STYLES}, not {style!r}")

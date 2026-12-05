@@ -80,15 +80,15 @@ STAFF: dict[int, Staff] = {
 }
 OTHER = Staff("B", 4, "triangle", 1)  # percussion without a standard drum-kit position
 
-# The style of a sheet (SPEC.md "Notation after Gould"): Stickler's own, or Elaine Gould's
-# "Behind Bars" in the five points where the two differ.
-STYLES = ("stickler", "gould")
+# The style of a sheet (SPEC.md "Notation after Gould"): "compact" (Stickler's own), or
+# Elaine Gould's "Behind Bars" in the five points where the two differ.
+STYLES = ("compact", "gould")
 _CYMBALS = frozenset({42, 46, 49, 57, 51, 59, 53, 52, 55})  # stems up after Gould (p. 281)
 _RINGING = frozenset({49, 57, 52, 55})  # crash, china, splash: an open tie before a rest
 _OPEN_HI_HAT = 46
 
 
-def voice_of(pitch: int, style: str = "stickler") -> int:
+def voice_of(pitch: int, style: str = "compact") -> int:
     """The voice a drum is written in: hands (1, stems up) and feet (2); after Gould cymbals
     (1) and drums (2), the pedal hi-hat staying with the feet."""
     if style == "gould":
@@ -777,7 +777,7 @@ def engrave(
     simplify_bars: bool = False,
     repeats: bool = False,
     divided_in: int | None = None,
-    style: str = "stickler",
+    style: str = "compact",
 ) -> Engraving:
     """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
     bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
@@ -785,9 +785,9 @@ def engrave(
     `repeats` writes runs of equal bars or phrases once, between repeat signs. A song whose
     beats divide in three, or that is counted in fast eighths, six to a bar, is written in
     compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
-    what a beat divides in, instead of the detection. `style`: Stickler's own way of writing
-    drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat signs,
-    open hi-hat, l.v. ties, the rests of a bar of six quarters)."""
+    what a beat divides in, instead of the detection. `style`: "compact", Stickler's own way of
+    writing drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat
+    signs, open hi-hat, l.v. ties, the rests of a bar of six quarters)."""
     if style not in STYLES:
         raise ValueError(f"style must be one of {STYLES}, not {style!r}")
     gould = style == "gould"

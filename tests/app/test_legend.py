@@ -4,7 +4,7 @@ from stickler import notation
 from stickler_app import legend
 
 
-def _sheet(pitches, style="stickler"):
+def _sheet(pitches, style="compact"):
     beats = [k * 0.5 for k in range(9)]
     notes = [(i * 0.5, p, 100) for i, p in enumerate(pitches)]
     return notation.engrave(notes, beats, beats[:-1:4], style=style).musicxml

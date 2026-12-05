@@ -376,7 +376,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "stickler", "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "percent": "100%"}
 ```
 
 ### `set_zoom`

@@ -895,7 +895,7 @@ def voices(xml: str) -> dict[str, set[str]]:
 
 def test_the_default_style_is_sticklers_and_an_unknown_one_is_refused():
     plain = notation.to_musicxml(groove(), BEATS, DOWNBEATS, repeats=True)
-    assert notation.to_musicxml(groove(), BEATS, DOWNBEATS, repeats=True, style="stickler") == plain
+    assert notation.to_musicxml(groove(), BEATS, DOWNBEATS, repeats=True, style="compact") == plain
     with pytest.raises(ValueError, match="style"):
         notation.to_musicxml(groove(), BEATS, DOWNBEATS, style="other")
 

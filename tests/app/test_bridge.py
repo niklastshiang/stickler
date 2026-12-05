@@ -630,7 +630,7 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "check_updates": False,
         "update_shown": 0,
         "updates_asked": False,
-        "notation_style": "stickler",
+        "notation_style": "compact",
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25

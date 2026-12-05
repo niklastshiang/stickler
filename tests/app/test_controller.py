@@ -242,9 +242,9 @@ def test_the_notation_style_is_remembered_and_the_open_song_is_written_again(
     assert fake.styles == ["gould"]
     assert ctl.correct(api.Corrections(tempo="half"))
     assert wait(lambda: ctl.state.pending is None)
-    assert ctl.set_notation_style("stickler")
+    assert ctl.set_notation_style("compact")
     assert wait(lambda: ctl.state.pending is None and len(fake.runs) == 3)
-    assert fake.styles == ["gould", "gould", "stickler"]
+    assert fake.styles == ["gould", "gould", "compact"]
     assert fake.runs[-1] == (song, api.Corrections(tempo="half"))  # the corrections stay
 
     def full(*_a, **_kw):
