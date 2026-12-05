@@ -5880,15 +5880,16 @@ instrument exists:
    five staff lines, two beamed eighths on the 4th and 3rd line, stems flush with the heads'
    right edge, 3 spaces long (the owner found 3.5 "eine Spur zu lang"), the beam half a space
    thick and rising half a space; a squarer sheet, 88 by 88 instead of 80 by 100 (owner)
-   (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). On a blue macOS tile the wave starts white
-   and turns blue where it reaches the sheet; six blues are on that board. Its colours are GNOME's: the wave
+   (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). The macOS tile is night blue `#183a63`
+   (owner, 2026-12-05, chosen from six blues); on it the wave runs from white through blue to the
+   staff's grey without a hard edge. Its colours are GNOME's: the wave
    `#3584e4` turning to the staff's grey, the notes `#241f31`.
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.
 
-Open: the brand colour with W2b (orange as today or blue; the macOS tile on the chosen board in
-both); the subtitle's wording in German, Spanish and French; the macOS and
+Open: whether the website and the MetaInfo's branding follow the night blue; the subtitle's
+wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
 ## Piano (module `piano`, proposed 2026-12-05)
