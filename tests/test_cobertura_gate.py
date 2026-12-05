@@ -39,7 +39,7 @@ def test_only_the_included_files_count(tmp_path, capsys):
     report.write_text(COBERTURA, encoding="utf-8")
     args = [str(report), "--include", "win/SticklerCore/*.cs"]
     assert gate.main([*args, "--exclude", "/obj/*"]) == 0
-    assert gate.main(args) == 1  # the generated file's missed line drags it under 95 %
+    assert gate.main(args) == 1  # the generated file's missed line drags it under 85 %
     assert gate.main([*args, "--show", "--minimum", "50"]) == 0
     assert "missed: 1" in capsys.readouterr().out
     assert gate.main([str(report), "--include", "nothing/*.cs"]) == 2

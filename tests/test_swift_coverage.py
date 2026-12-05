@@ -53,9 +53,9 @@ def test_below_the_minimum_fails(tmp_path):
     package = tmp_path / "P"
     (package / "Sources").mkdir(parents=True)
     src = str((package / "Sources").resolve())
-    report = _report(tmp_path, {f"{src}/A.swift": (94, 100), f"{src}/B.swift": (0, 0)})
+    report = _report(tmp_path, {f"{src}/A.swift": (84, 100), f"{src}/B.swift": (0, 0)})
     assert swift_coverage.main([str(report), str(package)]) == 1
-    assert swift_coverage.main([str(report), str(package), "--minimum", "90"]) == 0
+    assert swift_coverage.main([str(report), str(package), "--minimum", "80"]) == 0
 
 
 def test_an_unreadable_or_empty_report_cannot_run(tmp_path):

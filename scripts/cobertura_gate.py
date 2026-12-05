@@ -16,7 +16,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-MINIMUM = 95.0
+MINIMUM = 85.0
 
 
 def lines_by_file(cobertura: str) -> dict[str, dict[int, bool]]:

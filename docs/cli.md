@@ -265,7 +265,7 @@ The Hugging Face token goes over the SSH connection's input, never onto a comman
 
 ```console
 scripts/check.sh fast                    # lint, format, floor guard (after every change)
-scripts/check.sh task                    # plus the tests with coverage ≥ 95 % (before each commit)
+scripts/check.sh task                    # plus the tests with coverage ≥ 85 % (before each commit)
 uv run pytest -m adapters                # smoke tests with the real models (slow)
 git config core.hooksPath .githooks      # run `check.sh task` before every commit
 ```

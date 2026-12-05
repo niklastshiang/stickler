@@ -8,7 +8,7 @@ included. Views and `SystemAsking`/`RemovalQuestion` (AppKit only, every decisio
 callers) are left out, as `stickler_gtk/ui/` is in Python.
 
 Usage: xcrun xccov view --report --json test.xcresult > report.json
-       python scripts/xccov_gate.py report.json [--minimum 95]
+       python scripts/xccov_gate.py report.json [--minimum 85]
 Exit 0 at or above the minimum, 1 below it, 2 when the report has no app or no logic in it.
 """
 
@@ -57,7 +57,7 @@ def coverage(report: dict, types: tuple[str, ...]) -> tuple[int, int, list[tuple
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
-    parser.add_argument("--minimum", type=float, default=95.0)
+    parser.add_argument("--minimum", type=float, default=85.0)
     args = parser.parse_args(argv)
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))

@@ -6,7 +6,7 @@ test --show-codecov-path`) and counts only files under the package's `Sources/`:
 dependencies do not count. Exit 0 at or above the minimum, 1 below it, 2 when the report cannot
 be read.
 
-Usage: python scripts/swift_coverage.py <codecov.json> <package dir> [--minimum 95]
+Usage: python scripts/swift_coverage.py <codecov.json> <package dir> [--minimum 85]
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("package", type=Path)
-    parser.add_argument("--minimum", type=float, default=95.0)
+    parser.add_argument("--minimum", type=float, default=85.0)
     args = parser.parse_args(argv)
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
