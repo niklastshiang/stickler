@@ -523,7 +523,7 @@
   "row-brand-night": {
    "x": 0,
    "y": 10680,
-   "text": "Brand colour night blue: website and MetaInfo (draft, 2026-12-05)",
+   "text": "Brand colour night blue: website and MetaInfo (approved 2026-12-05)",
    "kind": "title1",
    "maxW": 3400
   },
@@ -532,7 +532,8 @@
    "y": 11580,
    "w": 1000,
    "size": "m",
-   "text": "Draft for the owner (asked 2026-12-05: \"zeig Website und MetaInfo in Nachtblau als Entwurf\"). Website: only the colour tokens change (style.css --accent, --accent-fg, --ink, --accent-soft, the kick dots); tshia.ng's warm base tones stay. A puts night blue on every button, B uses a light blue as Apricot is used today; dark mode is the same in both, a lighter blue, as night blue would vanish there. MetaInfo: light #a5c4ea, dark #183a63."
+   "text": "Approved by the owner on 2026-12-05 (\"alles in nachtblau\"): variant A, night blue in light and dark; built the same day. Website: buttons, the first download row and the badge night blue #183a63 with white text in both modes; links and numbers #1a5fb4 / #99c1f1; underlines and the marked bar night blue on light, #62a0ea on dark; the kick dots #62a0ea. MetaInfo: light #183a63, dark #0f2744 (Flathub asks for two different colours, the dark one darker). The macOS tile #183a63.",
+   "fill": "blue"
   }
  },
  "designSystems": []

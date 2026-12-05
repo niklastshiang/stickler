@@ -2107,9 +2107,9 @@ stays as it is); the macOS app icon is part of this module.
   appearance follows the system and zoom is in View), File (Open… ⌘O, Open Recent, Export, Close
   Window), Edit (the system's), View (Zoom In ⌘+, Zoom Out ⌘−, Actual Size ⌘0, Full Screen),
   Window, Help.
-- **App icon:** the GTK icon's layers on the macOS shape, background `#e8894a` (owner, 2026-11-20:
-  the website's orange, a little deeper; before `#2f5d8c`; the sticks keep their colours), a dark
-  variant on
+- **App icon:** the GTK icon's layers on the macOS shape, background night blue `#183a63`
+  (owner, 2026-12-05, "Change 2026-12-05: night blue"; `#e8894a` from 2026-11-20, `#2f5d8c`
+  before; the sticks keep their colours), a dark variant on
   `#1c1c1e`.
 - **New texts for `po/`** (added by `mac-shell`): "Show in Finder", "Takes about 15 seconds",
   "Open Recent", "Clear Menu" (the last two may come from the system).
@@ -2880,6 +2880,27 @@ picture. No new script, no request to another server.
 **Not taken (owner, 2026-12-03):** Space Mono for small things (the badge, the facts, hints):
 tried in the prototype, "does not fit here"; they stay in Figtree, the terminal lines in the
 system's monospace.
+
+### Change 2026-12-05: night blue
+
+With the new icon W2b on a night blue macOS tile, the owner chose night blue as Stickler's
+colour everywhere ("alles in nachtblau", 2026-12-05, from the drafts on the design canvas,
+`docs/design/mockups/Brand-*.dc.html`; variant A). Only colour values change; tshia.ng's warm
+base tones, the typefaces and the layout stay.
+
+- **Website:** buttons, the first download row, the badge and the chosen system are night blue
+  `#183a63` with white text (11.5:1), in light and dark; the first row's button is white with
+  night blue text. Links and numbers (`--ink`) `#1a5fb4` on light (5.6:1), `#99c1f1` on dark
+  (10.1:1); soft fills `#dce6f2` / `#1c2836`. Thin lines and dots that must stand out from
+  the page (`--accent-line`: link underlines, the marked bar, the diagram's frame) are night
+  blue on light and `#62a0ea` on dark, where night blue would vanish; the kick's dots in
+  "How it works" are `#62a0ea` in both, so they differ from the cymbals' dark dots.
+- **MetaInfo branding:** light `#183a63`, dark `#0f2744`. Flathub asks for two different
+  colours, the dark one a darker, more muted take on the light one (docs.flathub.org, "Quality
+  guidelines", read 2026-12-05).
+- **macOS tile:** `#183a63` (`scripts/mac_icon.py`), already for today's icon; W2b follows
+  with the icon's files.
+- **Unchanged:** the apps' controls and the playback marker keep the system's accent colour.
 
 **What the owner accepts:** the page is louder than the app. The apps look native on each
 system (libadwaita, macOS, Windows) and have no look of their own beyond the icon, whose warm
@@ -5888,8 +5909,8 @@ instrument exists:
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.
 
-Open: whether the website and the MetaInfo's branding follow the night blue; the subtitle's
-wording in German, Spanish and French; the macOS and
+The website, the MetaInfo's branding and the macOS tile are night blue since 2026-12-05
+("Website", "Change 2026-12-05: night blue"). Open: the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
 ## Piano (module `piano`, proposed 2026-12-05)

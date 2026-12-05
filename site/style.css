@@ -1,7 +1,8 @@
-/* Stickler's website (SPEC.md "Website"): Apricot on tshia.ng's warm tones, Unbounded for
-   headings and Figtree for text (SPEC "Change 2026-12-03: tshia.ng's look"), light and dark
-   from the browser's setting. Contrast computed 2026-12-03: body text >= 14.2:1, muted text
-   >= 5.5:1, numbers and hovered links (--ink) >= 4.9:1, button text 8.4:1 (WCAG 2.2 AA). */
+/* Stickler's website (SPEC.md "Website"): night blue on tshia.ng's warm tones (owner,
+   2026-12-05; Apricot before), Unbounded for headings and Figtree for text (SPEC "Change
+   2026-12-03: tshia.ng's look"), light and dark from the browser's setting. Contrast computed
+   2026-12-05: body text >= 14.2:1, muted text >= 5.5:1, numbers and hovered links (--ink)
+   >= 4.9:1, button text 11.5:1 (WCAG 2.2 AA). */
 
 /* Figtree 2.0.3 (github.com/erikdkennedy/figtree, commit 032dfa7), SIL Open Font License 1.1
    (fonts/OFL.txt): the variable font cut to weights 400-700 and Latin with German. */
@@ -34,8 +35,8 @@
 
 :root {
   color-scheme: light dark;
-  /* the base tones are tshia.ng's (its theme's tokens.css, read 2026-12-03); Apricot is
-     Stickler's own */
+  /* the base tones are tshia.ng's (its theme's tokens.css, read 2026-12-03); night blue is
+     Stickler's own, as on the Mac icon's tile */
   --bg: #f6f1eb;
   --card: #ece4da;
   --soft: #ece4da;
@@ -43,11 +44,15 @@
   --fg: #1c1613;
   --muted: #5c5047;
   --line: #d6cabc;
-  --accent: #f4a26b;
-  --accent-fg: #2b160a;
+  --accent: #183a63;
+  --accent-fg: #ffffff;
+  /* the accent where a thin line or a dot must stand out from the page: underlines, the
+     marked bar, the kick's dots; night blue would vanish on the dark page */
+  --accent-line: #183a63;
+  --accent-bright: #62a0ea;
   --on-dark: #f3ede6;
-  --ink: #9e4710;
-  --accent-soft: #fde4d2;
+  --ink: #1a5fb4;
+  --accent-soft: #dce6f2;
   --code: #2b2622;
   --code-fg: #f2ede7;
   --radius: 32px;
@@ -66,8 +71,9 @@
     --fg: #f3ede6;
     --muted: #bdb2a6;
     --line: #3a302a;
-    --ink: #f6b083;
-    --accent-soft: #3d2a1f;
+    --ink: #99c1f1;
+    --accent-soft: #1c2836;
+    --accent-line: #62a0ea;
     --code: #0b0908;
   }
 }
@@ -104,10 +110,10 @@ video {
   height: auto;
 }
 
-/* links as on tshia.ng: the text's colour, an Apricot line under it */
+/* links as on tshia.ng: the text's colour, a night blue line under it */
 a {
   color: inherit;
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--accent-line);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
 }
@@ -458,7 +464,7 @@ h3 {
    "Change 2026-11-22"); the pictures are drawn from Stickler's output, not screenshots. Without
    motion every picture shows its end state. */
 .story {
-  --kick: var(--accent);
+  --kick: var(--accent-bright);
   --snare: var(--ink);
   --cymbals: var(--muted);
   display: grid;
@@ -632,7 +638,7 @@ h3 {
 }
 
 .story-bar {
-  fill: var(--accent);
+  fill: var(--accent-line);
   opacity: 0;
   mix-blend-mode: multiply;
 }
@@ -959,7 +965,7 @@ audio {
   background: var(--card);
 }
 
-/* the first download is filled with Apricot and its button is dark, as tshia.ng's
+/* the first download is filled with night blue and its button is white, as tshia.ng's
    highlighted card */
 .get-row.first {
   background: var(--accent);
@@ -982,7 +988,7 @@ audio {
 
 .get-row.first .button {
   background: var(--accent-fg);
-  color: var(--on-dark);
+  color: var(--accent);
 }
 
 .get-row.first :focus-visible {
@@ -1251,7 +1257,7 @@ audio {
 
 .diagram .accent rect {
   fill: var(--accent-soft);
-  stroke: var(--accent);
+  stroke: var(--accent-line);
 }
 
 .diagram text {

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The Mac app's icon from the GTK icon's layers (SPEC.md, `mac-design`: paper, staff, notes
-and sticks on the macOS shape, background #e8894a since 2026-11-20; `docs/design/mac/Icon.dc.html`).
+and sticks on the macOS shape, background night blue #183a63 since 2026-12-05;
+`docs/design/mac/Icon.dc.html`).
 
 It writes two things:
 
 - `mac/Stickler/AppIcon.icon`, the icon the app is built with: an Icon Composer bundle
-  (macOS 26) with the orange as its fill and the drawing as one layer, in a light and a dark
+  (macOS 26) with the night blue as its fill and the drawing as one layer, in a light and a dark
   version (owner, 2026-11-20: in dark the paper is dark and the notes white; the staff, the
-  sticks and the orange stay). macOS draws its own shape around it, and Xcode makes the
+  sticks and the night blue stay). macOS draws its own shape around it, and Xcode makes the
   pictures for the Dock, Finder and older systems from it.
 - `packaging/icons/ng.tshia.Stickler-macos.svg`, a flat picture of the light icon on the
   design board's rounded square, for documents and the design board.
@@ -33,7 +34,8 @@ MASTER = ROOT / "packaging" / "icons" / "ng.tshia.Stickler-macos.svg"
 BUNDLE = ROOT / "mac" / "Stickler" / "AppIcon.icon"  # the name is the build setting's
 OLD_CATALOG = ROOT / "mac" / "Stickler" / "Assets.xcassets"  # the icon set before 2026-11-22
 LAYERS = ("paper", "staff", "notes", "sticks")
-BACKGROUND = "#e8894a"  # the website's orange, a little deeper (owner, 2026-11-20); before #2f5d8c
+# night blue, as on the website (owner, 2026-12-05); #e8894a before, #2f5d8c first
+BACKGROUND = "#183a63"
 LIGHT, DARK = "drawing.svg", "drawing-dark.svg"
 
 # the design board's rounded square (824 of 1024) and where the drawing sits on it
@@ -122,14 +124,14 @@ def colour(hex_colour: str) -> str:
 
 
 def descriptor() -> dict:
-    """The bundle's icon.json: the orange in both appearances, one flat layer (no glass,
+    """The bundle's icon.json: the night blue in both appearances, one flat layer (no glass,
     shadow or translucency: the design is the flat icon) whose picture follows the appearance;
-    the tinted appearance is made by macOS from the light one. The orange is named for dark
+    the tinted appearance is made by macOS from the light one. The night blue is named for dark
     too: a plain "fill" is the light one only, and macOS put its own black behind the dark
     picture (the owner's Mac, 2026-11-22). Icon Composer writes it so (HandBrake, Gifski)."""
-    orange = {"solid": colour(BACKGROUND)}
+    tile = {"solid": colour(BACKGROUND)}
     return {
-        "fill-specializations": [{"value": orange}, {"appearance": "dark", "value": orange}],
+        "fill-specializations": [{"value": tile}, {"appearance": "dark", "value": tile}],
         "groups": [
             {
                 "layers": [

@@ -37,8 +37,8 @@
   <url type="vcs-browser">https://github.com/niklastshiang/stickler</url>
 
   <branding>
-    <color type="primary" scheme_preference="light">#e8894a</color>
-    <color type="primary" scheme_preference="dark">#6b3816</color>
+    <color type="primary" scheme_preference="light">#183a63</color>
+    <color type="primary" scheme_preference="dark">#0f2744</color>
   </branding>
 
   <screenshots>

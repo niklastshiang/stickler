@@ -28,7 +28,7 @@ def test_the_master_is_the_gtk_icons_layers_on_the_macos_shape():
     master = mac_icon.master_svg(_gtk_icon())
     assert 'viewBox="0 0 1024 1024"' in master
     # the design board's numbers (docs/design/mac/Icon.dc.html)
-    assert '<rect x="100" y="100" width="824" height="824" rx="185" fill="#e8894a"/>' in master
+    assert '<rect x="100" y="100" width="824" height="824" rx="185" fill="#183a63"/>' in master
     assert '<svg x="98" y="127" width="720" height="720" viewBox="0 0 128 128">' in master
     for layer in ("paper", "staff", "notes", "sticks"):
         assert f'<g id="{layer}">' in master
@@ -90,15 +90,15 @@ def test_the_layers_fill_icon_composers_canvas_as_the_drawing_fills_the_board():
     assert '<g transform="translate(-2.485 33.553) scale(6.99029)">' in layer
 
 
-def test_the_descriptor_is_the_orange_with_a_light_and_a_dark_picture_for_macos():
+def test_the_descriptor_is_the_night_blue_with_a_light_and_a_dark_picture_for_macos():
     descriptor = json.loads(mac_icon.descriptor_text())
-    # the orange in dark too (owner): a plain "fill" counts for light only, and macOS put its
+    # the night blue in dark too (owner): a plain "fill" counts for light only, and macOS put its
     # own black behind the dark picture (seen on the owner's Mac, 2026-11-22)
-    orange = {"solid": "srgb:0.90980,0.53725,0.29020,1.00000"}
+    tile = {"solid": "srgb:0.09412,0.22745,0.38824,1.00000"}
     assert "fill" not in descriptor
     assert descriptor["fill-specializations"] == [
-        {"value": orange},
-        {"appearance": "dark", "value": orange},
+        {"value": tile},
+        {"appearance": "dark", "value": tile},
     ]
     assert descriptor["supported-platforms"] == {"squares": ["macOS"]}
     (group,) = descriptor["groups"]

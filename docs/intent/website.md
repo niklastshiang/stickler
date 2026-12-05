@@ -20,4 +20,5 @@ Confirmed by the owner on 2026-11-18 (interview). The spec is SPEC.md, "Website"
 
 Changed since: the site moved to the owner's server (2026-12-02), and it took tshia.ng's look
 while keeping Apricot (owner, 2026-12-03; SPEC.md "Website", "Change 2026-12-03: tshia.ng's
-look").
+look"); Apricot gave way to night blue on 2026-12-05 (SPEC.md "Change 2026-12-05: night
+blue").
