@@ -5875,12 +5875,18 @@ instrument exists:
    icon, on the canvas and in `docs/design/mockups/Icon2-W2{a,b,c}.dc.html`. Asked the same day
    for three more of W2a and W2b: W2a1 (six small steps), W2a2 (the last bars become beamed
    eighths), W2a3 (wholly on the page); W2b1 (two swings), W2b2 (wholly on the page), W2b3 (one
-   thick cord that splits into the lines, and a rising phrase).
+   thick cord that splits into the lines, and a rising phrase). **The owner chose W2b**
+   (2026-12-05: "Wir nehmen w2b", with the notes set correctly): one wave fans out into the
+   five staff lines, two beamed eighths on the 4th and 3rd line, stems flush with the heads'
+   right edge, 3.5 spaces long, the beam half a space thick and rising half a space
+   (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). Its colours are GNOME's: the wave
+   `#3584e4` turning to the staff's grey, the notes `#241f31`.
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.
 
-Open: which variant of X1 or W2; the subtitle's wording in German, Spanish and French; the macOS and
+Open: the brand colour with W2b (orange as today or blue; the macOS tile on the chosen board in
+both); the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
 ## Piano (module `piano`, proposed 2026-12-05)

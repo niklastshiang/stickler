@@ -344,6 +344,14 @@
    "h": 340,
    "title": "Icon 2 · W2b3 one cord splits",
    "radius": 12
+  },
+  "Icon2-W2b-chosen.dc.html": {
+   "x": 0,
+   "y": 10200,
+   "w": 1240,
+   "h": 340,
+   "title": "Icon 2 · W2b chosen",
+   "radius": 12
   }
  },
  "order": [
@@ -388,7 +396,8 @@
   "Icon2-W2a3.dc.html",
   "Icon2-W2b1.dc.html",
   "Icon2-W2b2.dc.html",
-  "Icon2-W2b3.dc.html"
+  "Icon2-W2b3.dc.html",
+  "Icon2-W2b-chosen.dc.html"
  ],
  "notes": {
   "row-setup": {
@@ -468,6 +477,21 @@
    "text": "W2a and W2b, three more of each (2026-12-05)",
    "kind": "title1",
    "maxW": 2980
+  },
+  "row-icon2-chosen": {
+   "x": 0,
+   "y": 9920,
+   "text": "Chosen: W2b, the wave fans into the staff (owner, 2026-12-05)",
+   "kind": "title1",
+   "maxW": 2980
+  },
+  "icon2-chosen": {
+   "x": 1320,
+   "y": 10200,
+   "w": 520,
+   "size": "m",
+   "fill": "blue",
+   "text": "Chosen by the owner on 2026-12-05 (\"Wir nehmen w2b\"), with the notes set correctly: stems flush with each head's right edge, 3.5 spaces long, ending inside a beam half a space thick that rises half a space for the third; both heads on lines (4th and 3rd). The macOS tile: orange as today or a deeper blue (#1a5fb4) than the wave (#3584e4), still open with the brand colour."
   }
  },
  "designSystems": []
