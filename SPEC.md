@@ -5878,8 +5878,10 @@ instrument exists:
    thick cord that splits into the lines, and a rising phrase). **The owner chose W2b**
    (2026-12-05: "Wir nehmen w2b", with the notes set correctly): one wave fans out into the
    five staff lines, two beamed eighths on the 4th and 3rd line, stems flush with the heads'
-   right edge, 3.5 spaces long, the beam half a space thick and rising half a space
-   (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). Its colours are GNOME's: the wave
+   right edge, 3 spaces long (the owner found 3.5 "eine Spur zu lang"), the beam half a space
+   thick and rising half a space; a squarer sheet, 88 by 88 instead of 80 by 100 (owner)
+   (`docs/design/mockups/Icon2-W2b-chosen.dc.html`). On a blue macOS tile the wave starts white
+   and turns blue where it reaches the sheet; six blues are on that board. Its colours are GNOME's: the wave
    `#3584e4` turning to the staff's grey, the notes `#241f31`.
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not

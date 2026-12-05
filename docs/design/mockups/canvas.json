@@ -348,7 +348,7 @@
   "Icon2-W2b-chosen.dc.html": {
    "x": 0,
    "y": 10200,
-   "w": 1240,
+   "w": 1600,
    "h": 340,
    "title": "Icon 2 · W2b chosen",
    "radius": 12
@@ -486,12 +486,12 @@
    "maxW": 2980
   },
   "icon2-chosen": {
-   "x": 1320,
+   "x": 1680,
    "y": 10200,
    "w": 520,
    "size": "m",
    "fill": "blue",
-   "text": "Chosen by the owner on 2026-12-05 (\"Wir nehmen w2b\"), with the notes set correctly: stems flush with each head's right edge, 3.5 spaces long, ending inside a beam half a space thick that rises half a space for the third; both heads on lines (4th and 3rd). The macOS tile: orange as today or a deeper blue (#1a5fb4) than the wave (#3584e4), still open with the brand colour."
+   "text": "Chosen by the owner on 2026-12-05 (\"Wir nehmen w2b\"), with the notes set correctly: stems flush with each head's right edge, ending inside a beam half a space thick that rises half a space for the third; both heads on lines (4th and 3rd). Then, by the owner: a squarer sheet (88 by 88 instead of 80 by 100) and stems of 3 spaces instead of 3.5 (\"eine Spur zu lang\"). The macOS tile in orange as today and in six blues for the brand colour, still open; on a blue tile the wave starts white and turns blue at the sheet, or it would vanish."
   }
  },
  "designSystems": []
