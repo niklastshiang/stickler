@@ -110,22 +110,22 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-14_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-14.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-15_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-15.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
 Software, or install it in a terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-14.flatpak
+flatpak install --user Stickler-15.flatpak
 ```
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
 
 ```bash
-chmod +x Stickler-14-x86_64.AppImage && ./Stickler-14-x86_64.AppImage
+chmod +x Stickler-15-x86_64.AppImage && ./Stickler-15-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -320,7 +320,7 @@ Source, version and own measurements are in the README of the respective adapter
 - [ ] Ultrareview of the finished application
 
 <details>
-<summary><b>Done</b>: releases 1–14</summary>
+<summary><b>Done</b>: releases 1–15</summary>
 
 **Done**
 
@@ -416,6 +416,13 @@ Source, version and own measurements are in the README of the respective adapter
 - [x] Compound time: 6/8 and 12/8, with the correction "Beat divided in" in every app
 - [x] Notation "Compact" or "Behind Bars (Gould)", for every song, in every app
 - [x] **Release 14:** Bars, compound time and notation after Gould
+
+**Release 15**
+
+- [x] A new icon: a sound wave that fans out into a staff, with two beamed eighths
+- [x] Night blue as Stickler's colour: the Mac icon's tile, the website, the app stores' banner
+- [x] filelock 4.3.3 in the models' environments (Dependabot)
+- [x] **Release 15:** New icon, night blue
 
 </details>
 
@@ -514,7 +521,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI cost</b>: about 1,196 USD at API prices for release 14</summary>
+<summary><b>What the AI cost</b>: about 1,212 USD at API prices for release 15</summary>
 
 Claude Code logs the tokens of every response;
 [`scripts/ai_usage.py`](scripts/ai_usage.py) sums them and prices them with Anthropic's
@@ -526,13 +533,13 @@ the API.
 
 | Period | Model | Responses | Output tokens | Cache read | API cost |
 |---|---|---:|---:|---:|---:|
-| 13 Nov–5 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row; Linux) | 5,075 | 4.2 M | 1,670 M | 512 USD |
+| 13 Nov–5 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue; Linux) | 5,310 | 4.4 M | 1,717 M | 528 USD |
 | 14 Nov–4 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research; Linux) | 1,026 | 1.2 M | 239 M | 169 USD |
 | 24 Nov–3 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,103 | 0.92 M | 157 M | 45 USD |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 87 USD |
-| 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,002 | 1.1 M | 489 M | 161 USD |
+| 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,019 | 1.1 M | 492 M | 162 USD |
 | 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,317 | 1.8 M | 727 M | 222 USD |
-| | **Total, release 14** (3,482 M tokens, about 88 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,196 USD** |
+| | **Total, release 15** (3,529 M tokens, about 90 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,212 USD** |
 
 </details>
 
@@ -583,7 +590,7 @@ scripts/check.sh task
 {
   "adapter": { "separation": 2, "transcription": 7, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25 },
-  "tests": 1459,
+  "tests": 1460,
   "app_widget_tests": 68,
   "smoke_tests_with_models": 12,
   "mac_tests": 244,
@@ -591,8 +598,8 @@ scripts/check.sh task
   "coverage_percent": 98,
   "coverage_minimum": 85,
   "adrs": 8,
-  "version": 14,
-  "status": "release 14: bars, compound time, notation after Gould"
+  "version": 15,
+  "status": "release 15: new icon, night blue"
 }
 ```
 

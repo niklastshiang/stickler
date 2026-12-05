@@ -2884,6 +2884,8 @@ system's monospace.
 
 ### Change 2026-12-05: night blue
 
+> Status: **built**, released with release 15 (2026-12-05).
+
 With the new icon W2b on a night blue macOS tile, the owner chose night blue as Stickler's
 colour everywhere ("alles in nachtblau", 2026-12-05, from the drafts on the design canvas,
 `docs/design/mockups/Brand-*.dc.html`; variant A). Only colour values change; tshia.ng's warm
