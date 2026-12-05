@@ -137,24 +137,25 @@ private struct CommandWire: Encodable {
             try container.encode(src, forKey: .src)
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
-        case .setCheckUpdates(let enabled):
-            try container.encode(enabled, forKey: .enabled)
-        case .setNotationStyle(let style):
-            try container.encode(style, forKey: .style)
-        case .agree, .notNow, .jump, .step, .volumes, .correct:
-            try encodePlaying(command, into: &container)
+        case .agree, .notNow, .setCheckUpdates, .setNotationStyle, .jump, .step, .volumes,
+            .correct:
+            try encodeChoices(command, into: &container)
         default:
             break
         }
     }
 
-    /// The commands of playback and corrections, apart so each switch stays short.
+    /// The commands of settings, playback and corrections, apart so each switch stays short.
     private typealias Box = KeyedEncodingContainer<Keys>
 
-    private func encodePlaying(_ command: Command, into box: inout Box) throws {
+    private func encodeChoices(_ command: Command, into box: inout Box) throws {
         switch command {
         case .agree(let checks), .notNow(let checks):
             try box.encodeIfPresent(checks, forKey: .checkUpdates)  // the welcome page's box
+        case .setCheckUpdates(let enabled):
+            try box.encode(enabled, forKey: .enabled)
+        case .setNotationStyle(let style):
+            try box.encode(style, forKey: .style)
         case .jump(let bar, let from):
             try box.encode(bar, forKey: .bar)
             try box.encode(from, forKey: .from)
