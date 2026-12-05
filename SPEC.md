@@ -5876,6 +5876,120 @@ instrument exists:
 Open: which variant of X1; the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
+## Piano (module `piano`, proposed 2026-12-05)
+
+> Status: **proposed** by Claude on 2026-12-05, after the owner asked for it ("Ja, schreib die
+> Klavier-Spec"); nothing built. The questions at the end are the owner's to decide; each has a
+> recommendation. Built on the piano entries in `tasks/todo.md` ("Sheet music for piano or
+> (electric) guitar", "Piano notation spike"), `docs/notation/piano-rules.md` and the section
+> above. Once approved, this section becomes a plan and tasks, as for every module.
+
+**Objective.** Stickler writes the piano of a band song as sheet music on two staves, as it
+writes the drums: from the recording, on the same beats and bars, in the command line and in the
+three apps. The reader is someone who wants to play the piano part of a pop or rock song, not a
+classical score's reader. A song's piano is its own analysis beside its drums; the drums stay
+exactly as they are.
+
+**What the spikes showed (2026-12-01 to 2026-12-03, outside the repository).**
+1. **Separation is needed.** With a reference that fits the audio exactly (a rendered piano laid
+   under a song without piano, 10.4 dB below the band), Transkun V2's note F1 (pitch, onset
+   within 50 ms): piano alone 0.995 and 0.975; on RoFormer's piano stem 0.888 and 0.904; on the
+   whole mix 0.366 and 0.523. On the stem, what is written is right (precision 0.94–0.99), and
+   what is lost is mostly the left hand's bass (below C3, 0.47 found in "Don't Stop Me Now":
+   RoFormer gives a third of the low piano to the guitar and bass stems) and quiet notes.
+2. **Time on the laptop's CPU:** RoFormer 14–27 min per song (all six stems in one pass),
+   Transkun 2.5 min, ByteDance 4.5 min. Demucs `htdemucs_6s` was not measured; its own README
+   calls its piano source weak ("a lot of bleeding and artifacts", read 2026-12-05).
+3. **The sheet** (Transkun's notes on Beat This!'s grid, hands split by reach, one voice per
+   hand, spelling and key by partitura, engraved by Verovio): key, spelling and bars are right;
+   "Unfaithful" reads as the figure one knows. "Don't Stop Me Now" is dense: single octave errors
+   throw the left hand far down, short rests fill the bass staff, chord sizes jump, and one
+   voice per hand ties every note held under moving ones. Chord symbols from the stem were too
+   many and partly wrong. The four PDFs are in `data/spike-piano/sheets/`.
+4. **Models** (checked 2026-12-01): Transkun V2 (code MIT, weights' licence not stated, last
+   commit 2024-11-22: an exception to "actively maintained", agreed for the spike); ByteDance
+   (`piano_transcription_inference`, MIT, maintained, weights CC BY 4.0); Basic Pitch (Apache-2.0,
+   weaker, no velocity). All are trained on MAESTRO (CC BY-NC-SA), the same question as ADTOF
+   for a paid store version. Stickler never ships weights.
+
+**Capability map.** Six modules, each specified in detail and approved before it is built, in
+this order:
+1. **`piano-measure`** (S): the separator for the app, measured before anything is built.
+   `htdemucs_6s` against RoFormer on the two exact-reference mixes and three own songs: note F1,
+   the low register, time on the laptop. Decides question 2.
+2. **`piano-adapter`** (M): the transcriber as an adapter like the drum models (own environment,
+   cache, `stickler remote`); its output a `piano.mid` with pitch, onset, offset and velocity.
+   The adapter contract learns an instrument; the drum adapters are unchanged.
+3. **`piano-notation`** (L): `stickler/piano_notation.py` after `docs/notation/piano-rules.md`:
+   the hands, two voices per hand where a note is held under moving ones, note values and ties
+   on the beat grid, rests, spelling and key, octave errors dropped, bars simplified and
+   repeated as for the drums. MusicXML for a grand staff, engraved by Verovio. Shares the beat
+   grid, the bars (`bar-anchor`) and compound time with the drums.
+4. **`piano-benchmark`** (M): `stickler notate --instrument piano` and a benchmark with exact
+   references: rendered piano parts laid under band songs (as in the spike, with more songs and
+   levels) and the piano stems of Slakh2100 (CC BY 4.0, synthesized band mixes with aligned
+   MIDI). Note F1 with and without offsets (`mir_eval`). A first release could stop here (the
+   command line only, as release 1 did for the drums).
+5. **`piano-app`** (L): the core, the bridge and the GTK, Mac and Windows apps (below), design
+   canvases first.
+6. **`multi-instrument-look`** (S): subtitle and icon (the section above), in the same release as
+   the piano in the apps.
+
+**In the apps (proposal, details in `piano-app`).**
+- **Choosing the instrument:** a switch "Drums | Piano" in the window's header. A song opens with
+  the drums as today; the first switch to the piano starts its analysis, which is then cached as
+  the drums' is. The progress says how long it takes, as it does for the first download.
+- **No piano:** a song whose piano stem holds almost nothing (Supernova's band version gave 11
+  notes) gets a page "No Piano Found", like "No Drums Found".
+- **Playback:** the song plays and the marker follows the bars, as for the drums. "Hits" (hearing
+  the detected notes) needs a synthesizer and a SoundFont in three apps; left out at first.
+- **Corrections:** tempo, beats per bar, the first "one" and "Beat divided in" act on the beat
+  grid and hold for both instruments of a song. Simplify and repeat signs once `piano-notation`
+  has them. No key correction at first.
+- **Export:** PDF and MusicXML of the shown instrument; the piano stem as FLAC or WAV in place of
+  the drum track.
+
+**Testing.** Unit tests of `piano-notation` per rule of `docs/notation/piano-rules.md` (hands,
+voices, values, rests, spelling); the benchmark's figures in the report; widget, Mac and Windows
+tests and screenshots for every new screen; the owner's check on the own songs with a real
+piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova piano version).
+
+**Boundaries.**
+- **Always:** the drums' sheet, figures and cache stay as they are; the piano's figures come from
+  references that fit the audio exactly, not from fan MIDIs.
+- **Ask first:** a model beyond those named here; an instrument beyond the piano; a synthesizer
+  for playback; chord symbols.
+- **Never:** weights shipped with Stickler; a figure from a fan MIDI reported as accuracy.
+
+**Success criteria.**
+1. On the exact-reference mixes, the app's pipeline reaches note F1 of at least 0.85 (the spike:
+   0.888 and 0.904).
+2. "Unfaithful" and "Don't Stop Me Now" read without octave jumps in the left hand and without
+   rests between every bass note; the owner judges the PDFs.
+3. A song without piano says so; a song's drums are byte for byte as before.
+4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in the apps.
+
+**Open questions (owner), with recommendations.**
+1. **Which sheet:** both staves (the grand staff), or the right hand with chord symbols?
+   *Recommended: both staves.* The spike's right hand is the accompaniment, not the tune (the
+   tune is sung), and its chord symbols were too many and partly wrong; the grand staff was
+   right in key and bars and needs the clean-ups named under `piano-notation`.
+2. **How long may the piano take?** The drums take about 15 s; the piano needs a separator.
+   *Recommended: accept a few minutes, decided by `piano-measure`:* `htdemucs_6s` if it keeps
+   the notes (likely a few minutes on a laptop, to be measured), else RoFormer (15–25 min on a laptop,
+   with a note in the progress that a GPU makes it faster).
+3. **Which transcriber:** *recommended: Transkun V2* (the best figures, the more careful one:
+   ByteDance writes more notes from bleed), as an exception to "actively maintained" as the
+   spike had it, with ByteDance (maintained, CC BY 4.0 weights) as the fallback if Transkun stops
+   installing. Transkun's weights state no licence: to be asked of its author before release.
+4. **Where the choice lives:** *recommended: a switch "Drums | Piano" in the header* (above).
+   The alternative, choosing the instrument when a song is opened, asks before the reader has
+   seen anything.
+5. **Hearing the detected notes:** *recommended: not in the first version* (above).
+6. **Releases:** *recommended: two.* First the command line (`piano-measure` to
+   `piano-benchmark`), so the figures and sheets can be judged before the apps change; then the
+   apps with the new subtitle and icon.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
