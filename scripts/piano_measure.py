@@ -67,6 +67,9 @@ FEW_MINUTES = 300.0  # seconds for the whole piano analysis of a 4-minute song
 F1_FLOOR = 0.85  # success criterion 1 of the module `piano`
 SEPARATOR_MARGIN = 0.03  # htdemucs_6s may be this much below RoFormer
 TRANSCRIBER_MARGIN = 0.02  # ByteDance may be this much below Transkun
+# Added after the figures, as the owner's "longer only without an alternative" asks: RoFormer
+# with one window per sample instead of BS-Roformer-SW's own two, on the exact mixes
+ONE_WINDOW = 1
 
 
 # ---------------------------------------------------------------- notes and figures
@@ -257,7 +260,7 @@ def _timed(command: list[str], **kwargs) -> float:
     return time.monotonic() - start
 
 
-def separate(separator: str, audio: Path, out: Path) -> float:
+def separate(separator: str, audio: Path, out: Path, overlap: int | None = None) -> float:
     script = HERE / "separate.py"
     if separator == "htdemucs_6s":
         environment = ROOT / "adapters" / "separators" / "demucs"
@@ -267,6 +270,8 @@ def separate(separator: str, audio: Path, out: Path) -> float:
         weights = environment / "weights"
     weights.mkdir(parents=True, exist_ok=True)
     command = [_python(environment), str(script), separator, str(weights), str(audio), str(out)]
+    if overlap is not None:
+        command.append(str(overlap))
     return _timed(command)
 
 
@@ -345,6 +350,19 @@ def run_all(log: Callable[[str], None] = print) -> dict:
                     out,
                     lambda t=transcriber, s=stem, o=out: transcribe(t, s, o),
                 )
+    for name in EXACT:
+        stem = DATA / name / f"roformer@{ONE_WINDOW}.wav"
+        stage(
+            f"{name}/roformer@{ONE_WINDOW}",
+            stem,
+            lambda a=songs[name], o=stem: separate("roformer", a, o, ONE_WINDOW),
+        )
+        out = DATA / name / f"roformer@{ONE_WINDOW}.transkun.mid"
+        stage(
+            f"{name}/roformer@{ONE_WINDOW}/transkun",
+            out,
+            lambda s=stem, o=out: transcribe("transkun", s, o),
+        )
     times_path.write_text(json.dumps(times, indent=1, sort_keys=True))
     return times
 
@@ -400,7 +418,33 @@ def evaluate(times: dict) -> dict:
                 ]
     results = {"exact": exact, "own": own, "minutes": minutes, "stages": stages}
     results["decision"] = decide(results)
+    results["one_window"] = one_window(times)
     return results
+
+
+def one_window(times: dict) -> dict:
+    """RoFormer with one window and Transkun V2 on the exact mixes, beside two windows."""
+    figures: dict = {}
+    for name in EXACT:
+        reference = read_midi(INPUT / f"{name}.ref.mid")
+        shift = offset(reference, read_midi(DATA / name / "clean.transkun.mid"))
+        estimate = read_midi(DATA / name / f"roformer@{ONE_WINDOW}.transkun.mid")
+        key = f"{name}/roformer@{ONE_WINDOW}"
+        figures[name] = scores(reference, estimate, shift) | {
+            "low": low_share(reference, estimate, shift),
+            "notes": len(estimate),
+            "separate_s": times[key],
+            "minutes": per_four_minutes(
+                times[key] + times[f"{key}/transkun"], times[f"{name}/duration"]
+            )
+            / 60,
+            "two_windows_minutes": per_four_minutes(
+                times[f"{name}/roformer"] + times[f"{name}/roformer/transkun"],
+                times[f"{name}/duration"],
+            )
+            / 60,
+        }
+    return figures
 
 
 # ---------------------------------------------------------------- the report
@@ -508,6 +552,28 @@ def report(results: dict, machine: str) -> str:
         f"- **The piano analysis of a 4-minute song:** about {decision['minutes']:.1f} minutes",
     ]
     lines += [f"- {reason}" for reason in decision["reasons"]]
+    if "one_window" in results:
+        lines += [
+            "",
+            "## Addendum: RoFormer with one window",
+            "",
+            "Measured after the figures above, as the owner allows a longer analysis only when "
+            "there is no alternative. BS-Roformer-SW covers each sample with two windows (its "
+            f"config's `num_overlap: 2`); with {ONE_WINDOW} the separation does half the work. "
+            "RoFormer + Transkun V2 on the exact mixes, the same laptop:",
+            "",
+            "| Mix | Windows | Precision | Recall | F1 | Below C3 | Minutes for 4 minutes |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for name in EXACT:
+            two = results["exact"][name]["roformer"]["transkun"]
+            one = results["one_window"][name]
+            lines += [
+                f"| {EXACT_TITLES[name]} | 2 | {two['precision']:.3f} | {two['recall']:.3f} | "
+                f"**{two['f1']:.3f}** | {two['low']:.2f} | {one['two_windows_minutes']:.1f} |",
+                f"| | {ONE_WINDOW} | {one['precision']:.3f} | {one['recall']:.3f} | "
+                f"**{one['f1']:.3f}** | {one['low']:.2f} | {one['minutes']:.1f} |",
+            ]
     return "\n".join(lines) + "\n"
 
 

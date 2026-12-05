@@ -176,3 +176,15 @@ def test_the_report_names_the_decision(tmp_path):
     assert "- **Separator:** Demucs htdemucs_6s" in text
     assert "- **Transcriber:** Transkun V2" in text
     assert "| Demucs htdemucs_6s + Transkun V2 | 2.5 |" in text
+    assert "Addendum" not in text
+
+    for mix in results["exact"]:
+        results["exact"][mix]["roformer"]["transkun"] |= {"low": 0.5}
+    results["one_window"] = {
+        mix: {"precision": 0.9, "recall": 0.8, "f1": 0.85, "low": 0.5, "minutes": 9.9}
+        | {"two_windows_minutes": 18.8}
+        for mix in pm.EXACT
+    }
+    text = pm.report(results, "a test CPU")
+    assert "## Addendum: RoFormer with one window" in text
+    assert "| | 1 | 0.900 | 0.800 | **0.850** | 0.50 | 9.9 |" in text

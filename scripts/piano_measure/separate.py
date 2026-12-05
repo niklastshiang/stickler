@@ -1,7 +1,10 @@
 """The piano stem of a song, for piano-measure (scripts/piano_measure.py). Runs in a drum
 adapter's environment: Demucs's for `htdemucs_6s`, RoFormer's for `roformer`.
 
-    separate.py htdemucs_6s|roformer <weights folder> <audio> <out.wav>
+    separate.py htdemucs_6s|roformer <weights folder> <audio> <out.wav> [overlap]
+
+RoFormer's overlap is how many windows cover each sample (BS-Roformer-SW's own config says 2);
+fewer windows cost less time.
 """
 
 import os
@@ -11,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 
-def demucs_piano(weights: Path, audio: Path, out: Path) -> None:
+def demucs_piano(weights: Path, audio: Path, out: Path, overlap: int | None = None) -> None:
     os.environ["HF_HUB_CACHE"] = str(weights)  # the six-stem weights apart from the adapter's
     import demucs.api
 
@@ -20,7 +23,7 @@ def demucs_piano(weights: Path, audio: Path, out: Path) -> None:
     demucs.api.save_audio(stems["piano"], out, samplerate=separator.samplerate)
 
 
-def roformer_piano(weights: Path, audio: Path, out: Path) -> None:
+def roformer_piano(weights: Path, audio: Path, out: Path, overlap: int | None = None) -> None:
     from audio_separator.separator import Separator
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -29,6 +32,13 @@ def roformer_piano(weights: Path, audio: Path, out: Path) -> None:
             output_dir=tmp,
             output_format="WAV",
             output_single_stem="piano",
+            mdxc_params={
+                "segment_size": 256,
+                "override_model_segment_size": False,
+                "batch_size": None,
+                "overlap": overlap,
+                "pitch_shift": 0,
+            },
         )
         separator.load_model(model_filename="BS-Roformer-SW.ckpt")
         written = [name for name in separator.separate(str(audio)) if "(piano)" in name.lower()]
@@ -39,4 +49,5 @@ def roformer_piano(weights: Path, audio: Path, out: Path) -> None:
 
 if __name__ == "__main__":
     kind, weights, audio, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
-    {"htdemucs_6s": demucs_piano, "roformer": roformer_piano}[kind](weights, audio, out)
+    overlap = int(sys.argv[5]) if len(sys.argv) > 5 else None
+    {"htdemucs_6s": demucs_piano, "roformer": roformer_piano}[kind](weights, audio, out, overlap)

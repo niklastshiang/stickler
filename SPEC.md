@@ -5942,7 +5942,8 @@ exactly as they are.
    RoFormer gives a third of the low piano to the guitar and bass stems) and quiet notes.
 2. **Time on the laptop's CPU:** RoFormer 14–27 min per song (all six stems in one pass),
    Transkun 2.5 min, ByteDance 4.5 min. Demucs `htdemucs_6s` was not measured; its own README
-   calls its piano source weak ("a lot of bleeding and artifacts", read 2026-12-05).
+   calls its piano source weak ("a lot of bleeding and artifacts", read 2026-12-05). (Measured since
+   in `piano-measure`: it is; see its result.)
 3. **The sheet** (Transkun's notes on Beat This!'s grid, hands split by reach, one voice per
    hand, spelling and key by partitura, engraved by Verovio): key, spelling and bars are right;
    "Unfaithful" reads as the figure one knows. "Don't Stop Me Now" is dense: single octave errors
@@ -6044,8 +6045,27 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
 
 ### Module `piano-measure` (approved 2026-12-05)
 
-> Status: **approved**: the owner asked for this spec and for building it without a further
-> stop ("Ja, schreib die piano-measure Spec und danach build auto", 2026-12-05).
+> Status: **built and measured** (2026-12-05); the result below, one question to the owner. Approved
+> when the owner asked for this spec and for building it without a further stop ("Ja, schreib die
+> piano-measure Spec und danach build auto", 2026-12-05).
+
+**Result (2026-12-05, `docs/piano/measure.md`).** The laptop's CPU (AMD Ryzen AI 5 340), nothing
+else running.
+- **Separator: RoFormer.** `htdemucs_6s`'s piano stem loses most notes: note F1 with Transkun V2
+  0.533 and 0.162 (RoFormer 0.888 and 0.904); on the live mix it gives Transkun 151 of 1333
+  notes. Its own README's warning holds. It would have taken 2.4 minutes.
+- **Transcriber: Transkun V2.** It is the faster one (70–85 s per song against ByteDance's
+  100–135 s) and the better one (0.888 and 0.904 against 0.771 and 0.564 on RoFormer's stem:
+  ByteDance writes many notes that are not there). The question of decision 3 does not arise.
+- **Time:** RoFormer + Transkun V2 take about **18 minutes** for a 4-minute song, RoFormer
+  16 of them. By the rule the piano takes longer, and the app says so.
+- **Question to the owner (the rule does not give it):** BS-Roformer-SW covers each sample with
+  two windows (its config's `num_overlap: 2`). With one window, measured after the rule's figures
+  on the exact mixes, the analysis takes about **10 minutes** at a note F1 of 0.886 and 0.897
+  (two windows: 0.888 and 0.904), the low register the same (0.46 and 0.70). Proposal: one
+  window for the app. A separator that is fast enough and as good was not found among the
+  measured ones; looking for another (a piano-only RoFormer, for example) would be "a model
+  beyond these four" and is asked first too.
 
 **Objective.** Decide the piano's separator and transcriber with figures, as decisions 2 and 3
 ask: the whole piano analysis should take a few minutes on a laptop, longer only where no other
