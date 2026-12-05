@@ -5872,7 +5872,10 @@ instrument exists:
    becomes notes) with a transition between the wave and the notes, in three variants: W2a (the
    wave's bars narrow into stems and grow heads), W2b (the wave fans out into the five staff
    lines), W2c (the wave's crests become noteheads), each with the macOS shape and a symbolic
-   icon, on the canvas and in `docs/design/mockups/Icon2-W2{a,b,c}.dc.html`.
+   icon, on the canvas and in `docs/design/mockups/Icon2-W2{a,b,c}.dc.html`. Asked the same day
+   for three more of W2a and W2b: W2a1 (six small steps), W2a2 (the last bars become beamed
+   eighths), W2a3 (wholly on the page); W2b1 (two swings), W2b2 (wholly on the page), W2b3 (one
+   thick cord that splits into the lines, and a rising phrase).
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.

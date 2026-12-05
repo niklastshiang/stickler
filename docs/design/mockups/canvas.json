@@ -296,6 +296,54 @@
    "h": 340,
    "title": "Icon 2 · W2c crests become noteheads",
    "radius": 12
+  },
+  "Icon2-W2a1.dc.html": {
+   "x": 0,
+   "y": 9120,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2a1 six small steps",
+   "radius": 12
+  },
+  "Icon2-W2a2.dc.html": {
+   "x": 1020,
+   "y": 9120,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2a2 bars become eighths",
+   "radius": 12
+  },
+  "Icon2-W2a3.dc.html": {
+   "x": 2040,
+   "y": 9120,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2a3 on the page",
+   "radius": 12
+  },
+  "Icon2-W2b1.dc.html": {
+   "x": 0,
+   "y": 9520,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2b1 two swings",
+   "radius": 12
+  },
+  "Icon2-W2b2.dc.html": {
+   "x": 1020,
+   "y": 9520,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2b2 on the page",
+   "radius": 12
+  },
+  "Icon2-W2b3.dc.html": {
+   "x": 2040,
+   "y": 9520,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2b3 one cord splits",
+   "radius": 12
   }
  },
  "order": [
@@ -334,7 +382,13 @@
   "Corrections-Notation.dc.html",
   "Icon2-W2a.dc.html",
   "Icon2-W2b.dc.html",
-  "Icon2-W2c.dc.html"
+  "Icon2-W2c.dc.html",
+  "Icon2-W2a1.dc.html",
+  "Icon2-W2a2.dc.html",
+  "Icon2-W2a3.dc.html",
+  "Icon2-W2b1.dc.html",
+  "Icon2-W2b2.dc.html",
+  "Icon2-W2b3.dc.html"
  ],
  "notes": {
   "row-setup": {
@@ -405,6 +459,13 @@
    "x": 0,
    "y": 8100,
    "text": "W2 worked out: the wave turns into notes (2026-12-05)",
+   "kind": "title1",
+   "maxW": 2980
+  },
+  "row-icon2-w2more": {
+   "x": 0,
+   "y": 8840,
+   "text": "W2a and W2b, three more of each (2026-12-05)",
    "kind": "title1",
    "maxW": 2980
   }
