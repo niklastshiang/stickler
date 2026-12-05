@@ -82,6 +82,16 @@
   </keywords>
 
   <releases>
+    <release version="14" date="2026-12-05">
+      <description>
+        <p>Bars where the song's bars are, compound time, and a choice of notation.</p>
+        <ul>
+          <li>The bar lines follow the downbeats the song has, so one short or long bar near the start no longer shifts the rest; a bar of another length gets its own time signature</li>
+          <li>A song whose beats divide in three is written in 6/8 or 12/8; the new correction "Beat divided in" sets it by hand</li>
+          <li>Notation: "Compact" as before, or "Behind Bars (Gould)": cymbals up and drums down, bar-repeat signs, an open tie on a ringing crash; for every song, in the corrections</li>
+        </ul>
+      </description>
+    </release>
     <release version="13" date="2026-12-03">
       <description>
         <p>A song without notes says why.</p>

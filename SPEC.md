@@ -5500,7 +5500,9 @@ A sheet with at least one note is not empty, however few it has.
 - GTK widget test of screen 12; the Mac's `SticklerCore` decodes `empty` (and its absence) and
   a screenshot test draws M12; the Windows app's tests the same for W12.
 - The owner's check, in every app: a one-second silence and a 30 s sine tone (as in Claude's
-  Mac test) show their page; a song with drums shows its sheet as before.
+  Mac test) show their page; a song with drums shows its sheet as before. (2026-12-05: a sine
+  tone made with ffmpeg gives no hit at all and so "No Drums Found"; three single noise bursts
+  in 15 s of silence give hits without a beat, "No Beat Found".)
 
 **Boundaries.**
 - **Always:** the core decides; the apps only draw what the state says. A song with notes is
@@ -5522,7 +5524,8 @@ A sheet with at least one note is not empty, however few it has.
 
 ## Bars follow the downbeats (module `bar-anchor`, approved 2026-12-04)
 
-> Status: **approved**, being built. Asked for by the owner on 2026-12-04 ("ja", to specifying
+> Status: **built**, released with release 14 (2026-12-05; tasks 256–259, the owner's check
+> on 2026-12-04). Asked for by the owner on 2026-12-04 ("ja", to specifying
 > it) after the measurement of the bar lines of the own songs (todo "Drum notation held against
 > Gould's 'Behind Bars'"); approved the same day ("Die Regel ist gut. Sichtbar": the two
 > decisions at the end). Plan: `tasks/plan.md` ("Bars follow the downbeats"), tasks 256–259.
@@ -5619,7 +5622,8 @@ so that as many detected downbeats as possible start a bar:
 
 ## Compound time (module `compound-time`, approved 2026-12-04)
 
-> Status: **approved** by the owner on 2026-12-04 ("gebe ich frei"), with the rule for case B
+> Status: **built**, released with release 14 (2026-12-05; tasks 260–265, the owner's check
+> on 2026-12-05). Approved by the owner on 2026-12-04 ("gebe ich frei"), with the rule for case B
 > proposed at the end. Asked for the same day ("1 lohnt sich": point 1 of
 > `docs/notation/drum-check.md`). Plan: `tasks/plan.md` ("Compound time"), tasks 260–265.
 > Built on 2026-12-04: the core, the correction, the bridge and the GTK app (tasks 260–262);
@@ -5730,7 +5734,8 @@ answer on 2026-12-04. The correction "Beat divided in" overrules it either way.
 
 ## Notation after Gould (module `gould-style`, approved 2026-12-04)
 
-> Status: **approved** by the owner on 2026-12-04 ("1-5 wie du empfohlen"), nothing built yet.
+> Status: **built**, released with release 14 (2026-12-05; tasks 266–274, the owner's check
+> on 2026-12-05). Approved by the owner on 2026-12-04 ("1-5 wie du empfohlen").
 > Asked for by the owner on 2026-12-04
 > ("Für 3-7 führen wir eine neue Einstellung ein, dass die Noten nach Gould gerendert werden":
 > points 3 to 7 of `docs/notation/drum-check.md`). The five decisions at the end are the

@@ -1,3 +1,3 @@
 """Stickler: drum sheet music from songs, with a benchmark of open-source models."""
 
-__version__ = "13"  # consecutive, see docs/adr/0006-versionierung.md
+__version__ = "14"  # consecutive, see docs/adr/0006-versionierung.md

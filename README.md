@@ -80,8 +80,9 @@ Stickler only uses open-source models from actively maintained projects.
 
 1. Open a song, or drop it onto the window. The first time, Stickler asks to download its models.
 2. Wait about 15 seconds while it detects the hits, finds the beat and writes the notes.
-3. Play along: the bar that sounds is marked. Wrong tempo, meter or first beat? Fix it in the
-   corrections sidebar, without analysing again.
+3. Play along: the bar that sounds is marked. Wrong tempo, meter or first beat, or a song in
+   6/8? Fix it in the corrections sidebar, without analysing again. There, too: "Compact"
+   notation or Elaine Gould's *Behind Bars*.
 4. Export the sheet music as PDF or MusicXML, or the separated drum track as FLAC or WAV.
 
 ---
@@ -109,22 +110,22 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-13_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-13.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-14_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-14.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
 Software, or install it in a terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-13.flatpak
+flatpak install --user Stickler-14.flatpak
 ```
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
 
 ```bash
-chmod +x Stickler-13-x86_64.AppImage && ./Stickler-13-x86_64.AppImage
+chmod +x Stickler-14-x86_64.AppImage && ./Stickler-14-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -319,7 +320,7 @@ Source, version and own measurements are in the README of the respective adapter
 - [ ] Ultrareview of the finished application
 
 <details>
-<summary><b>Done</b>: releases 1–13</summary>
+<summary><b>Done</b>: releases 1–14</summary>
 
 **Done**
 
@@ -408,6 +409,13 @@ Source, version and own measurements are in the README of the respective adapter
 - [x] Fixes from a full test of the Mac app: a test tone no longer fails, sizes with the language's decimal mark, the recent songs scroll and are buttons
 - [x] The GTK app's widget tests run in CI
 - [x] **Release 13:** Say why a sheet is empty
+
+**Release 14**
+
+- [x] The bars follow the downbeats: one odd bar near the start no longer shifts the rest
+- [x] Compound time: 6/8 and 12/8, with the correction "Beat divided in" in every app
+- [x] Notation "Compact" or "Behind Bars (Gould)", for every song, in every app
+- [x] **Release 14:** Bars, compound time and notation after Gould
 
 </details>
 
@@ -506,7 +514,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI cost</b>: about 1,124 USD at API prices for release 13</summary>
+<summary><b>What the AI cost</b>: about 1,196 USD at API prices for release 14</summary>
 
 Claude Code logs the tokens of every response;
 [`scripts/ai_usage.py`](scripts/ai_usage.py) sums them and prices them with Anthropic's
@@ -518,13 +526,13 @@ the API.
 
 | Period | Model | Responses | Output tokens | Cache read | API cost |
 |---|---|---:|---:|---:|---:|
-| 13 Nov–1 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check; Linux) | 4,797 | 4.1 M | 1,618 M | 494 USD |
-| 14–27 Nov 2026 | Claude Fable 5.2 (the Windows playback and corrections, research; Linux) | 584 | 0.77 M | 155 M | 118 USD |
-| 24 Nov–1 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,058 | 0.87 M | 155 M | 43 USD |
+| 13 Nov–5 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row; Linux) | 5,075 | 4.2 M | 1,670 M | 512 USD |
+| 14 Nov–4 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research; Linux) | 1,026 | 1.2 M | 239 M | 169 USD |
+| 24 Nov–3 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,103 | 0.92 M | 157 M | 45 USD |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 87 USD |
 | 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,002 | 1.1 M | 489 M | 161 USD |
 | 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,317 | 1.8 M | 727 M | 222 USD |
-| | **Total, release 13** (3,338 M tokens, about 82 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,124 USD** |
+| | **Total, release 14** (3,482 M tokens, about 88 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,196 USD** |
 
 </details>
 
@@ -575,16 +583,16 @@ scripts/check.sh task
 {
   "adapter": { "separation": 2, "transcription": 7, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25 },
-  "tests": 1391,
-  "app_widget_tests": 66,
+  "tests": 1459,
+  "app_widget_tests": 68,
   "smoke_tests_with_models": 12,
-  "mac_tests": 240,
-  "win_tests": 285,
+  "mac_tests": 244,
+  "win_tests": 289,
   "coverage_percent": 98,
   "coverage_minimum": 85,
   "adrs": 8,
-  "version": 13,
-  "status": "release 13: say why a sheet is empty"
+  "version": 14,
+  "status": "release 14: bars, compound time, notation after Gould"
 }
 ```
 
@@ -592,8 +600,8 @@ scripts/check.sh task
 |---|---|
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test`, also in the workflow `check` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
-| `mac_tests` | The Mac app's: `SticklerCore` (135, `swift test`, on Linux and macOS) and the app with its screenshots (105), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (226) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `mac_tests` | The Mac app's: `SticklerCore` (139, `swift test`, on Linux and macOS) and the app with its screenshots (105), run by the workflow `mac` |
+| `win_tests` | The Windows app's: `SticklerCore` (230) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 
