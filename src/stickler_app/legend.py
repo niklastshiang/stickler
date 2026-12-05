@@ -39,4 +39,10 @@ def score(musicxml: str) -> str | None:
     found = entries(musicxml)
     if not found:
         return None
-    return notation.legend_musicxml([s for s, _name in found], [name for _s, name in found])
+    # After Gould the sheet writes an open hi-hat as a cross with "o" (`<open-string/>`); the
+    # legend shows it as the sheet does.
+    return notation.legend_musicxml(
+        [s for s, _name in found],
+        [name for _s, name in found],
+        open_hat_marked="<open-string/>" in musicxml,
+    )

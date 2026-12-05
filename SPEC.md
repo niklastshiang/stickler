@@ -5756,8 +5756,8 @@ byte for byte. The owner saw both for two songs on 2026-12-04
 1. **Stems (3).** The voices are "cymbals" (stems up) and "drums" (stems down) instead of
    "hands" and "feet". A bar in which only drums play is written as one part, without a
    rest for the cymbals above it. Every rule that works per voice keeps working on the new voices: rests,
-   beams, a bar without the second voice has only one. The legend's notes take the stems of
-   the style.
+   beams, a bar without the second voice has only one. The legend's notes have no stems, so
+   the voices do not change it.
 2. **Bar-repeat signs (4)** replace repeat barlines only for a phrase of one bar. A phrase of
    two to eight bars keeps repeat barlines and "N×": the book's two-bar sign is rare in
    published drum parts, and a sign for longer phrases does not exist. A run is cut into
@@ -5829,10 +5829,11 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 3. **The marker** moves through the bar-repeat signs bar by bar.
 4. **Open hi-hat** is specified now and visible once a model tells open from closed, without
    a "+".
-5. **The legend** follows the style's stems and shows the bar-repeat sign and the l.v. tie
-   with a word each when the sheet uses them. (Found the same day: the legend's notes are stemless
-   noteheads, so there are no stems to follow; the two words need legend entries of a new
-   kind. Open again, see task 268.)
+5. **The legend** follows the style: an open hi-hat is shown as the sheet writes it (a cross
+   with "o" after Gould). Its notes are stemless noteheads, so there are no stems to follow.
+   The bar-repeat sign and the l.v. tie get no word: they would need legend entries of a new
+   kind (a sign is a bar, an open tie hangs on a note), and the owner left them out
+   (2026-12-05: "Weglassen").
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
 

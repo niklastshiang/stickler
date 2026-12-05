@@ -4,10 +4,10 @@ from stickler import notation
 from stickler_app import legend
 
 
-def _sheet(pitches):
+def _sheet(pitches, style="stickler"):
     beats = [k * 0.5 for k in range(9)]
     notes = [(i * 0.5, p, 100) for i, p in enumerate(pitches)]
-    return notation.engrave(notes, beats, beats[:-1:4]).musicxml
+    return notation.engrave(notes, beats, beats[:-1:4], style=style).musicxml
 
 
 def test_every_position_of_the_staff_has_a_name():
@@ -31,6 +31,14 @@ def test_a_sheet_gets_its_positions_with_their_names_from_the_top_down():
 def test_the_legend_score_names_the_sheet_s_positions():
     xml = legend.score(_sheet([36, 49]))
     assert xml is not None and "<text>Cymbal</text>" in xml and "<text>Bass Drum</text>" in xml
+
+
+def test_the_legend_writes_the_open_hi_hat_in_the_sheet_s_style():
+    """SPEC.md "Notation after Gould": the legend follows the style (task 268)."""
+    today = legend.score(_sheet([46, 42]))
+    gould = legend.score(_sheet([46, 42], style="gould"))
+    assert today is not None and "circle-x" in today and "open-string" not in today
+    assert gould is not None and "circle-x" not in gould and "<open-string/>" in gould
 
 
 def test_a_sheet_without_hits_has_no_legend_score():

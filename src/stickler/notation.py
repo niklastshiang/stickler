@@ -987,21 +987,31 @@ def legend_positions(musicxml: str) -> list[Staff]:
     return sorted(used, key=lambda s: (-_height(s), order.index(s)))
 
 
-def legend_musicxml(positions: list[Staff], labels: list[str]) -> str:
+def legend_musicxml(
+    positions: list[Staff], labels: list[str], open_hat_marked: bool = False
+) -> str:
     """One measure with each position's notehead in its place, stemless, its label below as a
-    lyric, and the time signature hidden; engraved like the sheet, it is the legend."""
+    lyric, and the time signature hidden; engraved like the sheet, it is the legend.
+    `open_hat_marked`: the sheet writes an open hi-hat as a cross with "o" (after Gould), so
+    the legend does too."""
     if len(labels) != len(positions):
         raise ValueError(f"{len(positions)} positions need as many names, got {len(labels)}")
-    notes = "".join(
-        "<note>"
-        f"<unpitched><display-step>{s.step}</display-step>"
-        f"<display-octave>{s.octave}</display-octave></unpitched>"
-        f"<duration>{DIVISIONS}</duration><voice>1</voice><type>quarter</type>"
-        f"<stem>none</stem><notehead>{s.notehead}</notehead>"
-        f'<lyric number="1"><syllabic>single</syllabic><text>{escape(label)}</text></lyric>'
-        "</note>"
-        for s, label in zip(positions, labels, strict=True)
-    )
+    open_hat = STAFF[_OPEN_HI_HAT]
+
+    def note(s: Staff, label: str) -> str:
+        marked = open_hat_marked and s == open_hat
+        return (
+            "<note>"
+            f"<unpitched><display-step>{s.step}</display-step>"
+            f"<display-octave>{s.octave}</display-octave></unpitched>"
+            f"<duration>{DIVISIONS}</duration><voice>1</voice><type>quarter</type>"
+            f"<stem>none</stem><notehead>{'x' if marked else s.notehead}</notehead>"
+            + ("<notations><technical><open-string/></technical></notations>" if marked else "")
+            + f'<lyric number="1"><syllabic>single</syllabic><text>{escape(label)}</text></lyric>'
+            "</note>"
+        )
+
+    notes = "".join(note(s, label) for s, label in zip(positions, labels, strict=True))
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '

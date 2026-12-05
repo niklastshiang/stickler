@@ -586,6 +586,16 @@ def test_the_legend_score_writes_each_position_stemless_with_its_name():
     assert [s[0] for s in steps] == ["A", "G", "F"]
 
 
+def test_the_legend_writes_the_open_hi_hat_as_the_sheet_does():
+    """After Gould the sheet writes an open hi-hat as a cross with "o"; so does its legend."""
+    positions = [notation.STAFF[46], notation.STAFF[42]]
+    today = notation.legend_musicxml(positions, ["Open Hi-Hat", "Hi-Hat"])
+    assert "circle-x" in today and "open-string" not in today
+    gould = notation.legend_musicxml(positions, ["Open Hi-Hat", "Hi-Hat"], open_hat_marked=True)
+    assert "circle-x" not in gould and gould.count("<technical><open-string/></technical>") == 1
+    assert gould.count("<notehead>x</notehead>") == 2
+
+
 def test_the_legend_needs_one_name_per_position():
     with pytest.raises(ValueError, match="name"):
         notation.legend_musicxml([notation.STAFF[36]], [])
