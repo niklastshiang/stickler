@@ -272,6 +272,30 @@
    "h": 700,
    "title": "13 · Corrections panel: notation (gould-style)",
    "radius": 12
+  },
+  "Icon2-W2a.dc.html": {
+   "x": 0,
+   "y": 8380,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2a bars become stems",
+   "radius": 12
+  },
+  "Icon2-W2b.dc.html": {
+   "x": 1020,
+   "y": 8380,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2b the wave fans into the staff",
+   "radius": 12
+  },
+  "Icon2-W2c.dc.html": {
+   "x": 2040,
+   "y": 8380,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · W2c crests become noteheads",
+   "radius": 12
   }
  },
  "order": [
@@ -307,7 +331,10 @@
   "Icon3-F2.dc.html",
   "Icon3-F3.dc.html",
   "Icon3-F4.dc.html",
-  "Corrections-Notation.dc.html"
+  "Corrections-Notation.dc.html",
+  "Icon2-W2a.dc.html",
+  "Icon2-W2b.dc.html",
+  "Icon2-W2c.dc.html"
  ],
  "notes": {
   "row-setup": {
@@ -373,6 +400,13 @@
    "size": "m",
    "fill": "blue",
    "text": "Approved by the owner on 2026-12-05 (draft 2), task 270, SPEC.md \"Notation after Gould\": a row \"Notation\" (Adw.ComboRow) in \"Easier to Read\" under \"Repeat signs\", with \"Compact\" (the default) and \"Behind Bars (Gould)\". It applies to every song, unlike the panel's other rows, so its subtitle says so; \"Back to Detected\" leaves it. A change writes the open song again. The Beat group as on screen 7 (the app has \"Beat divided in\" there too). Draft 1 had it in the main menu as \"Stickler\"; moved by the owner."
+  },
+  "row-icon2-w2": {
+   "x": 0,
+   "y": 8100,
+   "text": "W2 worked out: the wave turns into notes (2026-12-05)",
+   "kind": "title1",
+   "maxW": 2980
   }
  },
  "designSystems": []

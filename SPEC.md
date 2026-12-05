@@ -5868,12 +5868,16 @@ instrument exists:
    sheet music), X2 (headphones around the page) and X3 (glasses made of two beamed notes).
    **The owner chose X1's style** (2026-12-03: "x1 gefällt mir am besten als Style"); three
    variants of it (X1a two systems, X1b large notes, X1c tilted sleeve), each with the macOS
-   shape and a symbolic icon, are on the canvas.
+   shape and a symbolic icon, are on the canvas. On 2026-12-05 the owner asked for W2 (the wave
+   becomes notes) with a transition between the wave and the notes, in three variants: W2a (the
+   wave's bars narrow into stems and grow heads), W2b (the wave fans out into the five staff
+   lines), W2c (the wave's crests become noteheads), each with the macOS shape and a symbolic
+   icon, on the canvas and in `docs/design/mockups/Icon2-W2{a,b,c}.dc.html`.
 4. **When:** subtitle and icon are published with the release that brings the second instrument,
    not before: until then the app writes drums only, and the package descriptions must not
    promise more.
 
-Open: which variant of X1; the subtitle's wording in German, Spanish and French; the macOS and
+Open: which variant of X1 or W2; the subtitle's wording in German, Spanish and French; the macOS and
 Windows icons, the symbolic icon and the website's pictures from the chosen draft.
 
 ## Piano (module `piano`, proposed 2026-12-05)
