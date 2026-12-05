@@ -2104,6 +2104,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 
 - [x] Prepared and committed as "Release 15" (2026-12-05; ADR 0006; owner: "genau so" to icon, small things, then release 15): the icon W2b in every package and on the website, night blue on the website, in the MetaInfo and on the Mac tile, filelock 4.3.3 in every adapter. Key figures: 1460 tests, 68 widget tests, 244 Mac tests, 289 Windows tests, coverage 98%. Badges: version 15, AI cost about 1,212 USD, 3,529 M tokens from every device's record. Dependabot: the 300 filelock alerts were still open right after the push (its scan follows); check before the tag.
 - [ ] The tag `v15`, the release workflow's draft with its seven files, and publishing (the owner's word).
+  - The first `v15` (on "Release 15") failed in the Flatpak job: Ubuntu's appstream-compose 1.1.2 did not take the new icon ("Unrecognized image file format"), because a long comment stood before the `<svg>` element. Fixed by putting the comments inside it (a test guards it); `v15` moved to the fix, as no release had been made from it.
 
 ## Phase 45: Piano (module `piano`, SPEC.md "Piano")
 

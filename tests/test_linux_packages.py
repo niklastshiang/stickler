@@ -178,3 +178,13 @@ def test_a_release_attaches_both_packages_after_their_container_test():
     job = workflow["jobs"]["linux-packages"]
     assert any(step.get("run") == "python3 scripts/linux_packages.py test" for step in job["steps"])
     assert "linux-packages" in workflow["jobs"]["attach"]["needs"]
+
+
+def test_the_icons_begin_with_their_svg_element():
+    """Ubuntu's appstream-compose 1.1.2 knows an SVG by an `<svg` near the file's start; a long
+    comment before it made the release's Flatpak fail ("Unrecognized image file format",
+    2026-12-05). Comments go inside the element."""
+    for name in ("ng.tshia.Stickler.svg", "ng.tshia.Stickler-symbolic.svg"):
+        head = (ROOT / "packaging" / "icons" / name).read_text(encoding="utf-8")[:200]
+        assert "<svg " in head, name
+        assert "<!--" not in head.split("<svg ", 1)[0], name
