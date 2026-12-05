@@ -1842,7 +1842,8 @@ Task 126 starts at once (owner, 2026-11-18: Linux only, no view); 127–129 afte
 ## Phase 43: Release 14 (bars, compound time, notation after Gould)
 
 - [x] Prepared and committed as "Release 14" (2026-12-05; ADR 0006; owner: "Passt, merge und bereite Release 14 vor"): no open Dependabot alerts; `main` fast-forwarded to `claude/compound-time` (093be51); key figures from the runs of bf3fa8b/b734465: 1459 tests, 68 widget tests, 244 Mac tests (139 + 105), 289 Windows tests (230 + 59), coverage 98 %; AI cost about 1,196 USD, 3,482 M tokens from every device's record; notes in `tasks/release-14-notes.md`.
-- [ ] The tag `v14`, the release workflow's draft with its seven files, and publishing (the owner's word).
+- [x] The tag `v14` on dbaa1eb (owner: "Bitte taggen", "und dann veröffentlichen"): on `main` every workflow green there except `check`'s floor guard, which flags the coverage minimum lowered to 85 % (fa41b63; the owner's decision, committed with `--no-verify`, red once as agreed); release.yml run 47506712940 green, its draft with the same seven files as release 13; the notes from `tasks/release-14-notes.md`.
+- [x] Released 2026-12-05 by Claude on the owner's word, marked latest; the release's `.deb` and `.rpm` installed in the Distroboxes and its Flatpak on the host (version 14 checked in all three).
 
 ## Phase 6: Later (noted by the user, 2026-11-12)
 
