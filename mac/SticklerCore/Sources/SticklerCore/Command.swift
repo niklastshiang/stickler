@@ -35,6 +35,8 @@ public enum Command: Equatable, Sendable {
     case correct(Correction)
     case checkUpdate(atStart: Bool)
     case setCheckUpdates(Bool)
+    /// How drums are written, for every song: "compact" or "gould".
+    case setNotationStyle(String)
     case quit
 
     /// The command's name on the wire.
@@ -73,6 +75,7 @@ public enum Command: Equatable, Sendable {
         case .correct: "correct"
         case .checkUpdate: "check_update"
         case .setCheckUpdates: "set_check_updates"
+        case .setNotationStyle: "set_notation_style"
         case .quit: "quit"
         }
     }
@@ -111,6 +114,7 @@ private struct CommandWire: Encodable {
         case beatsPerBar = "beats_per_bar", beatsPerBarBy = "beats_per_bar_by"
         case firstOne = "first_one", firstOneBy = "first_one_by"
         case dividedIn = "divided_in"
+        case style
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -135,6 +139,8 @@ private struct CommandWire: Encodable {
             try container.encode(atStart, forKey: .atStart)
         case .setCheckUpdates(let enabled):
             try container.encode(enabled, forKey: .enabled)
+        case .setNotationStyle(let style):
+            try container.encode(style, forKey: .style)
         case .agree, .notNow, .jump, .step, .volumes, .correct:
             try encodePlaying(command, into: &container)
         default:

@@ -12,12 +12,22 @@ from pathlib import Path
 
 from stickler import api
 from stickler_app import paths
-from stickler_app.i18n import _
+from stickler_app.i18n import N_, _
 
 DETECTED = api.Corrections()
 FEWEST_BEATS, MOST_BEATS = 1, 12
 FIELDS = ("tempo", "beats_per_bar", "first_downbeat", "simplify", "repeats", "divided_in")
 AUTOMATIC = 0  # "Beat divided in": as detected (the controls' value for no correction)
+# The row "Notation" beside the corrections (SPEC.md "Notation after Gould"): not a correction
+# of the song but a setting for every song, in the core's order of `notation.STYLES`.
+NOTATION_STYLES = (
+    # Translators: corrections panel, row "Notation": Stickler's own way of writing drums,
+    # a repeated bar or phrase once with "4×" (fewer pages)
+    ("compact", N_("Compact")),
+    # Translators: corrections panel, row "Notation": as Elaine Gould's book "Behind Bars"
+    # writes drums; the book's title stays in English
+    ("gould", N_("Behind Bars (Gould)")),
+)
 
 
 def corrected(fix: api.Corrections) -> bool:

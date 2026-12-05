@@ -227,12 +227,20 @@ public sealed record Zoom(double Size, string Percent)
         new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"));
 }
 
-/// <summary><c>settings</c>: the stored note size as the menu shows it (the other settings are
-/// the playback's).</summary>
-public sealed record SheetSettings(double Zoom, string Percent)
+/// <summary><c>settings</c>: the stored note size as the menu shows it and how drums are
+/// written, "compact" (also from an older core) or "gould" (the other settings are the
+/// playback's).</summary>
+public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact")
 {
     public static SheetSettings From(Reply reply) =>
-        new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"));
+        new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"),
+            Json.OptStr(reply.Fields, "notation_style") ?? "compact");
+}
+
+/// <summary><c>set_notation_style</c>: the style now stored (the old one when it could not be saved).</summary>
+public sealed record NotationStyleSetting(string Style)
+{
+    public static NotationStyleSetting From(Reply reply) => new(Json.Str(reply.Fields, "notation_style"));
 }
 
 /// <summary><c>settings</c>: the two volume sliders' stored values, 0 to 1 (the sheet reads the

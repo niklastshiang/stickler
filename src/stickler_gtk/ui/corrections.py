@@ -16,7 +16,11 @@ WIDTH = 340  # design screen 7
 
 
 class CorrectionsPanel(Gtk.Box):
-    def __init__(self, on_change: Callable[[api.Corrections], None]) -> None:
+    def __init__(
+        self,
+        on_change: Callable[[api.Corrections], None],
+        on_style: Callable[[str], None] | None = None,
+    ) -> None:
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL,
             spacing=18,
@@ -26,6 +30,7 @@ class CorrectionsPanel(Gtk.Box):
             margin_end=16,
         )
         self.on_change = on_change
+        self.on_style = on_style
         self.fix = corrections.DETECTED
         self.beats_per_bar = 4
         self.first = 1
@@ -112,9 +117,19 @@ class CorrectionsPanel(Gtk.Box):
         )
         self.simplify.connect("notify::active", lambda *_a: self._switched())
         self.repeats.connect("notify::active", lambda *_a: self._switched())
+        # SPEC.md "Notation after Gould": for every song, so "Back to Detected" leaves it
+        self.notation = Adw.ComboRow(
+            title=_("Notation"),
+            # Translators: corrections panel, under "Notation": unlike the rows above, it is
+            # not a correction of this song
+            subtitle=_("For every song"),
+            model=Gtk.StringList.new([_(name) for _style, name in corrections.NOTATION_STYLES]),
+        )
+        self.notation.connect("notify::selected", lambda *_a: self._style_changed())
         easier = Adw.PreferencesGroup(title=_("Easier to Read"))
         easier.add(self.simplify)
         easier.add(self.repeats)
+        easier.add(self.notation)
 
         self.back = Gtk.Button(label=_("Back to Detected"), halign=Gtk.Align.CENTER)
         self.back.add_css_class("pill")
@@ -145,7 +160,21 @@ class CorrectionsPanel(Gtk.Box):
         finally:
             self._showing = False
 
+    def show_style(self, style: str) -> None:
+        """The notation style as stored, for every song."""
+        styles = [name for name, _label in corrections.NOTATION_STYLES]
+        self._showing = True
+        try:
+            self.notation.set_selected(styles.index(style))
+        finally:
+            self._showing = False
+
     # what the reader does
+
+    def _style_changed(self) -> None:
+        if self._showing or self.on_style is None:
+            return
+        self.on_style(corrections.NOTATION_STYLES[self.notation.get_selected()][0])
 
     def _report(self, fix: api.Corrections) -> None:
         if self._showing or fix == self.fix:

@@ -114,6 +114,15 @@
                             </StackPanel>
                             <ToggleSwitch x:Name="RepeatsSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Toggled="OnRepeats" />
                         </Grid>
+                        <Rectangle Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        <!-- W13: for every song, not a correction: Back to Detected leaves it -->
+                        <StackPanel Padding="12,6,12,12" Spacing="8">
+                            <StackPanel>
+                                <TextBlock x:Name="NotationText" TextWrapping="Wrap" />
+                                <TextBlock x:Name="NotationNote" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox x:Name="NotationBox" HorizontalAlignment="Stretch" SelectionChanged="OnNotation" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

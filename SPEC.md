@@ -5794,8 +5794,9 @@ and a command `set_notation_style` for the Mac and Windows apps.
 corrections panel, beside "Repeat signs" (decision 6): the GTK app's panel, the Mac app's
 inspector, the Windows app's pane. The row applies to every song, unlike the panel's other
 rows; "Back to Detected" leaves it as it is. No app has a settings window, and this setting is
-no reason for one. The design canvases get the row before it is built (GTK, Mac, Windows), as
-for every screen.
+no reason for one. The design canvases have the row as screens 13 (GTK), M13 (Mac) and W13
+(Windows), approved by the owner on 2026-12-05 (draft 2, "Freigegeben, bitte bauen"); the
+copies are in `docs/design/`.
 
 **Scope.** `stickler/notation.py` (voices by style, bar-repeat signs and the bar map, the
 open tie, the "o", the rests of a bar of six), `stickler/api.py`, `stickler/cli.py`,

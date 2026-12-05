@@ -404,6 +404,7 @@ class Bridge:
             "correct": self._correct,
             "check_update": self._check_update,
             "set_check_updates": lambda c: self._set_check_updates(_flag(c, "on")),
+            "set_notation_style": self._set_notation_style,
             "quit": lambda _c: {},
         }
 
@@ -581,6 +582,16 @@ class Bridge:
         except OSError:
             log.warning("the check for updates could not be saved")
         return {"check_updates": on}
+
+    def _set_notation_style(self, command: dict[str, Any]) -> dict[str, Any]:
+        """How drums are written, for every song (SPEC.md "Notation after Gould"): remembered,
+        and an open song is written again as after a correction. The reply has the style now
+        stored: the old one when it could not be saved (a `notice` says why)."""
+        style = command.get("style")
+        if style not in notation.STYLES:
+            raise _bad_argument("style")
+        self._ctl.set_notation_style(style)
+        return {"notation_style": settings.load(settings.store_path()).notation_style}
 
     def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
         """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);

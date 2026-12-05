@@ -29,6 +29,7 @@ live copy; when a screen changes there, the files here are replaced with the new
 | `Corrections.dc.html` | M11 · The corrections inspector (light, Simplify off; its controls work on the canvas) |
 | `Corrections-Dark.dc.html` | M11 · Corrections while playing, half tempo being written (dark) |
 | `Menu-View-Corrections.dc.html` | M11 · Menu bar: View with Show Corrections |
+| `Corrections-Notation.dc.html` | M13 · The corrections inspector with the row "Notation" (SPEC.md "Notation after Gould"), approved 2026-12-05 |
 | `SheetPage.dc.html` | The engraved page, shared with the GTK mockups (Mac accent, marker off) |
 
 The dark boards import the light ones with `dark` on; `Menu-File` and `Menu-View` import

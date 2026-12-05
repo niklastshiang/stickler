@@ -727,6 +727,30 @@
         }
       }
     },
+    "Behind Bars (Gould)" : {
+      "comment" : "Translators: corrections panel, row \"Notation\": as Elaine Gould's book \"Behind Bars\" writes drums; the book's title stays in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Bars (Gould)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Bars (Gould)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Bars (Gould)"
+          }
+        }
+      }
+    },
     "Both" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1093,6 +1117,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer le morceau, puis la fenêtre"
+          }
+        }
+      }
+    },
+    "Compact" : {
+      "comment" : "Translators: corrections panel, row \"Notation\": Stickler's own way of writing drums, a repeated bar or phrase once with \"4×\" (fewer pages)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompakt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compacta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compacte"
           }
         }
       }
@@ -2000,6 +2048,30 @@
         }
       }
     },
+    "For every song" : {
+      "comment" : "Translators: corrections panel, under \"Notation\": unlike the rows above, it is not a correction of this song",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für alle Songs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para todas las canciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour tous les morceaux"
+          }
+        }
+      }
+    },
     "GitHub answers only a few checks an hour. Try again later." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2831,6 +2903,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveur injoignable"
+          }
+        }
+      }
+    },
+    "Notation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notation"
           }
         }
       }

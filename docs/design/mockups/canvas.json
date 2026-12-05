@@ -1,362 +1,379 @@
 {
-  "v": 3,
-  "createdOnFiles": {
-    "v": 1,
-    "at": "2026-11-14T15:40:00Z"
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-14T15:40:00Z"
+ },
+ "title": "Stickler app screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Setup-Consent.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "title": "1 · First start: consent",
+   "radius": 12
   },
-  "title": "Stickler app screens",
-  "launch": {
-    "view": "canvas"
+  "Setup-Download.dc.html": {
+   "x": 1080,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "title": "2 · First start: download",
+   "radius": 12
   },
-  "pages": [],
-  "boards": {
-    "Setup-Consent.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 1000,
-      "h": 700,
-      "title": "1 · First start: consent",
-      "radius": 12
-    },
-    "Setup-Download.dc.html": {
-      "x": 1080,
-      "y": 0,
-      "w": 1000,
-      "h": 700,
-      "title": "2 · First start: download",
-      "radius": 12
-    },
-    "Setup-Error.dc.html": {
-      "x": 2160,
-      "y": 0,
-      "w": 1000,
-      "h": 700,
-      "title": "3 · First start: a server is down",
-      "radius": 12
-    },
-    "Main.dc.html": {
-      "x": 0,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "4 · Empty window: drop or open a song",
-      "radius": 12
-    },
-    "Analysing.dc.html": {
-      "x": 1080,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "5 · Analysis with steps",
-      "radius": 12
-    },
-    "Sheet.dc.html": {
-      "x": 2160,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "6 · Sheet music, playing, volume",
-      "radius": 12
-    },
-    "Corrections.dc.html": {
-      "x": 3240,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "7 · Corrections panel",
-      "radius": 12
-    },
-    "Export.dc.html": {
-      "x": 4320,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "8 · Export menu",
-      "radius": 12
-    },
-    "Menu.dc.html": {
-      "x": 5400,
-      "y": 1120,
-      "w": 1000,
-      "h": 700,
-      "title": "9 · Main menu: appearance",
-      "radius": 12
-    },
-    "Narrow-Sheet.dc.html": {
-      "x": 0,
-      "y": 2240,
-      "w": 400,
-      "h": 860,
-      "title": "10 · Narrow: sheet music",
-      "radius": 12
-    },
-    "Narrow-Corrections.dc.html": {
-      "x": 480,
-      "y": 2240,
-      "w": 400,
-      "h": 860,
-      "title": "11 · Narrow: corrections as a bottom sheet",
-      "radius": 12
-    },
-    "SheetPage.dc.html": {
-      "x": 0,
-      "y": 3520,
-      "w": 640,
-      "h": 560,
-      "title": "Part: the engraved page (Verovio stand-in)"
-    },
-    "Icon-A.dc.html": {
-      "x": 0,
-      "y": 4500,
-      "w": 760,
-      "h": 340,
-      "title": "Icon draft A",
-      "radius": 12
-    },
-    "Icon-B.dc.html": {
-      "x": 840,
-      "y": 4500,
-      "w": 760,
-      "h": 340,
-      "title": "Icon draft B",
-      "radius": 12
-    },
-    "Icon-C.dc.html": {
-      "x": 1680,
-      "y": 4500,
-      "w": 760,
-      "h": 340,
-      "title": "Icon draft C",
-      "radius": 12
-    },
-    "Icon-D.dc.html": {
-      "x": 2520,
-      "y": 4500,
-      "w": 760,
-      "h": 340,
-      "title": "Icon draft D",
-      "radius": 12
-    },
-    "Icon2-P1.dc.html": {
-      "x": 0,
-      "y": 5240,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · P1 pencil, writing",
-      "radius": 12
-    },
-    "Icon2-P2.dc.html": {
-      "x": 840,
-      "y": 5240,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · P2 pencil, laid in front",
-      "radius": 12
-    },
-    "Icon2-P3.dc.html": {
-      "x": 1680,
-      "y": 5240,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · P3 pencil and stick",
-      "radius": 12
-    },
-    "Icon2-W1.dc.html": {
-      "x": 0,
-      "y": 5700,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · W1 sound above, notes below",
-      "radius": 12
-    },
-    "Icon2-W2.dc.html": {
-      "x": 840,
-      "y": 5700,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · W2 the wave becomes notes",
-      "radius": 12
-    },
-    "Icon2-W3.dc.html": {
-      "x": 1680,
-      "y": 5700,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · W3 page with a sound badge",
-      "radius": 12
-    },
-    "Icon2-X1.dc.html": {
-      "x": 0,
-      "y": 6160,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · X1 record in a sleeve of notes",
-      "radius": 12
-    },
-    "Icon2-X2.dc.html": {
-      "x": 840,
-      "y": 6160,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · X2 headphones around the page",
-      "radius": 12
-    },
-    "Icon2-X3.dc.html": {
-      "x": 1680,
-      "y": 6160,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 2 · X3 glasses made of two notes",
-      "radius": 12
-    },
-    "Icon2-X1a.dc.html": {
-      "x": 0,
-      "y": 6900,
-      "w": 940,
-      "h": 340,
-      "title": "Icon 2 · X1a two systems",
-      "radius": 12
-    },
-    "Icon2-X1b.dc.html": {
-      "x": 1020,
-      "y": 6900,
-      "w": 940,
-      "h": 340,
-      "title": "Icon 2 · X1b large notes",
-      "radius": 12
-    },
-    "Icon2-X1c.dc.html": {
-      "x": 2040,
-      "y": 6900,
-      "w": 940,
-      "h": 340,
-      "title": "Icon 2 · X1c tilted sleeve",
-      "radius": 12
-    },
-    "Icon3-F1.dc.html": {
-      "x": 0,
-      "y": 7640,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 3 · F1 the record is the note",
-      "radius": 12
-    },
-    "Icon3-F2.dc.html": {
-      "x": 840,
-      "y": 7640,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 3 · F2 the note that ticks the box",
-      "radius": 12
-    },
-    "Icon3-F3.dc.html": {
-      "x": 1680,
-      "y": 7640,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 3 · F3 an s of staff lines",
-      "radius": 12
-    },
-    "Icon3-F4.dc.html": {
-      "x": 2520,
-      "y": 7640,
-      "w": 760,
-      "h": 340,
-      "title": "Icon 3 · F4 the clef that listens",
-      "radius": 12
-    }
+  "Setup-Error.dc.html": {
+   "x": 2160,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "title": "3 · First start: a server is down",
+   "radius": 12
   },
-  "order": [
-    "Setup-Consent.dc.html",
-    "Setup-Download.dc.html",
-    "Setup-Error.dc.html",
-    "Main.dc.html",
-    "Analysing.dc.html",
-    "Sheet.dc.html",
-    "Corrections.dc.html",
-    "Export.dc.html",
-    "Menu.dc.html",
-    "Narrow-Sheet.dc.html",
-    "Narrow-Corrections.dc.html",
-    "SheetPage.dc.html",
-    "Icon-A.dc.html",
-    "Icon-B.dc.html",
-    "Icon-C.dc.html",
-    "Icon-D.dc.html",
-    "Icon2-P1.dc.html",
-    "Icon2-P2.dc.html",
-    "Icon2-P3.dc.html",
-    "Icon2-W1.dc.html",
-    "Icon2-W2.dc.html",
-    "Icon2-W3.dc.html",
-    "Icon2-X1.dc.html",
-    "Icon2-X2.dc.html",
-    "Icon2-X3.dc.html",
-    "Icon2-X1a.dc.html",
-    "Icon2-X1b.dc.html",
-    "Icon2-X1c.dc.html",
-    "Icon3-F1.dc.html",
-    "Icon3-F2.dc.html",
-    "Icon3-F3.dc.html",
-    "Icon3-F4.dc.html"
-  ],
-  "notes": {
-    "row-setup": {
-      "x": 0,
-      "y": -300,
-      "text": "First start (setup-assistant)",
-      "kind": "title1",
-      "maxW": 3160
-    },
-    "row-song": {
-      "x": 0,
-      "y": 820,
-      "text": "A song (app-shell, sheet-view, playback, corrections)",
-      "kind": "title1",
-      "maxW": 6400
-    },
-    "row-narrow": {
-      "x": 0,
-      "y": 1940,
-      "text": "Narrow window",
-      "kind": "title1",
-      "maxW": 880
-    },
-    "row-parts": {
-      "x": 0,
-      "y": 3220,
-      "text": "Parts",
-      "kind": "title1",
-      "maxW": 1600
-    },
-    "row-icon": {
-      "x": 0,
-      "y": 4220,
-      "text": "App icon (drafts, GNOME HIG)",
-      "kind": "title1",
-      "maxW": 3280
-    },
-    "row-icon2": {
-      "x": 0,
-      "y": 4960,
-      "text": "App icon for more than one instrument (drafts, 2026-12-03)",
-      "kind": "title1",
-      "maxW": 2440
-    },
-    "row-icon2-x1": {
-      "x": 0,
-      "y": 6620,
-      "text": "X1 worked out: record in a sleeve of notes",
-      "kind": "title1",
-      "maxW": 2980
-    },
-    "row-icon3": {
-      "x": 0,
-      "y": 7360,
-      "text": "Free ideas: one mark on a tile (2026-12-03)",
-      "kind": "title1",
-      "maxW": 3280
-    }
+  "Main.dc.html": {
+   "x": 0,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "4 · Empty window: drop or open a song",
+   "radius": 12
   },
-  "designSystems": []
+  "Analysing.dc.html": {
+   "x": 1080,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "5 · Analysis with steps",
+   "radius": 12
+  },
+  "Sheet.dc.html": {
+   "x": 2160,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "6 · Sheet music, playing, volume",
+   "radius": 12
+  },
+  "Corrections.dc.html": {
+   "x": 3240,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "7 · Corrections panel",
+   "radius": 12
+  },
+  "Export.dc.html": {
+   "x": 4320,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "8 · Export menu",
+   "radius": 12
+  },
+  "Menu.dc.html": {
+   "x": 5400,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "9 · Main menu: appearance",
+   "radius": 12
+  },
+  "Narrow-Sheet.dc.html": {
+   "x": 0,
+   "y": 2240,
+   "w": 400,
+   "h": 860,
+   "title": "10 · Narrow: sheet music",
+   "radius": 12
+  },
+  "Narrow-Corrections.dc.html": {
+   "x": 480,
+   "y": 2240,
+   "w": 400,
+   "h": 860,
+   "title": "11 · Narrow: corrections as a bottom sheet",
+   "radius": 12
+  },
+  "SheetPage.dc.html": {
+   "x": 0,
+   "y": 3520,
+   "w": 640,
+   "h": 560,
+   "title": "Part: the engraved page (Verovio stand-in)"
+  },
+  "Icon-A.dc.html": {
+   "x": 0,
+   "y": 4500,
+   "w": 760,
+   "h": 340,
+   "title": "Icon draft A",
+   "radius": 12
+  },
+  "Icon-B.dc.html": {
+   "x": 840,
+   "y": 4500,
+   "w": 760,
+   "h": 340,
+   "title": "Icon draft B",
+   "radius": 12
+  },
+  "Icon-C.dc.html": {
+   "x": 1680,
+   "y": 4500,
+   "w": 760,
+   "h": 340,
+   "title": "Icon draft C",
+   "radius": 12
+  },
+  "Icon-D.dc.html": {
+   "x": 2520,
+   "y": 4500,
+   "w": 760,
+   "h": 340,
+   "title": "Icon draft D",
+   "radius": 12
+  },
+  "Icon2-P1.dc.html": {
+   "x": 0,
+   "y": 5240,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · P1 pencil, writing",
+   "radius": 12
+  },
+  "Icon2-P2.dc.html": {
+   "x": 840,
+   "y": 5240,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · P2 pencil, laid in front",
+   "radius": 12
+  },
+  "Icon2-P3.dc.html": {
+   "x": 1680,
+   "y": 5240,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · P3 pencil and stick",
+   "radius": 12
+  },
+  "Icon2-W1.dc.html": {
+   "x": 0,
+   "y": 5700,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · W1 sound above, notes below",
+   "radius": 12
+  },
+  "Icon2-W2.dc.html": {
+   "x": 840,
+   "y": 5700,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · W2 the wave becomes notes",
+   "radius": 12
+  },
+  "Icon2-W3.dc.html": {
+   "x": 1680,
+   "y": 5700,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · W3 page with a sound badge",
+   "radius": 12
+  },
+  "Icon2-X1.dc.html": {
+   "x": 0,
+   "y": 6160,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · X1 record in a sleeve of notes",
+   "radius": 12
+  },
+  "Icon2-X2.dc.html": {
+   "x": 840,
+   "y": 6160,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · X2 headphones around the page",
+   "radius": 12
+  },
+  "Icon2-X3.dc.html": {
+   "x": 1680,
+   "y": 6160,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 2 · X3 glasses made of two notes",
+   "radius": 12
+  },
+  "Icon2-X1a.dc.html": {
+   "x": 0,
+   "y": 6900,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · X1a two systems",
+   "radius": 12
+  },
+  "Icon2-X1b.dc.html": {
+   "x": 1020,
+   "y": 6900,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · X1b large notes",
+   "radius": 12
+  },
+  "Icon2-X1c.dc.html": {
+   "x": 2040,
+   "y": 6900,
+   "w": 940,
+   "h": 340,
+   "title": "Icon 2 · X1c tilted sleeve",
+   "radius": 12
+  },
+  "Icon3-F1.dc.html": {
+   "x": 0,
+   "y": 7640,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 3 · F1 the record is the note",
+   "radius": 12
+  },
+  "Icon3-F2.dc.html": {
+   "x": 840,
+   "y": 7640,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 3 · F2 the note that ticks the box",
+   "radius": 12
+  },
+  "Icon3-F3.dc.html": {
+   "x": 1680,
+   "y": 7640,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 3 · F3 an s of staff lines",
+   "radius": 12
+  },
+  "Icon3-F4.dc.html": {
+   "x": 2520,
+   "y": 7640,
+   "w": 760,
+   "h": 340,
+   "title": "Icon 3 · F4 the clef that listens",
+   "radius": 12
+  },
+  "Corrections-Notation.dc.html": {
+   "x": 6480,
+   "y": 1120,
+   "w": 1000,
+   "h": 700,
+   "title": "13 · Corrections panel: notation (gould-style)",
+   "radius": 12
+  }
+ },
+ "order": [
+  "Setup-Consent.dc.html",
+  "Setup-Download.dc.html",
+  "Setup-Error.dc.html",
+  "Main.dc.html",
+  "Analysing.dc.html",
+  "Sheet.dc.html",
+  "Corrections.dc.html",
+  "Export.dc.html",
+  "Menu.dc.html",
+  "Narrow-Sheet.dc.html",
+  "Narrow-Corrections.dc.html",
+  "SheetPage.dc.html",
+  "Icon-A.dc.html",
+  "Icon-B.dc.html",
+  "Icon-C.dc.html",
+  "Icon-D.dc.html",
+  "Icon2-P1.dc.html",
+  "Icon2-P2.dc.html",
+  "Icon2-P3.dc.html",
+  "Icon2-W1.dc.html",
+  "Icon2-W2.dc.html",
+  "Icon2-W3.dc.html",
+  "Icon2-X1.dc.html",
+  "Icon2-X2.dc.html",
+  "Icon2-X3.dc.html",
+  "Icon2-X1a.dc.html",
+  "Icon2-X1b.dc.html",
+  "Icon2-X1c.dc.html",
+  "Icon3-F1.dc.html",
+  "Icon3-F2.dc.html",
+  "Icon3-F3.dc.html",
+  "Icon3-F4.dc.html",
+  "Corrections-Notation.dc.html"
+ ],
+ "notes": {
+  "row-setup": {
+   "x": 0,
+   "y": -300,
+   "text": "First start (setup-assistant)",
+   "kind": "title1",
+   "maxW": 3160
+  },
+  "row-song": {
+   "x": 0,
+   "y": 820,
+   "text": "A song (app-shell, sheet-view, playback, corrections)",
+   "kind": "title1",
+   "maxW": 7480
+  },
+  "row-narrow": {
+   "x": 0,
+   "y": 1940,
+   "text": "Narrow window",
+   "kind": "title1",
+   "maxW": 880
+  },
+  "row-parts": {
+   "x": 0,
+   "y": 3220,
+   "text": "Parts",
+   "kind": "title1",
+   "maxW": 1600
+  },
+  "row-icon": {
+   "x": 0,
+   "y": 4220,
+   "text": "App icon (drafts, GNOME HIG)",
+   "kind": "title1",
+   "maxW": 3280
+  },
+  "row-icon2": {
+   "x": 0,
+   "y": 4960,
+   "text": "App icon for more than one instrument (drafts, 2026-12-03)",
+   "kind": "title1",
+   "maxW": 2440
+  },
+  "row-icon2-x1": {
+   "x": 0,
+   "y": 6620,
+   "text": "X1 worked out: record in a sleeve of notes",
+   "kind": "title1",
+   "maxW": 2980
+  },
+  "row-icon3": {
+   "x": 0,
+   "y": 7360,
+   "text": "Free ideas: one mark on a tile (2026-12-03)",
+   "kind": "title1",
+   "maxW": 3280
+  },
+  "notation": {
+   "x": 6480,
+   "y": 1880,
+   "w": 520,
+   "size": "m",
+   "fill": "blue",
+   "text": "Approved by the owner on 2026-12-05 (draft 2), task 270, SPEC.md \"Notation after Gould\": a row \"Notation\" (Adw.ComboRow) in \"Easier to Read\" under \"Repeat signs\", with \"Compact\" (the default) and \"Behind Bars (Gould)\". It applies to every song, unlike the panel's other rows, so its subtitle says so; \"Back to Detected\" leaves it. A change writes the open song again. The Beat group as on screen 7 (the app has \"Beat divided in\" there too). Draft 1 had it in the main menu as \"Stickler\"; moved by the owner."
+  }
+ },
+ "designSystems": []
 }

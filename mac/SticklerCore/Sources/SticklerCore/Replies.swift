@@ -56,7 +56,7 @@ public struct Settings: Codable, Equatable, Sendable {
     public var checkUpdates: Bool
     public var updateShown: Int
     public var updatesAsked: Bool
-    /// How drums are written: "stickler" or "gould"; nil from an older core.
+    /// How drums are written: "compact" or "gould"; nil from an older core.
     public var notationStyle: String?
     public var percent: String
 }
@@ -70,6 +70,11 @@ public struct Checking: Codable, Equatable, Sendable {
 /// `set_check_updates`: the remembered state of "Check at every start".
 public struct CheckUpdatesSetting: Codable, Equatable, Sendable {
     public var checkUpdates: Bool
+}
+
+/// `set_notation_style`: the style now stored (the old one when it could not be saved).
+public struct NotationStyleSetting: Codable, Equatable, Sendable {
+    public var notationStyle: String
 }
 
 /// The result of a check (the `update` event): `status` is `newer`, `current` or `failed`;

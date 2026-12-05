@@ -27,6 +27,7 @@ export.
 | `Playing-Volume.dc.html` | W10 · The volume flyout |
 | `Menu-Playback.dc.html` | W10 · Menu: Playback |
 | `Corrections.dc.html`, `Corrections-Dark.dc.html` | W11 · Corrections (light with Simplify off; dark at half tempo while the notes are written), approved 2026-11-26 |
+| `Corrections-Notation.dc.html` | W13 · Corrections with the row "Notation" (SPEC.md "Notation after Gould"), approved 2026-12-05 |
 | `SheetPage.dc.html` | The engraved page, shared with the GTK and Mac mockups (Windows accent, marker off) |
 
 The dark boards import the light ones with `dark` on; the menu boards import `Sheet` with one

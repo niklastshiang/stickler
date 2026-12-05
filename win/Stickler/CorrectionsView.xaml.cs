@@ -5,12 +5,17 @@ using Stickler.Core;
 
 namespace Stickler;
 
-/// <summary>The corrections pane of design screen W11 (SPEC.md, module <c>win-corrections</c>,
-/// scope 2). It shows the core's <see cref="CorrectionControls"/> and sends one change per
-/// control action; every value, range and text of a value is the core's. A pure view: checked
-/// by screenshots and by hand, not counted for coverage.</summary>
+/// <summary>The corrections pane of design screens W11 and W13 (SPEC.md, module
+/// <c>win-corrections</c>, scope 2, and "Notation after Gould"). It shows the core's
+/// <see cref="CorrectionControls"/> and sends one change per control action; every value, range
+/// and text of a value is the core's. The row "Notation" is no correction but a setting for
+/// every song, kept by the sheet's model. A pure view: checked by screenshots and by hand, not
+/// counted for coverage.</summary>
 public sealed partial class CorrectionsView : UserControl
 {
+    // the row "Notation", in the order of its items
+    private static readonly string[] Styles = ["compact", "gould"];
+
     private AppModel? model;
     private CorrectionControls? shown;
     private bool showing; // the core's values are being put into the controls: not the reader's doing
@@ -58,6 +63,20 @@ public sealed partial class CorrectionsView : UserControl
         RepeatsText.Text = T("Repeat signs");
         RepeatsNote.Text = T("Equal bars are written once");
         AutomationProperties.SetName(RepeatsSwitch, T("Repeat signs"));
+        NotationText.Text = T("Notation");
+        NotationNote.Text = T("For every song");
+        AutomationProperties.SetName(NotationBox, T("Notation"));
+        NotationBox.Items.Clear();
+        NotationBox.Items.Add(T("Compact"));
+        NotationBox.Items.Add(T("Behind Bars (Gould)"));
+        ShowStyle();
+        app.Sheet.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SheetModel.NotationStyle))
+            {
+                ShowStyle();
+            }
+        };
         DetectedButton.Content = T("Back to Detected");
     }
 
@@ -87,6 +106,31 @@ public sealed partial class CorrectionsView : UserControl
         finally
         {
             showing = false;
+        }
+    }
+
+    private void ShowStyle()
+    {
+        if (model is null)
+        {
+            return;
+        }
+        showing = true;
+        try
+        {
+            NotationBox.SelectedIndex = Math.Max(0, Array.IndexOf(Styles, model.Sheet.NotationStyle));
+        }
+        finally
+        {
+            showing = false;
+        }
+    }
+
+    private void OnNotation(object sender, SelectionChangedEventArgs e)
+    {
+        if (!showing && NotationBox.SelectedIndex >= 0)
+        {
+            model?.Sheet.SetNotationStyle(Styles[NotationBox.SelectedIndex]);
         }
     }
 

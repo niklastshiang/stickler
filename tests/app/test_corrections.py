@@ -187,3 +187,14 @@ def test_a_change_from_a_control_is_kept_in_range():
     assert change(DETECTED, "beats_per_bar", 4) == DETECTED
     assert change(DETECTED, "first_one_by", -1, first=1) == DETECTED
     assert change(DETECTED, "first_one_by", 1, beats=3, first=3) == DETECTED
+
+
+def test_the_notation_styles_are_offered_in_the_core_s_order_with_their_names():
+    """SPEC.md "Notation after Gould", decision 1: "Compact" and "Behind Bars (Gould)"."""
+    from stickler import notation
+
+    assert [style for style, _name in corrections.NOTATION_STYLES] == list(notation.STYLES)
+    assert dict(corrections.NOTATION_STYLES) == {
+        "compact": "Compact",
+        "gould": "Behind Bars (Gould)",
+    }

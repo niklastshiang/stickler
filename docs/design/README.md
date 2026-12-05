@@ -21,6 +21,7 @@ the live copy; when a screen changes there, the files here are replaced with the
 | `Menu.dc.html` | 9 · Main menu with the appearance switch |
 | `Narrow-Sheet.dc.html` | 10 · Narrow window: sheet music |
 | `Narrow-Corrections.dc.html` | 11 · Narrow window: corrections as a bottom sheet |
+| `Corrections-Notation.dc.html` | 13 · Corrections panel with the row "Notation" (SPEC.md "Notation after Gould"), approved 2026-12-05 |
 | `SheetPage.dc.html` | The engraved page, a stand-in for Verovio's SVG (used by 6–11) |
 | `Icon-A.dc.html` … `Icon-D.dc.html` | App icon drafts A–D; B was chosen (`packaging/icons/`) |
 | `Icon2-P1.dc.html` … `Icon2-W3.dc.html` | Drafts of an icon for more than one instrument (2026-12-03): pencil P1–P3, sound wave W1–W3, and three other ideas X1–X3 (record in a sleeve of notes, headphones around the page, glasses made of two notes). The owner chose X1's style (2026-12-03); `Icon2-X1a` … `Icon2-X1c` work it out in three variants with the macOS shape and a symbolic icon; no variant chosen yet |

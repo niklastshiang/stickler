@@ -132,7 +132,7 @@ let sampleCommands: [Command] = [
     .restore(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"), .uninstallSizes,
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
     .volumes(hear: .hits, song: 0.6, hits: nil), .playable, .correct(.tempo(.half)),
-    .checkUpdate(atStart: true), .setCheckUpdates(true), .quit
+    .checkUpdate(atStart: true), .setCheckUpdates(true), .setNotationStyle("gould"), .quit
 ]
 
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
@@ -177,7 +177,8 @@ let payloads: [String: @Sendable (Reply) throws -> NSDictionary] = [
     "volumes": { try object(encoding: $0.payload(Gains.self)) },
     "playable": { try object(encoding: $0.payload(Playable.self)) },
     "check_update": { try object(encoding: $0.payload(Checking.self)) },
-    "set_check_updates": { try object(encoding: $0.payload(CheckUpdatesSetting.self)) }
+    "set_check_updates": { try object(encoding: $0.payload(CheckUpdatesSetting.self)) },
+    "set_notation_style": { try object(encoding: $0.payload(NotationStyleSetting.self)) }
 ]
 
 func payloadMatches(_ command: String, _ line: Data) throws -> NSDictionary? {

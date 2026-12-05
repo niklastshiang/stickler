@@ -580,6 +580,20 @@ Turns the check at start on or off (`on`) and remembers it; off is the default.
 {"id": 31, "ok": true, "check_updates": true}
 ```
 
+### `set_notation_style`
+
+How drums are written, for every song (SPEC.md "Notation after Gould"): `style` is `"compact"`
+(Stickler's own, the default) or `"gould"` (Elaine Gould's *Behind Bars*). It is remembered,
+and an open song is written again from what was heard, as after a `correct`: a `state` event
+with `correcting` true comes before the reply, the new sheet after it. "Back to Detected"
+leaves the style as it is. The reply has the style now stored: the old one when it could not
+be saved, with a `notice` that says why. Another `style` is `bad_argument`.
+
+```json
+{"id": 32, "cmd": "set_notation_style", "style": "gould"}
+{"id": 32, "ok": true, "notation_style": "gould"}
+```
+
 ### `quit`
 
 Cancels what runs, waits at most 2 s for its clean-up and exits 0. The reply comes first; a

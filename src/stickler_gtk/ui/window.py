@@ -201,7 +201,10 @@ class Window(Adw.ApplicationWindow):
         result_page.append(self.sheet_or_empty)
         result_page.append(Gtk.Separator())
         result_page.append(self.playbar)
-        self.panel = corrections_ui.CorrectionsPanel(on_change=self.change_corrections)
+        self.panel = corrections_ui.CorrectionsPanel(
+            on_change=self.change_corrections, on_style=self.change_notation_style
+        )
+        self.panel.show_style(settings.load(settings.store_path()).notation_style)
         # One set of controls: in the sidebar, or in a narrow window in a bottom sheet
         # (design screens 7 and 11); the header toggle and F9 open whichever is in use.
         self.sidebar_scroller = Gtk.ScrolledWindow(
@@ -433,6 +436,12 @@ class Window(Adw.ApplicationWindow):
         """A change in the sidebar: the controls show it at once, the sheet follows once the
         changes pause (a few quick clicks make one run)."""
         self.controller.correct(fix)
+
+    def change_notation_style(self, style: str) -> None:
+        """The row "Notation": for every song; the open one is written again. Unsaved, the row
+        goes back to the stored style (the controller says why)."""
+        if not self.controller.set_notation_style(style):
+            self.panel.show_style(settings.load(settings.store_path()).notation_style)
 
     def step_bars(self, by: int) -> None:
         """Left and Right: one song bar back or on."""

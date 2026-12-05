@@ -72,6 +72,9 @@ public sealed class Command
 
     public static Command SetCheckUpdates(bool on) => new("set_check_updates", ("on", on));
 
+    /// <summary><c>set_notation_style</c>: how drums are written, for every song ("compact" or "gould").</summary>
+    public static Command SetNotationStyle(string style) => new("set_notation_style", ("style", style));
+
     public static Command Jump(int bar, double at) => new("jump", ("bar", bar), ("at", at));
 
     public static Command StepBy(double at, int by) => new("step", ("at", at), ("by", by));

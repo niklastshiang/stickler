@@ -71,6 +71,7 @@ struct ZoomStep {
         model.launch()
         #expect(await settled { model.sheet.percent == "125%" })
         #expect(model.sheet.zoom == 1.25)
+        #expect(model.sheet.notationStyle == "compact")  // from a core that does not say
     }
 
     @Test func theFirstPagesComeAtTheWidthAndTheStoredSize() async throws {

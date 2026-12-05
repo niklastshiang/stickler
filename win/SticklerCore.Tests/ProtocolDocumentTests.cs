@@ -135,6 +135,7 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual("Stickler 12 is available", update.Result.Notice);
         Assert.AreEqual(new Zoom(1.25, "125%"), Zoom.From(Reply.Parse(ReplyOf("zoom_in"))));
         Assert.AreEqual(new Zoom(1.5, "150%"), Zoom.From(Reply.Parse(ReplyOf("set_zoom"))));
+        Assert.AreEqual(new NotationStyleSetting("gould"), NotationStyleSetting.From(Reply.Parse(ReplyOf("set_notation_style"))));
     }
 
     [TestMethod]
@@ -208,6 +209,7 @@ public sealed partial class ProtocolDocumentTests
             "correct" when S("tempo") == "half" => Command.Correct(Correction.HalfTempo),
             "check_update" => Command.CheckUpdate(B("at_start")),
             "set_check_updates" => Command.SetCheckUpdates(B("on")),
+            "set_notation_style" => Command.SetNotationStyle(S("style")),
             "quit" => Command.Quit,
             _ => throw new AssertFailedException($"the client has no command \"{name}\""),
         };

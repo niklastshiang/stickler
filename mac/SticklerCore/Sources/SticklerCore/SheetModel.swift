@@ -12,6 +12,9 @@ public final class SheetModel {
     public private(set) var zoom = 1.0
     /// The note size as the menu shows it.
     public private(set) var percent = "100%"
+    /// How drums are written, for every song (SPEC.md "Notation after Gould"): "compact" or
+    /// "gould", as the inspector's row "Notation" shows it.
+    public private(set) var notationStyle = "compact"
     /// Whether a result is shown, so the zoom items are enabled. Not while its drum track is
     /// saved: the steps are shown then, and the core engraves nothing.
     public var canZoom: Bool { music != nil && onScreen }
@@ -57,6 +60,7 @@ public final class SheetModel {
                 guard next === core else { return }  // a core replaced meanwhile
                 zoom = settings.zoom
                 percent = settings.percent
+                notationStyle = settings.notationStyle ?? notationStyle
             } catch {
                 refused(error)
             }
@@ -114,6 +118,26 @@ public final class SheetModel {
     public func setZoom(_ size: Double) { change(.setZoom(size)) }
     /// A pinch, once the fingers rest: the shown note size times the gesture's scale.
     public func pinched(by scale: Double) { setZoom(zoom * scale) }
+
+    /// The row "Notation" in the corrections inspector, for every song (SPEC.md "Notation after
+    /// Gould"): shown at once; the core writes the open song again and replies with the style
+    /// it stored, the old one when it could not save it (its notice says why).
+    public func setNotationStyle(_ style: String) {
+        guard let core else { return }
+        let before = notationStyle
+        notationStyle = style
+        Task {
+            do {
+                let reply = try await core.send(.setNotationStyle(style))
+                let stored = try reply.payload(NotationStyleSetting.self)
+                guard core === self.core else { return }  // a core replaced meanwhile
+                notationStyle = stored.notationStyle
+            } catch {
+                notationStyle = before
+                refused(error)
+            }
+        }
+    }
 
     private func change(_ command: Command) {
         guard let core else { return }

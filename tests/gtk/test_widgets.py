@@ -818,6 +818,36 @@ def test_the_corrections_panel_shows_values_and_reports_each_change():
     assert changes[-1] == api.Corrections() and len(changes) == count + 1
 
 
+def test_the_corrections_panel_offers_the_notation_for_every_song():
+    """SPEC.md "Notation after Gould": a row beside the corrections, not one of them."""
+    from stickler import api
+    from stickler_gtk.ui.corrections import CorrectionsPanel
+
+    changes, styles = [], []
+    panel = CorrectionsPanel(on_change=changes.append, on_style=styles.append)
+    panel.show_style("gould")
+    assert panel.notation.get_selected() == 1 and styles == []
+    panel.notation.set_selected(0)
+    assert styles == ["compact"] and changes == []
+    panel.show_values(api.Corrections(tempo="half"), beats_per_bar=4, first_one=1)
+    panel.back.emit("clicked")
+    assert styles == ["compact"] and panel.notation.get_selected() == 0
+
+
+def test_the_notation_row_writes_the_open_song_again_and_is_remembered(monkeypatch, tmp_path):
+    from stickler_app import settings
+
+    window = _playing_window(monkeypatch, tmp_path)
+    try:
+        assert window.panel.notation.get_selected() == 0  # compact, the default
+        runs = len(_fake_analysis.corrected)
+        window.panel.notation.set_selected(1)
+        assert settings.load(settings.store_path()).notation_style == "gould"
+        assert _wait(lambda: len(_fake_analysis.corrected) > runs)
+    finally:
+        window.close()
+
+
 def test_f9_opens_and_closes_the_corrections_sidebar(monkeypatch, tmp_path):
     window = _playing_window(monkeypatch, tmp_path)
     try:

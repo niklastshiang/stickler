@@ -1041,6 +1041,38 @@ def test_a_correction_needs_one_valid_change(monkeypatch, tmp_path):
         running.stop()
 
 
+def test_the_notation_style_is_remembered_without_a_song(running):
+    """SPEC.md "Notation after Gould": a setting for every song, not a correction."""
+    assert running.send("set_notation_style", style="gould")["notation_style"] == "gould"
+    assert running.send("settings")["notation_style"] == "gould"
+
+
+def test_the_notation_style_writes_the_open_song_again_and_back_to_detected_keeps_it(
+    monkeypatch, tmp_path
+):
+    running = _with_result(monkeypatch, tmp_path)
+    try:
+        seen = len(running.states())
+        assert running.send("set_notation_style", style="gould")["notation_style"] == "gould"
+        assert running.states()[seen]["correcting"]  # sent before the reply, as a correction
+        assert wait(lambda: not running.state()["correcting"])
+        assert running.send("correct", tempo="half")["ok"]
+        assert wait(lambda: not running.state()["correcting"])
+        assert running.send("correct", detected=True)["ok"]
+        assert wait(lambda: not running.state()["correcting"])
+        assert running.send("settings")["notation_style"] == "gould"
+    finally:
+        running.stop()
+
+
+def test_the_notation_style_must_be_one_of_the_two(running):
+    assert running.send("set_notation_style")["error"]["code"] == "bad_argument"
+    assert running.send("set_notation_style", style="musescore")["error"]["code"] == (
+        "bad_argument"
+    )
+    assert running.send("settings")["notation_style"] == "compact"
+
+
 def test_a_correction_needs_a_result(running):
     assert running.send("correct", tempo="half")["error"]["code"] == "not_now"
 

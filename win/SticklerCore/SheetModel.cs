@@ -23,6 +23,7 @@ public sealed class SheetModel : INotifyPropertyChanged
     private double zoom = 1.0;
     private string percent = "100%";
     private bool canZoom;
+    private string notationStyle = "compact";
 
     /// <summary><paramref name="settle"/>: how long a width must hold before it counts (the
     /// GTK app's pause after a resize). <paramref name="refused"/> tells the reader why a
@@ -49,6 +50,10 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// track is saved: the steps are shown then, and the core engraves nothing.</summary>
     public bool CanZoom { get => canZoom; private set => Set(ref canZoom, value); }
 
+    /// <summary>How drums are written, for every song (SPEC.md "Notation after Gould"):
+    /// "compact" or "gould", as the corrections pane's row "Notation" shows it.</summary>
+    public string NotationStyle { get => notationStyle; private set => Set(ref notationStyle, value); }
+
     /// <summary>A new core (or none): the sheet starts empty and asks for the stored note size.</summary>
     public void Attach(ICore? next)
     {
@@ -67,6 +72,7 @@ public sealed class SheetModel : INotifyPropertyChanged
         {
             Zoom = settings.Zoom;
             Percent = settings.Percent;
+            NotationStyle = settings.NotationStyle;
         });
     }
 
@@ -152,6 +158,21 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// <summary>A note size of the reader's choice; the core keeps it within its limits.</summary>
     public void SetZoom(double size) => Change(Command.SetZoom(size));
 
+    /// <summary>The row "Notation": shown at once; the core writes the open song again and
+    /// replies with the style it stored, the old one when it could not save it (its notice says
+    /// why). A refusal shows the style before again.</summary>
+    public void SetNotationStyle(string style)
+    {
+        if (core is not { } asked)
+        {
+            return;
+        }
+        var before = NotationStyle;
+        NotationStyle = style;
+        _ = Ask(asked, Command.SetNotationStyle(style), NotationStyleSetting.From,
+            stored => NotationStyle = stored.Style, undo: () => NotationStyle = before);
+    }
+
     private void Change(Command command)
     {
         if (core is not { } asked)
@@ -193,7 +214,7 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// <summary>Sends <paramref name="command"/>; its reply is used on the window's thread while
     /// <paramref name="asked"/> is still the core (and <paramref name="current"/> holds), a
     /// refusal is told the same way.</summary>
-    private async Task Ask<T>(ICore asked, Command command, Func<Reply, T> read, Action<T> use, Func<bool>? current = null)
+    private async Task Ask<T>(ICore asked, Command command, Func<Reply, T> read, Action<T> use, Func<bool>? current = null, Action? undo = null)
     {
         try
         {
@@ -212,6 +233,7 @@ public sealed class SheetModel : INotifyPropertyChanged
             {
                 if (ReferenceEquals(asked, core) && (current?.Invoke() ?? true))
                 {
+                    undo?.Invoke();
                     refused(refusal.Error);
                 }
             });
