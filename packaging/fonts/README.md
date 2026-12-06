@@ -7,6 +7,8 @@
 
 Leipzig is Verovio's default music font. The app needs it as a system font because librsvg,
 which draws Verovio's SVG, finds fonts through fontconfig only; without it the tempo mark
-("♩ = 109") is drawn with a wrong glyph (checked 2026-11-15, SPEC.md module `sheet-view`).
+("♩ = 109") is drawn with a wrong glyph (checked 2026-11-15, SPEC.md module `sheet-view`), and
+in a PDF that stand-in glyph became a black bar down every page (2026-12-06); the PDF export now
+leaves the note out when Leipzig is missing (`stickler_gtk/ui/pdf.py`).
 `scripts/gtk.sh` makes it visible in development; the Flatpak installs it to
 `/app/share/fonts`. Change it only together with the Verovio version.

@@ -528,6 +528,62 @@ def test_the_pdf_has_one_a4_page_per_print_page(tmp_path):
     assert (round(width), round(height)) == (595, 842)
 
 
+def _pdf_fonts(path) -> tuple[list[str], str]:
+    """The type of every font in the PDF and page 1's text, as Poppler reads them."""
+    import gi
+
+    gi.require_version("Poppler", "0.18")
+    from gi.repository import Poppler
+
+    document = Poppler.Document.new_from_file(path.as_uri(), None)
+    kinds = []
+    _found, entry = Poppler.FontInfo.new(document).scan(document.get_n_pages())
+    while entry is not None:
+        kinds.append(entry.get_font_type().value_nick)
+        if not entry.next():
+            break
+    return kinds, document.get_page(0).get_text()
+
+
+METRONOME_QUARTER = "\ueca5"  # SMuFL's metronome quarter note, in Verovio's tempo mark
+
+
+def test_the_pdf_draws_the_tempo_mark_s_note_in_leipzig(tmp_path):
+    """The note of the tempo mark is a Leipzig glyph; a missing one would come in as a Type 3
+    stand-in box, which PDF readers draw as a black bar down the page (found 2026-12-06)."""
+    from stickler_app import engraving
+    from stickler_gtk.ui import pdf
+
+    pages = engraving.a4_pages(_groove_score().musicxml)
+    kinds, text = _pdf_fonts(pdf.write_pdf(pages, tmp_path / "groove.pdf"))
+    assert "type3" not in kinds, kinds
+    assert METRONOME_QUARTER in text
+
+
+def test_without_leipzig_the_pdf_leaves_out_the_note_and_nothing_else(tmp_path, monkeypatch):
+    from stickler_app import engraving
+    from stickler_gtk.ui import pdf
+
+    monkeypatch.setattr(pdf, "has_font", lambda family: False)
+    pages = engraving.a4_pages(_groove_score().musicxml)
+    kinds, text = _pdf_fonts(pdf.write_pdf(pages, tmp_path / "groove.pdf"))
+    assert kinds and "type3" not in kinds, kinds
+    assert METRONOME_QUARTER not in text and "= " in text
+
+
+def test_the_music_font_s_text_is_taken_out_of_a_page():
+    from stickler_gtk.ui import pdf
+
+    svg = (
+        '<text><tspan class="text"><tspan font-family="Leipzig" font-size="720px">\ueca5</tspan>'
+        '</tspan><tspan font-size="405px">= </tspan><tspan>140</tspan></text>'
+    )
+    assert pdf.without_music_text(svg) == (
+        '<text><tspan class="text"></tspan><tspan font-size="405px">= </tspan>'
+        "<tspan>140</tspan></text>"
+    )
+
+
 def test_the_pdf_has_the_legend_on_page_1_only(tmp_path):
     """Exported as the window does (module `legend`, Task 91): the names are text in the PDF,
     so Poppler finds them on page 1 and on no later page."""

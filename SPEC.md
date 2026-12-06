@@ -6443,10 +6443,11 @@ the piano; on its beats the written F1 fell to 0.869 and 0.714, measuring the ba
 notation. On a real song piano and band share one tempo. `stickler notate --instrument piano`
 wrote four of the five own songs (Supernova's song file is missing), Verovio reads all four;
 MuseScore is not installed on the machine that wrote them, so criterion 1's MuseScore half and
-the owner's judgement (criterion 3) are open. The PDFs for the owner were drawn from 200 dpi
-page images: on this machine (Bluefin 45.20261201, cairo 1.18.6, librsvg 2.63.4) the app's
-vector PDF path draws a black bar down every page, the spike's sheets of 2026-12-03 too
-(tasks/todo.md).
+the owner's judgement (criterion 3) are open. Writing those PDFs outside `scripts/gtk.sh` showed
+a black bar down every page: without the Leipzig font, Pango draws the tempo mark's note as a
+stand-in box, which cairo embeds as a Type 3 font whose glyph reaches past its bounding box.
+The app's PDF now leaves the note out when Leipzig is missing (`stickler_gtk.ui.pdf`); the app
+itself always has Leipzig (scripts/gtk.sh, every package).
 
 **Decisions (owner, 2026-12-06).**
 1. **Key and spelling built by us** ("Falls es keine Vorteile gibt, selbst bauen"), after asking
