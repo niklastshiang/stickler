@@ -6140,6 +6140,124 @@ times; `scripts/check.sh task` green.
 2. The rule gives a separator and a transcriber, or the figures are put to the owner.
 3. `scripts/check.sh task` green.
 
+### Module `piano-adapter` (proposed 2026-12-06)
+
+> Status: **proposed** by Claude after the owner's "okay, mach die Specs" (2026-12-06); waits for
+> the owner's answers to the questions at the end. Built on `piano-measure`'s result: RoFormer
+> (BS-Roformer-SW, one window) for the piano stem, Transkun V2 for the notes.
+
+**Objective.** The piano's two models become adapters like the drums' (own locked environment,
+`setup`, cache, `stickler remote`, the Mac's and Windows' model checks), and the core gets one
+call that turns a song into its piano notes: the stem, `piano.mid` and the song's beats. Nothing
+is written as sheet music yet (`piano-notation`), and the apps do not change (`piano-app`). The
+drums, their adapters, their cache keys and their sheet stay byte for byte as they are.
+
+**Assumptions.**
+1. **Two new adapters, the drum adapters untouched:** `adapters/separators/roformer_piano/` and
+   `adapters/transcribers/transkun/`. Teaching the drums' `roformer` a `--stem piano` would
+   change its `run.py` and so every cached drum result's key; a real behaviour change may not be
+   paired away in `digests.yaml` (CLAUDE.md). The two RoFormer adapters share the checkpoint's
+   SHA-256 (ADR 0004): `roformer_piano`'s `setup.py` takes the file from `roformer/weights/` when
+   it is there and checks, and downloads it otherwise.
+2. **The contract learns an instrument.** In an adapter's `pyproject.toml`,
+   `[tool.stickler] instrument = "piano"` (default `"drums"`). A piano separator writes
+   `<dir>/piano.wav`; a piano transcriber writes `<dir>/piano.mid`: one track, channel 1, one note
+   per key press with pitch, onset, offset and velocity, and the sustain pedal as control 64 as
+   Transkun gives it. `meta.json` as for every adapter. `adapters.discover` reads the instrument;
+   a pipeline that mixes instruments (`roformer_piano+adtof`, `demucs+transkun`) is refused
+   with its reason before anything runs. The benchmark's configs list their adapters by name, so
+   the drum benchmark never meets a piano adapter.
+3. **`roformer_piano`:** `audio-separator[cpu]==0.48.0`, `BS-Roformer-SW.ckpt`, the piano stem,
+   one window per sample (`mdxc_params` overlap 1, `piano-measure`'s addendum), Python 3.14 if
+   audio-separator runs on it, else 3.12 as the drums' RoFormer. Its timeout is relative to the
+   song (`{factor: 10, min: 600}`), as RoFormer takes about twice the song's length on the laptop.
+4. **`transkun`:** `transkun==2.0.1` with `setuptools<81` and torch and torchaudio from the CPU
+   index (all three found in `piano-measure`), its weights from the wheel (`pretrained/2.0.pt`,
+   56 MB), Python 3.14 if it runs, else 3.12. Its source and the open points stay in its README:
+   code MIT, the weights' licence not stated, the last commit 2024-11-22 (an exception to
+   "actively maintained", decision 3).
+5. **GPU:** none at first. On the laptop RoFormer's GPU run was slower (ADR 0003); the CUDA
+   environment of `stickler remote` works for both adapters as for every adapter, for the
+   benchmark only.
+6. **The core:** `api.transcribe_piano(audio_path, *, device, cache_dir, adapters_root,
+   progress, cancel) -> PianoTranscription` (the stem's path, `piano.mid`'s path, the notes as
+   data, the beats and downbeats from Beat This! as the drums have them), cached like
+   `transcribe_song`, with the same steps, progress and cancellation. `api.mode_ready("piano")`
+   lists what is missing of `roformer_piano`, `transkun` and `beat_this`, so `piano-app` can ask
+   for the download on the first switch; `api.setup_adapters` sets them up like the drums'. The
+   setup's default and the apps' first start keep fetching only the drums' models (decision 4).
+7. **The command line:** `stickler piano <song> --out <folder>` writes `piano.mid` and
+   `piano.wav` (the same call as the API, for checking by hand and for the benchmark later);
+   `stickler setup --adapter roformer_piano` and `--adapter transkun` as for every adapter.
+8. **Sizes and times** go into `docs/requirements.md` from a fresh setup on the laptop: both
+   environments, the checkpoint (668 MB, none if the drums' RoFormer is set up), Transkun's
+   wheel; RAM and time on a 4-minute song. uv links packages from its cache, so the two torch
+   copies share disk where the versions agree.
+
+**Commands.**
+```bash
+uv run stickler setup --adapter roformer_piano          # environment and checkpoint
+uv run stickler setup --adapter transkun                # environment (weights in the wheel)
+uv run stickler piano song.mp3 --out out/               # → out/piano.mid, out/piano.wav
+uv run pytest -q -m adapters -k "roformer_piano or transkun"   # smoke tests, 10 s of audio
+```
+
+**Project structure (additions).**
+```
+adapters/separators/roformer_piano/   # pyproject.toml, uv.lock, run.py, setup.py, README.md
+adapters/transcribers/transkun/       # pyproject.toml, uv.lock, run.py, README.md
+src/stickler/adapters.py              # the instrument; outputs per instrument; mixed pipelines refused
+src/stickler/api.py                   # transcribe_piano, PianoTranscription, mode_ready("piano")
+src/stickler/piano.py                 # piano.mid → notes (pitch, onset, offset, velocity, pedal)
+src/stickler/cli.py                   # `piano`
+.github/workflows/models-macos.yml, models-windows.yml   # + both adapters' setup and smoke test
+tests/test_adapters.py, tests/test_piano.py, tests/test_api.py
+```
+
+**Testing.**
+- Unit tests without models: the instrument read from `pyproject.toml` (default drums); the
+  output names per instrument; a mixed pipeline refused with its reason; `piano.mid` read into
+  notes (hand-made MIDI: overlapping presses of one key, the pedal, velocity 0 as release);
+  `mode_ready("piano")` in a checkout without environments; `transcribe_piano` with fake
+  adapters (steps, cache hit on the second call, cancellation).
+- `roformer_piano`'s `setup.py`: the drums' checkpoint taken when its SHA-256 matches, a wrong
+  file refused, the download when there is none.
+- Smoke tests (`-m adapters`) on 10 s of audio: a `piano.wav` and a valid `piano.mid` with
+  `meta.json`.
+- **The figures hold:** `stickler piano` on `piano-measure`'s two exact mixes gives note F1
+  within 0.005 of the measured 0.886 and 0.897 (`scripts/piano_measure.py`'s scoring), and the
+  time on the laptop within 15 % of the addendum's.
+- **The drums unchanged:** `stickler cache-digests` before and after shows the same digest for
+  every drum adapter; the full test suite and the drums' smoke tests green.
+- The Mac and Windows model workflows set both adapters up and run their smoke tests on the
+  runners' CPUs, with seconds and peak RAM in the summary.
+
+**Boundaries.**
+- **Always:** the source, version and licence in each adapter's README (CLAUDE.md); weights only
+  in the cache or the adapter's ignored folder; the drums' cache keys unchanged.
+- **Ask first:** another model; a GPU environment for the piano; a change to a drum adapter.
+- **Never:** the piano's models downloaded by the setup's default or the apps' first start;
+  weights in the repository or in a package.
+
+**Success criteria.**
+1. `stickler setup --adapter roformer_piano` and `--adapter transkun` set both up on a fresh
+   checkout; `stickler piano` writes `piano.mid` and `piano.wav` for an own song.
+2. The figures on the exact mixes as in `piano-measure` (F1 within 0.005, time within 15 %).
+3. Every drum adapter's digest unchanged; `scripts/check.sh task` green; the `mac` and `win`
+   workflows and both model workflows green.
+4. `docs/requirements.md` gives the piano's download, disk, RAM and time.
+
+**Questions to the owner.**
+1. **Two new adapters** rather than teaching the drums' RoFormer the piano (assumption 1)?
+   Recommendation: yes; the price is a second copy of the 668 MB checkpoint only for someone who
+   also has the drums' RoFormer and the two folders disagree, which the shared SHA-256 avoids.
+2. **Transkun's weights licence:** the README states none. Ask the author now, as a GitHub issue
+   on Yujia-Yan/Transkun from the owner's account (Claude drafts the text), so the answer is
+   there before the piano's first release? Recommendation: yes, now; the release waits for it.
+3. **The command's name:** `stickler piano` (assumption 7), or wait for `notate --instrument
+   piano` in `piano-benchmark` and have no command of its own until then? Recommendation:
+   `stickler piano`, as checking by hand needs it before the sheet exists.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
