@@ -6271,6 +6271,145 @@ song (My Immortal, 4:28, on a busy laptop): 1171 notes, `piano.mid` and `piano.w
 Both model workflows set up and run the two adapters on macOS
 and Windows; the drum adapters' digests are unchanged.
 
+### Module `piano-notation` (proposed 2026-12-06)
+
+> Status: **proposed** by Claude on 2026-12-06, after the owner's "Können wir auch so
+> weitermachen? Mit was anderem?" and the decision to release the piano only when it is finished
+> ("Piano", decision 6); waits for the owner's answers at the end. Built on `piano-adapter`:
+> `api.transcribe_piano` gives the notes, the pedal and the song's beats.
+
+**Objective.** The piano's notes become sheet music for two staves (the grand staff, decision 1)
+after `docs/notation/piano-rules.md`: the hands, up to two voices per hand, note values and ties
+that leave the beats visible, rests, the key and the spelling, bars simplified and repeated as
+for the drums. MusicXML engraved by Verovio in the apps and by MuseScore for the command line's
+PDF, with the same bar map the drums' sheet has (`Engraving.bars`), so `piano-app` can follow the
+playback. The drums' sheet stays byte for byte as it is.
+
+**What the spike and today's measurement say** (2026-12-03 and 2026-12-06, the exact mixes,
+Transkun on RoFormer's stem, the references' two tracks as the hands):
+- **The hands:** the spike's split (each moment's notes go to the hands so that both stay near
+  where they were and within a hand's reach) puts 97.7 % (dsmn) and 99.6 % (wid) of the correctly
+  detected notes on the right staff; a fixed split at middle C only 79.1 % and 98.3 %.
+- **Wrong notes:** Transkun's false notes are few on the exact mixes (104 and 18) and mostly an
+  octave off (57 and 15). They do not sound beside their true note at once and more quietly: a rule
+  of that kind dropped as many true notes as false ones. What spoiled the spike's "Don't Stop Me
+  Now" were single low notes far below the left hand, which pulled the hand down with them.
+- **What did not read:** one voice per hand (195 tied chords in "Unfaithful", as a held note
+  cannot sit under moving ones), short rests between the bass notes, chords that change size from
+  beat to beat.
+
+**Assumptions.**
+1. **The grid is the drums':** the beats and downbeats from Beat This!, `bar_layout` (bars from
+   the downbeats, a pickup bar), `corrected_grid` and the reader's tempo corrections, compound
+   time, and per beat sixteenths or eighth triplets where they fit clearly better (`quantize`'s
+   rule; a chord's notes share their beat's grid). One time signature per song, as for the drums.
+2. **The hands** are split as in the spike, with two changes: the hand's place follows the median
+   of its last notes instead of a running mean, so one stray note does not move it; and a note
+   more than an octave outside both hands' recent range, alone at its moment and short (under a
+   beat), is dropped as a detection error. The figure: on the exact mixes at least 97 % of the
+   correctly detected notes on the right staff, and the dropped notes mostly false ones (more
+   than half of them), the note F1 of what is written not lower by more than 0.005.
+3. **Two voices per hand at most.** A note held for at least a beat while the same hand strikes
+   at least two other notes goes into the hand's second voice (upper staff: voice 1 stems up,
+   voice 2 stems down; the same on the lower staff); otherwise the hand has one voice and its
+   notes of one moment are one chord. Notes of one chord share one written value: the value most
+   of them sound (Gould 47, 52). The second voice fills its bar with rests only where it sounds in
+   that bar (311–313).
+4. **Written lengths:** a chord lasts to the next onset of its voice if it sounds for at least
+   half of that time (a convenient length, as the pedal holds it, Gould 337), otherwise as long
+   as it sounds, rounded to the grid and at least to the end of its beat's division. Values are
+   divided and tied so the beats stay visible, with the exceptions that are one value
+   (eighth–quarter–eighth, quarter–half–quarter in 4/4, sixteenth–eighth–sixteenth; 166–171).
+   Rests as notes of the same value would be, none across the middle of a 4/4 bar, a whole-bar
+   rest for an empty bar (159–162).
+5. **Key and spelling, without a new dependency:** one key per song from the notes' durations per
+   pitch class against the Krumhansl–Kessler profiles; the notes of the key spelled from it, the
+   others by Gould's rules (sharps going up and flats going down in chromatic steps; otherwise the
+   spelling nearer the key on the circle of fifths; 85). Accidentals written explicitly per bar,
+   staff and octave, a tie carrying one over the bar line for the tied note only (78–81). The spike
+   took partitura for this (right on both songs); a dependency of the core for about a hundred
+   lines is not worth it (question 1).
+6. **Clefs and octaves:** treble for the right hand, bass for the left, no change of clef and no
+   octave sign in this module; ledger lines as far as the notes go (Gould 32–33: single notes and
+   chords on ledger lines show the leap). Measured on the five own songs before the build; an
+   octave sign comes later if a song needs more than four ledger lines over a phrase.
+7. **Beams and tuplets** as `piano-rules.md` says (one beat per beam where in doubt, the inner
+   beam of sixteenths broken at the eighth, a triplet with its own beam), written explicitly
+   because Verovio does not beam by itself.
+8. **The pedal** (question 2): a general "Ped." below the first bar where the pedal is down in
+   most of the song, no detailed marks (Gould 332–336 prefers the general instruction). The
+   pedal's length goes into the written lengths through assumption 4.
+9. **Simplify and repeat signs** as for the drums (`simplify`, `_repeat_blocks`), on the bar's
+   written notes of both staves together (pitch, slot and value); the same similarity as the
+   drums' (0.8) at first, its effect on the five songs reported.
+10. **The core's interface:** `stickler/piano_notation.py` with
+    `engrave_piano(notes, pedal, beats, downbeats, *, title, artist, simplify_bars, repeats,
+    divided_in) -> Engraving` (the drums' dataclass: MusicXML, bar map, tempo, metre, notes), and
+    `api.notate(audio, instrument="piano", ...)` with `stickler notate --instrument piano`, which
+    writes `<song>.piano.musicxml` and its PDF (question 3; the capability map had the command in
+    `piano-benchmark`). `notate`'s default stays the drums, unchanged.
+
+**Commands.**
+```bash
+uv run stickler notate song.mp3 --instrument piano            # → song.piano.musicxml (+ PDF via MuseScore)
+uv run stickler notate song.mp3 --instrument piano --simplify --repeats
+uv run python scripts/piano_notation_check.py                 # the figures of assumption 2 on the exact mixes
+```
+
+**Project structure (additions).**
+```
+src/stickler/piano_notation.py     # hands, voices, values, rests, key, spelling, MusicXML
+src/stickler/notation.py           # shared parts moved out where the piano needs them, unchanged in output
+src/stickler/api.py, cli.py        # notate(instrument="piano"), --instrument
+scripts/piano_notation_check.py    # hands, dropped notes and kept notes on the exact mixes
+tests/test_piano_notation.py       # a test per rule of piano-rules.md
+```
+
+**Testing.**
+- **Per rule** (hand-made notes on a hand-made grid): the hands (reach, a stray note, crossing
+  hands), the voices (a held note under moving ones, chords of one value), values and ties (the
+  middle of a 4/4 bar, the three one-value figures, compound time), rests (a whole-bar rest, no
+  rest across beats 2 and 3), the key (C major, A minor, F major, E♭ major from scales and
+  cadences), spelling (chromatic steps up and down, accidentals per bar, staff and octave, a tie
+  over the bar line), beams and triplets.
+- **The MusicXML** is read by Verovio (the app's engraving) and by MuseScore in CI without an
+  error; every bar of both staves adds up to its time signature in every voice.
+- **The figures** of assumption 2 on the exact mixes, and the notes kept: at least 97 % of the
+  transcribed notes are written (the dropped ones counted apart).
+- **The drums unchanged:** before the first change to `notation.py`, a snapshot test of the
+  drums' MusicXML (hand-made hits: 4/4 with a pickup, 6/8, triplets, simplified with repeat
+  signs, both styles); it stays green without a change to its snapshots.
+- **The owner's eyes** ("Piano", success criterion 2): the PDFs of the five own songs ("Unfaithful",
+  "Don't Stop Me Now", "My Immortal", "Bring Me To Life", the piano version of "Supernova", whose
+  song file you would add; the spike kept only its stem), beside the published sheets in `data/`: no octave jumps in the left hand, no rests between every
+  bass note.
+
+**Boundaries.**
+- **Always:** each rule tested on its own; the drums' sheet, figures and cache unchanged.
+- **Ask first:** a new dependency of the core; chord symbols; octave signs or clef changes;
+  fingering, dynamics or articulation.
+- **Never:** a figure from a fan MIDI reported as accuracy; notes added that the transcription
+  does not have.
+
+**Success criteria.**
+1. `stickler notate --instrument piano` writes MusicXML and a PDF for each of the five own songs,
+   read without error by Verovio and MuseScore.
+2. On the exact mixes: hands ≥ 97 %, notes written ≥ 97 % of the transcribed, F1 of the written
+   notes within 0.005 of the transcription's.
+3. The owner judges the five PDFs readable (no octave jumps in the left hand, no rests between
+   every bass note, a held note under moving ones in its own voice).
+4. `scripts/check.sh task` green, the drums' MusicXML unchanged, the `mac` and `win` workflows
+   green.
+
+**Questions to the owner.**
+1. **Key and spelling written by us** (about a hundred lines, no new dependency in the core), not
+   with partitura as in the spike? Recommendation: yes.
+2. **The pedal:** only a general "Ped." where the pedal is down in most of the song, no detailed
+   marks? Recommendation: yes; detailed marks are rarely right from a detected pedal and crowd the
+   sheet.
+3. **`stickler notate --instrument piano` already in this module** (so you can judge the PDFs),
+   not in `piano-benchmark`? Recommendation: yes; the benchmark then adds only the figures.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
