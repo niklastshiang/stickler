@@ -1,0 +1,30 @@
+[project]
+name = "stickler-roformer-piano"
+version = "0.1.0"
+description = "Stickler adapter: piano stem with BS-RoFormer (6 stems) via python-audio-separator"
+requires-python = ">=3.12,<3.13"  # audio-separator 0.48.0 pins beartype <0.19, which fails on 3.14
+dependencies = [
+    "stickler-adapter",
+    "audio-separator[cpu]==0.48.0",
+    "audioread",  # missing from audio-separator 0.48.0's dependencies, but imported
+    "torch>=2.3",
+    "soundfile>=0.12",
+]
+
+[tool.uv]
+package = false
+# audio-separator's Demucs models import diffq; RoFormer does not (checked 2026-12-06). diffq has
+# no wheel, only an sdist that needs a C compiler, which the Flatpak runtime lacks.
+exclude-dependencies = ["diffq", "diffq-fixed"]
+
+[tool.uv.sources]
+stickler-adapter = { path = "../../_common", editable = true }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.stickler]
+instrument = "piano"

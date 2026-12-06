@@ -111,8 +111,8 @@ def test_fast_mode_model_finds_kick_and_snare_on_a_real_mix(mdb_clip, tmp_path):
     assert all(35 <= p <= 81 for p in pitches), "pitches outside the GM drum range"
 
 
-@pytest.mark.parametrize("adapter_id", ["demucs", "roformer"])
-def test_separator_produces_drum_stem(adapter_id, drum_clip, tmp_path):
+@pytest.mark.parametrize("adapter_id", ["demucs", "roformer", "roformer_piano"])
+def test_separator_produces_a_stem(adapter_id, drum_clip, tmp_path):
     spec = adapters.discover(ROOT / "adapters")[adapter_id]
     result = adapters.run_adapter(spec, drum_clip, tmp_path / adapter_id, device="cpu")
     assert result.ok, result.error

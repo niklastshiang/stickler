@@ -26,7 +26,7 @@ FORMAT = 1  # raised when a backup's layout changes; a newer one is refused
 # more is refused before anything is written. Results take well under a megabyte per song.
 MAX_UNPACKED = 2 * 1024**3
 MAX_FILES = 200_000
-SEPARATORS = ("demucs", "roformer")  # their results are whole drum tracks: left out
+SEPARATORS = ("demucs", "roformer", "roformer_piano")  # their results are whole stems: left out
 META = "backup.json"
 STORES = ("settings.json", "recent.json", "corrections.json")
 RESULTS = "results"

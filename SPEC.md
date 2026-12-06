@@ -6172,8 +6172,10 @@ drums, their adapters, their cache keys and their sheet stay byte for byte as th
    the drum benchmark never meets a piano adapter.
 3. **`roformer_piano`:** `audio-separator[cpu]==0.48.0`, `BS-Roformer-SW.ckpt`, the piano stem,
    one window per sample (`mdxc_params` overlap 1, `piano-measure`'s addendum), Python 3.14 if
-   audio-separator runs on it, else 3.12 as the drums' RoFormer. Its timeout is relative to the
-   song (`{factor: 10, min: 600}`), as RoFormer takes about twice the song's length on the laptop.
+   audio-separator runs on it, else 3.12 as the drums' RoFormer (built: 3.12, as audio-separator
+   pins a `beartype` that fails on 3.14). Its timeout is relative to the song (`{factor: 10, min:
+   600}`), as RoFormer takes about twice the song's length on the laptop; timeouts are set per
+   stage in a benchmark config, so it comes with `piano-benchmark`'s config (the app sets none).
 4. **`transkun`:** `transkun==2.0.1` with `setuptools<81` and torch and torchaudio from the CPU
    index (all three found in `piano-measure`), its weights from the wheel (`pretrained/2.0.pt`,
    56 MB), Python 3.14 if it runs, else 3.12. Its source and the open points stay in its README:
