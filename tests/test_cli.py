@@ -595,3 +595,39 @@ def test_a_second_ctrl_c_stops_at_once():
         assert token.is_set()
         with pytest.raises(KeyboardInterrupt):
             signal.raise_signal(signal.SIGINT)
+
+
+def test_piano_prints_its_steps_and_saves_both_files(monkeypatch, tmp_path):
+    from stickler.api import PianoTranscription, Step
+
+    seen = {}
+    song = tmp_path / "s.mp3"
+    result = PianoTranscription(song, tmp_path / "p.wav", tmp_path / "p.mid", [], [], [], [])
+
+    def fake_piano(audio, *, device, progress, cancel):
+        seen.update(audio=audio, device=device)
+        progress(Step("separate", 1, 3, "started", adapter="roformer_piano"))
+        progress(Step("separate", 1, 3, "done", adapter="roformer_piano"))
+        return result
+
+    def fake_save(transcription, folder):
+        seen.update(saved=(transcription, folder))
+        return [folder / "piano.mid", folder / "piano.wav"]
+
+    monkeypatch.setattr(api, "transcribe_piano", fake_piano)
+    monkeypatch.setattr(api, "save_piano", fake_save)
+    out = CliRunner().invoke(cli.app, ["piano", str(song), "--out", str(tmp_path / "o")])
+    assert out.exit_code == 0, out.output
+    assert seen == {"audio": song, "device": "auto", "saved": (result, tmp_path / "o")}
+    assert "[1/3] separate (roformer_piano) … done" in out.output
+    assert f"Notes: 0\nMIDI: {tmp_path / 'o' / 'piano.mid'}" in out.output
+
+
+def test_piano_without_its_models_says_how_to_set_them_up(monkeypatch, tmp_path):
+    def missing(audio, **kw):
+        raise api.SetupMissing(["roformer_piano", "transkun"])
+
+    monkeypatch.setattr(api, "transcribe_piano", missing)
+    out = CliRunner().invoke(cli.app, ["piano", str(tmp_path / "s.mp3"), "--out", "o"])
+    assert out.exit_code == 1
+    assert "stickler setup --adapter roformer_piano" in out.output

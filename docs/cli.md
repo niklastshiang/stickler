@@ -84,6 +84,20 @@ is printed as it runs, e.g. `[2/4] beats (beat_this) … cached`.
 
 Cache entries belong to the original file's content, so the conversion never changes results.
 
+### The piano: `piano`
+
+```bash
+uv run stickler setup --adapter roformer_piano   # once (sizes: docs/requirements.md)
+uv run stickler setup --adapter transkun
+uv run stickler piano "Rihanna - Unfaithful.mp3" --out unfaithful/
+```
+
+Separates the song's piano with BS-RoFormer (`roformer_piano`) and transcribes it with Transkun
+V2 (`transkun`): `piano.wav` is the piano alone, `piano.mid` its notes (pitch, onset, offset,
+velocity) and the sustain pedal. No sheet music yet (SPEC.md "Piano"). It takes about 10 minutes
+for a 4-minute song on a laptop's CPU, almost all of it the separation; like `notate`, every
+step is cached.
+
 ---
 
 ## 3. Benchmark

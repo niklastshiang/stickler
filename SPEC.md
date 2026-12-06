@@ -81,6 +81,7 @@ uv run stickler report                                       # → results/repor
 uv run stickler align [song]                                 # check own references, verify + click.wav
 uv run stickler bar-lines [song]                             # the sheet's bar lines against the own songs' scores
 uv run stickler notate song.mp3 --pipeline demucs+adtof --drums drums.flac   # → MusicXML (+ PDF via MuseScore), drum track
+uv run stickler piano song.mp3 --out out/                    # → out/piano.mid, out/piano.wav (module `piano-adapter`)
 ```
 
 ## Project Structure

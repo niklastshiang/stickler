@@ -368,6 +368,29 @@ def notate_cmd(
         typer.echo(f"Drum track: {exported}")
 
 
+@app.command("piano")
+def piano_cmd(
+    audio: Annotated[Path, typer.Argument(help="song (MP3, FLAC, WAV, …)")],
+    out: Annotated[Path, typer.Option("--out", help="folder for piano.mid and piano.wav")],
+    device: Device = None,
+) -> None:
+    """Song → its piano: the separated piano (piano.wav) and its notes (piano.mid)."""
+    try:
+        with _ctrl_c_cancels() as cancel:
+            result = api.transcribe_piano(
+                audio, device=device or "auto", progress=_print_step, cancel=cancel
+            )
+        midi, wav = api.save_piano(result, out)
+    except api.Cancelled as exc:
+        raise _cancelled(exc) from exc
+    except (ValueError, RuntimeError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Notes: {len(result.notes)}")
+    typer.echo(f"MIDI: {midi}")
+    typer.echo(f"Piano: {wav}")
+
+
 @app.command("remote")
 def remote_cmd(
     host: Annotated[str, typer.Argument(help="user@address of the GPU machine, e.g. a pod")],

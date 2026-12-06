@@ -34,6 +34,7 @@ from stickler import (
     musescore,
     notation,
     onsets,
+    piano,
     remote,
     report,
     rewards,
@@ -62,6 +63,10 @@ MODES: dict[str, dict[str, tuple[str, ...]]] = {
     "quality": {"demucs+muscriptor_m": ("KD", "SD", "TT"), "none+adtof": ("HH", "CY")},
 }
 DEFAULT_MODE = "fast"
+# The piano's analysis (SPEC.md "Piano", module `piano-adapter`): RoFormer's piano stem, Transkun
+# V2 on it, and the beats. Not a drum mode: `mode_ready("piano")` and `transcribe_piano`.
+PIANO = "piano"
+PIANO_PIPELINE = "roformer_piano+transkun"
 DRUM_TRACK_SEPARATOR = "demucs"  # for --drums when the mode itself separates nothing
 
 
@@ -1063,9 +1068,11 @@ def mode_ready(
     adapters_root: Path = ADAPTERS_ROOT,
 ) -> list[str]:
     """The adapters of `mode` that are not set up yet, in the order they run (empty: ready).
-    `drums`: also the separator a drum track needs (transcribe_song's `drums`)."""
+    `drums`: also the separator a drum track needs (transcribe_song's `drums`). "piano": the
+    piano's models (transcribe_piano), which no drum mode asks for."""
     registry = adapters.discover(adapters_root)
-    return _not_set_up(_analysis(None, mode, drums, registry), registry, device)
+    pipeline = PIANO_PIPELINE if mode == PIANO else None
+    return _not_set_up(_analysis(pipeline, mode, drums, registry), registry, device)
 
 
 class _Steps:
@@ -1264,6 +1271,76 @@ def transcribe_song(
     return _transcribe(audio_path, pipeline or mode, plan, registry, steps, device, cache_dir)
 
 
+def _step_runner(
+    registry: dict, steps: _Steps, device: str, cache_dir: Path
+) -> Callable[[str, Path], Path]:
+    """Runs an adapter as the next planned step, from the cache when it can."""
+
+    def run(adapter: str, source: Path) -> Path:
+        def work() -> tuple[Path, bool]:
+            result = runner.cached_or_run(
+                registry[adapter], source, cache_dir, device, True, cancel=steps.cancel
+            )
+            return _result(result), result.cached
+
+        return steps.run(work)
+
+    return run
+
+
+@dataclass(frozen=True)
+class PianoTranscription:
+    audio: Path
+    stem: Path  # the separated piano (piano.wav)
+    midi: Path  # the transcription (piano.mid)
+    notes: list[piano.Note]  # by onset, then pitch
+    pedal: list[tuple[float, float]]  # the sustain pedal: (down, up) in seconds
+    beats: list[float]
+    downbeats: list[float]
+
+
+def transcribe_piano(
+    audio_path: Path,
+    *,
+    device: str = "auto",
+    cache_dir: Path = CACHE_DIR,
+    adapters_root: Path = ADAPTERS_ROOT,
+    progress: Progress | None = None,
+    cancel: CancelToken | None = None,
+) -> PianoTranscription:
+    """The piano of a song: its stem, its notes and the song's beats (cached like
+    transcribe_song, with the same steps, progress and cancellation). Raises SetupMissing
+    before anything runs if a model is not set up."""
+    registry = adapters.discover(adapters_root)
+    plan = _planned(PIANO_PIPELINE, PIANO, False, registry, device)
+    steps = _Steps(plan.steps, progress, cancel)
+    ((separator, transcriber),) = plan.pairs.values()
+    run = _step_runner(registry, steps, device, cache_dir)
+
+    stem = run(separator, audio_path)
+    midi = run(transcriber, stem)
+    beats = json.loads(run("beat_this", audio_path).read_text(encoding="utf-8"))
+    part = piano.read_piano(midi)
+    return PianoTranscription(
+        audio=audio_path,
+        stem=stem,
+        midi=midi,
+        notes=part.notes,
+        pedal=part.pedal,
+        beats=list(beats["beats"]),
+        downbeats=list(beats["downbeats"]),
+    )
+
+
+def save_piano(transcription: PianoTranscription, folder: Path) -> list[Path]:
+    """Copies piano.mid and piano.wav into `folder` (made if missing)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    saved = [folder / "piano.mid", folder / "piano.wav"]
+    shutil.copyfile(transcription.midi, saved[0])
+    shutil.copyfile(transcription.stem, saved[1])
+    return saved
+
+
 def _transcribe(
     audio_path: Path,
     label: str,
@@ -1273,14 +1350,7 @@ def _transcribe(
     device: str,
     cache_dir: Path,
 ) -> SongTranscription:
-    def run(adapter: str, source: Path) -> Path:
-        def work() -> tuple[Path, bool]:
-            result = runner.cached_or_run(
-                registry[adapter], source, cache_dir, device, True, cancel=steps.cancel
-            )
-            return _result(result), result.cached
-
-        return steps.run(work)
+    run = _step_runner(registry, steps, device, cache_dir)
 
     pairs = plan.pairs
     stems: dict[str, Path] = {}
