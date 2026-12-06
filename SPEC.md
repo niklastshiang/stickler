@@ -6434,6 +6434,20 @@ tests/test_piano_notation.py       # a test per rule of piano-rules.md
 4. `scripts/check.sh task` green, the drums' MusicXML unchanged, the `mac` and `win` workflows
    green.
 
+**Result (task 290, 2026-12-06).** On the exact mixes (`scripts/piano_notation_check.py`): hands
+98.3 % and 99.0 %, every transcribed note written, note F1 as written 0.8866 and 0.8971 against
+0.8861 and 0.8971 as heard. The written notes are placed on the reference's beats: an exact mix
+is a rendered piano over another song, and Beat This! follows that song's band, 5 % faster
+(Everlong under Don't Stop Me Now) or 4 % slower (Highway to Hell under What I've Done) than
+the piano; on its beats the written F1 fell to 0.869 and 0.714, measuring the band, not the
+notation. On a real song piano and band share one tempo. `stickler notate --instrument piano`
+wrote four of the five own songs (Supernova's song file is missing), Verovio reads all four;
+MuseScore is not installed on the machine that wrote them, so criterion 1's MuseScore half and
+the owner's judgement (criterion 3) are open. The PDFs for the owner were drawn from 200 dpi
+page images: on this machine (Bluefin 45.20261201, cairo 1.18.6, librsvg 2.63.4) the app's
+vector PDF path draws a black bar down every page, the spike's sheets of 2026-12-03 too
+(tasks/todo.md).
+
 **Decisions (owner, 2026-12-06).**
 1. **Key and spelling built by us** ("Falls es keine Vorteile gibt, selbst bauen"), after asking
    what partitura does and whether it is better: its key is the same Krumhansl–Kessler

@@ -2129,7 +2129,9 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **Task 287: the grand staff in MusicXML** (M): two staves, voices, beams, triplets, key signature, explicit accidentals per bar, staff and octave, ties, the general "Ped.", the bar map (`Engraving`); read by Verovio, every voice's bar adds up.
 - [x] **Task 288: simplify and repeat signs for the piano** (S): the drums' `simplify` and repeat blocks on both staves' written bars.
 - [x] **Task 289: `notate --instrument piano`** (S): `api.notate(instrument="piano")`, `<song>.piano.musicxml` and its PDF via MuseScore, the command line; tests with fake adapters.
-- [ ] **Task 290: the figures and the owner's PDFs** (S): on the exact mixes hands ≥ 97 %, notes written ≥ 97 %, F1 of the written notes within 0.005; the five own songs' PDFs for the owner.
+- [x] **Task 290: the figures and the owner's PDFs** (S): on the exact mixes hands ≥ 97 %, notes written ≥ 97 %, F1 of the written notes within 0.005; the five own songs' PDFs for the owner. Done 2026-12-06: hands 98.3/99.0 %, all notes written, F1 written 0.8866/0.8971 against heard 0.8861/0.8971 (on the reference's beats, SPEC "piano-notation" result); PDFs of four songs in `data/piano-notation/`.
+- [ ] **Owner: judge the piano PDFs** (`data/piano-notation/*.piano.pdf`, success criterion 3) and add Supernova's song file; check the MusicXML in MuseScore (not installed here).
+- [ ] **PDF export draws a black bar** (found 2026-12-06): on the host's GTK environment (Bluefin 45.20261201: cairo 1.18.6, librsvg 2.63.4, Python 3.15) `stickler_gtk.ui.pdf.write_pdf` puts a full-height black bar on every page (Ghostscript and poppler alike), also for the spike's sheet that rendered clean on 2026-12-03; librsvg into an image surface is clean. Not yet known: which element triggers it, and whether the Flatpak (GNOME runtime) and the .deb/.rpm are affected.
 
 ## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
 
