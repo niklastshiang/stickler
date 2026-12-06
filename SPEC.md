@@ -6025,8 +6025,8 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
    separator alone.
 3. **Which transcriber:** Transkun V2, under question 2: if it alone takes the analysis well past
    a few minutes on a laptop and ByteDance reaches about the same note F1 faster, `piano-measure`
-   reports it and the owner decides again. Transkun's weights state no licence: to be asked of its
-   author before the release that brings the piano.
+   reports it and the owner decides again. Transkun's weights state no licence; the owner decided
+   on 2026-12-06 to use them as they are, without asking the author (`piano-adapter`).
 4. **Where the choice lives:** the switch "Drums | Piano" in the header, as recommended, and
    **the setup downloads only what the drums need** (owner: no models downloaded for nothing).
    The piano's separator and transcriber are fetched the first time a song is switched to the
@@ -6140,11 +6140,12 @@ times; `scripts/check.sh task` green.
 2. The rule gives a separator and a transcriber, or the figures are put to the owner.
 3. `scripts/check.sh task` green.
 
-### Module `piano-adapter` (proposed 2026-12-06)
+### Module `piano-adapter` (approved 2026-12-06)
 
-> Status: **proposed** by Claude after the owner's "okay, mach die Specs" (2026-12-06); waits for
-> the owner's answers to the questions at the end. Built on `piano-measure`'s result: RoFormer
-> (BS-Roformer-SW, one window) for the piano stem, Transkun V2 for the notes.
+> Status: **approved** by the owner on 2026-12-06 (the three answers at the end); nothing built.
+> Proposed by Claude after the owner's "okay, mach die Specs" the same day. Built on
+> `piano-measure`'s result: RoFormer (BS-Roformer-SW, one window) for the piano stem, Transkun V2
+> for the notes.
 
 **Objective.** The piano's two models become adapters like the drums' (own locked environment,
 `setup`, cache, `stickler remote`, the Mac's and Windows' model checks), and the core gets one
@@ -6247,16 +6248,12 @@ tests/test_adapters.py, tests/test_piano.py, tests/test_api.py
    workflows and both model workflows green.
 4. `docs/requirements.md` gives the piano's download, disk, RAM and time.
 
-**Questions to the owner.**
-1. **Two new adapters** rather than teaching the drums' RoFormer the piano (assumption 1)?
-   Recommendation: yes; the price is a second copy of the 668 MB checkpoint only for someone who
-   also has the drums' RoFormer and the two folders disagree, which the shared SHA-256 avoids.
-2. **Transkun's weights licence:** the README states none. Ask the author now, as a GitHub issue
-   on Yujia-Yan/Transkun from the owner's account (Claude drafts the text), so the answer is
-   there before the piano's first release? Recommendation: yes, now; the release waits for it.
-3. **The command's name:** `stickler piano` (assumption 7), or wait for `notate --instrument
-   piano` in `piano-benchmark` and have no command of its own until then? Recommendation:
-   `stickler piano`, as checking by hand needs it before the sheet exists.
+**Decisions (owner, 2026-12-06).**
+1. **Two new adapters** (`roformer_piano`, `transkun`), the drums' RoFormer untouched ("ja").
+2. **Transkun's weights are used as they are** ("nein, wir verwenden es so"): the author is not
+   asked about the licence, and no release waits for it. The README names the open point; Stickler
+   never ships the weights (they come with the `transkun` wheel at setup, from PyPI).
+3. **`stickler piano <song> --out <folder>`** as its own command ("ja").
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
