@@ -31,3 +31,7 @@ mac/build/
 
 # graphify knowledge graph (local, not shared)
 graphify-out/
+
+# Mutation testing (mutmut) and property tests (hypothesis)
+mutants/
+.hypothesis/

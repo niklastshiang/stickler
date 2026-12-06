@@ -187,3 +187,154 @@ def test_samples_carry_the_labels_of_their_activations(tmp_path):
         records, {"mdb": [T()]}, ("none",), scheme, transcriber="drumsep_onset"
     )
     assert s.labels == (36, 38)
+
+
+# --- details of the fusion, scoring and tuning -----------------------------------------------
+
+
+def test_the_default_weight_grid_has_a_step_of_a_quarter():
+    grid = fusion.weight_grid(2)
+    assert grid == [(0.0, 1.0), (0.25, 0.75), (0.5, 0.5), (0.75, 0.25), (1.0, 0.0)]
+
+
+def test_fused_activations_are_float32_for_any_input_dtype():
+    a = np.full((4, 2), 0.5)  # float64
+    assert fusion.fuse([a], [1.0]).dtype == np.float32
+
+
+def test_several_excluded_regions_all_apply():
+    times = np.array([0.1, 0.5, 0.9])
+    assert fusion._outside(times, [(0.0, 0.2), (0.8, 1.0)]).tolist() == [0.5]
+    assert fusion._outside(times, []).tolist() == [0.1, 0.5, 0.9]
+
+
+def test_scoring_uses_the_frame_rate_of_the_activations():
+    # a spike at frame 25 is at 0.5 s at 50 frames per second (0.25 s at the default 100)
+    a = spikes(100, [25], 0.9).reshape(-1, 1)
+    sample = fusion.Sample([a], {"KD": np.array([0.5])}, (), (35,))
+    params = {"KD": fusion.ClassParams((1.0,), 0.3)}
+    scored = fusion.score_params([sample], [35], {35: "KD"}, params, fps=50)
+    assert scored["KD"].counts == (1, 0, 0)
+    best = fusion.tune([sample], [35], {35: "KD"}, weights=[(1.0,)], thresholds=[0.3], fps=50)
+    assert best["KD"].counts == (1, 0, 0)
+
+
+def test_a_class_without_reference_onsets_counts_every_estimate_as_false():
+    a = spikes(100, [10], 0.9).reshape(-1, 1)
+    sample = fusion.Sample([a], {}, (), (35,))
+    params = {"KD": fusion.ClassParams((1.0,), 0.3)}
+    scored = fusion.score_params([sample], [35], {35: "KD"}, params)
+    assert scored["KD"].counts == (0, 1, 0)
+    assert scored["KD"].f1 == 0.0
+
+
+def test_scored_params_report_their_weights_and_f1():
+    params = {"KD": fusion.ClassParams((0.0, 1.0), 0.5), "SD": fusion.ClassParams((1.0, 0.0), 0.5)}
+    scored = fusion.score_params([_sample()], LABELS, {35: "KD", 38: "SD"}, params)
+    assert scored["KD"].weights == (0.0, 1.0) and scored["KD"].threshold == 0.5
+    assert scored["KD"].f1 == pytest.approx(0.8)  # tp 2, fp 1, fn 0: p 2/3, r 1
+    assert scored["SD"].f1 == 0.0
+
+
+def test_of_equal_f1_values_the_first_in_grid_order_wins():
+    a = spikes(100, [10], 0.9).reshape(-1, 1)
+    sample = fusion.Sample([a], {"KD": np.array([0.10])}, (), (35,))
+    best = fusion.tune([sample], [35], {35: "KD"}, weights=[(1.0,)], thresholds=[0.2, 0.3, 0.4])
+    assert best["KD"].threshold == 0.2
+
+
+def test_notes_use_the_given_frame_rate():
+    a = spikes(100, [25], 0.9).reshape(-1, 1)
+    params = {"KD": fusion.ClassParams((1.0,), 0.3)}
+    assert fusion.notes([a], params, [35], {35: "KD"}, fps=50) == [(0.5, 35)]
+
+
+def test_a_fusion_without_inputs_is_rejected_as_a_value_error():
+    classes = {"KD": {"weights": [1], "threshold": 0.5}}
+    with pytest.raises(ValueError, match="inputs"):
+        fusion.parse_fusions({"a": {"classes": classes}}, ["KD"])
+
+
+def test_fused_records_keep_the_frame_rate_of_the_cached_activations(tmp_path):
+    params = {"KD": fusion.ClassParams((1.0, 0.0), 0.5), "SD": fusion.ClassParams((0.0, 1.0), 0.5)}
+    f = fusion.Fusion("adtof_fused", ("none", "demucs"), params)
+    records = _records(tmp_path)
+    for r in records:  # rewrite the cached activations at 50 frames per second
+        z = np.load(r.midi.parent / "activations.npz")
+        np.savez(
+            r.midi.parent / "activations.npz",
+            activations=z["activations"],
+            fps=50,
+            labels=z["labels"],
+        )
+    (rec,) = fusion.fused_records(records, [f], {35: "KD", 38: "SD"})
+    assert list(rec.notes) == [(0.20, 35), (0.60, 38), (1.00, 35)]
+
+
+def test_fused_records_add_up_times_and_collect_devices(tmp_path):
+    from dataclasses import replace
+
+    params = {"KD": fusion.ClassParams((1.0, 0.0), 0.5), "SD": fusion.ClassParams((0.0, 1.0), 0.5)}
+    f = fusion.Fusion("adtof_fused", ("none", "demucs"), params)
+    none, demucs = _records(tmp_path)
+    none = replace(
+        none, separator_meta={"seconds": 1.5}, transcriber_meta={"seconds": 2.0, "device": "cuda"}
+    )
+    demucs = replace(
+        demucs, separator_meta=None, transcriber_meta={"seconds": 0.5, "device": "cpu"}
+    )
+    (rec,) = fusion.fused_records([none, demucs], [f], {35: "KD", 38: "SD"})
+    assert rec.separator_meta == {"seconds": 1.5}
+    assert rec.transcriber_meta == {"seconds": 2.5, "device": "cpu+cuda"}
+    # inputs that report nothing add nothing and name no device
+    bare = replace(none, separator_meta={}, transcriber_meta=None)
+    (rec,) = fusion.fused_records(
+        [bare, replace(demucs, transcriber_meta={})], [f], {35: "KD", 38: "SD"}
+    )
+    assert rec.separator_meta == {"seconds": 0.0}
+    assert rec.transcriber_meta == {"seconds": 0.0, "device": ""}
+
+
+def _track(excluded=()):
+    class T:
+        id = "t1"
+
+        def reference_notes(self):
+            return [(0.1, 36)]
+
+    T.excluded = excluded
+    return T()
+
+
+def _scheme():
+    from stickler.classes import Scheme
+
+    return Scheme("5", {"KD": frozenset({35, 36}), "SD": frozenset({38})})
+
+
+def _in_dir(tmp_path, name, **kwargs):
+    (tmp_path / name).mkdir()
+    return _records(tmp_path / name, **kwargs)
+
+
+def test_samples_skip_unusable_tracks_but_keep_the_others(tmp_path):
+    from dataclasses import replace
+
+    scheme, inputs = _scheme(), ("none", "demucs")
+    unknown = _in_dir(tmp_path, "unknown", track="t2")  # no such track in the dataset
+    assert fusion.samples_from_records(unknown, {"mdb": [_track()]}, inputs, scheme) == []
+    first, second = _in_dir(tmp_path, "failed")
+    failed = [first, replace(second, error="boom")]  # a known track, one input failed
+    assert fusion.samples_from_records(failed, {"mdb": [_track()]}, inputs, scheme) == []
+    # an unusable track in front of a good one does not hide it
+    good = _in_dir(tmp_path, "good")
+    (s,) = fusion.samples_from_records(unknown + good, {"mdb": [_track()]}, inputs, scheme)
+    assert s.reference["KD"].tolist() == [0.1]
+
+
+def test_samples_skip_tracks_where_an_input_is_missing(tmp_path):
+    first, _ = _records(tmp_path)
+    assert (
+        fusion.samples_from_records([first], {"mdb": [_track()]}, ("none", "demucs"), _scheme())
+        == []
+    )

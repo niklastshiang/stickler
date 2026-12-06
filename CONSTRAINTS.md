@@ -1,6 +1,6 @@
 # Constraints
 
-Last reviewed: 2026-12-05 by the project owner (interview 2026-11-12: no further dimensions, violations block; coverage raised from 80% to 95% on 2026-11-12, lowered to 85% for Python, Swift and C# on 2026-12-05)
+Last reviewed: 2026-12-05 by the project owner (interview 2026-11-12: no further dimensions, violations block; coverage raised from 80% to 95% on 2026-11-12, lowered to 85% for Python, Swift and C# on 2026-12-05; mutation testing of the core's new code before a release, >= 85%, on 2026-12-06)
 
 Applies to the harness (`src/stickler/`, `tests/`, `scripts/`), the GTK application (`src/stickler_gtk/`, from 2026-11-14), the Mac app (`mac/`) and the Windows app (`win/`). Adapters under `adapters/` are thin wrappers around third-party model code. The floor and lint apply to them, but no coverage limit.
 
@@ -34,6 +34,7 @@ Checked by `uv run python scripts/floor_guard.py` (diff-based, exit 0 clean / 1 
 | C# tests | All MSTest tests pass, `SticklerCore` and `SticklerAudio` on Linux and Windows | `dotnet test` | CI (`.github/workflows/win.yml`) |
 | C# coverage | `SticklerCore`, `SticklerAudio` (from 2026-11-26) and the app's logic types line coverage >= 85% (pure XAML views and their code-behind excluded, as `stickler_gtk/ui/`) | `scripts/cobertura_gate.py` | CI (`.github/workflows/win.yml`) |
 | GTK boundary | No `gi` import in `src/stickler` or `src/stickler_app`; `stickler_app` imports no `stickler_gtk`, `stickler` neither app package | `tests/gtk/test_boundaries.py` | task end, pre-commit, CI |
+| Mutation | The tests catch >= 85 % of the mutants of the functions in `src/stickler` (except `cli.py`) that changed since the newest release tag (a failing test, the time or memory limit, or the type check) | `uv run python scripts/mutation_gate.py run`, then `scripts/mutation_gate.py gate` | before every release |
 | Secrets | No secrets anywhere in the git history | `gitleaks git . --redact --no-banner` | CI (`.github/workflows/check.yml`) |
 
 Reasons:
@@ -46,6 +47,7 @@ Reasons:
 - **Shared app logic (2026-11-17, approved with the `shared-core` spec):** `stickler_gtk/logic` moved to `stickler_app`, shared by the GTK app and the Mac app; the same rules apply to it (no GTK, counted for coverage), and it may depend on neither app.
 - **Swift (2026-11-18, approved with the `mac-shell` spec):** the same bar as Python (SPEC.md "Release 8"). No one here has Xcode, so the Swift checks run in CI on every push; `SticklerCore` also builds and tests on Linux (`swift test` in `mac/SticklerCore`), so most of it is checked before a push.
 - **C# (2026-11-25, with the `win-shell` spec):** the same bar as Swift (SPEC.md "Release 11"). The owner's Windows PC has the .NET SDK (no Visual Studio), so `SticklerCore` is built and tested there and in WSL before a push; the WinUI app is checked on GitHub's Windows runner on every push.
+- **Mutation 85 % of the new code, before a release (2026-12-06, ADR 0009):** the owner's choice ("lauf nur vor Releases und nur von neuem Code", the same number as coverage). A full run of the core takes about 90 minutes, too slow for `task` and CI; the run before a release takes only the functions changed since the last one. A full run on 2026-12-06 caught 95.9 % of the whole core's mutants (11,935 of 12,449); there is no minimum for the whole core.
 - **Time budget:** `scripts/check.sh fast` < 5 s, `scripts/check.sh task` < 90 s. Slow model tests (`pytest -m adapters`) are not part of the default run and run for tasks that concern adapters.
 
 ## Measured, not yet enforced

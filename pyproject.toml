@@ -21,6 +21,7 @@ stickler-bridge = "stickler_app.bridge:main"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.170.28",
     "music21>=10.5.2",
     "pytest>=8",
     "pytest-cov>=6",
@@ -31,6 +32,9 @@ dev = [
 # src/stickler. Synced by default, so the app's logic tests run in CI too.
 app = [
     "verovio==6.4.1",
+]
+mutation = [
+    "mutmut>=3.10.0",
 ]
 
 [tool.uv]
@@ -66,3 +70,27 @@ omit = ["src/stickler/cli.py", "src/stickler_gtk/main.py", "src/stickler_gtk/ui/
 
 [tool.coverage.report]
 show_missing = true
+
+# Mutation testing of the core (ADR 0009): before a release `scripts/mutation_gate.py run` and
+# `gate` on the functions new since the last one; the whole core is `mutmut run "stickler.*"`
+# (about 90 minutes with 4 workers, mind the memory limit). mutmut works on a copy in mutants/, which needs the files the tests read; the
+# app packages are copied so that their tests run against the mutated core, but are not mutated.
+# The deselected tests ask git, and the copy is no repository.
+[tool.mutmut]
+source_paths = ["src/stickler", "src/stickler_app", "src/stickler_gtk"]
+do_not_mutate = ["src/stickler/cli.py", "src/stickler_app/*", "src/stickler_gtk/*"]
+pytest_add_cli_args_test_selection = ["tests/"]
+also_copy = [
+    "adapters", "config", "docs", "mac", "packaging", "po", "references", "scripts", "site", "win",
+    "pyproject.toml", "uv.lock", "README.md", "CONSTRAINTS.md", "CONTRIBUTING.md", "SPEC.md",
+    "CLAUDE.md", "CITATION.cff", "SECURITY.md", "LICENSE", "global.json", "tasks",
+]
+pytest_add_cli_args = [
+    "--deselect", "tests/app/test_translations.py::test_the_template_holds_every_marked_string",
+    "--deselect", "tests/app/test_updates.py::test_the_hints_file_names_are_the_release_jobs",
+    "--deselect", "tests/test_linux_packages.py::test_the_staged_tree_has_everything_the_app_needs_and_nothing_else",
+    "--deselect", "tests/test_linux_packages.py::test_a_release_attaches_both_packages_after_their_container_test",
+    "--deselect", "tests/test_python_range.py::test_ci_tests_both_ends_of_the_range",
+    "--deselect", "tests/test_site.py::test_everything_the_site_uses_is_in_git",
+    "--deselect", "tests/test_site.py::test_a_placeholder_stops_the_deploy",
+]

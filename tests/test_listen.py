@@ -61,3 +61,76 @@ def test_loop_is_a_short_window_around_the_spot_with_the_click():
     assert np.flatnonzero(marker)[0] / SR == pytest.approx(listen.LOOP_BEFORE)
     assert abs(music[0]) < 0.01 and abs(music[-1]) < 0.01  # faded: no click at the seam
     assert music[len(music) // 2] == pytest.approx(listen.PEAK)
+
+
+def test_the_marker_is_a_decaying_cosine_at_the_given_frequency():
+    s = listen.render_loop(np.zeros(10 * SR), np.zeros(10 * SR), time=5.0, sr=SR, marker_freq=200.0)
+    marker = s.signal[:, 1]
+    start = int(round(s.marker * SR))
+    n = int(listen.MARKER_SECONDS * SR)
+    t = np.arange(n) / SR
+    expected = listen.MARKER_LEVEL * np.exp(-120 * t) * np.cos(2 * np.pi * 200.0 * t)
+    np.testing.assert_allclose(marker[start : start + n], expected, atol=1e-12)
+    assert not marker[:start].any() and not marker[start + n :].any()
+
+
+def test_the_marker_is_cut_off_at_the_end_of_the_music():
+    # the spot is 10 ms before the end of the audio: only 10 of the 40 marker samples fit
+    mix = np.zeros(10 * SR)
+    s = listen.render_loop(mix, mix, time=9.99, sr=SR, marker_freq=200.0)
+    marker = s.signal[:, 1]
+    assert len(marker) == len(mix) - int(round((9.99 - listen.LOOP_BEFORE) * SR))
+    assert np.count_nonzero(marker) == 10
+    assert marker[-10] == pytest.approx(listen.MARKER_LEVEL)
+
+
+def test_a_spot_after_the_end_of_the_audio_gives_a_silent_snippet_not_an_error():
+    mix = np.zeros(10 * SR)
+    s = listen.render(mix, mix, time=50.0, sr=SR, marker_freq=200.0)
+    assert not s.signal.any()
+    assert len(s.signal) == int(listen.GAP * SR)  # no music, just the pause
+    s = listen.render(mix, mix, time=12.0, sr=SR, marker_freq=200.0)  # music, marker beyond it
+    assert not s.signal[:, 1].any()
+
+
+def test_the_passage_ends_where_the_shorter_of_mix_and_stem_ends():
+    long, short = np.full(10 * SR, 0.1), np.full(6 * SR, 0.1)
+    expected = 6 * SR - int(round((5.0 - listen.BEFORE) * SR))
+    for mix, stem in [(long, short), (short, long)]:
+        s = listen.render(mix, stem, time=5.0, sr=SR, marker_freq=200.0)
+        assert len(s.signal) == 2 * expected + int(listen.GAP * SR)
+
+
+def test_the_mix_is_added_to_the_stem_not_subtracted():
+    mix = np.zeros(10 * SR)
+    mix[5 * SR] = 0.5
+    s = listen.render(mix, np.zeros(10 * SR), time=5.0, sr=SR, marker_freq=200.0)
+    music = s.signal[:, 0]
+    assert music.max() == pytest.approx(listen.PEAK) and music.min() >= 0.0
+
+
+def test_a_short_loop_fades_over_its_whole_length_in_two_halves():
+    # 8 samples of constant music: the fade is half the passage, 4 samples, each way
+    stem = np.full(8, 0.3)
+    s = listen.render_loop(np.zeros(8), stem, time=0.004, sr=SR, marker_freq=200.0)
+    ramp = np.linspace(0.0, 1.0, 4)
+    np.testing.assert_allclose(
+        s.signal[:, 0], listen.PEAK * np.concatenate([ramp, ramp[::-1]]), atol=1e-12
+    )
+
+
+def test_a_loop_is_faded_by_the_fade_time_at_both_ends():
+    stem = np.full(10 * SR, 0.3)
+    s = listen.render_loop(np.zeros(10 * SR), stem, time=5.0, sr=SR, marker_freq=200.0)
+    music = s.signal[:, 0]
+    n = int(listen.FADE * SR)
+    ramp = np.linspace(0.0, 1.0, n)
+    np.testing.assert_allclose(music[:n], listen.PEAK * ramp, atol=1e-12)
+    np.testing.assert_allclose(music[-n:], listen.PEAK * ramp[::-1], atol=1e-12)
+    assert music[n] == pytest.approx(listen.PEAK)
+
+
+def test_a_snippet_is_written_into_folders_that_do_not_exist_yet(tmp_path):
+    s = listen.render(np.zeros(3 * SR), np.zeros(3 * SR), time=1.0, sr=SR, marker_freq=200.0)
+    path = listen.write(tmp_path / "a" / "b" / "spot.wav", s)
+    assert path.is_file()

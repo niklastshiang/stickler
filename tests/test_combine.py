@@ -104,3 +104,53 @@ def test_parts_with_notes_in_memory_are_used_directly():
     part = Record("own", "t1", "vote", "v", None, None, {}, {}, None, ((0.5, 36), (0.6, 38)))
     (out,) = combine.combine_records([part], [combo], SCHEME, read)
     assert list(out.notes) == [(0.5, 36)]
+
+
+def _meta_rec(sep, trans, sep_meta, trans_meta, track="t1"):
+    return Record("own", track, sep, trans, None, None, sep_meta, trans_meta, None, ((0.0, 36),))
+
+
+def test_a_combo_is_costed_by_its_distinct_separators_and_all_its_transcribers():
+    (combo,) = combine.parse_combos(
+        {"q": {"demucs+a": ["KD"], "demucs+b": ["SD"], "none+c": ["HH"], "none+d": ["CY"]}}, SCHEME
+    )
+    records = [
+        _meta_rec("demucs", "a", {"seconds": 2.0, "peak_rss_mb": 500}, {"seconds": 1.0}),
+        _meta_rec(
+            "demucs",
+            "b",
+            {"seconds": 2.0, "peak_rss_mb": 500},
+            {"seconds": 3.0, "peak_rss_mb": 200},
+        ),
+        _meta_rec("none", "c", {"seconds": 0.5}, {"seconds": 4.0, "device": "gpu"}),
+        _meta_rec("none", "d", {"seconds": 0.5}, {"device": "cpu"}),
+    ]
+    (out,) = combine.combine_records(records, [combo], SCHEME, read)
+    assert out.separator_meta == {"seconds": 2.5}
+    assert out.transcriber_meta == {"seconds": 8.0, "peak_rss_mb": 500.0, "device": "cpu+gpu"}
+
+
+def test_parts_without_timings_cost_nothing_and_use_no_device():
+    (combo,) = combine.parse_combos({"q": {"none+a": ["KD"], "demucs+b": ["SD"]}}, SCHEME)
+    records = [_meta_rec("none", "a", None, None), _meta_rec("demucs", "b", {}, {"device": ""})]
+    (out,) = combine.combine_records(records, [combo], SCHEME, read)
+    assert out.separator_meta == {"seconds": 0.0}
+    assert out.transcriber_meta == {"seconds": 0.0, "peak_rss_mb": 0.0, "device": ""}
+
+
+def test_a_failed_combo_has_no_notes_at_all():
+    (combo,) = combine.parse_combos({"q": {"none+adtof": ["HH"]}}, SCHEME)
+    (out,) = combine.combine_records([rec("none", "adtof", error="x")], [combo], SCHEME, read)
+    assert out.notes is None
+
+
+def test_tracks_without_any_part_are_skipped_not_the_rest():
+    (combo,) = combine.parse_combos({"q": {"none+adtof": ["HH"]}}, SCHEME)
+    records = [rec("other", "x", "a"), rec("none", "adtof", "b")]
+    out = combine.combine_records(records, [combo], SCHEME, read)
+    assert [(r.track, r.ok) for r in out] == [("b", True)]
+
+
+def test_a_class_taken_twice_names_both_pipelines():
+    with pytest.raises(ValueError, match=r"none\+adtof.*demucs\+adtof"):
+        combine.parse_combos({"q": {"none+adtof": ["KD"], "demucs+adtof": ["KD"]}}, SCHEME)

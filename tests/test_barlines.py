@@ -66,3 +66,43 @@ def test_a_tracker_on_half_or_double_the_beat_is_another_level():
     assert not barlines.same_beat_level(score, [k * 0.25 for k in range(8)])
     assert not barlines.same_beat_level(score, [k * 1.0 for k in range(8)])
     assert not barlines.same_beat_level(score, [1.0])
+
+
+def test_a_line_exactly_one_tolerance_outside_the_reference_still_counts():
+    ref = np.array([10.0, 12.0])
+    assert barlines.fit(ref, [10.0 - barlines.TOL, 12.0], []).recall == 1.0
+    assert barlines.fit(ref, [10.0, 12.0 + barlines.TOL], []).recall == 1.0
+
+
+def test_nothing_found_or_nothing_expected_scores_zero_on_that_side():
+    no_lines = barlines.fit(np.array([1.0]), [], [])
+    assert (no_lines.precision, no_lines.recall) == (0.0, 0.0)
+    no_ref = barlines.fit(np.array([]), [1.0], [])
+    assert (no_ref.precision, no_ref.recall) == (0.0, 0.0)
+
+
+def test_a_score_without_time_signatures_is_in_four_four():
+    assert barlines.usual_meter(_score([])) == (4, 4)
+
+
+def test_the_usual_meter_is_the_most_common_one():
+    assert barlines.usual_meter(_score([(3, 4), (4, 4), (3, 4)])) == (3, 4)
+
+
+def test_only_eighth_time_in_threes_has_a_dotted_beat():
+    assert barlines.beat_quarters(_score([(3, 4)] * 3)) == 1.0  # divisible by three, but quarters
+    assert barlines.beat_quarters(_score([(6, 8)] * 3)) == 1.5
+    assert barlines.beat_quarters(_score([(9, 8)] * 3)) == 1.5
+
+
+def test_two_beats_are_enough_to_compare_the_beat_level():
+    score = _score([(4, 4)], beats=np.array([0.0, 0.5]))
+    assert barlines.same_beat_level(score, [0.0, 0.5])
+    assert barlines.same_beat_level(_score([(4, 4)]), [0.0, 0.5])
+
+
+def test_the_edges_of_the_same_beat_level_belong_to_it():
+    score = _score([(4, 4)], beats=np.array([0.0, 1.0]))
+    low, high = barlines.SAME_LEVEL
+    assert barlines.same_beat_level(score, [0.0, low])
+    assert barlines.same_beat_level(score, [0.0, high])

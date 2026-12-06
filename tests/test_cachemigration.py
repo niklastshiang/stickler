@@ -158,3 +158,120 @@ def test_migrate_moves_entries_under_an_equivalent_digest(world, monkeypatch):
     monkeypatch.setattr(runner, "equivalent_digests", lambda s: ("0" * 40,) if s is spec else ())
     report = cachemigration.migrate(cache, reg, [mix], dry_run=True)
     assert report.orphaned == 0 and report.moved == 1
+
+
+@pytest.fixture
+def adapter_files(tmp_path):
+    """A bare adapter folder whose files the tests write themselves."""
+    folder = tmp_path / "bare"
+    folder.mkdir()
+    return adapters.AdapterSpec("bare", "transcribers", folder)
+
+
+def test_a_v1_key_is_sixteen_hex_digits_of_the_sha1_of_input_adapter_files_and_environment(
+    adapter_files,
+):
+    (adapter_files.path / "run.py").write_bytes(b"R")
+    (adapter_files.path / "pyproject.toml").write_bytes(b"P")
+    (adapter_files.path / "setup.py").write_bytes(b"S")
+    files = hashlib.sha1(b"RPS").hexdigest()
+    expected = hashlib.sha1(f"abc|bare|{files}|gpu|cuda".encode()).hexdigest()[:16]
+    assert cachemigration.legacy_key(adapter_files, "abc", "gpu|cuda") == expected
+    assert len(expected) == 16
+
+
+@pytest.mark.parametrize("name", ["run.py", "pyproject.toml", "setup.py"])
+def test_a_v1_key_follows_each_of_the_three_adapter_files(adapter_files, name):
+    for other in ("run.py", "pyproject.toml", "setup.py"):
+        (adapter_files.path / other).write_bytes(b"same")
+    before = cachemigration.legacy_key(adapter_files, "abc", "auto")
+    (adapter_files.path / name).write_bytes(b"changed")
+    assert cachemigration.legacy_key(adapter_files, "abc", "auto") != before
+
+
+def test_a_v1_key_ignores_other_files_and_missing_adapter_files(adapter_files):
+    (adapter_files.path / "run.py").write_bytes(b"R")
+    before = cachemigration.legacy_key(adapter_files, "abc", "auto")
+    (adapter_files.path / "notes.txt").write_bytes(b"x")
+    assert cachemigration.legacy_key(adapter_files, "abc", "auto") == before
+    assert cachemigration.legacy_key(adapter_files, "abd", "auto") != before
+    assert cachemigration.legacy_key(adapter_files, "abc", "cpu") != before
+
+
+def test_a_folder_set_aside_twice_under_one_name_gets_a_running_number(tmp_path):
+    aside = tmp_path / "_orphaned" / "dummy"
+    for payload in ("first", "second", "third"):
+        folder = tmp_path / "work" / "abc"
+        folder.mkdir(parents=True)
+        (folder / "f.txt").write_text(payload, encoding="utf-8")
+        cachemigration._set_aside(folder, aside)
+    assert sorted(p.name for p in aside.iterdir()) == ["abc", "abc-1", "abc-2"]
+    assert [
+        (aside / n / "f.txt").read_text(encoding="utf-8")
+        for n in sorted(p.name for p in aside.iterdir())
+    ] == [
+        "first",
+        "second",
+        "third",
+    ]
+    assert not (tmp_path / "work" / "abc").exists()
+
+
+def test_every_duplicate_entry_is_counted_as_superseded(world, tmp_path):
+    reg, mix = world["registry"], world["mix"]
+    cache = tmp_path / "dupes"
+    spec = reg["dummy"]
+    sha = _sha1(mix)
+    for env in ("auto", "gpu|cuda", "gpu|rocm"):
+        entry = cache / "dummy" / cachemigration.legacy_key(spec, sha, env)
+        entry.mkdir(parents=True)
+        (entry / "drums.mid").write_bytes(env.encode())
+    report = cachemigration.migrate(cache, reg, [mix])
+    assert (report.moved, report.superseded, report.orphaned) == (1, 2, 0)
+    assert (runner.cache_dir_for(cache, spec, mix) / "drums.mid").read_bytes() == b"auto"
+    assert len(list((cache / "_superseded" / "dummy").iterdir())) == 2
+
+
+def test_an_entry_named_twice_in_the_old_names_is_moved_once(world, tmp_path, monkeypatch):
+    """The snapshot's previous digest may also be listed in digests.yaml."""
+    reg, mix = world["registry"], world["mix"]
+    spec, cache = reg["dummy"], tmp_path / "twice"
+    old_digest = "0" * 40
+    old = cache / "dummy" / runner.cache_key(spec, _sha1(mix), old_digest)
+    old.mkdir(parents=True)
+    (old / "drums.mid").write_bytes(b"midi")
+    monkeypatch.setattr(runner, "equivalent_digests", lambda s: (old_digest,))
+    report = cachemigration.migrate(
+        cache, reg, [mix], previous_digests={"dummy": old_digest}, dry_run=False
+    )
+    assert (report.moved, report.superseded, report.orphaned) == (1, 0, 0)
+    assert (runner.cache_dir_for(cache, spec, mix) / "drums.mid").read_bytes() == b"midi"
+    assert not (cache / "_superseded").exists()
+
+
+def test_the_current_key_is_never_set_aside_as_a_duplicate_of_itself(world, monkeypatch):
+    reg, cache, mix = world["registry"], world["cache"], world["mix"]
+    cachemigration.migrate(cache, reg, [mix])
+    spec = reg["dummy"]
+    monkeypatch.setattr(runner, "equivalent_digests", lambda s: (runner.code_digest(s),))
+    again = cachemigration.migrate(cache, reg, [mix])
+    assert (again.moved, again.superseded, again.orphaned) == (0, 0, 0)
+    assert (runner.cache_dir_for(world["cache"], spec, mix) / "drums.mid").is_file()
+
+
+def test_the_snapshot_is_indented_json_with_the_definition_and_a_trailing_newline(world, tmp_path):
+    path = tmp_path / "snap.json"
+    cachemigration.save_digests(path, world["registry"])
+    text = path.read_text(encoding="utf-8")
+    assert text.endswith("}\n") and text.startswith('{\n "definition": ')
+    snapshot = json.loads(text)
+    assert snapshot["definition"] == runner.DIGEST_DEFINITION
+    assert snapshot["digests"] == cachemigration.digests(world["registry"])
+    assert text == json.dumps(snapshot, indent=1) + "\n"
+
+
+def test_a_refused_snapshot_points_to_the_digests_file(tmp_path):
+    path = tmp_path / "old.json"
+    path.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"src/stickler/digests\.yaml"):
+        cachemigration.load_digests(path)

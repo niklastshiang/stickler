@@ -478,7 +478,7 @@ def corrected_grid(
     if tempo == "half" and len(b) > 1:
         kept = b[first % 2 :: 2]
         if first % 2:  # beat 0 would be dropped: extend the grid back by one (half) beat
-            kept.insert(0, b[1] - (b[3] - b[1]) if len(b) > 3 else 2 * b[1] - b[0])
+            kept.insert(0, b[1] - (b[3] - b[1] if len(b) > 3 else 2 * (b[1] - b[0])))
         b, first = kept, (first + 1) // 2
     elif tempo == "double":
         mids = [(x + y) / 2 for x, y in zip(b, b[1:], strict=False)]

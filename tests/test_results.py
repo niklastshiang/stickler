@@ -83,3 +83,72 @@ def test_summary_without_new_columns_still_works():
 def test_write_csv_empty(tmp_path):
     write_csv(tmp_path / "leer.csv", [])
     assert (tmp_path / "leer.csv").read_text(encoding="utf-8") == ""
+
+
+def test_a_class_without_a_true_positive_scores_zero():
+    (s,) = summarize([row("a", "KD", 0, 3, 0)])
+    assert s["f1_KD"] == 0.0 and s["micro_f1"] == 0.0
+
+
+def test_separation_seconds_are_summed_over_the_tracks():
+    rows = [row(t, "micro", 1, 0, 0) | {"sep_seconds": s} for t, s in (("a", 1.5), ("b", 2.0))]
+    (s,) = summarize(rows)
+    assert s["sep_seconds"] == pytest.approx(3.5)
+
+
+def test_every_track_with_an_error_is_counted_once():
+    rows = [
+        row("a", "", 0, 0, 0, error="x"),
+        row("a", "", 0, 0, 0, error="y"),
+        row("b", "", 0, 0, 0, error="z"),
+    ]
+    (s,) = summarize(rows)
+    assert s["errors"] == 2 and s["tracks"] == 0
+
+
+def test_rows_after_an_error_row_still_count():
+    rows = [row("a", "", 0, 0, 0, error="x"), row("b", "KD", 2, 0, 0), row("b", "micro", 2, 0, 0)]
+    (s,) = summarize(rows)
+    assert s["errors"] == 1 and s["tracks"] == 1 and s["f1_KD"] == 1.0
+
+
+def test_the_macro_row_of_a_track_is_no_class():
+    (s,) = summarize([row("a", "KD", 1, 0, 0), row("a", "macro", 5, 5, 5)])
+    assert "f1_macro" not in s and s["micro_f1"] == 1.0
+
+
+def test_macro_f1_leaves_out_classes_without_reference_hits():
+    # TT only has a false positive: no reference hit, so it is not part of the mean
+    rows = [row("a", "KD", 1, 0, 0), row("a", "SD", 0, 0, 1), row("a", "TT", 0, 1, 0)]
+    (s,) = summarize(rows)
+    assert s["f1_TT"] == 0.0 and s["macro_f1"] == pytest.approx(0.5)  # (1 + 0) / 2
+
+
+def test_macro_f1_counts_a_class_with_a_single_reference_hit():
+    (s,) = summarize([row("a", "KD", 1, 0, 0), row("a", "TT", 0, 4, 0)])
+    assert s["macro_f1"] == 1.0
+
+
+def test_a_combination_with_only_errors_scores_zero():
+    (s,) = summarize([row("a", "", 0, 0, 0, error="kaputt")])
+    assert (s["macro_f1"], s["micro_f1"], s["tracks"], s["errors"]) == (0.0, 0.0, 0, 1)
+    assert s["sep_seconds"] == 0.0 and s["device"] == ""
+
+
+def test_combinations_are_kept_apart_by_dataset_separator_transcriber_and_scheme():
+    rows = [row("a", "KD", 1, 0, 0), row("a", "KD", 0, 1, 0) | {"transcriber": "other"}]
+    assert sorted(s["transcriber"] for s in summarize(rows)) == ["other", "t"]
+
+
+def test_write_csv_creates_every_missing_parent_folder(tmp_path):
+    path = tmp_path / "a" / "b" / "m.csv"
+    write_csv(path, ROWS)
+    assert path.is_file()
+    write_csv(tmp_path / "c" / "d" / "leer.csv", [])
+    assert (tmp_path / "c" / "d" / "leer.csv").is_file()
+
+
+def test_write_csv_is_utf8_with_a_header_and_csv_line_ends(tmp_path):
+    path = tmp_path / "m.csv"
+    write_csv(path, [{"track": "Café ü", "n": 1}, {"track": "b", "n": 2}])
+    assert path.read_bytes() == "track,n\r\nCafé ü,1\r\nb,2\r\n".encode()

@@ -2121,3 +2121,11 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [ ] **Task 281: `api.transcribe_piano` and `stickler piano`** (M): `src/stickler/piano.py` (notes from `piano.mid`), `PianoTranscription`, cache, steps, progress, cancellation, `mode_ready("piano")`, the command; tests with fake adapters.
 - [ ] **Task 282: the figures hold, sizes and the platforms** (S): `stickler piano` on the two exact mixes (F1 within 0.005, time within 15 %), `docs/requirements.md`, both model workflows (Mac, Windows) with the two adapters.
 - [ ] Transkun's weights: their licence asked of the author (before the release that brings the piano).
+
+## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
+
+- [x] **mutmut on `src/stickler`** (2026-12-05): 12,449 mutants, about 79 % caught; `[tool.mutmut]` in `pyproject.toml`, mutmut in the dependency group `mutation`, hypothesis in `dev`. A first run died on a mutant of `align._normalize_beats` that grows a list without end (16 GB, the terminal session ended); the runs since have a memory limit.
+- [x] **Tests from the survivors** (2026-12-05/06): every core module, partly written by subagents and checked one by one; 2,240 tests instead of 1,459, 11 of them Hypothesis properties, Windows-only paths skipped with their reason. `scripts/check.sh task` in 71 s.
+- [x] **A bug found by the properties:** `notation.corrected_grid` with half tempo put the beat added before a song of three beats or fewer after its second beat; fixed, with an exact test and the property "a corrected grid still rises".
+- [x] **The second run** (2026-12-06): 475 survivors, 95.9 % caught (11,935 of 12,449); each survivor rerun on its own to rule out stale results. Those left behave like the original, shift a limit no rule fixes, or differ only on a tie.
+- [x] **The owner's decision** (2026-12-06): "lauf nur vor Releases und nur von neuem Code", 85 % like coverage. `scripts/mutation_gate.py` (`run`, `gate`, `list`) with its tests; ADR 0009, ADR 0006's release steps, CONSTRAINTS.md "Mutation", SPEC.md "Testing Strategy". First gate against `v15` (only `corrected_grid` new): 101 of 107 mutants (94.4 %), after two sharper tests of the fix; the six left behave like the original.
