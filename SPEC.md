@@ -6303,12 +6303,23 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    the downbeats, a pickup bar), `corrected_grid` and the reader's tempo corrections, compound
    time, and per beat sixteenths or eighth triplets where they fit clearly better (`quantize`'s
    rule; a chord's notes share their beat's grid). One time signature per song, as for the drums.
+   Built (task 285): Beat This! misses beats where the band is quiet and the piano plays on
+   (What I've Done: five beats in one at 179.6 s, 26 in the song), and the piano's notes there
+   shared too few slots (4.5 % of the song's notes lost); the piano's grid fills such gaps with
+   even beats where an interval is a whole multiple of the beats around it (a rubato intro, 1.6
+   beats, is kept). Every note of both exact mixes then finds its place. The drums' grid is not
+   changed.
 2. **The hands** are split as in the spike, with two changes: the hand's place follows the median
    of its last notes instead of a running mean, so one stray note does not move it; and a note
    more than an octave outside both hands' recent range, alone at its moment and short (under a
    beat), is dropped as a detection error. The figure: on the exact mixes at least 97 % of the
    correctly detected notes on the right staff, and the dropped notes mostly false ones (more
    than half of them), the note F1 of what is written not lower by more than 0.005.
+   Built (task 285, `scripts/piano_notation_check.py`): the median of the last 12 notes, 98.3 %
+   (dsmn) and 99.0 % (wid); the spike's running mean 97.1 % and 99.5 %, means and medians of 4 to
+   16 notes between 95.1 % and 98.3 %. **No note is dropped:** the rule for stray notes caught no
+   false note on the exact mixes, only correct ones (3 to 6), so it failed its own figure and was
+   left out. Whether stray low notes remain on the own songs, the owner's PDFs show.
 3. **Two voices per hand at most.** A note held for at least a beat while the same hand strikes
    at least two other notes goes into the hand's second voice (upper staff: voice 1 stems up,
    voice 2 stems down; the same on the lower staff); otherwise the hand has one voice and its
@@ -6338,8 +6349,9 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    only (Gould 78–81).
 6. **Clefs and octaves:** treble for the right hand, bass for the left, no change of clef and no
    octave sign in this module; ledger lines as far as the notes go (Gould 32–33: single notes and
-   chords on ledger lines show the leap). Measured on the five own songs before the build; an
-   octave sign comes later if a song needs more than four ledger lines over a phrase.
+   chords on ledger lines show the leap). Measured on the five own songs (task 285): one note of
+   about 5,000 needs more than four ledger lines (Don't Stop Me Now, the left hand); no octave
+   sign is needed.
 7. **Beams and tuplets** as `piano-rules.md` says (one beat per beam where in doubt, the inner
    beam of sixteenths broken at the eighth, a triplet with its own beam), written explicitly
    because Verovio does not beam by itself.
@@ -6405,8 +6417,8 @@ tests/test_piano_notation.py       # a test per rule of piano-rules.md
 **Success criteria.**
 1. `stickler notate --instrument piano` writes MusicXML and a PDF for each of the five own songs,
    read without error by Verovio and MuseScore.
-2. On the exact mixes: hands ≥ 97 %, notes written ≥ 97 % of the transcribed, F1 of the written
-   notes within 0.005 of the transcription's.
+2. On the exact mixes: hands ≥ 97 %, notes written ≥ 97 % of the transcribed (no note is dropped
+   since task 285, so the F1 of what is written is the transcription's).
 3. The owner judges the five PDFs readable (no octave jumps in the left hand, no rests between
    every bass note, a held note under moving ones in its own voice).
 4. `scripts/check.sh task` green, the drums' MusicXML unchanged, the `mac` and `win` workflows
