@@ -2121,6 +2121,15 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **Task 281: `api.transcribe_piano` and `stickler piano`** (M): `src/stickler/piano.py` (notes from `piano.mid`), `PianoTranscription`, cache, steps, progress, cancellation, `mode_ready("piano")`, the command; tests with fake adapters.
 - [x] **Task 282: the figures hold, sizes and the platforms** (S): `stickler piano` on the two exact mixes (F1 within 0.005, time within 15 %), `docs/requirements.md`, both model workflows (Mac, Windows) with the two adapters.
 - [x] Transkun's weights: not asked of the author; used as they are (owner, 2026-12-06: "nein, wir verwenden es so"; SPEC.md, module `piano-adapter`, decision 2).
+- [x] `piano-notation` specified and approved (SPEC.md "Module `piano-notation`", the owner's three answers 2026-12-06: key and spelling built by us, ps13 ported; a general "Ped." only; `notate --instrument piano` in this module). The piano comes in one release, once it is finished ("Piano", decision 6, changed 2026-12-06).
+- [ ] **Task 283: the drums' sheet guarded** (S): a snapshot test of the drums' MusicXML (4/4 with a pickup, 6/8, triplets, simplified with repeat signs, both styles), taken before `notation.py` changes.
+- [ ] **Task 284: key and spelling** (S): `src/stickler/spelling.py`, Krumhansl–Kessler key and ps13 ported from partitura 1.9.0 (source and Apache 2.0 named); partitura as a development dependency; tests against partitura note for note and per rule.
+- [ ] **Task 285: grid and hands** (M): `src/stickler/piano_notation.py`, the piano's notes on the drums' grid (onset and end, a chord's grid shared), the hands (reach, the median of the last notes, a stray note dropped); `scripts/piano_notation_check.py` (hands, dropped notes on the exact mixes; the notes' range per hand on the five own songs, for the ledger lines).
+- [ ] **Task 286: voices, values, ties and rests** (M): two voices per hand, a chord's one value, written lengths (the convenient length), values and rests after Gould (166–171, 159–162), compound time.
+- [ ] **Task 287: the grand staff in MusicXML** (M): two staves, voices, beams, triplets, key signature, explicit accidentals per bar, staff and octave, ties, the general "Ped.", the bar map (`Engraving`); read by Verovio, every voice's bar adds up.
+- [ ] **Task 288: simplify and repeat signs for the piano** (S): the drums' `simplify` and repeat blocks on both staves' written bars.
+- [ ] **Task 289: `notate --instrument piano`** (S): `api.notate(instrument="piano")`, `<song>.piano.musicxml` and its PDF via MuseScore, the command line; tests with fake adapters.
+- [ ] **Task 290: the figures and the owner's PDFs** (S): on the exact mixes hands ≥ 97 %, notes written ≥ 97 %, F1 of the written notes within 0.005; the five own songs' PDFs for the owner.
 
 ## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
 

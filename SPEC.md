@@ -6271,11 +6271,11 @@ song (My Immortal, 4:28, on a busy laptop): 1171 notes, `piano.mid` and `piano.w
 Both model workflows set up and run the two adapters on macOS
 and Windows; the drum adapters' digests are unchanged.
 
-### Module `piano-notation` (proposed 2026-12-06)
+### Module `piano-notation` (approved 2026-12-06)
 
-> Status: **proposed** by Claude on 2026-12-06, after the owner's "Können wir auch so
-> weitermachen? Mit was anderem?" and the decision to release the piano only when it is finished
-> ("Piano", decision 6); waits for the owner's answers at the end. Built on `piano-adapter`:
+> Status: **approved** by the owner on 2026-12-06 (the three answers at the end); nothing built.
+> Proposed by Claude the same day, after the owner's "Können wir auch so weitermachen? Mit was
+> anderem?" and the decision to release the piano only when it is finished ("Piano", decision 6). Built on `piano-adapter`:
 > `api.transcribe_piano` gives the notes, the pedal and the song's beats.
 
 **Objective.** The piano's notes become sheet music for two staves (the grand staff, decision 1)
@@ -6322,13 +6322,17 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    (eighth–quarter–eighth, quarter–half–quarter in 4/4, sixteenth–eighth–sixteenth; 166–171).
    Rests as notes of the same value would be, none across the middle of a 4/4 bar, a whole-bar
    rest for an empty bar (159–162).
-5. **Key and spelling, without a new dependency:** one key per song from the notes' durations per
-   pitch class against the Krumhansl–Kessler profiles; the notes of the key spelled from it, the
-   others by Gould's rules (sharps going up and flats going down in chromatic steps; otherwise the
-   spelling nearer the key on the circle of fifths; 85). Accidentals written explicitly per bar,
-   staff and octave, a tie carrying one over the bar line for the tied note only (78–81). The spike
-   took partitura for this (right on both songs); a dependency of the core for about a hundred
-   lines is not worth it (question 1).
+5. **Key and spelling, as partitura does them, without partitura in the apps** (decision 1): the
+   key signature from the notes' durations per pitch class against the 24 Krumhansl–Kessler
+   profiles (the highest correlation; partitura's `estimate_key`); each note's spelling by
+   Meredith's ps13 (2006) as partitura 1.9.0 implements it (`ps13s1`: per note, the tonics its
+   10 notes before and 40 after support decide its letter name, so a modulation or a borrowed
+   chord is spelled in its own key), ported to `stickler/spelling.py` with its source and
+   licence (Apache 2.0) named. partitura is a development dependency only: a test compares the
+   port note for note with partitura. In the apps it would bring scipy, lxml, xmlschema and
+   lark-parser into all seven packages for about 150 lines of numpy. Accidentals written
+   explicitly per bar, staff and octave, a tie carrying one over the bar line for the tied note
+   only (Gould 78–81).
 6. **Clefs and octaves:** treble for the right hand, bass for the left, no change of clef and no
    octave sign in this module; ledger lines as far as the notes go (Gould 32–33: single notes and
    chords on ledger lines show the leap). Measured on the five own songs before the build; an
@@ -6336,7 +6340,7 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
 7. **Beams and tuplets** as `piano-rules.md` says (one beat per beam where in doubt, the inner
    beam of sixteenths broken at the eighth, a triplet with its own beam), written explicitly
    because Verovio does not beam by itself.
-8. **The pedal** (question 2): a general "Ped." below the first bar where the pedal is down in
+8. **The pedal** (decision 2): a general "Ped." below the first bar where the pedal is down in
    most of the song, no detailed marks (Gould 332–336 prefers the general instruction). The
    pedal's length goes into the written lengths through assumption 4.
 9. **Simplify and repeat signs** as for the drums (`simplify`, `_repeat_blocks`), on the bar's
@@ -6346,8 +6350,8 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
     `engrave_piano(notes, pedal, beats, downbeats, *, title, artist, simplify_bars, repeats,
     divided_in) -> Engraving` (the drums' dataclass: MusicXML, bar map, tempo, metre, notes), and
     `api.notate(audio, instrument="piano", ...)` with `stickler notate --instrument piano`, which
-    writes `<song>.piano.musicxml` and its PDF (question 3; the capability map had the command in
-    `piano-benchmark`). `notate`'s default stays the drums, unchanged.
+    writes `<song>.piano.musicxml` and its PDF (decision 3; the capability map had the command in
+    `piano-benchmark`, which now adds only the figures). `notate`'s default stays the drums, unchanged.
 
 **Commands.**
 ```bash
@@ -6358,7 +6362,8 @@ uv run python scripts/piano_notation_check.py                 # the figures of a
 
 **Project structure (additions).**
 ```
-src/stickler/piano_notation.py     # hands, voices, values, rests, key, spelling, MusicXML
+src/stickler/piano_notation.py     # hands, voices, values, rests, MusicXML
+src/stickler/spelling.py           # key (Krumhansl–Kessler) and spelling (ps13, ported from partitura)
 src/stickler/notation.py           # shared parts moved out where the piano needs them, unchanged in output
 src/stickler/api.py, cli.py        # notate(instrument="piano"), --instrument
 scripts/piano_notation_check.py    # hands, dropped notes and kept notes on the exact mixes
@@ -6371,7 +6376,10 @@ tests/test_piano_notation.py       # a test per rule of piano-rules.md
   middle of a 4/4 bar, the three one-value figures, compound time), rests (a whole-bar rest, no
   rest across beats 2 and 3), the key (C major, A minor, F major, E♭ major from scales and
   cadences), spelling (chromatic steps up and down, accidentals per bar, staff and octave, a tie
-  over the bar line), beams and triplets.
+  over the bar line), beams and triplets. The port of ps13 and the key against partitura (a
+  development dependency): the same names note for note on generated note lists (scales,
+  chromatic runs, a modulation) and, outside the test suite, on the exact references and the
+  five own songs.
 - **The MusicXML** is read by Verovio (the app's engraving) and by MuseScore in CI without an
   error; every bar of both staves adds up to its time signature in every voice.
 - **The figures** of assumption 2 on the exact mixes, and the notes kept: at least 97 % of the
@@ -6386,7 +6394,7 @@ tests/test_piano_notation.py       # a test per rule of piano-rules.md
 
 **Boundaries.**
 - **Always:** each rule tested on its own; the drums' sheet, figures and cache unchanged.
-- **Ask first:** a new dependency of the core; chord symbols; octave signs or clef changes;
+- **Ask first:** a new dependency of the core or the apps (partitura stays a development one); chord symbols; octave signs or clef changes;
   fingering, dynamics or articulation.
 - **Never:** a figure from a fan MIDI reported as accuracy; notes added that the transcription
   does not have.
@@ -6401,14 +6409,13 @@ tests/test_piano_notation.py       # a test per rule of piano-rules.md
 4. `scripts/check.sh task` green, the drums' MusicXML unchanged, the `mac` and `win` workflows
    green.
 
-**Questions to the owner.**
-1. **Key and spelling written by us** (about a hundred lines, no new dependency in the core), not
-   with partitura as in the spike? Recommendation: yes.
-2. **The pedal:** only a general "Ped." where the pedal is down in most of the song, no detailed
-   marks? Recommendation: yes; detailed marks are rarely right from a detected pedal and crowd the
-   sheet.
-3. **`stickler notate --instrument piano` already in this module** (so you can judge the PDFs),
-   not in `piano-benchmark`? Recommendation: yes; the benchmark then adds only the figures.
+**Decisions (owner, 2026-12-06).**
+1. **Key and spelling built by us** ("Falls es keine Vorteile gibt, selbst bauen"), after asking
+   what partitura does and whether it is better: its key is the same Krumhansl–Kessler
+   correlation; its spelling (ps13) is better than one key per song with rules, so ps13 is ported
+   (assumption 5), with the same quality and without partitura's dependencies in the apps.
+2. **The pedal:** a general "Ped." only, no detailed marks ("ja").
+3. **`stickler notate --instrument piano` in this module** ("ja").
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
