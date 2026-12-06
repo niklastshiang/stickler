@@ -6045,7 +6045,7 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
 
 ### Module `piano-measure` (approved 2026-12-05)
 
-> Status: **built and measured** (2026-12-05); the result below, one question to the owner. Approved
+> Status: **built and measured** (2026-12-05); the result and the owner's answers below. Approved
 > when the owner asked for this spec and for building it without a further stop ("Ja, schreib die
 > piano-measure Spec und danach build auto", 2026-12-05).
 
@@ -6062,10 +6062,11 @@ else running.
 - **Question to the owner (the rule does not give it):** BS-Roformer-SW covers each sample with
   two windows (its config's `num_overlap: 2`). With one window, measured after the rule's figures
   on the exact mixes, the analysis takes about **10 minutes** at a note F1 of 0.886 and 0.897
-  (two windows: 0.888 and 0.904), the low register the same (0.46 and 0.70). Proposal: one
-  window for the app. A separator that is fast enough and as good was not found among the
-  measured ones; looking for another (a piano-only RoFormer, for example) would be "a model
-  beyond these four" and is asked first too.
+  (two windows: 0.888 and 0.904), the low register the same (0.46 and 0.70).
+- **Owner (2026-12-06):** one window for the app ("ja"), and look for a faster piano separator
+  beyond the four measured ("ja"). The search follows the rules for models (open source,
+  actively maintained, checked on the web); a candidate is measured as these were, on the same
+  mixes and laptop, before it replaces RoFormer.
 
 **Objective.** Decide the piano's separator and transcriber with figures, as decisions 2 and 3
 ask: the whole piano analysis should take a few minutes on a laptop, longer only where no other
