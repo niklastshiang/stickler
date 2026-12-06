@@ -6067,6 +6067,15 @@ else running.
   beyond the four measured ("ja"). The search follows the rules for models (open source,
   actively maintained, checked on the web); a candidate is measured as these were, on the same
   mixes and laptop, before it replaces RoFormer.
+- **The search (2026-12-06):** audio-separator's list (0.48.0) has no piano model beyond the two
+  measured; ZFTurbo's Music-Source-Separation-Training lists none of its own; the models above
+  BS-Roformer-SW on MVSEP's piano leaderboard have no open weights. The one open piano-only model
+  found, `tjpurdy/Piano-Separation-Model-small` (a BS-RoFormer of 17 MB, CC BY-NC 4.0, updated
+  2026-04), takes the analysis to about **3.7 minutes**, but loses notes: F1 0.830 and 0.744
+  (RoFormer with one window 0.886 and 0.897), the low register 0.47 and 0.39, under success
+  criterion 1's 0.85 on both mixes. **RoFormer with one window stays**, about 10 minutes for a
+  4-minute song; the app says the piano takes longer. A faster separator is looked for again
+  when a new open piano model appears.
 
 **Objective.** Decide the piano's separator and transcriber with figures, as decisions 2 and 3
 ask: the whole piano analysis should take a few minutes on a laptop, longer only where no other

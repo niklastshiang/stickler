@@ -61,13 +61,15 @@ The rule, fixed before the figures (SPEC.md): at most 5 minutes for a 4-minute s
 - separator roformer: htdemucs_6s F1 0.533, 0.162 against RoFormer 0.888, 0.904 (needs ≥ 0.85 and at most 0.03 below)
 - the analysis takes 17.9 min, longer than a few; no other pipeline is both faster and as good
 
-## Addendum: RoFormer with one window
+## Addenda: faster separators
 
-Measured after the figures above, as the owner allows a longer analysis only when there is no alternative. BS-Roformer-SW covers each sample with two windows (its config's `num_overlap: 2`); with 1 the separation does half the work. RoFormer + Transkun V2 on the exact mixes, the same laptop:
+Measured after the figures above, as the owner allows a longer analysis only when there is no alternative, on the exact mixes with Transkun V2 and the same laptop. **RoFormer, one window:** BS-Roformer-SW covers each sample with two windows (its config's `num_overlap: 2`); with 1 the separation does half the work. **Piano-only small model:** [tjpurdy/Piano-Separation-Model-small](https://huggingface.co/tjpurdy/Piano-Separation-Model-small) at revision `d9b10d7`, a BS-RoFormer of 17 MB trained on the piano alone (CC BY-NC 4.0), through its own `inference.py` (overlap 0.25).
 
-| Mix | Windows | Precision | Recall | F1 | Below C3 | Minutes for 4 minutes |
-|---|---:|---:|---:|---:|---:|---:|
-| Don't Stop Me Now over Everlong | 2 | 0.939 | 0.841 | **0.888** | 0.47 | 18.8 |
-| | 1 | 0.937 | 0.841 | **0.886** | 0.46 | 9.9 |
-| What I've Done (live) over Highway to Hell | 2 | 0.989 | 0.833 | **0.904** | 0.71 | 17.5 |
-| | 1 | 0.984 | 0.824 | **0.897** | 0.70 | 10.2 |
+| Mix | Separator | Notes | Precision | Recall | F1 | Below C3 | Separation | Minutes for 4 minutes |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Don't Stop Me Now over Everlong | RoFormer, two windows | 1636 | 0.939 | 0.841 | **0.888** | 0.47 | 957 s | 18.8 |
+|  | RoFormer, one window | 1640 | 0.937 | 0.841 | **0.886** | 0.46 | 471 s | 9.9 |
+|  | Piano-only small model | 1799 | 0.836 | 0.823 | **0.830** | 0.47 | 134 s | 3.9 |
+| What I've Done (live) over Highway to Hell | RoFormer, two windows | 1122 | 0.989 | 0.833 | **0.904** | 0.71 | 844 s | 17.5 |
+|  | RoFormer, one window | 1117 | 0.984 | 0.824 | **0.897** | 0.70 | 462 s | 10.2 |
+|  | Piano-only small model | 1139 | 0.807 | 0.689 | **0.744** | 0.39 | 113 s | 3.5 |

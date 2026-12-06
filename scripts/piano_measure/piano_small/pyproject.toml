@@ -1,0 +1,27 @@
+# The environment for tjpurdy's small piano separator in piano-measure (SPEC.md "Piano", module
+# `piano-measure`, the owner's "look for a faster piano separator", 2026-12-06). The model's own
+# inference.py, its config and its weights are fetched at a fixed revision into the cache, never
+# into the repository (huggingface.co/tjpurdy/Piano-Separation-Model-small, CC BY-NC 4.0).
+[project]
+name = "stickler-piano-measure-piano-small"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [  # as its model card lists them
+    "torch>=2.3",
+    "einops",
+    "rotary-embedding-torch",
+    "numpy",
+    "soundfile",
+    "safetensors",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

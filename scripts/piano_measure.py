@@ -25,8 +25,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -67,9 +69,17 @@ FEW_MINUTES = 300.0  # seconds for the whole piano analysis of a 4-minute song
 F1_FLOOR = 0.85  # success criterion 1 of the module `piano`
 SEPARATOR_MARGIN = 0.03  # htdemucs_6s may be this much below RoFormer
 TRANSCRIBER_MARGIN = 0.02  # ByteDance may be this much below Transkun
-# Added after the figures, as the owner's "longer only without an alternative" asks: RoFormer
-# with one window per sample instead of BS-Roformer-SW's own two, on the exact mixes
+# Added after the figures, as the owner's "longer only without an alternative" asks, measured on
+# the exact mixes with Transkun V2: RoFormer with one window per sample instead of BS-Roformer-SW's
+# own two, and a small piano-only BS-RoFormer (the owner's "look for a faster one", 2026-12-06)
 ONE_WINDOW = 1
+SMALL = "tjpurdy/Piano-Separation-Model-small"  # CC BY-NC 4.0, weights never in the repository
+SMALL_REVISION = "d9b10d71a9c24e116bd7404577cd2bfa67e4f67f"
+SMALL_FILES = ("config.json", "model.safetensors", "inference.py")
+ADDENDA = {
+    f"roformer@{ONE_WINDOW}": "RoFormer, one window",
+    "piano_small": "Piano-only small model",
+}
 
 
 # ---------------------------------------------------------------- notes and figures
@@ -260,7 +270,42 @@ def _timed(command: list[str], **kwargs) -> float:
     return time.monotonic() - start
 
 
+def _small_model() -> Path:
+    """The small piano model's files at the pinned revision, in the cache."""
+    folder = CACHE / "piano-small" / SMALL_REVISION
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in SMALL_FILES:
+        if not (folder / name).exists():
+            url = f"https://huggingface.co/{SMALL}/resolve/{SMALL_REVISION}/{name}"
+            subprocess.run(["curl", "-sfL", "-o", str(folder / name), url], check=True)
+    return folder
+
+
+def separate_small(audio: Path, out: Path) -> float:
+    """The small piano model through its own inference.py (read before its first run)."""
+    model = _small_model()
+    with tempfile.TemporaryDirectory() as tmp:
+        command = [
+            _python(HERE / "piano_small"),
+            "-I",
+            str(model / "inference.py"),
+            "--input_dir",
+            str(audio),
+            "--output_dir",
+            tmp,
+            "--checkpoint_path",
+            str(model / "model.safetensors"),
+            "--config_path",
+            str(model / "config.json"),
+        ]
+        took = _timed(command)
+        shutil.move(Path(tmp) / f"{audio.stem}_Piano.wav", out)
+    return took
+
+
 def separate(separator: str, audio: Path, out: Path, overlap: int | None = None) -> float:
+    if separator == "piano_small":
+        return separate_small(audio, out)
     script = HERE / "separate.py"
     if separator == "htdemucs_6s":
         environment = ROOT / "adapters" / "separators" / "demucs"
@@ -351,18 +396,21 @@ def run_all(log: Callable[[str], None] = print) -> dict:
                     lambda t=transcriber, s=stem, o=out: transcribe(t, s, o),
                 )
     for name in EXACT:
-        stem = DATA / name / f"roformer@{ONE_WINDOW}.wav"
-        stage(
-            f"{name}/roformer@{ONE_WINDOW}",
-            stem,
-            lambda a=songs[name], o=stem: separate("roformer", a, o, ONE_WINDOW),
-        )
-        out = DATA / name / f"roformer@{ONE_WINDOW}.transkun.mid"
-        stage(
-            f"{name}/roformer@{ONE_WINDOW}/transkun",
-            out,
-            lambda s=stem, o=out: transcribe("transkun", s, o),
-        )
+        for addendum in ADDENDA:
+            separator, _, windows = addendum.partition("@")
+            overlap = int(windows) if windows else None
+            stem = DATA / name / f"{addendum}.wav"
+            stage(
+                f"{name}/{addendum}",
+                stem,
+                lambda s=separator, a=songs[name], o=stem, w=overlap: separate(s, a, o, w),
+            )
+            out = DATA / name / f"{addendum}.transkun.mid"
+            stage(
+                f"{name}/{addendum}/transkun",
+                out,
+                lambda s=stem, o=out: transcribe("transkun", s, o),
+            )
     times_path.write_text(json.dumps(times, indent=1, sort_keys=True))
     return times
 
@@ -418,32 +466,28 @@ def evaluate(times: dict) -> dict:
                 ]
     results = {"exact": exact, "own": own, "minutes": minutes, "stages": stages}
     results["decision"] = decide(results)
-    results["one_window"] = one_window(times)
+    results["addenda"] = addenda(times)
     return results
 
 
-def one_window(times: dict) -> dict:
-    """RoFormer with one window and Transkun V2 on the exact mixes, beside two windows."""
+def addenda(times: dict) -> dict:
+    """The addenda's separators with Transkun V2 on the exact mixes, beside RoFormer's."""
     figures: dict = {}
     for name in EXACT:
         reference = read_midi(INPUT / f"{name}.ref.mid")
         shift = offset(reference, read_midi(DATA / name / "clean.transkun.mid"))
-        estimate = read_midi(DATA / name / f"roformer@{ONE_WINDOW}.transkun.mid")
-        key = f"{name}/roformer@{ONE_WINDOW}"
-        figures[name] = scores(reference, estimate, shift) | {
-            "low": low_share(reference, estimate, shift),
-            "notes": len(estimate),
-            "separate_s": times[key],
-            "minutes": per_four_minutes(
-                times[key] + times[f"{key}/transkun"], times[f"{name}/duration"]
-            )
-            / 60,
-            "two_windows_minutes": per_four_minutes(
-                times[f"{name}/roformer"] + times[f"{name}/roformer/transkun"],
-                times[f"{name}/duration"],
-            )
-            / 60,
-        }
+        for addendum in ("roformer", *ADDENDA):
+            estimate = read_midi(DATA / name / f"{addendum}.transkun.mid")
+            key = f"{name}/{addendum}"
+            figures.setdefault(name, {})[addendum] = scores(reference, estimate, shift) | {
+                "low": low_share(reference, estimate, shift),
+                "notes": len(estimate),
+                "separate_s": times[key],
+                "minutes": per_four_minutes(
+                    times[key] + times[f"{key}/transkun"], times[f"{name}/duration"]
+                )
+                / 60,
+            }
     return figures
 
 
@@ -552,28 +596,33 @@ def report(results: dict, machine: str) -> str:
         f"- **The piano analysis of a 4-minute song:** about {decision['minutes']:.1f} minutes",
     ]
     lines += [f"- {reason}" for reason in decision["reasons"]]
-    if "one_window" in results:
+    if "addenda" in results:
         lines += [
             "",
-            "## Addendum: RoFormer with one window",
+            "## Addenda: faster separators",
             "",
             "Measured after the figures above, as the owner allows a longer analysis only when "
-            "there is no alternative. BS-Roformer-SW covers each sample with two windows (its "
+            "there is no alternative, on the exact mixes with Transkun V2 and the same laptop. "
+            "**RoFormer, one window:** BS-Roformer-SW covers each sample with two windows (its "
             f"config's `num_overlap: 2`); with {ONE_WINDOW} the separation does half the work. "
-            "RoFormer + Transkun V2 on the exact mixes, the same laptop:",
+            f"**Piano-only small model:** [{SMALL}](https://huggingface.co/{SMALL}) at revision "
+            f"`{SMALL_REVISION[:7]}`, a BS-RoFormer of 17 MB trained on the piano alone (CC BY-NC "
+            "4.0), through its own `inference.py` (overlap 0.25).",
             "",
-            "| Mix | Windows | Precision | Recall | F1 | Below C3 | Minutes for 4 minutes |",
-            "|---|---:|---:|---:|---:|---:|---:|",
+            "| Mix | Separator | Notes | Precision | Recall | F1 | Below C3 | Separation | "
+            "Minutes for 4 minutes |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|",
         ]
+        names = {"roformer": "RoFormer, two windows"} | ADDENDA
         for name in EXACT:
-            two = results["exact"][name]["roformer"]["transkun"]
-            one = results["one_window"][name]
-            lines += [
-                f"| {EXACT_TITLES[name]} | 2 | {two['precision']:.3f} | {two['recall']:.3f} | "
-                f"**{two['f1']:.3f}** | {two['low']:.2f} | {one['two_windows_minutes']:.1f} |",
-                f"| | {ONE_WINDOW} | {one['precision']:.3f} | {one['recall']:.3f} | "
-                f"**{one['f1']:.3f}** | {one['low']:.2f} | {one['minutes']:.1f} |",
-            ]
+            for index, addendum in enumerate(names):
+                f = results["addenda"][name][addendum]
+                lines.append(
+                    f"| {EXACT_TITLES[name] if index == 0 else ''} | {names[addendum]} | "
+                    f"{f['notes']} | {f['precision']:.3f} | {f['recall']:.3f} | "
+                    f"**{f['f1']:.3f}** | {f['low']:.2f} | {f['separate_s']:.0f} s | "
+                    f"{f['minutes']:.1f} |"
+                )
     return "\n".join(lines) + "\n"
 
 
