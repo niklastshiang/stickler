@@ -126,3 +126,64 @@ def test_the_pianos_files_are_saved_into_a_folder(fake, tmp_path):
     assert saved == [folder / "piano.mid", folder / "piano.wav"]
     assert (folder / "piano.mid").read_bytes() == fake["midi"].read_bytes()
     assert (folder / "piano.wav").read_bytes() == b"stem"
+
+
+# --- notate(instrument="piano") (module `piano-notation`, task 289) ---
+
+
+def test_the_piano_is_written_as_a_grand_staff_beside_the_song(fake, tmp_path):
+    steps: list[api.Step] = []
+    result = api.notate(
+        fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path, progress=steps.append
+    )
+    assert result.musicxml == tmp_path / "song.piano.musicxml"
+    xml = result.musicxml.read_text(encoding="utf-8")
+    assert "<staves>2</staves>" in xml and "<step>C</step><octave>4</octave>" in xml
+    assert result.transcription.notes == [piano.Note(0.0, 0.5, 60, 70)]
+    assert result.empty is None and result.bars and result.tempo == 120
+    assert [s.id for s in steps if s.state == "done"] == [
+        "separate",
+        "transcribe",
+        "beats",
+        "engrave",
+    ]
+
+
+def test_the_piano_sheet_goes_where_it_is_told(fake, tmp_path):
+    target = tmp_path / "out" / "sheet.musicxml"
+    assert (
+        api.notate(
+            fake["audio"], target, instrument="piano", pdf=False, cache_dir=tmp_path
+        ).musicxml
+        == target
+    )
+    assert target.exists()
+
+
+def test_a_song_without_piano_notes_says_so(fake, tmp_path):
+    mido.MidiFile(ticks_per_beat=480).save(fake["midi"])
+    result = api.notate(fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path)
+    assert result.empty == "no_piano"
+
+
+def test_the_reader_s_corrections_hold_for_the_piano(fake, tmp_path):
+    fix = api.Corrections(tempo="double")
+    result = api.notate(
+        fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path, corrections=fix
+    )
+    assert result.tempo == 240
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{"drums": True}, {"style": "gould"}, {"pipeline": "demucs+adtof"}, {"mode": "quality"}],
+)
+def test_drum_options_are_refused_for_the_piano(fake, tmp_path, options):
+    with pytest.raises(ValueError, match="piano"):
+        api.notate(fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path, **options)
+    assert fake["calls"] == []
+
+
+def test_an_unknown_instrument_is_refused(fake, tmp_path):
+    with pytest.raises(ValueError, match="instrument"):
+        api.notate(fake["audio"], instrument="guitar", cache_dir=tmp_path)

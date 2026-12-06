@@ -35,6 +35,7 @@ from stickler import (
     notation,
     onsets,
     piano,
+    piano_notation,
     remote,
     report,
     rewards,
@@ -67,6 +68,7 @@ DEFAULT_MODE = "fast"
 # V2 on it, and the beats. Not a drum mode: `mode_ready("piano")` and `transcribe_piano`.
 PIANO = "piano"
 PIANO_PIPELINE = "roformer_piano+transkun"
+INSTRUMENTS = ("drums", PIANO)  # what `notate` writes
 DRUM_TRACK_SEPARATOR = "demucs"  # for --drums when the mode itself separates nothing
 
 
@@ -1168,13 +1170,14 @@ class Notation:
     musicxml: Path
     pdf: Path | None
     pdf_error: str | None  # why there is no PDF (MuseScore missing or failed)
-    transcription: SongTranscription
+    transcription: SongTranscription | PianoTranscription  # as the instrument was heard
     bars: list[BarTime] = field(default_factory=list)  # every song bar in played order
     tempo: int = 0  # beats per minute, as written (0: not engraved)
     meter: tuple[int, int] = (4, 4)  # time signature, as written
     first_downbeat: int = 1  # the beat (1-based, on the corrected beats) that is the first one
     # why the sheet holds no note (SPEC.md "Say why a sheet is empty"): "no_drums" (no hit was
-    # heard) or "no_beat" (hits, but no beat grid to write them on); None: a sheet with notes
+    # heard) or "no_beat" (hits, but no beat grid to write them on), for the piano "no_piano"
+    # (no note was heard) or "no_beat"; None: a sheet with notes
     empty: str | None = None
     dotted: bool = False  # compound time: the written beat (of `tempo`) is a dotted quarter
     beats_per_bar: int = 4  # on the corrected beats, which the corrections count (not `meter`)
@@ -1314,9 +1317,14 @@ def transcribe_piano(
     registry = adapters.discover(adapters_root)
     plan = _planned(PIANO_PIPELINE, PIANO, False, registry, device)
     steps = _Steps(plan.steps, progress, cancel)
+    return _transcribe_piano(audio_path, plan, registry, steps, device, cache_dir)
+
+
+def _transcribe_piano(
+    audio_path: Path, plan, registry: dict, steps: _Steps, device: str, cache_dir: Path
+) -> PianoTranscription:
     ((separator, transcriber),) = plan.pairs.values()
     run = _step_runner(registry, steps, device, cache_dir)
-
     stem = run(separator, audio_path)
     midi = run(transcriber, stem)
     beats = json.loads(run("beat_this", audio_path).read_text(encoding="utf-8"))
@@ -1399,9 +1407,13 @@ def notate(
     cancel: CancelToken | None = None,
     corrections: Corrections | None = None,
     style: str = "compact",
+    instrument: str = "drums",
 ) -> Notation:
     """Song → drum sheet music as MusicXML (default: next to the song, <song>.musicxml), plus a
-    PDF next to it if MuseScore is installed. Title and artist default to the file's tags.
+    PDF next to it if MuseScore is installed. `instrument` "piano": the piano on a grand staff
+    instead (default <song>.piano.musicxml; SPEC.md, module `piano-notation`), from
+    transcribe_piano's models; the drums' options (`pipeline`, `mode`, `drums`, `style`) do not
+    apply to it. Title and artist default to the file's tags.
     For readability, `simplify` gives similar bars their common pattern and `repeats` writes
     runs of equal bars once between repeat signs (notation.to_musicxml). `corrections` fix the
     beat grid (see Corrections) and, when given, take over `simplify` and `repeats`; on a
@@ -1410,9 +1422,34 @@ def notate(
     call with Cancelled (a running model at once, otherwise before the next step). Raises
     SetupMissing before anything runs if a model is not set up. `style`: "compact" or "gould"
     (SPEC.md "Notation after Gould")."""
-    if style not in notation.STYLES:  # fail before any model runs
+    if instrument not in INSTRUMENTS:  # fail before any model runs
+        raise ValueError(f"instrument must be one of {INSTRUMENTS}, not {instrument!r}")
+    if style not in notation.STYLES:
         raise ValueError(f"style must be one of {notation.STYLES}, not {style!r}")
     fix = corrections or Corrections(simplify=simplify, repeats=repeats)
+    if instrument == PIANO:
+        drum_options = {
+            "pipeline": pipeline is not None,
+            "mode": mode != DEFAULT_MODE,
+            "drums": drums,
+            "style": style != "compact",
+        }
+        if any(drum_options.values()):
+            used = ", ".join(name for name, given in drum_options.items() if given)
+            raise ValueError(f"the piano has no {used}: those are the drums' options")
+        return _notate_piano(
+            audio_path,
+            out,
+            title,
+            artist,
+            pdf,
+            fix,
+            device,
+            cache_dir,
+            adapters_root,
+            progress,
+            cancel,
+        )
     registry = adapters.discover(adapters_root)
     plan = _planned(pipeline, mode, drums, registry, device)
     planned = [*plan.steps, ("engrave", None), *([("pdf", None)] if pdf else [])]
@@ -1448,6 +1485,62 @@ def notate(
     e, first = steps.run(engrave)
     empty = empty_reason(t, e.notes)
     bars = [] if empty else e.bars  # an empty sheet has no bar to mark or step through
+    written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
+    if not pdf:
+        return Notation(target, None, None, t, *written)
+    pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
+    return Notation(target, pdf_path, pdf_error, t, *written)
+
+
+def _notate_piano(
+    audio_path: Path,
+    out: Path | None,
+    title: str | None,
+    artist: str | None,
+    pdf: bool,
+    fix: Corrections,
+    device: str,
+    cache_dir: Path,
+    adapters_root: Path,
+    progress: Progress | None,
+    cancel: CancelToken | None,
+) -> Notation:
+    """notate's piano: transcribe_piano's steps, then the grand staff and its PDF."""
+    registry = adapters.discover(adapters_root)
+    plan = _planned(PIANO_PIPELINE, PIANO, False, registry, device)
+    planned = [*plan.steps, ("engrave", None), *([("pdf", None)] if pdf else [])]
+    steps = _Steps(planned, progress, cancel)
+    t = _transcribe_piano(audio_path, plan, registry, steps, device, cache_dir)
+    target = out or audio_path.with_name(f"{audio_path.stem}.piano.musicxml")
+
+    def engrave() -> tuple[tuple[notation.Engraving, int], bool]:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        found = audio.tags(audio_path) if title is None or artist is None else {}
+        beats, downbeats = notation.corrected_grid(
+            t.beats,
+            t.downbeats,
+            tempo=fix.tempo,
+            beats_per_bar=fix.beats_per_bar,
+            first_downbeat=fix.first_downbeat,
+        )
+        engraving = piano_notation.engrave_piano(
+            t.notes,
+            t.pedal,
+            beats,
+            downbeats,
+            title=title or found.get("title") or audio_path.stem,
+            artist=artist if artist is not None else found.get("artist", ""),
+            simplify_bars=fix.simplify,
+            repeats=fix.repeats,
+            divided_in=fix.divided_in,
+        )
+        target.write_text(engraving.musicxml, encoding="utf-8")
+        first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
+        return (engraving, first), False
+
+    e, first = steps.run(engrave)
+    empty = None if e.notes else ("no_beat" if t.notes else "no_piano")
+    bars = [] if empty else e.bars
     written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
     if not pdf:
         return Notation(target, None, None, t, *written)

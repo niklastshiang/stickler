@@ -94,9 +94,19 @@ uv run stickler piano "Rihanna - Unfaithful.mp3" --out unfaithful/
 
 Separates the song's piano with BS-RoFormer (`roformer_piano`) and transcribes it with Transkun
 V2 (`transkun`): `piano.wav` is the piano alone, `piano.mid` its notes (pitch, onset, offset,
-velocity) and the sustain pedal. No sheet music yet (SPEC.md "Piano"). It takes about 10 minutes
-for a 4-minute song on a laptop's CPU, almost all of it the separation; like `notate`, every
-step is cached.
+velocity) and the sustain pedal. It takes about 10 minutes for a 4-minute song on a laptop's
+CPU, almost all of it the separation; like `notate`, every step is cached.
+
+The piano as sheet music, on two staves (SPEC.md, module `piano-notation`):
+
+```bash
+uv run stickler notate "Rihanna - Unfaithful.mp3" --instrument piano   # → …Unfaithful.piano.musicxml (+ PDF)
+```
+
+The hands on their staves, a second voice where a note is held under moving ones, the key and
+its spelling from the notes, "con Ped." where the pedal is down for most of the song.
+`--simplify`, `--repeats`, `--title`, `--artist`, `--out` and `--pdf` work as for the drums;
+`--mode`, `--pipeline`, `--drums` and `--style` are the drums' own.
 
 ---
 

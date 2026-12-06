@@ -631,3 +631,22 @@ def test_piano_without_its_models_says_how_to_set_them_up(monkeypatch, tmp_path)
     out = CliRunner().invoke(cli.app, ["piano", str(tmp_path / "s.mp3"), "--out", "o"])
     assert out.exit_code == 1
     assert "stickler setup --adapter roformer_piano" in out.output
+
+
+def test_notate_writes_the_piano_when_asked(monkeypatch, tmp_path):
+    from stickler.api import Notation, PianoTranscription
+
+    seen = {}
+    song = tmp_path / "s.mp3"
+    heard = PianoTranscription(song, tmp_path / "p.wav", tmp_path / "p.mid", [], [], [0.0], [])
+
+    def fake_notate(audio, out=None, **kw):
+        seen.update(kw)
+        return Notation(tmp_path / "s.piano.musicxml", None, "off", heard)
+
+    monkeypatch.setattr(api, "notate", fake_notate)
+    result = CliRunner().invoke(cli.app, ["notate", str(song), "--instrument", "piano", "--no-pdf"])
+    assert result.exit_code == 0, result.output
+    assert seen["instrument"] == "piano"
+    assert "Instrument: piano, 0 notes" in result.output
+    assert f"MusicXML: {tmp_path / 's.piano.musicxml'}" in result.output

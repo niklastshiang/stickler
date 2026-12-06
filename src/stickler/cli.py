@@ -330,9 +330,12 @@ def notate_cmd(
             help="compact (Stickler's own) or gould: stems, bar-repeat signs, rests as in the book"
         ),
     ] = "compact",
+    instrument: Annotated[
+        str, typer.Option(help="drums, or piano: the piano on two staves (its models: `setup`)")
+    ] = "drums",
     device: Device = None,
 ) -> None:
-    """Song → drum sheet music (MusicXML, PDF if MuseScore is installed)."""
+    """Song → drum or piano sheet music (MusicXML, PDF if MuseScore is installed)."""
     if style not in api.NOTATION_STYLES:
         raise typer.BadParameter(f"one of {', '.join(api.NOTATION_STYLES)}", param_hint="--style")
     try:
@@ -349,6 +352,7 @@ def notate_cmd(
                 simplify=simplify,
                 repeats=repeats,
                 style=style,
+                instrument=instrument,
                 device=device or "auto",
                 progress=_print_step,
                 cancel=cancel,
@@ -361,7 +365,10 @@ def notate_cmd(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc
     t = result.transcription
-    typer.echo(f"Mode: {t.pipeline}, {len(t.hits)} hits")
+    if isinstance(t, api.PianoTranscription):
+        typer.echo(f"Instrument: piano, {len(t.notes)} notes")
+    else:
+        typer.echo(f"Mode: {t.pipeline}, {len(t.hits)} hits")
     typer.echo(f"MusicXML: {result.musicxml}")
     typer.echo(f"PDF: {result.pdf}" if result.pdf else f"PDF: – ({result.pdf_error or 'off'})")
     if exported:

@@ -2128,7 +2128,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **Task 286: voices, values, ties and rests** (M): two voices per hand, a chord's one value, written lengths (the convenient length), values and rests after Gould (166–171, 159–162), compound time.
 - [x] **Task 287: the grand staff in MusicXML** (M): two staves, voices, beams, triplets, key signature, explicit accidentals per bar, staff and octave, ties, the general "Ped.", the bar map (`Engraving`); read by Verovio, every voice's bar adds up.
 - [x] **Task 288: simplify and repeat signs for the piano** (S): the drums' `simplify` and repeat blocks on both staves' written bars.
-- [ ] **Task 289: `notate --instrument piano`** (S): `api.notate(instrument="piano")`, `<song>.piano.musicxml` and its PDF via MuseScore, the command line; tests with fake adapters.
+- [x] **Task 289: `notate --instrument piano`** (S): `api.notate(instrument="piano")`, `<song>.piano.musicxml` and its PDF via MuseScore, the command line; tests with fake adapters.
 - [ ] **Task 290: the figures and the owner's PDFs** (S): on the exact mixes hands ≥ 97 %, notes written ≥ 97 %, F1 of the written notes within 0.005; the five own songs' PDFs for the owner.
 
 ## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
