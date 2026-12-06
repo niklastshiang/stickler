@@ -782,6 +782,18 @@ def test_a_separator_before_a_stem_only_model_is_fine_but_the_mix_is_not(tmp_pat
         api._parse_pipeline("none+stem_only", registry)
 
 
+def test_a_pipeline_mixing_the_piano_and_the_drums_is_refused(tmp_path):
+    root = tmp_path / "adapters"
+    piano = _plain_adapter(root, "separators", "roformer_piano")
+    (piano.path / "pyproject.toml").write_text(
+        '[tool.stickler]\ninstrument = "piano"\n', encoding="utf-8"
+    )
+    _plain_adapter(root, "transcribers", "adtof")
+    registry = adapters.discover(root)
+    with pytest.raises(ValueError, match="roformer_piano separates the piano, adtof transcribes"):
+        api._parse_pipeline("roformer_piano+adtof", registry)
+
+
 def test_a_failed_adapter_raises_its_own_message():
     failed = adapters.AdapterResult(False, None, {}, "out of memory")
     with pytest.raises(RuntimeError) as err:

@@ -123,6 +123,7 @@ uv run --project adapters/<stage>/<id> python adapters/<stage>/<id>/run.py --in 
 - Exit code ≠ 0 means error. The harness logs it and keeps going.
 - Optional in the adapter `pyproject.toml`:
   - `[tool.stickler] input = "stem"`: The transcriber only accepts separated drum stems and is not combined with `none` (e.g. ADT_STR).
+  - `[tool.stickler] instrument = "piano"` (default `"drums"`, since 2026-12-06, module `piano-adapter`): a piano separator writes `<dir>/piano.wav`, a piano transcriber `<dir>/piano.mid`. A separator and a transcriber of different instruments are refused before anything runs, in a pipeline and in the benchmark's matrix.
   - `[tool.stickler.rocm]`: GPU variant (ADR 0003).
 - `config/benchmark.yaml` → `timeout`: time limit per adapter call. Exceeding it counts as a "time limit" error.
   Per stage, either fixed seconds (`separators: 1800`) or relative to the audio duration

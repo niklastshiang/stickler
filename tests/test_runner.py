@@ -308,3 +308,16 @@ def test_cache_keys_do_not_depend_on_the_harness_python(tmp_path):
     shutil.copytree(repo / "adapters/_common", tmp_path / "adapters/_common", ignore=skip)
     spec = adapters.discover(tmp_path / "tests/fixtures/adapters")["dummy"]
     assert runner.code_digest(spec) == "94c356b3b2e2c7a3315a85016ea21362ecc70041"  # Task 189
+
+
+def test_a_matrix_mixing_the_piano_and_the_drums_is_refused_before_anything_runs(setup):
+    root = setup["cache"].parent / "adapters"
+    piano = root / "separators" / "psep"
+    piano.mkdir(parents=True)
+    (piano / "run.py").write_text("", encoding="utf-8")
+    (piano / "pyproject.toml").write_text('[tool.stickler]\ninstrument = "piano"\n', "utf-8")
+    shutil.copytree(FIXTURES / "transcribers" / "dummy", root / "transcribers" / "dummy")
+    setup["registry"] = adapters.discover(root)
+    with pytest.raises(ValueError, match="psep separates the piano, dummy transcribes the drums"):
+        run(setup, separators=("none", "psep"))
+    assert not setup["cache"].exists()

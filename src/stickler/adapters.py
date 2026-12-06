@@ -34,6 +34,9 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 OUTPUTS = {"separators": "drums.wav", "transcribers": "drums.mid", "beats": "beats.json"}
+# What an adapter is for ([tool.stickler] instrument, default "drums"): a separator writes
+# `<instrument>.wav`, a transcriber `<instrument>.mid`; beats are the same for every instrument.
+INSTRUMENTS = ("drums", "piano")
 DEVICES = ("auto", "cpu", "gpu")
 SETUP_DEVICES = ("cpu", "rocm", "cuda")
 ROCM_ENV = ".venv-rocm"
@@ -54,16 +57,41 @@ class AdapterSpec:
 
     @property
     def expected_output(self) -> str:
-        return OUTPUTS[self.stage]
+        if self.stage == "beats":
+            return OUTPUTS[self.stage]
+        return f"{self.instrument}.{'wav' if self.stage == 'separators' else 'mid'}"
+
+    def _stickler(self) -> dict:
+        pyproject = self.path / "pyproject.toml"
+        if not pyproject.exists():
+            return {}
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        return data.get("tool", {}).get("stickler", {})
 
     @property
     def needs_stem(self) -> bool:
         """True if the model only accepts drum stems ([tool.stickler] input = "stem")."""
-        pyproject = self.path / "pyproject.toml"
-        if not pyproject.exists():
-            return False
-        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-        return data.get("tool", {}).get("stickler", {}).get("input", "any") == "stem"
+        return self._stickler().get("input", "any") == "stem"
+
+    @property
+    def instrument(self) -> str:
+        """The instrument the adapter separates or transcribes ([tool.stickler] instrument)."""
+        instrument = self._stickler().get("instrument", "drums")
+        if instrument not in INSTRUMENTS:
+            raise ValueError(
+                f"{self.id}: instrument {instrument!r} unknown (known: {', '.join(INSTRUMENTS)})"
+            )
+        return instrument
+
+
+def check_pair(separator: AdapterSpec | None, transcriber: AdapterSpec) -> None:
+    """Refuses a separator and a transcriber of different instruments. `None` is the mix,
+    which goes with every transcriber."""
+    if separator is not None and separator.instrument != transcriber.instrument:
+        raise ValueError(
+            f"{separator.id} separates the {separator.instrument}, "
+            f"{transcriber.id} transcribes the {transcriber.instrument}"
+        )
 
 
 @dataclass(frozen=True)

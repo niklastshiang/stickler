@@ -466,3 +466,48 @@ def test_an_adapter_does_not_get_the_callers_stdin():
     finally:
         caller.stdin.close()
         caller.wait()
+
+
+def _instrument_adapter(root: Path, stage: str, name: str, instrument: str | None):
+    folder = root / stage / name
+    folder.mkdir(parents=True)
+    (folder / "run.py").write_text("", encoding="utf-8")
+    if instrument is not None:
+        (folder / "pyproject.toml").write_text(
+            f'[tool.stickler]\ninstrument = "{instrument}"\n', encoding="utf-8"
+        )
+    return adapters.discover(root)[name]
+
+
+def test_an_adapter_is_for_the_drums_unless_it_says_otherwise(tmp_path):
+    plain = _instrument_adapter(tmp_path, "transcribers", "plain", None)
+    assert plain.instrument == "drums"
+    assert plain.expected_output == "drums.mid"
+
+
+def test_a_piano_adapter_writes_the_pianos_files(tmp_path):
+    separator = _instrument_adapter(tmp_path, "separators", "psep", "piano")
+    transcriber = _instrument_adapter(tmp_path, "transcribers", "ptr", "piano")
+    assert (separator.instrument, separator.expected_output) == ("piano", "piano.wav")
+    assert (transcriber.instrument, transcriber.expected_output) == ("piano", "piano.mid")
+
+
+def test_beats_are_beats_for_every_instrument(tmp_path):
+    beats = _instrument_adapter(tmp_path, "beats", "b", "piano")
+    assert beats.expected_output == "beats.json"
+
+
+def test_an_unknown_instrument_is_refused(tmp_path):
+    spec = _instrument_adapter(tmp_path, "transcribers", "bass", "bass")
+    with pytest.raises(ValueError, match="bass.*drums, piano"):
+        _ = spec.instrument
+
+
+def test_a_pipeline_of_two_instruments_is_refused_with_its_reason(tmp_path):
+    separator = _instrument_adapter(tmp_path, "separators", "psep", "piano")
+    drums = _instrument_adapter(tmp_path, "transcribers", "dtr", None)
+    with pytest.raises(ValueError) as err:
+        adapters.check_pair(separator, drums)
+    assert str(err.value) == "psep separates the piano, dtr transcribes the drums"
+    adapters.check_pair(separator, _instrument_adapter(tmp_path, "transcribers", "ptr", "piano"))
+    adapters.check_pair(None, drums)  # the mix ("none") goes with every transcriber

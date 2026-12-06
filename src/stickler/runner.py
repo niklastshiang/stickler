@@ -341,6 +341,9 @@ def run_matrix(
     `timeout` limits each single adapter call (seconds, overall or per stage)."""
     _check_ids(separators, "separators", registry)
     _check_ids(transcribers, "transcribers", registry)
+    for sep in separators:  # "none" and "oracle" are not adapters and go with every transcriber
+        for tr in transcribers:
+            adapters.check_pair(registry.get(sep), registry[tr])
     jobs = [
         (ds, t, sep, tr)
         for ds, ts in tracks.items()

@@ -1191,6 +1191,7 @@ def _parse_pipeline(pipeline: str, registry: dict) -> tuple[str, str]:
         raise ValueError(f"pipeline: unknown transcriber {tr!r}")
     if sep == "none" and registry[tr].needs_stem:
         raise ValueError(f"pipeline: {tr} needs a separated drum stem, not the mix")
+    adapters.check_pair(None if sep == "none" else registry[sep], registry[tr])
     return sep, tr
 
 
