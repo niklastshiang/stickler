@@ -60,3 +60,34 @@ def test_simultaneous_hits_of_one_class_count_once(schemes):
 def test_onsets_count():
     onsets = Onsets({"KD": np.array([1.0, 2.0]), "SD": np.array([3.0])})
     assert onsets.count() == 3
+
+
+def test_hits_exactly_one_merge_window_apart_count_as_one(schemes):
+    from stickler.classes import MERGE_WINDOW
+
+    onsets = onsets_from_notes([(0.0, 49), (MERGE_WINDOW, 51)], schemes["5"])
+    assert onsets.by_class["CY"].tolist() == [0.0]
+
+
+def test_onsets_are_floats_even_for_whole_second_times(schemes):
+    onsets = onsets_from_notes([(2, 36), (1, 36)], schemes["5"])
+    assert onsets.by_class["KD"].dtype == float
+    assert onsets.by_class["SD"].dtype == float
+    assert onsets.by_class["KD"].tolist() == [1.0, 2.0]
+
+
+def test_a_scheme_knows_its_name(schemes):
+    assert schemes["5"].name == "5" and schemes["3"].name == "3"
+
+
+def test_the_duplicate_pitch_error_names_both_classes(tmp_path):
+    bad = tmp_path / "classes.yaml"
+    bad.write_text('schemes:\n  "x":\n    KD: [36]\n    SD: [36]\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="KD.*SD"):
+        load_schemes(bad)
+
+
+def test_class_files_are_read_as_utf8(tmp_path):
+    path = tmp_path / "classes.yaml"
+    path.write_text('schemes:\n  "x":\n    Bécken: [49]\n', encoding="utf-8")
+    assert list(load_schemes(path)["x"].classes) == ["Bécken"]

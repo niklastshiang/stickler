@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from stickler.classes import Onsets
-from stickler.evaluate import score
+from stickler.evaluate import PRF, match, score
 
 
 def onsets(**by_class: list[float]) -> Onsets:
@@ -69,3 +69,28 @@ def test_empty_reference_and_estimate():
 def test_one_estimate_matches_at_most_one_reference():
     result = score(onsets(KD=[1.0, 1.03]), onsets(KD=[1.01]))
     assert (result.per_class["KD"].tp, result.per_class["KD"].fn) == (1, 1)
+
+
+def test_a_class_only_the_estimate_has_counts_as_false_alarms_and_stays_out_of_the_macro_mean():
+    result = score(onsets(KD=[1.0]), onsets(KD=[1.0], HH=[2.0, 3.0]))
+    assert (result.per_class["HH"].tp, result.per_class["HH"].fp, result.per_class["HH"].fn) == (
+        0,
+        2,
+        0,
+    )
+    assert list(result.per_class) == ["KD", "HH"]
+    assert result.micro.fp == 2
+    assert result.macro_f1 == 1.0
+
+
+def test_the_tolerance_window_can_be_changed():
+    ref, est = onsets(KD=[1.0]), onsets(KD=[1.2])
+    assert score(ref, est).per_class["KD"].tp == 0
+    assert score(ref, est, window=0.25).per_class["KD"].tp == 1
+    assert match(ref.by_class["KD"], est.by_class["KD"], 0.25).tp == 1
+
+
+def test_nothing_to_match_gives_plain_counts():
+    assert match(np.zeros(0), np.array([1.0, 2.0])) == PRF(tp=0, fp=2, fn=0)
+    assert match(np.array([1.0]), np.zeros(0)) == PRF(tp=0, fp=0, fn=1)
+    assert match(np.zeros(0), np.zeros(0)) == PRF(tp=0, fp=0, fn=0)

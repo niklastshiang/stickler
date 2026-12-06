@@ -1,5 +1,6 @@
 """Tests for scoring the end product: notes snapped to the beat grid like the sheet music."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -156,3 +157,164 @@ def test_simplified_variant_of_a_failed_record_keeps_the_error():
         ("adtof@grid", "boom"),
         ("adtof@simple", "boom"),
     ]
+
+
+# --- the bar layout and the helpers of the consensus ---------------------------------------
+
+
+def test_the_last_bar_is_as_long_as_the_one_before_or_runs_to_the_last_note():
+    assert grid._bars([0, 4, 8], 9) == [(0, 4), (4, 4), (8, 4)]
+    assert grid._bars([0, 4, 6], 7) == [(0, 4), (4, 2), (6, 2)]
+    assert grid._bars([2], 5) == [(2, 4)]  # a single downbeat: up to the last note
+
+
+def test_a_bar_that_starts_on_the_last_note_is_still_a_bar():
+    assert grid._bars([0, 4], 4) == [(0, 4), (4, 4)]
+    assert grid._bars([0, 4], 3) == [(0, 4)]
+
+
+def test_without_downbeats_there_are_no_bars_and_the_notes_stay():
+    notes = [QNote(0, (0, 4), 36, 100), QNote(3, (2, 4), 38, 100)]
+    assert grid._bars([], 3) == []
+    assert grid.consensus(notes, [], similarity=0.5, add=0.5, remove=0.5) == notes
+
+
+def test_unsorted_and_repeated_downbeats_give_the_same_bars():
+    assert grid._bars([8, 0, 4, 4], 9) == grid._bars([0, 4, 8], 9)
+
+
+@pytest.mark.parametrize(
+    ("slot", "position"),
+    [(0, (0, 4)), (3, (1, 4)), (6, (2, 4)), (4, (1, 3)), (8, (2, 3)), (1, (1, 12)), (5, (5, 12))],
+)
+def test_a_slot_becomes_the_coarsest_position_that_holds_it(slot, position):
+    assert grid._position(slot) == position
+    assert all(type(x) is int for x in grid._position(slot))
+
+
+def test_positions_survive_the_trip_through_slots():
+    for position in [(0, 4), (1, 4), (3, 4), (1, 3), (2, 3)]:
+        assert grid._position(grid._slot(position)) == position
+        assert type(grid._slot(position)) is int
+
+
+def test_the_similarity_of_two_bars_is_their_jaccard_index():
+    a, b = {(0, 0, 36), (1, 0, 38)}, {(0, 0, 36), (2, 0, 42)}
+    assert grid._similarity(a, b) == pytest.approx(1 / 3)
+    assert grid._similarity(a, a) == 1.0
+    assert grid._similarity(a, set()) == 0.0
+    assert grid._similarity(set(), set()) == 1.0  # two empty bars are the same bar
+
+
+_ERASE = {"similarity": 1.0, "add": 1.1, "remove": 1.0}  # bars equal in every hit lose them all
+
+
+def _equal_bars(count):
+    notes = [n for bar in range(count) for n in _groove_bar(bar)]
+    return notes, list(range(0, 4 * count, 4))
+
+
+def test_a_group_of_exactly_three_bars_is_corrected():
+    notes, downbeats = _equal_bars(3)
+    assert grid.consensus(notes, downbeats, **_ERASE) == []
+
+
+def test_a_bar_needs_at_least_two_similar_ones_to_be_corrected():
+    notes, downbeats = _equal_bars(2)
+    out = grid.consensus(notes, downbeats, **_ERASE)
+    assert out == sorted(notes)
+
+
+def test_a_lone_bar_does_not_stop_the_correction_of_the_bars_after_it():
+    fill = [QNote(b, (s, 4), 45, 100) for b in range(4) for s in range(4)]
+    notes, downbeats = _equal_bars(3)
+    shifted = [QNote(n.beat + 4, n.position, n.pitch, n.velocity) for n in notes]
+    out = grid.consensus(fill + shifted, [0, *(d + 4 for d in downbeats)], **_ERASE)
+    assert out == sorted(fill)
+
+
+def test_a_hit_every_similar_bar_has_is_removed_when_remove_is_one():
+    notes, downbeats = _equal_bars(4)
+    assert grid.consensus(notes, downbeats, **_ERASE) == []
+
+
+def test_a_hit_with_exactly_the_add_share_is_added():
+    notes = [
+        n for bar in range(4) for n in _groove_bar(bar, skip_hh_on=(1, 2) if bar == 3 else None)
+    ]
+    out = grid.consensus(notes, list(range(0, 16, 4)), similarity=0.5, add=0.75, remove=0.0)
+    assert QNote(13, (2, 4), 42, 100) in out and len(out) == len(notes) + 1
+    out = grid.consensus(notes, list(range(0, 16, 4)), similarity=0.5, add=0.76, remove=0.0)
+    assert len(out) == len(notes)
+
+
+# --- records through the grid: what is kept, what is read, how far the grid reaches --------
+
+
+def test_records_of_other_pipelines_are_skipped_not_the_rest():
+    records = [_record("a", trans="adt_str", sep="demucs"), _record("a")]
+    beats = {("own", "a"): grid.BeatGrid(BEATS, [0.0])}
+    out = grid.grid_records(records, [("none", "adtof")], beats, lambda p: [(0.0, 36)])
+    assert [(r.separator, r.transcriber) for r in out] == [("none", "adtof@grid")]
+
+
+def test_notes_in_memory_are_snapped_without_reading_the_midi_file():
+    def read(path):
+        raise AssertionError("the file must not be read")
+
+    record = replace(_record("a"), notes=((0.02, 36),))
+    beats = {("own", "a"): grid.BeatGrid(BEATS, [0.0])}
+    (out,) = grid.grid_records([record], [("none", "adtof")], beats, read)
+    assert out.notes == ((0.0, 36),)
+
+
+def test_a_snapped_record_keeps_the_identity_and_metadata_of_its_original():
+    record = replace(
+        _record("a", sep="demucs"),
+        stem=Path("stem.wav"),
+        midi=Path("a.mid"),
+        separator_meta={"seconds": 7.0},
+    )
+    beats = {("own", "a"): grid.BeatGrid(BEATS, [0.0])}
+    (out,) = grid.grid_records([record], [("demucs", "adtof")], beats, lambda p: [])
+    assert (out.dataset, out.track, out.separator, out.transcriber) == (
+        "own",
+        "a",
+        "demucs",
+        "adtof@grid",
+    )
+    assert (out.stem, out.midi) == (Path("stem.wav"), Path("a.mid"))
+    assert out.separator_meta == {"seconds": 7.0} and out.transcriber_meta == {"seconds": 2.0}
+
+
+def _tracked(n_intervals, notes):
+    beats = [i * 0.5 for i in range(n_intervals + 1)]
+    downbeats = [i * 2.0 for i in range((n_intervals + 3) // 4)]
+    return {("own", "a"): grid.BeatGrid(beats, downbeats)}, notes
+
+
+def test_the_consensus_variant_adds_up_to_the_last_tracked_beat_and_no_further():
+    # 22 tracked beat intervals: the last bar has only beats 20 and 21 (and 21 has no hit)
+    beats, notes = _tracked(22, [(b * 0.5, 36) for b in range(21)])
+    params = grid.Consensus(similarity=0.2, add=0.5, remove=0.0)
+    out = grid.grid_records(
+        [_record("a")], [("none", "adtof")], beats, lambda p: notes, consensus_params=params
+    )
+    voted = out[1].notes
+    assert [t for t, _ in voted] == [b * 0.5 for b in range(22)]
+
+
+def test_the_simplified_variant_adds_up_to_the_last_tracked_beat_and_no_further():
+    """Six bars of 5/4; the tracker stops one beat into the last bar's end, which a kick on
+    every beat would otherwise be copied into."""
+    beats = [i * 0.5 for i in range(30)]  # 29 beat intervals
+    downbeats = [i * 2.5 for i in range(6)]
+    notes = [(b * 0.5, 36) for b in range(29)]
+    out = grid.grid_records(
+        [_record("a")],
+        [("none", "adtof")],
+        {("own", "a"): grid.BeatGrid(beats, downbeats)},
+        lambda p: notes,
+        simplify_bars=True,
+    )
+    assert [t for t, _ in out[1].notes] == [b * 0.5 for b in range(29)]

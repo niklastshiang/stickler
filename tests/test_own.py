@@ -1,11 +1,17 @@
 """Tests for the own-songs dataset (references/own/*.yaml + data/own/<song>/)."""
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from stickler.datasets import own
+
+# The stand-ins below are shell scripts; Windows starts only an .exe or .cmd by such a name.
+shell_stand_in = pytest.mark.skipif(sys.platform == "win32", reason="shell-script stand-in")
 
 
 @pytest.fixture
@@ -143,3 +149,122 @@ def test_music_folder_defaults(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows' Path.home()
     assert own.music_dir() == tmp_path / "Music"
+
+
+def test_a_path_is_used_as_given_and_never_searched(library):
+    refs, data, music = library
+    assert _song(refs, data, "abs", "/elsewhere/x.flac").audio == Path("/elsewhere/x.flac")
+    assert _song(refs, data, "rel", "sub/Twice.mp3").audio == Path("sub/Twice.mp3")
+
+
+def test_a_lone_tilde_is_the_home_folder(library, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "h"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "h"))
+    refs, data, _ = library
+    assert _song(refs, data, "home", "~").audio == tmp_path / "h"
+
+
+def test_only_an_ambiguous_name_is_reported(library, caplog):
+    refs, data, music = library
+    with caplog.at_level("WARNING", logger=own.log.name):
+        _song(refs, data, "band", "Band - Song.flac")
+        assert not caplog.records
+        _song(refs, data, "twice", "Twice.mp3")
+    (record,) = caplog.records
+    assert record.args == ("Twice.mp3", 2, music, music / "Other" / "Twice.mp3")
+
+
+def test_title_defaults_to_the_id_and_is_text(layout):
+    refs, data, _ = layout
+    (refs / "song_d.yaml").write_text("audio: /d.mp3\n", encoding="utf-8")
+    (refs / "song_e.yaml").write_text("title: 1984\naudio: /e.mp3\n", encoding="utf-8")
+    songs = {s.id: s for s in own.songs(refs, data)}
+    assert songs["song_d"].title == "song_d"
+    assert songs["song_e"].title == "1984"
+    assert songs["song_a"].title == "A"
+
+
+def test_the_alignment_file_has_a_fixed_layout(layout):
+    """Keys and the one-space indent are the format other tools read."""
+    refs, data, _ = layout
+    song = own.songs(refs, data)[0]
+    path = own.save_alignment(
+        song,
+        notes=[(1.23456, 36)],
+        excluded=[(1.0, 2.0)],
+        quality={"coverage": 0.5},
+        reasons=["müde"],
+        shift=0.25,
+    )
+    text = path.read_text(encoding="utf-8")
+    assert json.loads(text) == {
+        "song": "song_a",
+        "audio": str(song.audio),
+        "passed": False,
+        "reasons": ["müde"],
+        "approved_by_ear": None,
+        "quality": {"coverage": 0.5},
+        "shift": 0.25,
+        "excluded": [[1.0, 2.0]],
+        "notes": [[1.2346, 36]],
+    }
+    assert text.startswith('{\n "song": "song_a",\n')
+    assert '"müde"' in text  # not escaped as ü
+
+
+def _fake_xdg(tmp_path, monkeypatch, body):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    script = bin_dir / "xdg-user-dir"
+    script.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+
+
+@shell_stand_in
+def test_the_xdg_music_folder_is_asked_for_by_name(tmp_path, monkeypatch):
+    _fake_xdg(tmp_path, monkeypatch, 'if [ "$1" = MUSIC ]; then printf "/srv/Musik\\377\\n"; fi')
+    assert own._xdg_music() == Path("/srv/Musik�")
+
+
+@shell_stand_in
+def test_an_empty_or_home_answer_from_xdg_means_no_music_folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
+    _fake_xdg(tmp_path, monkeypatch, "echo")
+    assert own._xdg_music() is None
+    _fake_xdg(tmp_path, monkeypatch, f'echo "{tmp_path / "home"}"')
+    assert own._xdg_music() is None
+
+
+def test_without_xdg_user_dir_there_is_no_music_folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert own._xdg_music() is None
+
+
+def test_references_and_alignments_are_utf8_whatever_the_locale(tmp_path):
+    """A C locale defaults to ASCII; titles and reasons with umlauts must survive."""
+    code = (
+        "import sys, pathlib\n"
+        "from stickler.datasets import own\n"
+        "root = pathlib.Path(sys.argv[1])\n"
+        "(root / 'r').mkdir()\n"
+        "(root / 'r' / 's.yaml').write_text('title: \"M\\u00fcde\"\\naudio: /s.mp3\\n',"
+        " encoding='utf-8')\n"
+        "song = own.songs(root / 'r', root / 'd')[0]\n"
+        "own.save_alignment(song, notes=[], excluded=[], quality={}, reasons=['\\u00e4'],"
+        " shift=0.0)\n"
+        "print(ascii(own.load_alignment(song)['reasons']), ascii(song.title))\n"
+    )
+    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+    out = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    assert out.strip() == "['\\xe4'] 'M\\xfcde'"
+    saved = (tmp_path / "d" / "own" / "s" / "aligned.json").read_bytes()
+    assert "ä".encode() in saved

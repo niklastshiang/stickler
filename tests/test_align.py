@@ -279,3 +279,93 @@ def test_evaluated_seconds_excludes_gaps():
     result = align.align(score, beats_for(score.beats, warp), ft, flux)
     span = warp(full[-1][0]) - warp(0.0)
     assert result.quality.evaluated_seconds == pytest.approx(span - 4.0, abs=0.6)
+
+
+def test_a_systematic_offset_to_the_onsets_is_subtracted():
+    """The drums sound 25 ms after the tracked beats: the notes are moved onto the onsets."""
+    notes = groove(64)
+    score = make_score(notes)
+    late = 0.025
+    ft, flux = flux_for([(warp(t) + late, p) for t, p in notes], warp(score.beats[-1]) + 2, 0.05)
+    result = align.align(score, beats_for(score.beats, warp), ft, flux)
+    assert result.shift == pytest.approx(late, abs=0.006)  # onsets sit on the 10 ms flux grid
+    errors = [abs(a - warp(t) - late) for (t, _), a in zip(notes, result.mapped_times, strict=True)]
+    assert max(errors) < 0.02
+    assert result.audio_time(16.0) == pytest.approx(warp(16.0) + late, abs=0.02)
+    assert result.quality.beat_fit == 1.0
+    span = warp(notes[-1][0]) - warp(notes[0][0])  # first to last note, nothing excluded
+    assert result.quality.evaluated_seconds == pytest.approx(span, abs=0.02)
+
+
+def test_without_onsets_nothing_is_shifted():
+    notes = groove(16)
+    score = make_score(notes)
+    times = np.arange(0, warp(score.beats[-1]) + 2, align.onsets.HOP)
+    result = align.align(score, beats_for(score.beats, warp), times, np.zeros((len(times), 3)))
+    assert result.shift == 0.0
+
+
+def test_beats_on_eighth_level_from_the_start_are_brought_to_quarters():
+    notes = groove(32)
+    score = make_score(notes)
+    ft, flux = flux_for([(warp(t), p) for t, p in notes], warp(score.beats[-1]) + 2, noise=0.05)
+    q = score.beats
+    eighths = np.sort(np.concatenate([q, (q[:-1] + q[1:]) / 2]))
+    result = align.align(score, beats_for(eighths, warp), ft, flux)
+    errors = [abs(a - warp(t)) for (t, _), a in zip(notes, result.mapped_times, strict=True)]
+    assert max(errors) < 0.02
+
+
+def test_the_intro_before_the_first_note_is_excluded_from_zero():
+    notes = groove(16)
+    score = make_score(notes)
+    ft, flux = flux_for([(warp(t), p) for t, p in notes], warp(score.beats[-1]) + 2, noise=0.05)
+    result = align.align(score, beats_for(score.beats, warp), ft, flux)
+    start, end = result.excluded[0]
+    assert start == 0.0
+    assert end == pytest.approx(warp(0.0) - align.ONSET_TOL, abs=0.012)
+
+
+def _rest_in_the_notes(rest, bars=16, fill_every=4):
+    """The notes rest during `rest` (score seconds), the recording plays on."""
+    full = groove(bars, fill_every=fill_every)
+    notes = [(t, p) for t, p in full if not rest[0] <= t < rest[1]]
+    score = make_score(notes, n_beats=66)
+    ft, flux = flux_for([(warp(t), p) for t, p in full], warp(33) + 2, noise=0.05)
+    return align.align(score, beats_for(score.beats, warp), ft, flux)
+
+
+def test_an_excluded_rest_is_narrowed_by_the_onset_tolerance_on_both_sides():
+    result = _rest_in_the_notes((8.0, 12.0))
+    lo, hi = next((a, b) for a, b in result.excluded if 0 < a < 20)
+    assert lo == pytest.approx(warp(8.0) + align.ONSET_TOL, abs=0.015)
+    assert hi == pytest.approx(warp(12.0) - align.ONSET_TOL, abs=0.015)
+
+
+def test_a_rest_of_one_bar_is_excluded():
+    """GAP_BEATS (4) empty note beats against playing drums are enough."""
+    result = _rest_in_the_notes((8.0, 10.0), fill_every=100)
+    lo, hi = next((a, b) for a, b in result.excluded if 0 < a < 20)
+    assert lo == pytest.approx(warp(8.0) + align.ONSET_TOL, abs=0.015)
+    assert hi == pytest.approx(warp(10.0) - align.ONSET_TOL, abs=0.015)
+
+
+def test_a_rest_at_the_end_of_the_notes_is_excluded_up_to_where_the_drums_stop():
+    result = _rest_in_the_notes((24.0, 99.0))
+    lo, hi = next((a, b) for a, b in result.excluded if 20 < a < 30)
+    assert lo == pytest.approx(warp(24.0) + align.ONSET_TOL, abs=0.015)
+    assert hi == pytest.approx(warp(32.0) - align.ONSET_TOL, abs=0.015)
+
+
+def test_drums_playing_on_after_the_last_note_beat_are_excluded_to_the_end():
+    """The notes stop at 24 s and their beats at 33 s, the drums play to 40 s: one excluded
+    region from the rest to the end of the recording."""
+    full = groove(20)
+    notes = [(t, p) for t, p in full if t < 24.0]
+    score = make_score(notes, n_beats=66)
+    ft, flux = flux_for([(warp(t), p) for t, p in full], warp(40) + 2, noise=0.05)
+    result = align.align(score, beats_for(score.beats, warp), ft, flux)
+    after = [(a, b) for a, b in result.excluded if a > 20]
+    assert len(after) == 1
+    assert after[0][0] == pytest.approx(warp(24.0) + align.ONSET_TOL, abs=0.015)
+    assert after[0][1] == float("inf")
