@@ -2120,7 +2120,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **Task 280: adapter `roformer_piano`** (S): pyproject, lock, `run.py` (piano stem, one window), `setup.py` (the drums' checkpoint by SHA-256, else download), README, smoke test, a relative timeout.
 - [x] **Task 281: `api.transcribe_piano` and `stickler piano`** (M): `src/stickler/piano.py` (notes from `piano.mid`), `PianoTranscription`, cache, steps, progress, cancellation, `mode_ready("piano")`, the command; tests with fake adapters.
 - [x] **Task 282: the figures hold, sizes and the platforms** (S): `stickler piano` on the two exact mixes (F1 within 0.005, time within 15 %), `docs/requirements.md`, both model workflows (Mac, Windows) with the two adapters.
-- [ ] Transkun's weights: their licence asked of the author (before the release that brings the piano).
+- [x] Transkun's weights: not asked of the author; used as they are (owner, 2026-12-06: "nein, wir verwenden es so"; SPEC.md, module `piano-adapter`, decision 2).
 
 ## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
 
