@@ -14,6 +14,7 @@ docs/notation/piano-rules.md.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from statistics import median
@@ -174,3 +175,193 @@ def split_hands(placed: Sequence[Placed]) -> Hands:
         played["left"] += pitches[:split]
         played["right"] += pitches[split:]
     return hands
+
+
+# --- voices, written lengths, values, ties and rests ---
+# After docs/notation/piano-rules.md (Gould's pages in brackets). A hand has one voice, or two
+# where a note is held under (or over) moving ones; each voice is a row of chords that do not
+# overlap; each chord is written in values that leave the beats visible.
+
+HELD_UNDER = 2  # notes a hand strikes while a note is held, that make it a voice of its own
+
+
+@dataclass(frozen=True)
+class Chord:
+    start: int  # divisions
+    end: int
+    pitches: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Written:
+    start: int  # divisions
+    length: int  # a value that exists (notation._TYPES, or a triplet's 4 and 8)
+    pitches: tuple[int, ...]  # none: a rest
+    tied: bool = False  # tied to the next item, the same pitches
+    triplet: bool = False
+    measure: bool = False  # a whole-bar rest
+
+
+def voices(notes: Sequence[Placed], *, beat: int = DIVISIONS) -> tuple[list[Placed], list[Placed]]:
+    """One hand's notes as an upper and a lower voice (stems up and down; 47, 52). A note held
+    for at least a beat while the hand strikes at least HELD_UNDER other moments is a voice of
+    its own: the lower one if it lies below the notes struck meanwhile, else the upper one, and
+    those notes go to the other voice. Without such a note the hand has one voice, the upper."""
+    lower: set[int] = set()
+    moved: set[int] = set()  # struck under a held upper note
+    for n in notes:
+        during = [m for m in notes if n.start < m.start < n.end]
+        if n.end - n.start < beat or len({m.start for m in during}) < HELD_UNDER:
+            continue
+        if n.pitch <= sum(m.pitch for m in during) / len(during):
+            lower.add(n.index)
+        else:  # the moving line, from the shorter notes struck with the held one
+            moved.update(m.index for m in notes if n.start <= m.start < n.end and m.end < n.end)
+    lower |= moved - lower
+    return [n for n in notes if n.index not in lower], [n for n in notes if n.index in lower]
+
+
+def _beat_end(position: int, beat: int) -> int:
+    return (position // beat + 1) * beat
+
+
+def chords(notes: Sequence[Placed], bars: Sequence[tuple[int, int]], *, beat: int = DIVISIONS):
+    """One voice's notes as chords with written lengths (337): a chord sounds as long as most
+    of its notes; it lasts until the next one if it sounds for at least half that time (the
+    pedal holds it), else as long as it sounds and at least to the end of its beat; never
+    over the next chord, nor into the next bar unless it sounds half a beat into it, nor past
+    the end of the next bar."""
+    starts = sorted({n.start for n in notes})
+    out = []
+    for k, start in enumerate(starts):
+        group = [n for n in notes if n.start == start]
+        ends = Counter(n.end for n in group)
+        end = max(ends, key=lambda e: (ends[e], e))
+        nxt = starts[k + 1] if k + 1 < len(starts) else None
+        sounding = end - start
+        if nxt is not None and 2 * sounding >= nxt - start:
+            end = nxt
+        else:
+            end = max(end, _beat_end(start, beat))
+            if nxt is not None:
+                end = min(end, nxt)
+        bar = next((i for i, (a, b) in enumerate(bars) if a <= start < b), None)
+        if bar is not None:
+            bar_end = bars[bar][1]
+            if end > bar_end and start + sounding < bar_end + beat // 2:
+                end = bar_end
+            limit = bars[bar + 1][1] if bar + 1 < len(bars) else bar_end
+            end = min(end, limit)
+        out.append(Chord(start, end, tuple(sorted({n.pitch for n in group}))))
+    return out
+
+
+def _in_beat(offset: int, length: int, beat: int, rest: bool) -> list[int]:
+    """Values for a stretch inside one beat. A dotted rest only at the beat's start (162)."""
+    if beat != DIVISIONS:
+        return notation._values(length, beat)
+    if rest and offset and length == 3 * beat // 4:
+        return [beat // 4, beat // 2]
+    return [length]
+
+
+def _values(
+    position: int, length: int, bar: tuple[int, int], beat: int, rest: bool
+) -> list[tuple[int, int]]:
+    """(start, value) pieces for a note or a rest of `length` at `position` in `bar`, so the
+    beats stay visible (159–171)."""
+    out = []
+    bar_start, bar_end = bar
+    bar_length = bar_end - bar_start
+    simple = beat == DIVISIONS
+    four = simple and bar_length == 4 * beat
+    three = simple and bar_length == 3 * beat
+    while length > 0:
+        inside = position - bar_start
+        offset, k = inside % beat, inside // beat
+        room = bar_end - position
+        if offset:
+            if not rest and simple and offset == beat // 2 and length == beat and room >= beat:
+                pieces = [beat] if not four or k in (0, 2) else [beat - offset]
+            else:
+                pieces = _in_beat(offset, min(length, beat - offset), beat, rest)
+        elif inside == 0 and length >= bar_length and bar_length in notation._TYPES:
+            pieces = [bar_length]
+        elif not simple:
+            whole = min(length, room) // beat * beat
+            pieces = (
+                [max(v for v in notation._TYPES if v <= whole and v % beat == 0)]
+                if whole
+                else _in_beat(0, length, beat, rest)
+            )
+        elif (
+            length >= 2 * beat
+            and room >= 2 * beat
+            and _half_fits(k, length, beat, four, three, rest)
+        ):
+            pieces = [3 * beat if four and k == 0 and length >= 3 * beat and not rest else 2 * beat]
+        elif (
+            not rest and length == beat + beat // 2 and room >= length and (not four or k % 2 == 0)
+        ):
+            pieces = [length]
+        else:
+            pieces = [min(length, beat)]
+        for piece in pieces:
+            out.append((position, piece))
+            position += piece
+            length -= piece
+    return out
+
+
+def _half_fits(k: int, length: int, beat: int, four: bool, three: bool, rest: bool) -> bool:
+    """Whether two beats from beat k may be one value: in 4/4 from the first or third beat,
+    a note from the second only as quarter–half–quarter (171); in 3/4 a note, never a rest
+    (161); in other bars from an odd-numbered beat."""
+    if four:
+        return k % 2 == 0 or (not rest and k == 1 and length == 2 * beat)
+    if three:
+        return not rest
+    return k % 2 == 0
+
+
+def written(
+    voice: Sequence[Chord],
+    bars: Sequence[tuple[int, int]],
+    *,
+    beat: int = DIVISIONS,
+    fill_empty: bool = True,
+) -> list[Written]:
+    """A voice's chords as written notes and rests, bar by bar: ties across beats and bar lines,
+    rests between the chords, a whole-bar rest for an empty bar (159–160) where `fill_empty`
+    (the upper voice; a lower voice only rests in the bars where it plays, 311–313)."""
+    out: list[Written] = []
+    for bar in bars:
+        bar_start, bar_end = bar
+        pieces = [
+            (max(c.start, bar_start), min(c.end, bar_end), c)
+            for c in voice
+            if c.start < bar_end and c.end > bar_start
+        ]
+        if not pieces:
+            if fill_empty:
+                out.append(Written(bar_start, bar_end - bar_start, (), measure=True))
+            continue
+        position = bar_start
+        for start, end, chord in [*pieces, (bar_end, bar_end, None)]:
+            if start > position:
+                out += [
+                    Written(p, v, (), triplet=_triplet(v, beat))
+                    for p, v in _values(position, start - position, bar, beat, True)
+                ]
+            if chord is None:
+                break
+            values = _values(start, end - start, bar, beat, False)
+            for i, (p, v) in enumerate(values):
+                tied = i + 1 < len(values) or (end == bar_end and chord.end > bar_end)
+                out.append(Written(p, v, chord.pitches, tied, _triplet(v, beat)))
+            position = end
+    return out
+
+
+def _triplet(length: int, beat: int) -> bool:
+    return beat == DIVISIONS and length % 3 != 0
