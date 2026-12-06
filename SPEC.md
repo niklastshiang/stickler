@@ -5975,8 +5975,7 @@ this order:
 4. **`piano-benchmark`** (M): `stickler notate --instrument piano` and a benchmark with exact
    references: rendered piano parts laid under band songs (as in the spike, with more songs and
    levels) and the piano stems of Slakh2100 (CC BY 4.0, synthesized band mixes with aligned
-   MIDI). Note F1 with and without offsets (`mir_eval`). A first release could stop here (the
-   command line only, as release 1 did for the drums).
+   MIDI). Note F1 with and without offsets (`mir_eval`). (No release stops here: decision 6.)
 5. **`piano-app`** (L): the core, the bridge and the GTK, Mac and Windows apps (below), design
    canvases first.
 6. **`multi-instrument-look`** (S): the subtitle (the section above), in the same release as the
@@ -6042,9 +6041,12 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
    own. The sound: a plain synthesized piano-like tone in the core (decaying harmonics, no new
    dependency, no licence question), as the drums have clicks rather than samples; a SoundFont
    would be a later decision ("Ask first"), after a licence and maintenance check on the web.
-6. **Releases:** two, as recommended: first the command line (`piano-measure` to
-   `piano-benchmark`), then the apps with the new subtitle. (The icon came earlier, with
-   release 15.)
+6. **Releases:** ~~two, as recommended: first the command line (`piano-measure` to
+   `piano-benchmark`), then the apps with the new subtitle.~~ Changed 2026-12-06: **one release,
+   when the piano is finished** ("Für den Klavier-Release will ich, dass wir das mit dem Klavier
+   komplett abschließen"): all six modules, the apps and the subtitle included. If a release is
+   needed before (a fix), the owner decides whether the unfinished `stickler piano` goes along.
+   (The icon came earlier, with release 15.)
 
 ### Module `piano-measure` (approved 2026-12-05)
 
