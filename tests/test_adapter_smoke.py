@@ -11,6 +11,7 @@ import struct
 import wave
 from pathlib import Path
 
+import mido
 import pytest
 
 from stickler import adapters
@@ -143,3 +144,47 @@ def test_fast_mode_model_runs_without_network(drum_clip, tmp_path, monkeypatch):
     spec = adapters.discover(ROOT / "adapters")["adtof"]
     result = adapters.run_adapter(spec, drum_clip, tmp_path / "adtof", device="cpu")
     assert result.ok, result.error
+
+
+SCALE = (60, 62, 64, 65, 67, 69, 71, 72)  # C major from middle C
+
+
+def synth_piano(path: Path, seconds: float = 10.0, sr: int = 44100) -> None:
+    """The C major scale up and down in quarter notes at 120 BPM, each a decaying tone of five
+    harmonics, a crude piano."""
+    n = int(seconds * sr)
+    samples = [0.0] * n
+    pitches = [*SCALE, *reversed(SCALE[:-1])]
+    for beat in range(int(seconds * 2) - 1):
+        frequency = 440.0 * 2 ** ((pitches[beat % len(pitches)] - 69) / 12)
+        start = int(beat * 0.5 * sr)
+        for i in range(int(0.45 * sr)):
+            t = i / sr
+            tone = sum(math.sin(2 * math.pi * k * frequency * t) / k**1.5 for k in range(1, 6))
+            samples[start + i] += 0.3 * math.exp(-t * 4) * tone
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in samples))
+
+
+@pytest.fixture(scope="module")
+def piano_clip(tmp_path_factory) -> Path:
+    path = tmp_path_factory.mktemp("audio") / "synth_piano.wav"
+    synth_piano(path)
+    return path
+
+
+def test_piano_transcriber_hears_the_scale(piano_clip, tmp_path):
+    spec = adapters.discover(ROOT / "adapters")["transkun"]
+    result = adapters.run_adapter(spec, piano_clip, tmp_path / "transkun", device="cpu")
+    assert result.ok, result.error
+    assert result.output.name == "piano.mid"
+    pitches = [
+        msg.note
+        for msg in mido.MidiFile(result.output)
+        if msg.type == "note_on" and msg.velocity > 0
+    ]
+    assert set(SCALE) <= set(pitches), f"the scale not heard: {sorted(set(pitches))}"
+    _report("transkun", result)

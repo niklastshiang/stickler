@@ -1,0 +1,32 @@
+[project]
+name = "stickler-transkun"
+version = "0.1.0"
+description = "Stickler adapter: Transkun V2 transcribes the piano (Yan and Duan 2024)"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "stickler-adapter",
+    "transkun==2.0.1",  # its weights (pretrained/2.0.pt) come in the wheel
+    "torch>=2.3",
+    "audioop-lts",  # pydub (transkun reads audio with it) imports audioop, gone since Python 3.13
+    "torchaudio",  # transkun's mel filters; from the CPU index as torch, or PyPI brings CUDA
+]
+
+[tool.uv]
+package = false
+# Declared by transkun 2.0.1, but only its training and plots import them. ncls has no wheel for
+# Python 3.13+ or Windows (it would need a C compiler, which the Flatpak runtime lacks), sox is
+# an sdist; the rest is weight. Inference imports none of them (checked 2026-12-06).
+exclude-dependencies = ["ncls", "sox", "seaborn", "matplotlib", "tensorboard", "torch-optimizer"]
+
+[tool.uv.sources]
+stickler-adapter = { path = "../../_common", editable = true }
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.stickler]
+instrument = "piano"
