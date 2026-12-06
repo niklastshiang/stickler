@@ -6341,8 +6341,11 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    `stickler/spelling.py` with its source and licence (Apache 2.0) named. Its limit, found while
    porting: each tonic's letter is counted from the song's first note, so a far key long after it
    (E major after C major) keeps the first key's letters (A-flat for G-sharp); a step up (C to D)
-   is spelled right. On the nine piano transcriptions and references at hand no note was spelled
-   oddly and no pitch class two ways (2026-12-06). partitura is a development dependency only: a test compares the
+   is spelled right. Worse, a chromatic or wrongly detected first note skews the whole song (C-sharp
+   first in C major: F becomes E-sharp). So the sheet's spelling counts the tonics' letters from
+   the estimated key's tonic instead (task 287); a song that starts on its tonic is spelled as
+   partitura spells it. On the nine piano transcriptions and references at hand both give the same
+   names, none odd, no pitch class spelled two ways (2026-12-06). partitura is a development dependency only: a test compares the
    port note for note with partitura. In the apps it would bring scipy, lxml, xmlschema and
    lark-parser into all seven packages for about 150 lines of numpy. Accidentals written
    explicitly per bar, staff and octave, a tie carrying one over the bar line for the tied note

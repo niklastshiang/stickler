@@ -173,3 +173,27 @@ def test_the_key_is_partituras_on_any_notes(drawn):
     minor_names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]
     name = (minor_names if ours.mode == "minor" else names)[ours.tonic]
     assert theirs == name + ("m" if ours.mode == "minor" else "")
+
+
+def test_a_chromatic_first_note_does_not_skew_the_song_when_the_key_anchors_it():
+    notes = [(0, 61), (1, 60)] + [(2 + k, p) for k, p in enumerate(_scale(60) * 2)]
+    plain = _named(spelling.spell(notes))
+    assert "E#4" in plain  # ps13 counts from the first note, the C-sharp
+    anchored = _named(spelling.spell(notes, key=Key(0, "major", 0)))
+    assert "E#4" not in anchored and "F4" in anchored
+
+
+@pytest.mark.parametrize(
+    ("tonic", "mode", "fifths", "steps"),
+    [(0, "major", 0, MAJOR), (3, "major", -3, MAJOR), (9, "minor", 0, HARMONIC_MINOR)],
+)
+def test_anchored_on_the_key_it_is_partituras_when_the_song_starts_on_its_tonic(
+    tonic, mode, fifths, steps
+):
+    pitches = _scale(60 + tonic % 12 - (12 if tonic > 6 else 0), steps) * 3 + list(range(55, 80))
+    onsets = list(range(len(pitches)))
+    ours = spelling.spell(list(zip(onsets, pitches, strict=True)), key=Key(tonic, mode, fifths))
+    theirs = partitura.estimate_spelling(_theirs(onsets, pitches))
+    assert [(s.step, s.alter, s.octave) for s in ours] == [
+        (str(t["step"]), int(t["alter"]), int(t["octave"])) for t in theirs
+    ]

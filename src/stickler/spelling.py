@@ -13,11 +13,13 @@ for note (tests/test_spelling.py compares them).
 - The spelling: David Meredith's ps13 (stage 1), "The ps13 Pitch Spelling Algorithm", Journal of
   New Music Research 35(2), 2006. For each note, the notes around it (10 before, 40 after, in
   order of onset and pitch) say which tonics are likely; each tonic would give the note a letter
-  name, and the letter name with the most support wins. Its known limit: each tonic's own letter
-  is counted from the first note, so a far key a long way after it (E major after a song's C
-  major) keeps the first key's letters (A-flat for G-sharp). Measured 2026-12-06 on the nine
-  piano transcriptions and references at hand: no note spelled oddly (F-flat, E-sharp, double
-  signs) and no pitch class spelled two ways.
+  name, and the letter name with the most support wins. In partitura each tonic's letter is
+  counted from the first note: a chromatic or wrongly detected first note (C-sharp in C major)
+  skews the whole song (F becomes E-sharp), and a far key long after it (E major after C major)
+  keeps the first key's letters. `spell(..., key=...)`, our one change, counts them from the
+  key's tonic instead; a song that starts on its tonic is spelled as in partitura. Measured
+  2026-12-06 on the nine piano transcriptions and references at hand: both ways the same, no
+  note spelled oddly (F-flat, E-sharp, double signs), no pitch class spelled two ways.
 """
 
 from __future__ import annotations
@@ -35,6 +37,9 @@ MINOR_PROFILE = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 
 MAJOR_FIFTHS = (0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5)
 MINOR_FIFTHS = (-3, 4, -1, 6, 1, -4, 3, -2, 5, 0, -5, 2)
 BEFORE, AFTER = 10, 40  # ps13's context, in notes
+# the tonic's name per pitch class (0 = C), as the key signature (MAJOR_FIFTHS, MINOR_FIFTHS) has it
+MAJOR_TONICS = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+MINOR_TONICS = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B")
 
 STEPS = "ABCDEFG"  # ps13 counts letter names from A, chromatic pitch from A0 (MIDI 21)
 STEP_CHROMA = np.array([0, 2, 3, 5, 7, 8, 10])  # each letter's pitch above A, unaltered
@@ -90,10 +95,11 @@ def _context(chroma: np.ndarray) -> np.ndarray:
     return counted[last] - counted[first]
 
 
-def _letters(chroma: np.ndarray, context: np.ndarray) -> np.ndarray:
-    """Each note's letter (0 = A … 6 = G): the one most supported by its context's tonics."""
-    first = chroma[0]
-    tonic_letter = np.mod(FIRST_LETTER[first] - LETTER_STEPS[np.mod(first - np.arange(12), 12)], 7)
+def _letters(chroma: np.ndarray, context: np.ndarray, anchor: tuple[int, int]) -> np.ndarray:
+    """Each note's letter (0 = A … 6 = G): the one most supported by its context's tonics. The
+    tonics are named from `anchor`, a (chroma, letter) whose name is known."""
+    first, letter = anchor
+    tonic_letter = np.mod(letter - LETTER_STEPS[np.mod(first - np.arange(12), 12)], 7)
     letters = np.empty(len(chroma), dtype=int)
     for j, c in enumerate(chroma):
         letter_per_tonic = np.mod(LETTER_STEPS[np.mod(c - np.arange(12), 12)] + tonic_letter, 7)
@@ -102,8 +108,17 @@ def _letters(chroma: np.ndarray, context: np.ndarray) -> np.ndarray:
     return letters
 
 
-def spell(notes: Sequence[tuple[float, int]]) -> list[Spelling]:
-    """The spelling of (onset, pitch) notes, in the order given. The onset in any unit."""
+def _tonic_letter(key: Key) -> int:
+    """The letter of the key's tonic (0 = A), as the key signature names it."""
+    names = MINOR_TONICS if key.mode == "minor" else MAJOR_TONICS
+    return STEPS.index(names[key.tonic][0])
+
+
+def spell(notes: Sequence[tuple[float, int]], key: Key | None = None) -> list[Spelling]:
+    """The spelling of (onset, pitch) notes, in the order given. The onset in any unit. With
+    `key`, ps13 names the tonics from the key's tonic instead of from the first note (a change
+    of ours: one wrong or chromatic first note no longer skews the song; a song that starts
+    on its tonic is spelled as partitura spells it)."""
     if not notes:
         return []
     onsets = np.array([onset for onset, _ in notes], dtype=float)
@@ -112,7 +127,11 @@ def spell(notes: Sequence[tuple[float, int]]) -> list[Spelling]:
     order = by_pitch[np.argsort(onsets[by_pitch], kind="mergesort")]
     chromatic = pitches[order] - 21
     chroma = np.mod(chromatic, 12)
-    letter = _letters(chroma, _context(chroma))
+    if key is None:
+        anchor = (int(chroma[0]), int(FIRST_LETTER[chroma[0]]))
+    else:
+        anchor = ((key.tonic + 3) % 12, _tonic_letter(key))
+    letter = _letters(chroma, _context(chroma), anchor)
     octave_guess = np.floor(chromatic / 12).astype(int)
     candidates = np.column_stack((octave_guess, octave_guess + 1, octave_guess - 1))
     distance = np.abs((octave_guess + chroma / 12)[:, None] - (candidates + letter[:, None] / 7))

@@ -17,11 +17,12 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from html import escape
 from statistics import median
 
 import numpy as np
 
-from stickler import notation
+from stickler import notation, spelling
 from stickler.piano import Note
 
 DIVISIONS = notation.DIVISIONS  # per quarter note
@@ -200,6 +201,7 @@ class Written:
     tied: bool = False  # tied to the next item, the same pitches
     triplet: bool = False
     measure: bool = False  # a whole-bar rest
+    onset: int = -1  # where its chord starts (a tied note's spelling is its chord's)
 
 
 def voices(notes: Sequence[Placed], *, beat: int = DIVISIONS) -> tuple[list[Placed], list[Placed]]:
@@ -358,10 +360,295 @@ def written(
             values = _values(start, end - start, bar, beat, False)
             for i, (p, v) in enumerate(values):
                 tied = i + 1 < len(values) or (end == bar_end and chord.end > bar_end)
-                out.append(Written(p, v, chord.pitches, tied, _triplet(v, beat)))
+                out.append(Written(p, v, chord.pitches, tied, _triplet(v, beat), onset=chord.start))
             position = end
     return out
 
 
 def _triplet(length: int, beat: int) -> bool:
     return beat == DIVISIONS and length % 3 != 0
+
+
+# --- the grand staff in MusicXML ---
+# Durations in DIVISIONS to the quarter, as the drums' sheet. Voices 1 and 2 on the upper staff,
+# 5 and 6 on the lower (MuseScore's numbering). Beams and accidentals are written out: Verovio,
+# which draws the sheet in the apps, does neither by itself.
+
+PEDAL_SHARE = 0.5  # the pedal down for more of the song than this: "con Ped." (Gould 332–336)
+SHARPS, FLATS = "FCGDAEB", "BEADGCF"  # the order of a key signature's signs
+ACCIDENTALS = {-2: "flat-flat", -1: "flat", 0: "natural", 1: "sharp", 2: "double-sharp"}
+VOICES = {1: (1, 2), 2: (5, 6)}  # staff → its upper and lower voice
+
+
+def _key_alter(key: spelling.Key) -> dict[str, int]:
+    """Each step's alter in the key signature."""
+    if key.fifths >= 0:
+        return {step: 1 for step in SHARPS[: key.fifths]}
+    return {step: -1 for step in FLATS[: -key.fifths]}
+
+
+def _accidentals(
+    staff: list[tuple[Written, int, spelling.Spelling, bool]],
+    spans: Sequence[tuple[int, int]],
+    key: dict[str, int],
+) -> set[tuple[int, int]]:
+    """(item id, pitch) of the notes that show their accidental: a sign holds to the end of the
+    bar for its step and octave on its staff, for every voice there; a tied note carries it
+    without a sign of its own; the first such note of the next bar is reminded (78–83)."""
+    shown: set[tuple[int, int]] = set()
+    changed: set[tuple[str, int]] = set()  # altered from the key in the bar before
+    for start, end in spans:
+        state: dict[tuple[str, int], int] = {}
+        reminded: set[tuple[str, int]] = set()
+        for item, pitch, name, continued in sorted(
+            (x for x in staff if start <= x[0].start < end), key=lambda x: x[0].start
+        ):
+            place = (name.step, name.octave)
+            default = key.get(name.step, 0)
+            current = state.get(place, default)
+            if continued:
+                continue
+            courtesy = place in changed and place not in reminded and name.alter == default
+            if name.alter != current or (courtesy and place not in state):
+                shown.add((id(item), pitch))
+            state[place] = name.alter
+            reminded.add(place)
+        changed = {place for place, alter in state.items() if alter != key.get(place[0], 0)}
+    return shown
+
+
+def _beat_groups(items: list[Written], beat: int) -> dict[int, tuple[str | None, str | None]]:
+    """id(item) → (beam, tuplet) inside each beat: flagged notes in a row share a beam (rests
+    break it), a beat's triplets get one bracket (153–164, 199–200)."""
+    out: dict[int, tuple[str | None, str | None]] = {}
+    by_beat: dict[int, list[Written]] = {}
+    for w in items:
+        if w.start // beat == (w.start + w.length - 1) // beat and not w.measure:
+            by_beat.setdefault(w.start // beat, []).append(w)
+    for group in by_beat.values():
+        flagged = [bool(w.pitches) and _flag(w) for w in group]
+        beams = notation._beams(flagged)
+        triplets = [w for w in group if w.triplet]
+        for k, w in enumerate(group):
+            tuplet = None
+            if triplets and w is triplets[0]:
+                tuplet = "start"
+            elif triplets and w is triplets[-1]:
+                tuplet = "stop"
+            out[id(w)] = (beams[k], tuplet)
+    return out
+
+
+def _flag(w: Written) -> bool:
+    kind = notation._TRIPLET_TYPES[w.length] if w.triplet else notation._TYPES[w.length][0]
+    return kind in ("16th", "eighth")
+
+
+def _type_xml(w: Written) -> str:
+    if w.triplet:
+        return (
+            f"<type>{notation._TRIPLET_TYPES[w.length]}</type><time-modification>"
+            "<actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>"
+        )
+    kind, dots = notation._TYPES[w.length]
+    return f"<type>{kind}</type>" + "<dot/>" * dots
+
+
+def _item_xml(
+    w: Written,
+    staff: int,
+    voice: int,
+    stem: str | None,
+    names: dict[tuple[int, int], spelling.Spelling],
+    accidentals: set[tuple[int, int]],
+    groups: dict[int, tuple[str | None, str | None]],
+    stopped: bool,
+) -> str:
+    """A rest, or a chord's notes. `stopped`: the item continues a tie from the one before."""
+    beam, tuplet = groups.get(id(w), (None, None))
+    if not w.pitches:
+        rest = '<rest measure="yes"/>' if w.measure else "<rest/>"
+        kind = "" if w.measure else _type_xml(w)
+        notations = f'<notations><tuplet type="{tuplet}"/></notations>' if tuplet else ""
+        return (
+            f"<note>{rest}<duration>{w.length}</duration><voice>{voice}</voice>{kind}"
+            f"<staff>{staff}</staff>{notations}</note>"
+        )
+    out = []
+    for c, pitch in enumerate(w.pitches):
+        name = names[(w.onset, pitch)]
+        alter = f"<alter>{name.alter}</alter>" if name.alter else ""
+        ties = ('<tie type="stop"/>' if stopped else "") + ('<tie type="start"/>' if w.tied else "")
+        tied = ('<tied type="stop"/>' if stopped else "") + (
+            '<tied type="start"/>' if w.tied else ""
+        )
+        sign = (
+            f"<accidental>{ACCIDENTALS[name.alter]}</accidental>"
+            if (id(w), pitch) in accidentals
+            else ""
+        )
+        notations = tied + (f'<tuplet type="{tuplet}"/>' if tuplet and c == 0 else "")
+        out.append(
+            "<note>"
+            + ("<chord/>" if c else "")
+            + f"<pitch><step>{name.step}</step>{alter}<octave>{name.octave}</octave></pitch>"
+            + f"<duration>{w.length}</duration>{ties}<voice>{voice}</voice>{_type_xml(w)}{sign}"
+            + (f"<stem>{stem}</stem>" if stem else "")
+            + f"<staff>{staff}</staff>"
+            + (f'<beam number="1">{beam}</beam>' if beam and c == 0 else "")
+            + (f"<notations>{notations}</notations>" if notations else "")
+            + "</note>"
+        )
+    return "".join(out)
+
+
+def _pedal_share(pedal: Sequence[tuple[float, float]], beats: Sequence[float]) -> float:
+    if len(beats) < 2:
+        return 0.0
+    first, last = beats[0], beats[-1]
+    down = sum(max(0.0, min(up, last) - max(start, first)) for start, up in pedal)
+    return down / (last - first)
+
+
+def _grid(notes: Sequence[Note], beats: list[float], downbeats: list[float], divided_in):
+    """The song's beats, bars and whether it is in compound time, as for the drums."""
+    beats = fill_gaps(beats)
+    layout = notation.bar_layout(beats, downbeats)
+    beats_per_bar = layout.num
+    q = notation.quantize([(n.onset, n.pitch, n.velocity) for n in notes], beats)
+    compound = divided_in == 3 or (divided_in is None and notation.divided_in_three(q))
+    if divided_in is None and not compound and notation._counted_in_eighths(beats, layout):
+        beats, downbeats = notation._dotted_grid(beats, layout)
+        layout, compound = notation.bar_layout(beats, downbeats), True
+    return beats, layout, compound, beats_per_bar
+
+
+def engrave_piano(
+    notes: Sequence[Note],
+    pedal: Sequence[tuple[float, float]],
+    beats: Sequence[float],
+    downbeats: Sequence[float],
+    *,
+    title: str = "",
+    artist: str = "",
+    divided_in: int | None = None,
+) -> notation.Engraving:
+    """MusicXML (partwise 4.0) of the piano on a grand staff, and the bar map, as
+    notation.engrave gives the drums'. `divided_in` (2 or 3): the reader's word on what a beat
+    divides in, instead of the detection."""
+    if divided_in not in notation.DIVISIONS_IN:
+        raise ValueError(f"divided_in must be one of {notation.DIVISIONS_IN}, not {divided_in!r}")
+    beats, layout, compound, beats_per_bar = _grid(notes, list(beats), list(downbeats), divided_in)
+    beat = notation.COMPOUND_BEAT if compound else DIVISIONS
+    grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
+    placed = place(notes, beats, beat=beat, grids=grids)
+    spans = [(bar[0] * beat, (bar[-1] + 1) * beat) for bar in layout.bars]
+    key = spelling.estimate_key([(p.end - p.start, p.pitch) for p in placed])
+    spelled = spelling.spell([(p.start, p.pitch) for p in placed], key=key)
+    names = {(p.start, p.pitch): name for p, name in zip(placed, spelled, strict=True)}
+    hands = split_hands(placed)
+    staves: dict[int, tuple[list[Written], list[Written]]] = {}
+    for staff, hand in ((1, hands.right), (2, hands.left)):
+        upper, lower = voices(hand, beat=beat)
+        staves[staff] = (
+            written(chords(upper, spans, beat=beat), spans, beat=beat),
+            written(chords(lower, spans, beat=beat), spans, beat=beat, fill_empty=False),
+        )
+    signs = _key_alter(key)
+    shown: set[tuple[int, int]] = set()
+    groups: dict[int, tuple[str | None, str | None]] = {}
+    stopped: set[int] = set()
+    for upper, lower in staves.values():
+        entries = []
+        for voice in (upper, lower):
+            groups |= _beat_groups(voice, beat)
+            for before, after in zip(voice, voice[1:], strict=False):
+                if before.tied:
+                    stopped.add(id(after))
+            entries += [
+                (w, p, names[(w.onset, p)], id(w) in stopped) for w in voice for p in w.pitches
+            ]
+        shown |= _accidentals(entries, spans, signs)
+    b = np.asarray(beats, dtype=float)
+    tempo = round(notation._tempo(b))
+    sounding = round(1.5 * notation._tempo(b)) if compound else tempo
+    num, den = layout.num, layout.den
+
+    def time_xml(length: int) -> str:
+        over = (3 * length, 8) if compound else (length, den)
+        return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
+
+    measures = []
+    number = 0 if layout.pickup else 1
+    written_length = num
+    bar_map = []
+    for m, (bar, span) in enumerate(zip(layout.bars, spans, strict=True)):
+        body = []
+        attributes = ""
+        if m == 0:
+            body.append(
+                '<direction placement="above"><direction-type><metronome>'
+                f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if compound else ''}"
+                f"<per-minute>{tempo}</per-minute></metronome></direction-type>"
+                f'<staff>1</staff><sound tempo="{sounding}"/></direction>'
+            )
+            attributes = (
+                f"<divisions>{DIVISIONS}</divisions>"
+                f"<key><fifths>{key.fifths}</fifths><mode>{key.mode}</mode></key>"
+                f"{time_xml(num)}<staves>2</staves>"
+                '<clef number="1"><sign>G</sign><line>2</line></clef>'
+                '<clef number="2"><sign>F</sign><line>4</line></clef>'
+            )
+        elif len(bar) != written_length:
+            written_length = len(bar)
+            attributes = time_xml(len(bar))
+        if attributes:
+            body.insert(0, f"<attributes>{attributes}</attributes>")
+        if m == 0 and _pedal_share(pedal, beats) > PEDAL_SHARE:
+            body.append(
+                '<direction placement="below"><direction-type><words>con Ped.</words>'
+                "</direction-type><staff>2</staff></direction>"
+            )
+        length = span[1] - span[0]
+        parts = []
+        for staff, (upper, lower) in staves.items():
+            here = [[w for w in v if span[0] <= w.start < span[1]] for v in (upper, lower)]
+            two = bool(here[1])
+            for v, items in enumerate(here):
+                if not items:
+                    continue
+                stem = ("up", "down")[v] if two else None
+                parts.append(
+                    "".join(
+                        _item_xml(
+                            w, staff, VOICES[staff][v], stem, names, shown, groups, id(w) in stopped
+                        )
+                        for w in items
+                    )
+                )
+        body.append(f"<backup><duration>{length}</duration></backup>".join(parts))
+        implicit = ' implicit="yes"' if m == 0 and layout.pickup else ""
+        measures.append(f'<measure number="{number}"{implicit}>{"".join(body)}</measure>')
+        bar_map.append(
+            notation.BarTime(
+                notation._beat_time(b, bar[0]), notation._beat_time(b, bar[-1] + 1), number
+            )
+        )
+        number += 1
+    musicxml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+        '"http://www.musicxml.org/dtds/partwise.dtd">\n'
+        '<score-partwise version="4.0">'
+        f"<work><work-title>{escape(title)}</work-title></work>"
+        + (
+            f'<identification><creator type="composer">{escape(artist)}</creator></identification>'
+            if artist
+            else ""
+        )
+        + notation._credits(title, artist)
+        + '<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>'
+        f'<part id="P1">{"".join(measures)}</part></score-partwise>\n'
+    )
+    meter = (3 * num, 8) if compound else (num, den)
+    return notation.Engraving(musicxml, bar_map, tempo, meter, len(placed), compound, beats_per_bar)
