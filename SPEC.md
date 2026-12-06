@@ -6260,6 +6260,15 @@ tests/test_adapters.py, tests/test_piano.py, tests/test_api.py
    never ships the weights (they come with the `transkun` wheel at setup, from PyPI).
 3. **`stickler piano <song> --out <folder>`** as its own command ("ja").
 
+**Result (2026-12-06, tasks 278–282).** `api.transcribe_piano` from an empty cache on the two exact
+mixes: note F1 0.886 (dsmn) and 0.897 (wid), as `piano-measure` measured. Time on the quiet laptop
+(dsmn): separation 506 s and transcription 86 s, together 592 s against the addendum's 542 s
+(+9 %). A first run beside other work (load about 9) took 27 % and 33 % longer. Peak RAM 3.2 GB
+(the separation; 3.4 GB on a 4.5-minute song), Transkun 1.5 GB. `stickler piano` on an own
+song (My Immortal, 4:28, on a busy laptop): 1171 notes, `piano.mid` and `piano.wav`, 14.5 min.
+Both model workflows set up and run the two adapters on macOS
+and Windows; the drum adapters' digests are unchanged.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)

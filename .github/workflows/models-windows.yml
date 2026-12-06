@@ -1,7 +1,8 @@
-# The Windows app's models on the runner's CPU (SPEC.md, module `win-core`, scope 8): ADTOF,
-# Beat This!, Demucs and the piano's two models (module `piano-adapter`) set up and run on
-# their smoke clips; MuScriptor (gated, no token in CI) only installed from its lock. Each model's seconds and peak RAM go into the job summary, and
-# the longest path below the models' folders (Windows' limit of 260 characters, `win-spike`).
+# The Windows app's models on the runner's CPU (SPEC.md, module `win-core`, scope 8): ADTOF, Beat
+# This!, Demucs and the piano's two models (module `piano-adapter`) set up and run on their smoke
+# clips; MuScriptor (gated, no token in CI) only installed from its lock. Each model's seconds and
+# peak RAM go into the job summary, and the longest path below the models' folders (Windows' limit
+# of 260 characters, `win-spike`).
 name: models-windows
 
 on:
