@@ -23,6 +23,7 @@ stickler-bridge = "stickler_app.bridge:main"
 dev = [
     "hypothesis>=6.170.28",
     "music21>=10.5.2",
+    "partitura>=1.9.0",
     "pytest>=8",
     "pytest-cov>=6",
     "ruff>=0.14",

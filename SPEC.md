@@ -6326,9 +6326,12 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    key signature from the notes' durations per pitch class against the 24 Krumhansl–Kessler
    profiles (the highest correlation; partitura's `estimate_key`); each note's spelling by
    Meredith's ps13 (2006) as partitura 1.9.0 implements it (`ps13s1`: per note, the tonics its
-   10 notes before and 40 after support decide its letter name, so a modulation or a borrowed
-   chord is spelled in its own key), ported to `stickler/spelling.py` with its source and
-   licence (Apache 2.0) named. partitura is a development dependency only: a test compares the
+   10 notes before and 40 after support decide its letter name), ported to
+   `stickler/spelling.py` with its source and licence (Apache 2.0) named. Its limit, found while
+   porting: each tonic's letter is counted from the song's first note, so a far key long after it
+   (E major after C major) keeps the first key's letters (A-flat for G-sharp); a step up (C to D)
+   is spelled right. On the nine piano transcriptions and references at hand no note was spelled
+   oddly and no pitch class two ways (2026-12-06). partitura is a development dependency only: a test compares the
    port note for note with partitura. In the apps it would bring scipy, lxml, xmlschema and
    lark-parser into all seven packages for about 150 lines of numpy. Accidentals written
    explicitly per bar, staff and octave, a tie carrying one over the bar line for the tied note
