@@ -46,10 +46,11 @@ Put to the owner on 2026-12-06:
 
 - `scripts/mutation_gate.py` finds the functions and methods of `src/stickler` that changed
   since the newest release tag (`git diff` against `vN`, `[tool.mutmut] do_not_mutate` left
-  out). `run` hands only their mutants to mutmut, with 4 workers and 6 GB of address space per
-  worker; `gate` fails below 85 % and names the mutants not caught. A mutant counts as caught
-  when a test fails on it, the tests run into the time or memory limit, or the type check
-  rejects it. Measured against `v13` on 2026-12-06: 2,502 of 2,631 mutants (95.1 %).
+  out). `run` hands only their mutants to mutmut, with 4 workers and, on Linux, 6 GB of address
+  space per worker (macOS refuses the limit); `gate` fails below 85 % and names the mutants not
+  caught. A mutant counts as caught when a test fails on it, the tests run into the time or
+  memory limit, or the type check rejects it. Measured against `v13` on 2026-12-06: 2,502 of
+  2,631 mutants (95.1 %).
 - The memory limit is needed: a mutant of `align._normalize_beats` (`- gap` for `+ gap`) grows a
   list without end. Without a limit the first run's worker took 16 GB and the kernel ended the
   whole terminal session.

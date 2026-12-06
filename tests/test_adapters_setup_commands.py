@@ -249,6 +249,7 @@ def test_a_group_that_has_just_exited_is_still_reaped_on_posix(monkeypatch):
         raise ProcessLookupError
 
     monkeypatch.setattr(adapters.os, "killpg", gone, raising=False)
+    monkeypatch.setattr(adapters.signal, "SIGKILL", 9, raising=False)  # Windows has none
     reaped = []
     started = SimpleNamespace(pid=7, communicate=lambda: reaped.append(True))
     adapters._kill_group(started, platform="linux")

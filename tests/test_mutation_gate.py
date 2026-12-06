@@ -312,7 +312,7 @@ def test_the_minimum_is_the_one_in_constraints():
     assert "85 %" in (ROOT / "CONSTRAINTS.md").read_text(encoding="utf-8").split("| Mutation |")[1]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="no address-space limit on Windows")
+@pytest.mark.skipif(sys.platform != "linux", reason="RLIMIT_AS is set on Linux only")
 def test_each_worker_is_held_to_six_gigabytes_of_address_space():
     probe = "import resource; print(resource.getrlimit(resource.RLIMIT_AS)[0])"
     child = subprocess.run(

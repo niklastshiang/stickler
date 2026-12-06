@@ -6,7 +6,7 @@ check runs mutmut on the mutants of those functions only, then fails when the te
 than the minimum. A mutant counts as caught when a test fails on it, the tests run into the
 time or memory limit, or the type check rejects it.
 
-    uv run python scripts/mutation_gate.py run     # mutmut on the new code (Linux or macOS)
+    uv run python scripts/mutation_gate.py run     # mutmut on the new code (memory limit on Linux)
     uv run python scripts/mutation_gate.py gate    # exit 0: at or above 85 %, 1: below, 2: not run
     uv run python scripts/mutation_gate.py list    # the mutmut patterns of the new code
 """
@@ -201,12 +201,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"mutation-gate: no function of the core changed since {since}")
             return 0
         command = ["uv", "run", "--group", "mutation", "mutmut", "run", "--max-children"]
-        posix = sys.platform != "win32"
         return subprocess.run(
             [*command, str(WORKERS), *selected],
             cwd=args.root,
             check=False,
-            preexec_fn=_limit_memory if posix else None,
+            preexec_fn=_limit_memory
+            if sys.platform == "linux"
+            else None,  # macOS refuses RLIMIT_AS
         ).returncode
     try:
         result = tally(read_codes(args.root / "mutants", list(found)), by_module)
