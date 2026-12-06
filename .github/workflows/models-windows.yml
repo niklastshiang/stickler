@@ -1,6 +1,6 @@
 # The Windows app's models on the runner's CPU (SPEC.md, module `win-core`, scope 8): ADTOF,
-# Beat This! and Demucs set up and run on their smoke clips; MuScriptor (gated, no token in CI)
-# only installed from its lock. Each model's seconds and peak RAM go into the job summary, and
+# Beat This!, Demucs and the piano's two models (module `piano-adapter`) set up and run on
+# their smoke clips; MuScriptor (gated, no token in CI) only installed from its lock. Each model's seconds and peak RAM go into the job summary, and
 # the longest path below the models' folders (Windows' limit of 260 characters, `win-spike`).
 name: models-windows
 
@@ -40,9 +40,9 @@ jobs:
           choco install ffmpeg --no-progress -y
           ffmpeg -version | head -n 1
       - run: uv sync --locked
-      - name: Set up ADTOF, Beat This! and Demucs
+      - name: Set up ADTOF, Beat This!, Demucs and the piano's RoFormer and Transkun
         run: |
-          for adapter in adtof beat_this demucs; do
+          for adapter in adtof beat_this demucs roformer_piano transkun; do
             uv run stickler setup --adapter "$adapter"
           done
       - name: MuScriptor installs from its lock on Windows (not run; gated)
@@ -55,7 +55,8 @@ jobs:
           STICKLER_SMOKE_REPORT: ${{ runner.temp }}/smoke.jsonl
         run: >
           uv run pytest -q -m adapters tests/test_adapter_smoke.py
-          -k "(transcriber_produces_midi and adtof) or (separator_produces_drum_stem and demucs)
+          -k "(transcriber_produces_midi and adtof) or (separator_produces_a_stem and demucs)
+          or (separator_produces_a_stem and roformer_piano) or piano_transcriber
           or beat_tracker or without_network"
       - name: Times and memory into the job summary and the log
         if: always()

@@ -1,6 +1,6 @@
 # The Mac app's models on Apple Silicon's CPU (SPEC.md, module `mac-core`, scope 4 and 5): ADTOF,
-# Beat This! and Demucs set up and run on their smoke clips; MuScriptor (gated, no token in CI)
-# only installed from its lock. Each model's seconds and peak RAM go into the job summary.
+# Beat This!, Demucs and the piano's two models (module `piano-adapter`) set up and run on
+# their smoke clips; MuScriptor (gated, no token in CI) only installed from its lock. Each model's seconds and peak RAM go into the job summary.
 name: models-macos
 
 on:
@@ -33,9 +33,9 @@ jobs:
       - name: Tools
         run: brew install ffmpeg
       - run: uv sync --locked
-      - name: Set up ADTOF, Beat This! and Demucs
+      - name: Set up ADTOF, Beat This!, Demucs and the piano's RoFormer and Transkun
         run: |
-          for adapter in adtof beat_this demucs; do
+          for adapter in adtof beat_this demucs roformer_piano transkun; do
             uv run stickler setup --adapter "$adapter"
           done
       - name: MuScriptor installs from its lock on macOS (not run; gated)
@@ -48,7 +48,8 @@ jobs:
           STICKLER_SMOKE_REPORT: ${{ runner.temp }}/smoke.jsonl
         run: >
           uv run pytest -q -m adapters tests/test_adapter_smoke.py
-          -k "(transcriber_produces_midi and adtof) or (separator_produces_drum_stem and demucs)
+          -k "(transcriber_produces_midi and adtof) or (separator_produces_a_stem and demucs)
+          or (separator_produces_a_stem and roformer_piano) or piano_transcriber
           or beat_tracker or without_network"
       - name: Times and memory into the job summary and the log
         if: always()
