@@ -178,3 +178,85 @@ def test_verovio_reads_the_sheet(compound):
 def test_an_empty_song_is_an_empty_sheet():
     e = _engrave([])
     assert e.notes == 0 and _durations_add_up(_xml(e))
+
+
+# --- simplify and repeat signs (task 288) ---
+
+
+def _bar(start, pitches=(60, 64, 67, 72), bass=48):
+    """One bar of 4/4 at 120 BPM: four quarters over a held bass note."""
+    notes = [Note(start + k * 0.5, start + (k + 1) * 0.5, p, 80) for k, p in enumerate(pitches)]
+    return notes + [Note(start, start + 2.0, bass, 80)]
+
+
+def _contents(engraving):
+    """Each written bar's notes, without its attributes and directions."""
+    out = []
+    for measure in _xml(engraving).iter("measure"):
+        out.append([ET.tostring(n) for n in measure.iter("note")])
+    return out
+
+
+def test_similar_bars_get_their_common_pattern_when_simplified():
+    notes = _bar(0.0) + _bar(2.0) + _bar(4.0) + [n for n in _bar(6.0) if n.pitch != 67]
+    plain, simple = _engrave(notes), _engrave(notes, simplify_bars=True)
+    assert _contents(plain)[3] != _contents(plain)[0]
+    assert len({tuple(c) for c in _contents(simple)}) == 1
+
+
+def test_a_bar_unlike_the_others_stays_as_it_is():
+    odd = _bar(6.0, pitches=(72, 71, 69, 67), bass=43)
+    e = _engrave(_bar(0.0) + _bar(2.0) + _bar(4.0) + odd, simplify_bars=True)
+    pitches = [n.findtext("pitch/step") for n in list(_xml(e).iter("measure"))[3].iter("note")]
+    assert "G" in pitches and pitches.count("C") == 1
+
+
+def test_equal_bars_are_written_once_between_repeat_signs():
+    e = _engrave(_bar(0.0) + _bar(2.0) + _bar(4.0) + _bar(6.0), repeats=True)
+    root = _xml(e)
+    assert len(list(root.iter("measure"))) == 1
+    assert root.find(".//repeat[@direction='backward']").get("times") == "4"
+    assert [b.written for b in e.bars] == [1, 1, 1, 1]
+
+
+def test_a_repeated_phrase_of_two_bars_alternates_in_the_bar_map():
+    a, b = _bar(0.0), _bar(2.0, pitches=(65, 69, 72, 77), bass=41)
+    shifted = [Note(n.onset + 4.0, n.offset + 4.0, n.pitch, n.velocity) for n in a + b]
+    e = _engrave(a + b + shifted, repeats=True)
+    assert [b.written for b in e.bars] == [1, 2, 1, 2]
+
+
+def test_without_repeats_every_bar_is_written():
+    e = _engrave(_bar(0.0) + _bar(2.0) + _bar(4.0) + _bar(6.0))
+    assert len(list(_xml(e).iter("measure"))) == 4
+
+
+def test_simplified_bars_keep_a_held_note_in_its_own_voice():
+    def bar(start, missing=None):
+        moving = [p for p in (67, 69, 71, 72) if p != missing]
+        notes = [Note(start, start + 2.0, 60, 80)]
+        return notes + [
+            Note(start + k * 0.5, start + (k + 1) * 0.5, p, 80) for k, p in enumerate(moving)
+        ]
+
+    e = _engrave(bar(0.0) + bar(2.0) + bar(4.0) + bar(6.0, missing=69), simplify_bars=True)
+    for measure in _xml(e).iter("measure"):
+        lower = [
+            n.findtext("pitch/step")
+            for n in measure.iter("note")
+            if n.find("pitch") is not None and n.findtext("voice") == "2"
+        ]
+        assert lower == ["C"]
+
+
+def test_bars_that_differ_only_in_how_long_keys_are_held_are_one_pattern():
+    q = pn.DIVISIONS
+    spans = [(k * 4 * q, (k + 1) * 4 * q) for k in range(4)]
+    lengths = (q, q, q // 2, q)  # the third bar lets its notes go early
+    placed = [
+        pn.Placed(k * 4 * q + j * q, k * 4 * q + j * q + lengths[k], 60 + j, 80, 4 * k + j)
+        for k in range(4)
+        for j in range(4)
+    ]
+    simple = pn.simplify(placed, spans)
+    assert {(p.start % (4 * q), p.end - p.start) for p in simple} == {(j * q, q) for j in range(4)}

@@ -531,11 +531,15 @@ def engrave_piano(
     *,
     title: str = "",
     artist: str = "",
+    simplify_bars: bool = False,
+    repeats: bool = False,
     divided_in: int | None = None,
 ) -> notation.Engraving:
     """MusicXML (partwise 4.0) of the piano on a grand staff, and the bar map, as
-    notation.engrave gives the drums'. `divided_in` (2 or 3): the reader's word on what a beat
-    divides in, instead of the detection."""
+    notation.engrave gives the drums'. For readability, `simplify_bars` gives similar bars their
+    common pattern (see simplify) and `repeats` writes runs of equal bars or phrases once, between
+    repeat signs. `divided_in` (2 or 3): the reader's word on what a beat divides in, instead of
+    the detection."""
     if divided_in not in notation.DIVISIONS_IN:
         raise ValueError(f"divided_in must be one of {notation.DIVISIONS_IN}, not {divided_in!r}")
     beats, layout, compound, beats_per_bar = _grid(notes, list(beats), list(downbeats), divided_in)
@@ -543,6 +547,8 @@ def engrave_piano(
     grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
     placed = place(notes, beats, beat=beat, grids=grids)
     spans = [(bar[0] * beat, (bar[-1] + 1) * beat) for bar in layout.bars]
+    if simplify_bars:
+        placed = simplify(placed, spans, beat=beat)
     key = spelling.estimate_key([(p.end - p.start, p.pitch) for p in placed])
     spelled = spelling.spell([(p.start, p.pitch) for p in placed], key=key)
     names = {(p.start, p.pitch): name for p, name in zip(placed, spelled, strict=True)}
@@ -579,9 +585,7 @@ def engrave_piano(
         return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
 
     measures = []
-    number = 0 if layout.pickup else 1
     written_length = num
-    bar_map = []
     for m, (bar, span) in enumerate(zip(layout.bars, spans, strict=True)):
         body = []
         attributes = ""
@@ -609,15 +613,15 @@ def engrave_piano(
                 '<direction placement="below"><direction-type><words>con Ped.</words>'
                 "</direction-type><staff>2</staff></direction>"
             )
-        length = span[1] - span[0]
         parts = []
+        empty = True
         for staff, (upper, lower) in staves.items():
             here = [[w for w in v if span[0] <= w.start < span[1]] for v in (upper, lower)]
-            two = bool(here[1])
+            empty = empty and not any(w.pitches for v in here for w in v)
             for v, items in enumerate(here):
                 if not items:
                     continue
-                stem = ("up", "down")[v] if two else None
+                stem = ("up", "down")[v] if here[1] else None
                 parts.append(
                     "".join(
                         _item_xml(
@@ -626,15 +630,16 @@ def engrave_piano(
                         for w in items
                     )
                 )
-        body.append(f"<backup><duration>{length}</duration></backup>".join(parts))
-        implicit = ' implicit="yes"' if m == 0 and layout.pickup else ""
-        measures.append(f'<measure number="{number}"{implicit}>{"".join(body)}</measure>')
-        bar_map.append(
-            notation.BarTime(
-                notation._beat_time(b, bar[0]), notation._beat_time(b, bar[-1] + 1), number
-            )
+        content = f"<backup><duration>{span[1] - span[0]}</duration></backup>".join(parts)
+        implicit = m == 0 and layout.pickup > 0
+        measures.append(notation._Measure(implicit, empty, "".join(body), content))
+    out, written_bars = _with_repeats(measures, repeats, 0 if layout.pickup else 1)
+    bar_map = [
+        notation.BarTime(
+            notation._beat_time(b, bar[0]), notation._beat_time(b, bar[-1] + 1), written_bars[m]
         )
-        number += 1
+        for m, bar in enumerate(layout.bars)
+    ]
     musicxml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
@@ -648,7 +653,132 @@ def engrave_piano(
         )
         + notation._credits(title, artist)
         + '<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>'
-        f'<part id="P1">{"".join(measures)}</part></score-partwise>\n'
+        f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
     )
     meter = (3 * num, 8) if compound else (num, den)
     return notation.Engraving(musicxml, bar_map, tempo, meter, len(placed), compound, beats_per_bar)
+
+
+def _bar_key(p: Placed, bar_start: int) -> tuple[int, int]:
+    """A note as a bar's pattern sees it: where in the bar, which key. Not how long: a pianist
+    lets go of the same figure a little differently each time (Unfaithful: 72 of 102 bars like
+    another by this key, none with the length in it)."""
+    return (p.start - bar_start, p.pitch)
+
+
+def _one_grid(pattern: list[tuple[int, int, int]], beat: int) -> bool:
+    """Whether each beat of a bar's (offset, length, pitch) notes keeps to one grid."""
+    slots: dict[int, set[int]] = {}
+    for offset, length, _ in pattern:
+        for edge in (offset, offset + length):
+            slots.setdefault(edge // beat, set()).add(edge % beat)
+    return all(notation._beat_grid(s | {0}, beat) is not None or not any(s) for s in slots.values())
+
+
+def simplify(
+    placed: Sequence[Placed],
+    spans: Sequence[tuple[int, int]],
+    *,
+    similarity: float = notation.SIMILARITY,
+    min_group: int = notation.MIN_GROUP,
+    beat: int = DIVISIONS,
+) -> list[Placed]:
+    """The drums' simplification on the piano's bars: bars of equal length whose notes (where
+    in the bar, which key) are similar form a group, and every bar of a group of at least
+    `min_group` gets the notes at least half of its bars have, each as long and as loud as it
+    is in most of them (the median). A pattern that would mix sixteenths and triplets in a beat
+    is left as it was."""
+    in_bar: list[list[Placed]] = [[] for _ in spans]
+    outside = []
+    for p in placed:
+        bar = next((k for k, (a, b) in enumerate(spans) if a <= p.start < b), None)
+        (outside if bar is None else in_bar[bar]).append(p)
+    keys = [frozenset(_bar_key(p, spans[k][0]) for p in in_bar[k]) for k in range(len(spans))]
+
+    def majority(members: list[int]) -> frozenset:
+        counts = Counter(key for k in members for key in keys[k])
+        return frozenset(key for key, c in counts.items() if 2 * c >= len(members))
+
+    groups: list[list[int]] = []
+    reps: list[frozenset] = []
+    for _ in range(2):  # assign, then reassign against the settled patterns
+        assigned: list[list[int]] = [[] for _ in reps]
+        for k, key in enumerate(keys):
+            if not key:
+                continue
+            length = spans[k][1] - spans[k][0]
+            best, score = None, similarity
+            for g, rep in enumerate(reps):
+                first = groups[g][0] if g < len(groups) and groups[g] else k
+                same = spans[first][1] - spans[first][0] == length
+                if same and (s := notation._similarity(key, rep)) >= score:
+                    best, score = g, s
+            if best is None:
+                reps.append(key)
+                groups.append([k])
+                assigned.append([k])
+            else:
+                assigned[best].append(k)
+        groups = [g for g in assigned if g]
+        reps = [majority(g) for g in groups]
+    out = list(outside)
+    out += [p for k in range(len(spans)) if not keys[k] for p in in_bar[k]]
+    made = 0
+    for members, rep in zip(groups, reps, strict=True):
+        found: dict[tuple[int, int], list[Placed]] = {}
+        for k in members:
+            for p in in_bar[k]:
+                found.setdefault(_bar_key(p, spans[k][0]), []).append(p)
+        pattern = []
+        for offset, pitch in sorted(rep):
+            lengths = sorted(p.end - p.start for p in found[(offset, pitch)])
+            velocities = sorted(p.velocity for p in found[(offset, pitch)])
+            pattern.append(
+                (offset, lengths[len(lengths) // 2], pitch, velocities[len(velocities) // 2])
+            )
+        if len(members) < min_group or not _one_grid([p[:3] for p in pattern], beat):
+            out += [p for k in members for p in in_bar[k]]
+            continue
+        for k in members:
+            start = spans[k][0]
+            for offset, length, pitch, velocity in pattern:
+                made -= 1  # a note of no transcription: an index of its own, below zero
+                out.append(Placed(start + offset, start + offset + length, pitch, velocity, made))
+    return sorted(out, key=lambda p: (p.start, p.pitch))
+
+
+def _with_repeats(measures: list, repeats: bool, first: int) -> tuple[list[str], list[int]]:
+    """The bars as MusicXML, runs of equal bars or phrases written once between repeat signs
+    (the drums' rule, notation._repeat_blocks), and the written bar of each song bar."""
+    blocks = (
+        notation._repeat_blocks(measures) if repeats else [(k, 1, 1) for k in range(len(measures))]
+    )
+    out = []
+    written = [0] * len(measures)
+    number = first
+    for start, length, times in blocks:
+        for t in range(times):
+            for j in range(length):
+                written[start + t * length + j] = number + j
+        for k in range(start, start + length):
+            ms = measures[k]
+            left = right = words = ""
+            if times > 1 and k == start:
+                left = '<barline location="left"><repeat direction="forward"/></barline>'
+            if times > 1 and k == start + length - 1:
+                right = (
+                    '<barline location="right"><bar-style>light-heavy</bar-style>'
+                    f'<repeat direction="backward" times="{times}"/></barline>'
+                )
+                if times > 2:
+                    words = (
+                        '<direction placement="above"><direction-type>'
+                        f"<words>{times}×</words></direction-type><staff>1</staff></direction>"
+                    )
+            flag = ' implicit="yes"' if ms.implicit else ""
+            out.append(
+                f'<measure number="{number}"{flag}>{left}{ms.meta}{words}{ms.content}{right}'
+                "</measure>"
+            )
+            number += 1
+    return out, written

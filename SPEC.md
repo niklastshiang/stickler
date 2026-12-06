@@ -6363,7 +6363,14 @@ Transkun on RoFormer's stem, the references' two tracks as the hands):
    pedal's length goes into the written lengths through assumption 4.
 9. **Simplify and repeat signs** as for the drums (`simplify`, `_repeat_blocks`), on the bar's
    written notes of both staves together (pitch, slot and value); the same similarity as the
-   drums' (0.8) at first, its effect on the five songs reported.
+   drums' (0.8) at first, its effect on the five songs reported. Built (task 288): bars are
+   compared by where their notes start and which keys, not by how long they are held (a
+   pianist lets go of the same figure a little differently each time: with the length, no bar of
+   Unfaithful was like another at 0.8; without it, 72 of 102 had a partner); a shared note takes
+   the length and loudness it has in most of the group's bars. Effect: 37 of 102 bars (Unfaithful)
+   and 44 of 122 (Don't Stop Me Now) take their group's pattern. Repeat signs are rare: equal bars
+   seldom follow each other, as the chords change from bar to bar (Don't Stop Me Now 122 → 116
+   written bars, Unfaithful none).
 10. **The core's interface:** `stickler/piano_notation.py` with
     `engrave_piano(notes, pedal, beats, downbeats, *, title, artist, simplify_bars, repeats,
     divided_in) -> Engraving` (the drums' dataclass: MusicXML, bar map, tempo, metre, notes), and
