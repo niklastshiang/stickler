@@ -379,6 +379,7 @@ jobs:
           # uninstall: the program, its entries and WebView2's folder go, kept data stays
           New-Item -ItemType Directory -Force "$data\data\adapters\x", "$data\cache\results", "$data\config", "$data\WebView2\x" | Out-Null
           Set-Content "$data\config\settings.json" '{}'
+          $env:STICKLER_PACKAGED = 'windows' # as the uninstaller sets it
           & "$core\python\python.exe" -I -m stickler_app.uninstall --everything
           Check 'the core removed its folders' (($LASTEXITCODE -eq 0) -and -not (Test-Path "$data\data") -and -not (Test-Path "$data\config") -and -not (Test-Path "$data\cache"))
           New-Item -ItemType Directory -Force "$data\config", "$data\data\adapters\x", "$data\cache\results" | Out-Null
