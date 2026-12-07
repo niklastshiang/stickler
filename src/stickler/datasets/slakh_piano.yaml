@@ -1,0 +1,202 @@
+# The songs of `slakh_piano` and the SHA-256 of their files, written by scripts/slakh_piano_list.py.
+# Chosen by slakh_piano.choose before any model ran; do not edit by hand.
+Track01878:
+  group: acoustic
+  files:
+    mix.flac: 6200c179cd0df6233bce3d6ed9a32dcc92ac684b2080dd8ab1bc8b9fd399e443
+    stems/S00.flac: 85dc40d0cbd6b3501dd96e5a0e92a932e3e212c9657e53bd40ff6099e0b1fcf7
+    MIDI/S00.mid: 5b55b090a2fe5dbe76044995ce6636898ffac43abe1e233b51e69eb41fec4ce9
+Track01880:
+  group: electric
+  files:
+    mix.flac: cd7a048d1c80e5184b4a352f2a3e448ce25aa57ea0842991241acaf2b5489acf
+    stems/S03.flac: 438f5ef98252528b69375a8cc4153c86d3ae71dc44c90e438593a866a31a4e6e
+    MIDI/S03.mid: 0a142772c6163cf689a4551a02e8422d4bab9e10393982cc570ef2a35a977dc8
+Track01881:
+  group: acoustic
+  files:
+    mix.flac: 55fe50e97db9976c58a4e6365ff6d5edc3f9f0ffd877e7ae209619441730076d
+    stems/S02.flac: 0529376f6dbcfc11e7ba9a3f89d890c967fe72d7ceb1eacc98c837aada8a5b3d
+    MIDI/S02.mid: 8ea65574ef97b3d036b00bcd869ca26d28d3e0b1857be04476dedf29881abbea
+Track01882:
+  group: electric
+  files:
+    mix.flac: fca080a66977a6d452e601ab8444495d83dfb3a0cf52b9e8687aa2496c491e53
+    stems/S06.flac: 3a351889b964064deddf5df1a682e2e6d07abfd285a2e118433e132969239315
+    MIDI/S06.mid: f920bdbe6258a13b18d286f3f6d1846bd6ce947655bb60bc70548fc722c54f8a
+Track01883:
+  group: acoustic
+  files:
+    mix.flac: aea114081eabf11d6778d3921b3e4c4b8913d337cd08f71c97c5c01722993f49
+    stems/S06.flac: dddc60fc535c75a21c8d9b462ae5b3fac68fada444c1ed6cae8b9ede327e69a1
+    stems/S08.flac: f378a740c82e410e6084bd0c74c0e8c3a1319d803b539eb3b766a6b26ff71fdb
+    MIDI/S06.mid: bf8206d2f1e0583556ac5857960d60ba11c036fb6e0e311e6d29821228e4f81b
+    MIDI/S08.mid: 6a18f7e8447651baa389040bf8ac2d5794c0d3c45f373a09cdf456161e8fa6a4
+Track01886:
+  group: electric
+  files:
+    mix.flac: 93a15e57721459070978e742968de160e9e10204eb9b0e40450d7517bdb8b176
+    stems/S02.flac: 1dddc47f36617a9522828ea526c3b0c37c127f537bbd13fb05a4d7e319511eb4
+    stems/S06.flac: 255cc39a7150678c1c5c1ebdd51a74e86b41cbf96a60af17720e3276c80745fd
+    MIDI/S02.mid: ff70d5a34a0b9111bd74ce3248e350fc078a554739ee6692cecd28727fa9ec5c
+    MIDI/S06.mid: 8ca4c78259e4d398c2ac3d7f1ce743b0f0430c31d8d16ae849b338c66f4fdd69
+Track01887:
+  group: acoustic
+  files:
+    mix.flac: 37f6d075936bcd160056233325da7b5d5bb68e42bd62b487610c11cd28418fb8
+    stems/S03.flac: 73ca27f429cbccd8988e0a0d8c69025c79de2fb3ac81932d1b31a0dea57734a7
+    stems/S05.flac: 72243ad70f440387b8026cea33104268b69c6ee4c68acaf70e0cee2ee8d3c0b8
+    MIDI/S03.mid: 92a3275b039bf6f7d4412a8ed692ab023dd063211e5c5cb241b2e60810f8d041
+    MIDI/S05.mid: 37d7dbaa6767441a85e1151f1d8264c4d457daa12d4de7140f0a37ba6ea85843
+Track01888:
+  group: acoustic
+  files:
+    mix.flac: 3eb0170db6a32fb0c15266a6dc9ea91d2afd277827033f25abe1f9fc683dfc27
+    stems/S00.flac: 3d60be77b95514bf9b7a1bf5b3d9078325df0651a29c26c28d0f2676cd37a045
+    MIDI/S00.mid: 84a96cffc0ea4faa1db1f63f1c6f6b8f0d88b351c22ccddd5a6b3eae6444599e
+Track01892:
+  group: acoustic
+  files:
+    mix.flac: 5a9ce91f145710f924f373e05b575e2c1d28ba05c3ef2da58354dda66bc0de69
+    stems/S01.flac: ff3e20cea8b010272ff3929fb8c3b74085437c2a6c252d9529134e3fc00d5f13
+    MIDI/S01.mid: 5f62b8e52ea018e9fbbacdd2107686726cb2f713e670485a5e4ab973fea6b5ad
+Track01893:
+  group: acoustic
+  files:
+    mix.flac: 06f48c610dc055347554e2400b5ca8d82759adf06812f6a544401f258ef158a1
+    stems/S08.flac: 8b8081b6a18900af95c54baa7cf7d192d693e10d8581449fca8bfb558b7430c0
+    stems/S09.flac: b68b21df6c3c46c0b8038df48fe9ed12a729dcf5fbac4befe6003a0734521cb1
+    MIDI/S08.mid: 083acadafb8ade8a181af489e75c755edb7ca90de2c15f5d2df1abf5798c83c1
+    MIDI/S09.mid: 74302f86c17c1c18b246ff8127cbcf56a119888d55977cc3218e41c3b2cf5f18
+Track01896:
+  group: acoustic
+  files:
+    mix.flac: fdfbd4e54dcaadff2eeacebfcb91f8ff32460ce3d1b0dde6d581cb6280026205
+    stems/S00.flac: b48dce5b506dc0f29295fa5761e8c8ed057526b92c5f597314cd368f7fe58ec0
+    MIDI/S00.mid: 5bbd86da546cc0eafc9d111095cb9b7e4e8fbcd7d23412b4c6ca17f17c9a8920
+Track01898:
+  group: electric
+  files:
+    mix.flac: 5315d554ab2902633b2dc84f071c4412aebbeea68383fdca0281ba12e8b3e2d9
+    stems/S01.flac: f30d0b66172734b55f97833700e83cbf522f1443348453be32bd2de2bda630cc
+    MIDI/S01.mid: 579f745fc8f052e28618e6ee3f02f6e00b959749084c99418ebf83db6268ac90
+Track01899:
+  group: acoustic
+  files:
+    mix.flac: 46d344c36b0f797ae62afa37f67199d3b365e3603591182d5688461736a7552b
+    stems/S01.flac: 9875b5976d8c58b8ae06ccdf70dd72a63c3ad6127fe5006dd59f6c75e3e34e15
+    MIDI/S01.mid: 7b2ba41105b7a5d261ec83517f5965e2e5f3b6002e6c3b5ec320458258fda20e
+Track01900:
+  group: acoustic
+  files:
+    mix.flac: 869b908d5e4960dccaf331efed22c40699cfc7c9a61f41065aaccd6c98e3d3cb
+    stems/S03.flac: beddbd8482911b6f4cd246d9f46232f79e36b98db6211a6a819c0e2036a81b03
+    MIDI/S03.mid: fc23c44b55a449577a9e230d288e5ca33dcb836ccc0aa8f514b09c2b4c0df814
+Track01901:
+  group: acoustic
+  files:
+    mix.flac: e8d4bff87ec7fe5162200daf796527326b8d015c9033f65b5c069e3ffd188a62
+    stems/S12.flac: ca2a6e7f6c089e2602624bd99b72197ef9eea60c8998a9ced409e7613ee3fff5
+    MIDI/S12.mid: f023a3c6eece50ac8e9a1922cfda6bcb4166aefe0f08f9a9f9d08bc00bf721c7
+Track01902:
+  group: acoustic
+  files:
+    mix.flac: a3d10f65ef3b8ba52c37a4519f44dd49123c47e15ee631cfde40fa7d856630e5
+    stems/S05.flac: 5c4d8b7a12ac93ca657f250921e690372edf156063777ef323f95348370ffbf9
+    MIDI/S05.mid: 3d8857f75859dc18001d0cc436d841329c5fa11988fd8ec84748c566aff8ea58
+Track01903:
+  group: acoustic
+  files:
+    mix.flac: 94c0a2be81e6e34d32d1a7fef68884912e8c0bcf3942a9d82d92993143ea3c00
+    stems/S01.flac: 75173dcb6e298e905c3223cb613144b18a09a28157b2c61bc0f54eb759de1280
+    stems/S06.flac: 593a434b2eadb72222a134eb29112edd0819e5e7561e093d6e7b99428f58e274
+    stems/S08.flac: 2325fe83c4e34e6e758204ee65f4f6340122573ce9ba3f5114736d4f58b18f5b
+    MIDI/S01.mid: 9bfac99fc74846dcd525ef6f1fe9d2b5b5d4c761c11877d0a99616fdab327366
+    MIDI/S06.mid: 4cfd191f8084e6f93de706821b940f5640cf58325be99f81646d3e5a5d10d98b
+    MIDI/S08.mid: 098ac61c72ddee74e8cbd17cae0aa0cc779d23489e9c6eae4eeceb87bac3a8ba
+Track01904:
+  group: acoustic
+  files:
+    mix.flac: 2447bf9233950e1fa51718f385debac4cd0b33136936b51119577dc6e6b8de8d
+    stems/S00.flac: 545cc1acf357219d9c6f1df3346e69225fbdfecfe5705c885bc4d839c9b44aa5
+    stems/S01.flac: c2d7ef65df26857740b347bd68bc4f0c1b246f2a72dd9a50d9e4bc530ca89aab
+    MIDI/S00.mid: a07f2da810b081ec4ae3f9c56e2baafc80f6c8181a81a65b8df91b3ada802309
+    MIDI/S01.mid: e2c0ae4bbeff8f3b28e6818c5f1ee6b1bea924aacd1e2a9564607deff4fba4f3
+Track01906:
+  group: acoustic
+  files:
+    mix.flac: 0fbf3ff7f5531dc458536fac8689e43ef78bbc106ae701d87c8fb161f1526a67
+    stems/S00.flac: d1dd57b90524a50641b25b42740a36501eb5cff309348b1110d9137d5f369f1e
+    MIDI/S00.mid: 41037f04b7295fefb8e3c26a6badfb3ed1c04d310856c564ca67d8f5ad74b66b
+Track01907:
+  group: electric
+  files:
+    mix.flac: b8a94efa432b1428ef6b1fd73ace6d54349d19358d5f82f4c4ca342919c84b7d
+    stems/S03.flac: 22065c659a53f6a7a6c800b1cb29436b3788ef05880cb665029c45b36e23fe41
+    MIDI/S03.mid: 09843ad5b03465a61f5905cb672db67d966b5cbe22cbcdcd268e02ea7296f9b1
+Track01911:
+  group: electric
+  files:
+    mix.flac: 75b0ee7022f27e94d8ae00831390be14acbb2bcd5d1eb47a7ed224d2cf435bf5
+    stems/S05.flac: 7c467e180fcc86af33d741bb54bc9c476344d3e677be7083ed7c11901980f26a
+    MIDI/S05.mid: b3a7d16626628bc38a5b5b10c78cbd41737cef6e307e8fc3b921b9ec6878b1d0
+Track01913:
+  group: electric
+  files:
+    mix.flac: 61dc85e051141ed02da8dff0bb3decb29d8c99b5fcaaac6a795e609c69e2270f
+    stems/S03.flac: dfe7832b81a1d41bd99038c200e3d0bf2afe5dd16fe44a622a827e7c3c1851ab
+    MIDI/S03.mid: c5b308bbf32a3d2b7bc95bc000a3c5abcbe6a08be3e2ba62eb141063ebc6f06d
+Track01917:
+  group: acoustic
+  files:
+    mix.flac: f1288d879a6a82e6c0c503ab00e55c10fb0c44f53cbd1a09ef7d6ac8e23e2baf
+    stems/S01.flac: 72f05246f3384e35dd9abf85b8e580b86247219701106b1a6994b8733cca960e
+    stems/S03.flac: 79157e2deb29b616d8c2ae3917e86cca38f3db41ce6197371c133c7e8a3fa2ff
+    MIDI/S01.mid: 07656cf2bdde010ec8b1b4adfeb8cb7d1f8fe4dc5cb1703ef3da5155655247b5
+    MIDI/S03.mid: 1f96bbcc9c69551582968f4ddc5a80d0e79532b8ae05aa982bf8da02c33a6ad6
+Track01925:
+  group: acoustic
+  files:
+    mix.flac: 6dfdf35fbcef0fee48d24eb2f3c27a0cddadb5de02613251d068ac7e6fc0404d
+    stems/S01.flac: b300d61a7fe23ab336793b48255eade7e254778f52eadb341d79aa84a3cf1003
+    MIDI/S01.mid: 0ce26f3b64fe1f6f239a8fdd8089fcfc21396457655d21ed030393e161c54be9
+Track01928:
+  group: electric
+  files:
+    mix.flac: 4f8566ca9a02f676408855d33d8dc64f10a7bc6824079354b4106d5ffa7619c4
+    stems/S03.flac: dcabe468ee1cd7f9630e0613b1a15d5c8fe3bd7e28ffc3dd24847ff11242b106
+    MIDI/S03.mid: 4c65229f6a9e703c769bf35bef019d183356384d4fa664116a3374dd818f60e1
+Track01932:
+  group: electric
+  files:
+    mix.flac: 411182f3f3746de677a0a51e579f9a734364786033448c12c262f92fb8006bc9
+    stems/S02.flac: d71b24ba48d62ded1f016a7e381c7c27022da749075ca8156dfb8f7b5d5e990c
+    stems/S05.flac: 8cd7a0c2a45298bd0fb7eaf159d1cfcfc7eb5976de10387990a86e9f4f8dc795
+    MIDI/S02.mid: 1a63d23f8c47a071e96991236dfcdc6e752dfb0823f8f3c2948b0bda82f46205
+    MIDI/S05.mid: 307bea71766004665e017471c39507d5aadc8a9c07d8c9fac77c897ddaf91b86
+Track01935:
+  group: electric
+  files:
+    mix.flac: 759b77da05aeba99c0f8be5aa3e1391be9463b773ac9eb432c37b5b45a917039
+    stems/S01.flac: c3615cf3230c48257eeeb3fdf97a191b91d0a091c88ae185389aac6d4df2c816
+    MIDI/S01.mid: 9c9ccd19b7940a05e9d6888cc687ba0585813ddd50686b9f590d3e8271c5c7d3
+Track01937:
+  group: acoustic
+  files:
+    mix.flac: d763c6cced0db0a253f0894e0b8520f42cf6d12b5da0452484450665cf80cd25
+    stems/S01.flac: 7148febda38ddae667242f519b8151ac602bd56b79f6840672aef1d15d97320a
+    stems/S02.flac: 9f33a1b7a54fae6c0a0ecbfdc7da8c9988cddce7fe350a326d71fc0279d24150
+    MIDI/S01.mid: 214c0bd77a56f5fed9f64317dc9cd06f1f2a5c2b6c9909871be30ec2a030f66e
+    MIDI/S02.mid: 65846fd18efafd91a0ab6677e53c3f946088bc418dffdba41cdaa6e492b5b92b
+Track01940:
+  group: acoustic
+  files:
+    mix.flac: 41e4e18d6fbc6ad4423c955bdedead75828c1fc8690e6f79ca4c3d6cf70e3e35
+    stems/S01.flac: 5cdceb899bd240b684c2d36584f5da74888a75968912a8c291e955a06cfe6f2a
+    MIDI/S01.mid: 7ce32e10166704c265d88cf35e5d3ff029afbf3bf3f34f0b698bfc3635a722e2
+Track01943:
+  group: acoustic
+  files:
+    mix.flac: 8608130e84fdcf7a018ba19dffc71105db155b67a1749c52dabf506e1169c564
+    stems/S05.flac: 77d150902f0a8bc1f879d54b27a4a1a4eddbeec0bb68d9b0b571819bae93ac1f
+    MIDI/S05.mid: 5ac41ea90df899fd526a2b41d22aacc0afc1f76ce731e2060790906ba402fac1

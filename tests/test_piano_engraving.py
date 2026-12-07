@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 import pytest
 import verovio
 
+from stickler import notation
 from stickler import piano_notation as pn
 from stickler.piano import Note
 
@@ -260,3 +261,62 @@ def test_bars_that_differ_only_in_how_long_keys_are_held_are_one_pattern():
     ]
     simple = pn.simplify(placed, spans)
     assert {(p.start % (4 * q), p.end - p.start) for p in simple} == {(j * q, q) for j in range(4)}
+
+
+# --- as_written: the same places as on the sheet, in seconds ---------------------------------
+
+
+def _on_the_sheet(root) -> set[tuple[int, int]]:
+    """(divisions from the first bar, pitch) of every note struck (a tied one once)."""
+    steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+    struck, bar = set(), 0
+    for measure in root.iter("measure"):
+        now = start = longest = 0
+        for item in measure:
+            length = int(item.findtext("duration") or 0)
+            if item.tag == "backup":
+                now -= length
+            elif item.tag == "forward":
+                now += length
+            elif item.tag == "note":
+                if item.find("chord") is None:
+                    start, now = now, now + length
+                pitch = item.find("pitch")
+                if pitch is not None and "stop" not in [t.get("type") for t in item.iter("tie")]:
+                    octave = 12 * (int(pitch.findtext("octave")) + 1)
+                    alter = int(pitch.findtext("alter") or 0)
+                    struck.add((bar + start, octave + steps[pitch.findtext("step")] + alter))
+            longest = max(longest, now)
+        bar += longest
+    return struck
+
+
+def test_notes_as_written_lie_where_the_sheet_has_them_across_missing_beats():
+    """Three beats the tracker missed: the sheet fills them in, so sixteenths keep their place."""
+    notes = [
+        Note(k * 0.125 + 0.01, k * 0.125 + 0.1, 60 + (0, 2, 4, 5, 7)[k % 5], 80) for k in range(60)
+    ]
+    beats = [b for b in BEATS if b not in (3.0, 3.5, 4.0)]
+    written = pn.as_written(notes, beats, [0.0, 2.0, 6.0])
+    sheet = _on_the_sheet(_xml(_engrave(notes, beats=beats, downbeats=[0.0, 2.0, 6.0])))
+    assert {(round(a / 0.5 * pn.DIVISIONS), p) for a, _, p in written} == sheet
+    assert [round(a, 3) for a, _, _ in written] == [k * 0.125 for k in range(60)]
+
+
+def test_notes_as_written_lie_where_the_sheet_has_them_in_compound_time():
+    """6/8 with sixteenths among the eighths, which only a compound beat's grid has room for."""
+    beats = [k * 0.6 for k in range(17)]
+    thirds = [(k * 0.2, 60 + k % 12) for k in range(48)]
+    sixths = [(k * 0.6 + 0.1, 80) for k in range(0, 16, 4)]
+    notes = [Note(a, a + 0.1, p, 80) for a, p in thirds + sixths]
+    written = pn.as_written(notes, beats, beats[:-1:2])
+    root = _xml(_engrave(notes, beats=beats, downbeats=beats[:-1:2]))
+    assert root.findtext("part/measure/attributes/time/beat-type") == "8"
+    per_beat = notation.COMPOUND_BEAT
+    assert {(round(a / 0.6 * per_beat), p) for a, _, p in written} == _on_the_sheet(root)
+    heard = sorted((round(n.onset, 3), n.pitch) for n in notes)
+    assert sorted((round(a, 3), p) for a, _, p in written) == heard
+
+
+def test_without_beats_nothing_is_written():
+    assert pn.as_written(_scale(), [0.5], []) == []

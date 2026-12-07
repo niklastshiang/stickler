@@ -17,6 +17,7 @@ import mido
 import numpy as np
 
 from stickler.evaluate import PRF, Scores
+from stickler.piano import SUSTAIN
 
 ONSET_TOLERANCE = 0.05  # seconds
 OFFSET_RATIO = 0.2  # a note's end may be off by this share of its length, at least 50 ms
@@ -30,16 +31,19 @@ REGISTERS = {"A0-B2": 0, "C3-B3": LOW, "C4-B4": 60, "C5-C8": 72}
 
 @dataclass(frozen=True)
 class NoteScheme:
-    """What counts as found: the onset's tolerance, and whether the note's end counts too."""
+    """What counts as found: the onset's tolerance, whether the note's end counts too, and if so
+    whether the reference's notes end with the key or with the pedal that holds them."""
 
     onset: float = ONSET_TOLERANCE
     ends: bool = False
+    pedal: bool = False
 
 
 SCHEMES = {
     "onset": NoteScheme(),
     "onset100": NoteScheme(onset=0.1),  # for references whose alignment is not exact
     "offset": NoteScheme(ends=True),
+    "offset_pedal": NoteScheme(ends=True, pedal=True),
 }
 
 
@@ -70,20 +74,36 @@ def notes_from_events(events: Iterable[tuple[float, float, int]]) -> Notes:
     return Notes(array[:, :2], array[:, 2].astype(int))
 
 
-def midi_events(path: Path) -> list[tuple[float, float, int]]:
+def midi_events(path: Path, pedal: bool = False) -> list[tuple[float, float, int]]:
     """(onset, offset, pitch) of every pitched note of a MIDI file (channel 10, the drums, left
-    out), in seconds. A key struck again ends its note; one still down ends with the file."""
+    out), in seconds. A key struck again ends its note; one still down ends with the file. A
+    note ends when its key is let go; with `pedal`, when the sustain pedal is, if that is later."""
     events, sounding = [], {}
+    down: set[int] = set()  # the channels whose pedal is down
+    held: set[tuple[int, int]] = set()  # let go, but sounding on under the pedal
     now = 0.0
     for message in mido.MidiFile(path):
         now += message.time
-        if message.type not in ("note_on", "note_off") or message.channel == 9:
+        if message.is_meta or getattr(message, "channel", 9) == 9:
+            continue
+        if pedal and message.type == "control_change" and message.control == SUSTAIN:
+            if message.value >= 64:
+                down.add(message.channel)
+                continue
+            down.discard(message.channel)
+            for key in [k for k in held if k[0] == message.channel]:
+                held.remove(key)
+                events.append((sounding.pop(key), now, key[1]))
+        if message.type not in ("note_on", "note_off"):
             continue
         key = (message.channel, message.note)
         if message.type == "note_on" and message.velocity > 0:
-            if key in sounding:  # struck again before it was let go
+            if key in sounding:  # struck again before it was let go, or under the pedal
+                held.discard(key)
                 events.append((sounding.pop(key), now, message.note))
             sounding[key] = now
+        elif key in sounding and message.channel in down:
+            held.add(key)
         elif key in sounding:
             events.append((sounding.pop(key), now, message.note))
     return events + [(onset, now, note) for (_channel, note), onset in sounding.items()]

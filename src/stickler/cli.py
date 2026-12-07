@@ -51,7 +51,7 @@ def main(verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False) -> N
 
 @app.command()
 def fetch(name: str, data_dir: DataDir = Path("data")) -> None:
-    """Download a dataset (mdb) or prepare a local one (enst: unpack the archive first)."""
+    """Download a dataset: mdb, enst, slakh_piano or rwc_piano."""
     try:
         count = api.fetch_dataset(name, data_dir)
     except (ValueError, RuntimeError) as exc:
@@ -121,6 +121,8 @@ def _print_piano(summary: list[dict]) -> None:
             f"{s['micro_f1']:7.3f}  {s['mean_f1']:13.3f}  {s['weakest_f1']:.3f} {s['weakest']}  "
             f"({s['tracks']} tracks, {s['errors']} errors)"
         )
+    if any(s["errors"] for s in summary):
+        typer.echo("\nIncomplete: a figure with errors leaves the failed songs out.")
 
 
 @app.command("eval")

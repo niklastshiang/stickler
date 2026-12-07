@@ -81,7 +81,7 @@ def test_the_schemes_differ_in_tolerance_and_in_the_notes_ends():
     # ends 150 ms early (within 20 %), ends 300 ms early, starts 80 ms late
     estimate = ps.notes_from_events([(1.0, 1.85, 60), (3.0, 3.7, 62), (5.08, 6.0, 64)])
     found = {name: ps.score(reference, estimate, s).micro.tp for name, s in ps.SCHEMES.items()}
-    assert found == {"onset": 2, "onset100": 3, "offset": 1}
+    assert found == {"onset": 2, "onset100": 3, "offset": 1, "offset_pedal": 1}
 
 
 def test_a_short_note_s_end_may_be_50_ms_off():
@@ -130,3 +130,57 @@ def test_the_module_loads_without_mir_eval():
         [sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", check=True
     )
     assert loaded.stdout.strip() == "[]"
+
+
+# ---------------------------------------------------------------- the pedal
+
+
+def _pedalled(path, *messages):
+    """A MIDI file of (second, type, value): a key down or up, or the pedal's value."""
+    midi = mido.MidiFile(ticks_per_beat=500)  # at 120 bpm 1000 ticks are a second
+    track, now = mido.MidiTrack(), 0.0
+    for second, kind, value in messages:
+        time = round((second - now) * 1000)
+        now = second
+        if kind == "pedal":
+            track.append(mido.Message("control_change", control=64, value=value, time=time))
+        else:
+            track.append(mido.Message(kind, note=value, time=time))
+    midi.tracks.append(track)
+    midi.save(path)
+    return path
+
+
+def test_under_the_pedal_a_note_ends_with_it_or_when_its_key_is_struck_again(tmp_path):
+    path = _pedalled(
+        tmp_path / "p.mid",
+        (0.0, "note_on", 60),
+        (0.2, "note_on", 64),
+        (0.4, "note_off", 64),  # before the pedal: ends here
+        (0.5, "pedal", 127),
+        (0.6, "pedal", 100),  # still down
+        (1.0, "note_off", 60),
+        (1.5, "note_on", 60),  # ends the first C
+        (2.0, "note_off", 60),
+        (2.5, "note_on", 67),
+        (3.0, "pedal", 0),  # ends the second C; the G's key is down
+        (4.0, "note_off", 67),
+    )
+    with_key = [[0.0, 1.0], [0.2, 0.4], [1.5, 2.0], [2.5, 4.0]]
+    with_pedal = [[0.0, 1.5], [0.2, 0.4], [1.5, 3.0], [2.5, 4.0]]
+    np.testing.assert_allclose(ps.read_midi(path).intervals, with_key)
+    np.testing.assert_allclose(
+        ps.notes_from_events(ps.midi_events(path, pedal=True)).intervals, with_pedal
+    )
+
+
+def test_a_note_still_under_the_pedal_ends_with_the_file(tmp_path):
+    path = _pedalled(
+        tmp_path / "p.mid",
+        (0.0, "pedal", 127),
+        (0.5, "note_on", 60),
+        (1.0, "note_off", 60),
+        (2.0, "note_on", 62),
+        (3.0, "note_off", 62),
+    )
+    assert ps.midi_events(path, pedal=True) == [(0.5, 3.0, 60), (2.0, 3.0, 62)]

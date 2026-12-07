@@ -523,6 +523,26 @@ def _grid(notes: Sequence[Note], beats: list[float], downbeats: list[float], div
     return beats, layout, compound, beats_per_bar
 
 
+def as_written(
+    notes: Sequence[Note], beats: Sequence[float], downbeats: Sequence[float]
+) -> list[tuple[float, float, int]]:
+    """(onset, offset, pitch) in seconds of the notes where the sheet puts them: placed on its
+    grid as engrave_piano does without `simplify_bars`, then read back off it, linear within a
+    beat. Notes the grid has no place for are missing, as they are on the sheet."""
+    if len(beats) < 2:
+        return []
+    beats, _, compound, _ = _grid(notes, list(beats), list(downbeats), None)
+    beat = notation.COMPOUND_BEAT if compound else DIVISIONS
+    grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
+    index = np.arange(len(beats)) * beat
+
+    def seconds(position: int) -> float:
+        return float(np.interp(position, index, beats))
+
+    placed = place(notes, beats, beat=beat, grids=grids)
+    return [(seconds(p.start), seconds(p.end), p.pitch) for p in placed]
+
+
 def engrave_piano(
     notes: Sequence[Note],
     pedal: Sequence[tuple[float, float]],

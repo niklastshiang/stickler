@@ -1,0 +1,14 @@
+# The piano on real recordings (`stickler run --config config/piano_rwc.yaml`, results in
+# results/piano_rwc/; SPEC.md, module `piano-benchmark`): RWC Popular's eight songs with a live
+# piano, those with drums and those without apart. Their MIDI is a transcription aligned to the
+# audio, so the figures say how far two transcriptions agree, not how accurate the piano is.
+# No `oracle`: the recordings have no stems.
+instrument: piano
+datasets: [rwc_piano]
+separators: [none, roformer_piano]
+transcribers: [transkun]
+device: auto
+schemes: [onset, onset100]   # 50 and 100 ms, as the alignment's accuracy is not known
+timeout:
+  separators: {factor: 10, min: 600}
+  transcribers: {factor: 10, min: 120}

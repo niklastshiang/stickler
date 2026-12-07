@@ -6460,7 +6460,7 @@ itself always has Leipzig (scripts/gtk.sh, every package).
 ### Module `piano-benchmark` (approved 2026-12-07)
 
 > Status: **approved** by the owner on 2026-12-07 ("Ja, alles freigeben", the four answers at the
-> end); nothing built. Proposed by Claude the same day. Built on `piano-adapter`
+> end); being built (tasks 291–297). Proposed by Claude the same day. Built on `piano-adapter`
 > (`roformer_piano+transkun`) and `piano-notation` (the notes on the beat grid).
 
 **Objective.** Know how good the piano is before the apps show it. Today's figures rest on two
@@ -6476,7 +6476,9 @@ or MIDI downloaded).
   exact. Every one of the test split's 151 songs has a stem of the class "Piano" and drums. Zenodo
   has one archive of 104 GB. BabySlakh (883 MB) is 16 kHz and so no test for the separator. A
   copy on Hugging Face (`J1mmymm/MIMuT_Data_v2`, revision `3a62b3a`) holds the same layout file by
-  file, about 17 MB for a song's mix and piano stem.
+  file, about 17 MB for a song's mix and piano stem. (Found while building: it has no MIDI for
+  Track01889, an electric piano, which is therefore left out. All 110 files taken agree with the
+  checksums Hugging Face gives, and in all 30 songs the stem's onsets lie within 10 ms of the MIDI's.)
 - **The class "Piano" is not always a piano.** It holds the MIDI programs 0–7, harpsichord and
   clavinet included, and the program does not say what sounds: a "harpsichord" part is played by a
   grand piano, an "electric piano" by a clavinet. The stem's `plugin_name` does. By it, 50 of the
@@ -6486,6 +6488,8 @@ or MIDI downloaded).
   (P051, P066, P070), five without drums. Their MIDI was transcribed after the recording and
   aligned by dynamic time warping, checked by ear (Balke et al., TISMIR 2026); the paper names missing
   and wrong notes and no accuracy in milliseconds. So it is **no exact reference** (decision 2).
+  (Checked while building: all eight have the piano in a track of its own, so none is left out;
+  P075, counted as without drums, has 19 drum notes.)
 - **MulTTiPop** (arXiv 2607.08756, CC BY 4.0): Lakh MIDI warped onto the beats of YouTube audio, which
   it does not ship. Not used: no audio, no stated accuracy within a beat.
 
@@ -6494,7 +6498,9 @@ or MIDI downloaded).
    - **`slakh_piano`: how good on whole songs?** 30 songs of the test split: 20 with only acoustic
      pianos, 10 with only electric ones, by `plugin_name`. In the order of their numbers, the first
      that have at least 200 piano notes; chosen before any model runs. The reference is all of a
-     song's piano stems together, as the separator gives one piano stem.
+     song's piano stems together, as the separator gives one piano stem; a key that two of them
+     strike within 50 ms is one note, to the later end (added while building, before any run on
+     such a song: otherwise Track01904 could reach 0.974 at most).
    - **`piano_mix`: how does the level count?** Rendered pianos under songs without one, as in the
      spike: "Don't Stop Me Now" over "Everlong", "What I've Done" over "Highway to Hell", and
      "Unfaithful" over "Back in Black", each with the piano 5, 10.4 and 16 dB down (the spike's
@@ -6522,16 +6528,20 @@ or MIDI downloaded).
    few long songs can hide a bad one.
 4. **`onset` decides, `offset` is only reported.** A pianist's pedal holds notes beyond the key, and
    references differ in whether a note ends with the key or the pedal. The oracle shows which one
-   Transkun follows; the report names it.
+   Transkun follows; the report names it. For that, a third scheme (`offset_pedal`, added while
+   building) ends the reference's notes with the pedal; 11 of the 30 songs use it.
 5. **The time offset** between MIDI and audio is measured, not assumed: for `piano_mix` per
    rendering, as `piano-measure` does; for `slakh_piano` one value for the whole set (the median
-   deviation of the oracle's matched notes), so no song is moved to fit its own result. `rwc_piano`
+   deviation of the oracle's matched notes), so no song is moved to fit its own result, also not
+   when `eval --only` scores it alone. `rwc_piano`
    is taken as it was aligned.
 6. **The notes as written** (`roformer_piano+transkun@grid`): placed on Beat This!'s beats by
    `piano_notation.fill_gaps` and `place`, then scored in seconds. `piano-notation` could only use
    the reference's own beats, because its mixes have a band at another tempo. In Slakh piano and band
    share one, so this is the first figure for the sheet on the beats a reader gets. For
-   `slakh_piano` only.
+   `slakh_piano` only. (Built as `piano_notation.as_written`, which takes the sheet's own grid, so
+   a song in compound time is placed on it as the sheet does. It is the sheet without "simplify",
+   which the apps have on: that costs up to another 0.02 in F1, measured on the references.)
 7. **What the figures do not say**, named in the report: Slakh is synthesized and mono, and gives its
    stems a similar loudness, where a real mix has a stereo image and a mixer's hand; its songs are
    MIDI arrangements, not recordings. What BS-Roformer-SW was trained on is unknown (ADR 0004), so it
@@ -6603,6 +6613,8 @@ tests/test_piano_score.py, test_slakh_piano.py, test_piano_mix.py, test_rwc_pian
   touched: what is lost, by register and level, and whether the separation or the transcriber
   loses it.
 - The electric songs, the other levels, `no_piano` and `rwc_piano` are reported without a limit.
+- A failed song drops out of a figure, which can raise it. So the rule is applied only to a figure
+  without errors; the report calls any other one incomplete.
 
 **Boundaries.**
 - **Always:** songs, pipelines and limits fixed before the first run; synthesized, rendered and real

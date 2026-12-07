@@ -1,7 +1,8 @@
 """Self-contained HTML report over the benchmark summaries (standard library only).
 
 One page: ranking by macro-F1, F1 per class, runtime / RTF / peak RAM and the device, per
-config, dataset and class scheme. Inline CSS, no scripts, no external requests.
+config, dataset and class scheme. A piano config (stickler.piano_bench) is ranked by note F1,
+with the registers of the keyboard as classes. Inline CSS, no scripts, no external requests.
 """
 
 from __future__ import annotations
@@ -22,12 +23,48 @@ NUMERIC = (
     "audio_seconds",
     "peak_rss_mb",
 )
+PIANO_NUMERIC = (
+    "notes_found",
+    "notes_written",
+    "notes_reference",
+    "precision",
+    "recall",
+    "mean_f1",
+    "weakest_f1",
+)
 DASH = "&ndash;"
 
 MDB_NOTE = (
     "Some models may have seen MDB Drums during training or evaluation, so the MDB numbers "
     "may be optimistic. The owner's own songs (dataset <code>own</code>) are the honest test."
 )
+
+# What a piano dataset's figures do and do not say (SPEC.md, module `piano-benchmark`)
+PIANO_NOTES = {
+    "slakh_piano": (
+        "Songs rendered from MIDI with sampled instruments, so the reference is exact. They are "
+        "mono, their stems about equally loud, and arrangements, not recordings; a real mix is "
+        "harder in some ways and easier in others. What the separator was trained on is not "
+        "known, so it may have seen these songs."
+    ),
+    "piano_mix": (
+        "A rendered piano under a song without one, at several levels. The reference is exact, "
+        "but piano and band play different music."
+    ),
+    "no_piano": "Songs without a piano: every note written is a wrong one.",
+    "rwc_piano": (
+        "Real recordings against a transcription aligned to them, with missing and wrong notes "
+        "of its own: the figures say how far the two agree, not how accurate the piano is."
+    ),
+}
+NO_PIANO = "no_piano"
+AGREEMENT = {"rwc_piano"}  # the reference does not fit the audio exactly
+PIANO_SCHEMES = {
+    "onset": "Pitch and onset (within 50 ms)",
+    "onset100": "Pitch and onset (within 100 ms)",
+    "offset": "Pitch, onset and the note's end (when the key is let go)",
+    "offset_pedal": "Pitch, onset and the note's end (when the pedal is let go)",
+}
 
 CSS = """
 :root { --bg:#fff; --fg:#1b1f24; --muted:#59636e; --line:#d0d7de; --head:#f6f8fa;
@@ -68,6 +105,9 @@ def read_summary(path: Path) -> list[dict]:
         for key in ("tracks", "errors"):
             row[key] = int(row[key])
         row["device"] = raw.get("device") or ""
+        for key in PIANO_NUMERIC:
+            if key in raw:
+                row[key] = _num(raw[key])
         for key in raw:
             if key.startswith("f1_"):
                 row[key] = None if raw[key] == "" else float(raw[key])
@@ -192,8 +232,14 @@ def _scheme_section(rows: list[dict]) -> str:
         [("Pipeline", _pipeline, "", None)]
         + [(c, (lambda r, c=c: r.get(f"f1_{c}")), ".3f", "max") for c in classes],
     )
-    runtime = _table(
-        ranked,
+    return (
+        f"<h4>Ranking by macro-F1</h4>{ranking}<h4>F1 per class</h4>{per_class}{_runtime(ranked)}"
+    )
+
+
+def _runtime(rows: list[dict]) -> str:
+    table = _table(
+        rows,
         [
             ("Pipeline", _pipeline, "", None),
             ("Device", lambda r: r["device"] or "?", "", None),
@@ -203,15 +249,117 @@ def _scheme_section(rows: list[dict]) -> str:
             ("Peak RAM", _ram, "gb", "min"),
         ],
     )
+    return f"<h4>Runtime (RTF = processing seconds / audio seconds)</h4>{table}"
+
+
+def _is_piano(rows: list[dict]) -> bool:
+    return "notes_reference" in rows[0]
+
+
+def _per_minute(row: dict) -> float | None:
+    if row["audio_seconds"] <= 0:
+        return None
+    return row["notes_written"] / row["audio_seconds"] * 60
+
+
+def _scored(key: str) -> Callable[[dict], float | None]:
+    """A figure, or None (a dash) where not one song could be scored."""
+    return lambda row: row[key] if row["tracks"] else None
+
+
+INCOMPLETE = (
+    '<p class="note"><strong>Incomplete:</strong> a figure with errors leaves the failed songs '
+    "out. It is no result for the set, and not comparable with the other rows.</p>"
+)
+
+
+def _note_ends(rows: list[dict]) -> str:
+    """Which end of a note the transcriber writes, by the clean piano's two figures."""
+    ends = {
+        r["scheme"]: r["micro_f1"]
+        for r in rows
+        if r["separator"] == "oracle" and r["tracks"] and "@" not in r["transcriber"]
+    }
+    key, pedal = ends.get("offset"), ends.get("offset_pedal")
+    if key is None or pedal is None:
+        return ""
+    if key == pedal:
+        verdict = "do not tell the key from the pedal here"
+    else:
+        verdict = f"follow the {'key' if key > pedal else 'pedal'}"
     return (
-        f"<h4>Ranking by macro-F1</h4>{ranking}"
-        f"<h4>F1 per class</h4>{per_class}"
-        f"<h4>Runtime (RTF = processing seconds / audio seconds)</h4>{runtime}"
+        f"<p>The transcriber's note ends {verdict}: on the clean piano {key:.3f} against "
+        f"references that end a note with the key, {pedal:.3f} with the pedal.</p>"
     )
+
+
+def _weakest(row: dict) -> str:
+    return f"{row['weakest_f1']:.3f} ({row['weakest']})" if row["weakest"] else "–"
+
+
+_COUNTS = [
+    ("Songs", lambda r: r["tracks"], ".0f", None),
+    ("Errors", lambda r: r["errors"], ".0f", "min"),
+]
+
+
+def _piano_scheme(rows: list[dict], figure: str) -> str:
+    """The ranking by note F1 and the registers; `figure`: what the F1 is called here."""
+    ranked = sorted(rows, key=lambda r: -r["micro_f1"])
+    ranking = _table(
+        ranked,
+        [
+            ("Pipeline", _pipeline, "", None),
+            (figure, _scored("micro_f1"), ".3f", "max"),
+            ("Precision", _scored("precision"), ".3f", "max"),
+            ("Recall", _scored("recall"), ".3f", "max"),
+            ("Mean of the songs", _scored("mean_f1"), ".3f", "max"),
+            ("Weakest song", _weakest, "", None),
+            *_COUNTS,
+        ],
+    )
+    registers = [k[3:] for k in ranked[0] if k.startswith("f1_")]  # from the lowest key up
+    per_register = _table(
+        ranked,
+        [("Pipeline", _pipeline, "", None)]
+        + [(c, (lambda r, c=c: r.get(f"f1_{c}")), ".3f", "max") for c in registers],
+    )
+    return f"{ranking}<h4>{figure} per register</h4>{per_register}"
+
+
+def _piano_dataset(dataset: str, rows: list[dict]) -> str:
+    base = dataset.split("/")[0]
+    parts = [f"<h3>Dataset: {escape(dataset)}</h3>"]
+    if base in PIANO_NOTES:
+        parts.append(f'<p class="muted">{PIANO_NOTES[base]}</p>')
+    if any(r["errors"] for r in rows):
+        parts.append(INCOMPLETE)
+    schemes = list(dict.fromkeys(r["scheme"] for r in rows))  # as the config lists them
+    first = [r for r in rows if r["scheme"] == schemes[0]]
+    if base != NO_PIANO:
+        figure = "Agreement (F1)" if base in AGREEMENT else "Note F1"
+        for scheme in schemes:
+            title = PIANO_SCHEMES.get(scheme, scheme)
+            subset = [r for r in rows if r["scheme"] == scheme]
+            parts.append(f"<h4>{escape(title)}</h4>{_piano_scheme(subset, figure)}")
+        parts.append(_note_ends(rows))
+    else:
+        columns = [
+            ("Pipeline", _pipeline, "", None),
+            ("Notes written", _scored("notes_written"), ".0f", "min"),
+            ("Per minute", _per_minute, ".1f", "min"),
+            *_COUNTS,
+        ]
+        parts.append(_table(sorted(first, key=lambda r: r["notes_written"]), columns))
+    return "".join(parts) + _runtime(first)
 
 
 def _config_section(name: str, rows: list[dict]) -> str:
     parts = [f"<h2>Config: {escape(name)}</h2>"]
+    if _is_piano(rows):
+        for dataset in dict.fromkeys(r["dataset"] for r in rows):
+            parts.append(_piano_dataset(dataset, [r for r in rows if r["dataset"] == dataset]))
+        return "".join(parts)
     for dataset in sorted({r["dataset"] for r in rows}):
         parts.append(f"<h3>Dataset: {escape(dataset)}</h3>")
         for scheme in sorted({r["scheme"] for r in rows if r["dataset"] == dataset}):

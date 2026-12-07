@@ -45,13 +45,18 @@ from stickler import (
     vote,
 )
 from stickler.classes import load_schemes, onsets_from_notes
-from stickler.datasets import enst, mdb, own
+from stickler.datasets import enst, mdb, own, piano_mix, rwc_piano, slakh_piano
 from stickler.datasets.piano import PianoTrack, grouped
 from stickler.midi import read_drum_hits
 from stickler.results import summarize, write_csv
 
 DATASETS = ("mdb", "enst", "own")
-PIANO_DATASETS: dict[str, Callable[[Path], list[PianoTrack]]] = {}
+PIANO_DATASETS: dict[str, Callable[[Path], list[PianoTrack]]] = {
+    "slakh_piano": lambda data: slakh_piano.tracks(data / "slakh_piano"),
+    "rwc_piano": lambda data: rwc_piano.tracks(data / "rwc_piano"),
+    "no_piano": lambda data: piano_mix.without_piano(REFERENCES_DIR, data),
+}
+OWN_RECORDINGS = "the songs are in references/own, the recordings belong in your music folder"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ADAPTERS_ROOT = PROJECT_ROOT / "adapters"
 CONFIG = PROJECT_ROOT / "config" / "benchmark.yaml"
@@ -193,6 +198,8 @@ def load_piano_tracks(name: str, data_dir: Path) -> dict[str, list[PianoTrack]]:
         known = ", ".join(PIANO_DATASETS)
         raise ValueError(f"Dataset {name!r} unknown for the piano (available: {known})")
     found = PIANO_DATASETS[name](data_dir)
+    if not found and name == "no_piano":
+        raise ValueError(f"Dataset {name} missing: {OWN_RECORDINGS}")
     if not found:
         raise ValueError(f"Dataset {name} missing: run `stickler fetch {name}` first")
     return grouped(name, found)
@@ -205,7 +212,14 @@ def fetch_dataset(name: str, data_dir: Path) -> int:
         return mdb.fetch(data_dir / "mdb")
     if name == "enst":
         return enst.fetch(data_dir / "enst")
-    raise ValueError(f"Dataset {name!r} unknown (available: {', '.join(DATASETS)})")
+    if name == "slakh_piano":
+        return slakh_piano.fetch(data_dir / "slakh_piano")
+    if name == "rwc_piano":
+        return rwc_piano.fetch(data_dir / "rwc_piano")
+    if name == "no_piano":
+        raise ValueError(f"{name} is made of own recordings: {OWN_RECORDINGS}")
+    known = ", ".join((*DATASETS, *PIANO_DATASETS))
+    raise ValueError(f"Dataset {name!r} unknown (available: {known})")
 
 
 def setup_adapters(
@@ -359,7 +373,7 @@ def evaluate_benchmark(
         only=only,
     )
     if cfg.instrument == PIANO:
-        rows = piano_bench.score_records(records, tracks, cfg.schemes)
+        rows = piano_bench.score_records(records, tracks, cfg.schemes, only=only)
         summary = piano_bench.summarize_songs(rows)
     else:
         all_schemes = load_schemes(CLASSES)
@@ -389,8 +403,11 @@ def _all_records(
     adapters_root: Path,
     only: set[str] | None,
 ) -> tuple[BenchmarkConfig, dict, list[runner.Record]]:
-    """The cached records of a config plus its fusions, votes, combos and grid variants."""
+    """The cached records of a config plus its fusions, votes, combos and grid variants. The
+    piano's are those of all songs, whatever `only` says: its time offset is measured on them."""
     cfg = load_benchmark_config(config_path)
+    if cfg.instrument == PIANO:
+        only = None
     tracks = _tracks(cfg, data_dir, only)
     records = run_benchmark(
         config_path,
@@ -402,6 +419,11 @@ def _all_records(
         only=only,
     )
     if cfg.instrument == PIANO:
+        if cfg.grid:
+            registry = adapters.discover(adapters_root)
+            beats = _track_beats(tracks, registry, cache_dir, cfg.device, execute=False)
+            pipelines = grid.parse_pipelines(cfg.grid)
+            records += piano_bench.written_records(records, pipelines, beats)
         return cfg, tracks, records
     all_schemes = load_schemes(CLASSES)
     # Fusions and combos name classes of the 5-class scheme; scored in every configured scheme.

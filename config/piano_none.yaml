@@ -1,0 +1,12 @@
+# The piano where none plays (`stickler run --config config/piano_none.yaml`, results in
+# results/piano_none/; SPEC.md, module `piano-benchmark`): three own songs without a piano. Every
+# note written is a wrong one; the report counts them per minute. The app's pipeline only.
+instrument: piano
+datasets: [no_piano]
+separators: [roformer_piano]
+transcribers: [transkun]
+device: auto
+schemes: [onset]
+timeout:
+  separators: {factor: 10, min: 600}
+  transcribers: {factor: 10, min: 120}

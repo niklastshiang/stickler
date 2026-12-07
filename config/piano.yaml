@@ -1,0 +1,18 @@
+# The piano's benchmark on whole songs (`stickler run --config config/piano.yaml`, results in
+# results/piano/; SPEC.md, module `piano-benchmark`): 30 songs of Slakh2100, the acoustic and the
+# electric pianos reported apart. Songs, pipelines and limits were fixed before the first run.
+# Separators: none (the mix), oracle (the song's own piano: the transcriber alone, and the time
+#             offset between MIDI and audio), roformer_piano (what the app does)
+instrument: piano
+datasets: [slakh_piano]
+separators: [none, oracle, roformer_piano]
+transcribers: [transkun]
+device: auto
+# From src/stickler/piano_score.py. `onset` decides; the other two, against references that end a
+# note with the key and with the pedal, show which of the two the transcriber's note ends follow.
+schemes: [onset, offset, offset_pedal]
+# Also scored as written: the notes where the sheet, not simplified, puts them on Beat This!'s beats.
+grid: [roformer_piano+transkun]
+timeout:
+  separators: {factor: 10, min: 600}    # SPEC.md, module `piano-adapter`, assumption 3
+  transcribers: {factor: 10, min: 120}  # 10 x song length, at least 120 s

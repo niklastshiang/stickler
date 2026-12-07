@@ -117,12 +117,24 @@ its spelling from the notes, "con Ped." where the pedal is down for most of the 
 ```console
 uv run stickler fetch mdb                # MDB Drums from GitHub (CC BY-NC-SA)
 uv run stickler fetch enst               # ENST-Drums: builds the evaluation mixes
+uv run stickler fetch slakh_piano        # for the piano: 30 songs of Slakh2100 (CC BY 4.0)
+uv run stickler fetch rwc_piano          # for the piano: 8 songs of RWC Popular (CC BY-NC 4.0)
 ```
 
 **ENST-Drums** comes from Zenodo (record 21506051, CC BY-NC-ND 4.0: research only, cite Gillet &
 Richard, ISMIR 2006). `fetch enst` downloads the 9.6 GB archive, checks it, keeps only the
 annotations and the minus-one audio (~1.9 GB in `data/enst/`, gitignored) and builds the
 evaluation mixes. On a rented GPU, `remote` lets the machine download it itself.
+
+**Slakh2100** (Manilow et al., WASPAA 2019) is for the piano (3.3): 20 songs with acoustic and 10
+with electric pianos, 0.5 GB from a copy on Hugging Face, each file checked against the list in
+`src/stickler/datasets/slakh_piano.yaml`. A broken download goes on where it stopped when you
+call `fetch` again.
+
+**RWC Popular** (Goto et al., ISMIR 2002) has real recordings with a live piano. `fetch rwc_piano`
+downloads the 4.1 GB archive from Zenodo, checks it, keeps eight songs and deletes the archive.
+Their MIDI is a transcription aligned to the audio, so `config/piano_rwc.yaml` says how far two
+transcriptions agree, not how accurate the piano is.
 
 ### 3.2 Compute, score, report
 
@@ -166,6 +178,22 @@ Optional entries build further pipelines from cached results, without computing 
 | `consensus` | with `grid`: fill in hits that most similar bars have | `<transcriber>@rep` |
 
 Combos may use fusions and votes as parts (`fusion+<name>`, `vote+<name>`).
+
+**The piano** has configurations of its own, with `instrument: piano`. They score notes (pitch and
+onset) instead of drum classes, per register of the keyboard, and take the schemes `onset`,
+`onset100` (100 ms instead of 50), `offset` (the note's end counts too) and `offset_pedal` (a
+reference note ends with the pedal, not with the key). `grid` works as for the drums:
+
+```console
+uv run stickler run --config config/piano.yaml    # Slakh2100; about 6.5 hours on a laptop
+uv run stickler eval --config config/piano.yaml   # → results/piano/
+```
+
+`oracle` is the song's own piano there. It also gives the time offset between MIDI and audio, so
+a configuration with Slakh needs it. A figure with errors leaves the failed songs out; `eval` and
+the report then call it incomplete. `config/piano_none.yaml` counts the notes written in three of
+the owner's songs that have no piano. Combined pipelines, `tune`, `errors` and `remote` are for the
+drums only.
 
 ### 3.4 Your own songs: `align`
 

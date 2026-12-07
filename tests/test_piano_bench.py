@@ -3,14 +3,16 @@ oracle's stem, the time offset, the rows and the summary, with fake adapters."""
 
 import csv
 import json
+from dataclasses import replace
 
 import mido
 import pytest
 from typer.testing import CliRunner
 
-from stickler import adapters, api, cli, piano_bench, piano_score, runner
+from stickler import adapters, api, cli, piano_bench, piano_score, results, runner
 from stickler.datasets import piano as piano_data
 from stickler.datasets.piano import PianoTrack
+from stickler.grid import BeatGrid
 
 
 def write_midi(path, notes):
@@ -66,6 +68,21 @@ def test_several_pianos_of_a_song_are_one_reference(tmp_path):
     )
     track = PianoTrack("a", tmp_path / "a.wav", None, files)
     assert track.reference().pitches.tolist() == [48, 60]  # the doubled key counts once
+
+
+def test_a_key_two_pianos_strike_together_is_one_note_to_the_later_end():
+    one = [(1.0, 1.2, 60), (2.0, 2.5, 62), (3.0, 3.1, 64), (3.03, 3.2, 64)]
+    two = [(1.049, 1.9, 60), (2.06, 2.4, 62), (3.02, 3.4, 64), (1.0, 1.1, 61)]
+    notes = piano_data.one_piano([one, two])
+    found = [(*map(float, i), int(p)) for i, p in zip(notes.intervals, notes.pitches, strict=True)]
+    assert found == [
+        (1.0, 1.1, 61),
+        (1.0, 1.9, 60),  # 49 ms apart
+        (2.0, 2.5, 62),
+        (2.06, 2.4, 62),  # 60 ms apart: two notes
+        (3.0, 3.4, 64),
+        (3.03, 3.2, 64),  # the first piano again
+    ]
 
 
 def test_groups_are_kept_apart_under_their_dataset_s_name():
@@ -142,6 +159,34 @@ def test_written_notes_move_with_their_transcriber(tmp_path):
     assert moved[("slakh", "a", "transkun@grid")] == pytest.approx(-0.03)
 
 
+def test_the_offset_is_measured_on_the_notes_as_heard_not_as_written(tmp_path):
+    tracks = {"slakh": [piano_track(tmp_path, alignment=piano_data.PER_SET)]}
+    clean = record(
+        write_midi(tmp_path / "c.mid", late(SONG, 0.04)), dataset="slakh", separator="oracle"
+    )
+    written = replace(clean, transcriber="transkun@grid", notes=tuple(SONG))
+    moved = piano_bench.shifts([clean, written], tracks)
+    assert list(moved.values()) == pytest.approx([-0.04, -0.04])
+
+
+def test_a_song_scored_alone_keeps_the_set_s_offset(tmp_path):
+    per_set = {"alignment": piano_data.PER_SET}
+    many = [(i * 0.5, i * 0.5 + 0.3, 40 + i) for i in range(20)]
+    tracks = {"slakh": [piano_track(tmp_path, "a", many, **per_set), piano_track(tmp_path, "b")]}
+    tracks["slakh"][1] = replace(tracks["slakh"][1], **per_set)
+    records = [
+        record(
+            write_midi(tmp_path / f"{t}.mid", notes), dataset="slakh", track=t, separator="oracle"
+        )
+        for t, notes in (("a", many), ("b", late(SONG, 0.07)))
+    ]
+    rows = piano_bench.score_records(
+        records, tracks, ["onset"], duration=lambda p: 60.0, only={"b"}
+    )
+    assert {r["track"] for r in rows} == {"b"}
+    assert (micro(rows)["shift_ms"], micro(rows)["tp"]) == (0, 0)  # 70 ms late, and counted so
+
+
 @pytest.mark.parametrize("alignment", [piano_data.PER_SONG, piano_data.PER_SET])
 def test_without_the_clean_piano_the_song_is_an_error_and_not_a_guess(tmp_path, alignment):
     tracks = {"set": [piano_track(tmp_path, alignment=alignment)]}
@@ -197,6 +242,58 @@ def test_the_summary_names_the_mean_and_the_weakest_song(tmp_path):
     assert s["micro_f1"] == pytest.approx(122 / 125)  # the long song hides the short one
     assert s["mean_f1"] == pytest.approx((1.0 + 0.4) / 2)
     assert (s["weakest"], s["weakest_f1"]) == ("short", pytest.approx(0.4))
+
+
+def test_a_pipeline_that_failed_everywhere_has_the_others_columns(tmp_path):
+    tracks = {"set": [piano_track(tmp_path)]}
+    records = [record(None, error="boom"), record(write_midi(tmp_path / "e.mid", SONG))]
+    records[0] = replace(records[0], separator="roformer_piano")
+    rows = piano_bench.score_records(records, tracks, ["onset"], duration=lambda p: 60.0)
+    failed, fine = piano_bench.summarize_songs(rows)
+    assert (set(failed), failed["f1_A0-B2"], fine["f1_A0-B2"]) == (set(fine), "", 1.0)
+    results.write_csv(tmp_path / "summary.csv", [failed, fine])
+
+
+def test_a_note_s_end_is_scored_with_the_key_and_with_the_pedal(tmp_path):
+    reference = write_midi(tmp_path / "ref.mid", [(1.0, 1.4, 60)])
+    midi = mido.MidiFile(reference)
+    pedal = mido.Message("control_change", control=64, value=127, time=0)
+    midi.tracks[0].insert(0, pedal)
+    midi.tracks[0].append(pedal.copy(value=0, time=1600))  # up at 3 s
+    midi.save(reference)
+    tracks = {"set": [PianoTrack("a", tmp_path / "a.wav", None, (reference,))]}
+    r = record(write_midi(tmp_path / "est.mid", [(1.0, 2.9, 60)]))
+    schemes = ["onset", "offset", "offset_pedal"]
+    rows = piano_bench.score_records([r], tracks, schemes, duration=lambda p: 60.0)
+    assert [micro(rows, scheme=s)["tp"] for s in schemes] == [1, 0, 1]
+
+
+# --- the notes as written ------------------------------------------------------------------
+
+BEATS = BeatGrid([i * 0.5 for i in range(12)], [0.0, 2.0, 4.0])
+
+
+def test_a_configured_pipeline_is_also_scored_as_written(tmp_path):
+    heard = [(1.03, 1.46, 60), (1.49, 2.02, 64), (90.0, 91.0, 67)]  # the last beyond the beats
+    midi = write_midi(tmp_path / "est.mid", heard)
+    records = [record(midi, separator="roformer_piano"), record(midi, separator="none")]
+    (written,) = piano_bench.written_records(
+        records, [("roformer_piano", "transkun")], {("set", "a"): BEATS}
+    )
+    assert (written.separator, written.transcriber) == ("roformer_piano", "transkun@grid")
+    assert written.notes == ((1.0, 1.5, 60), (1.5, 2.0, 64))
+
+
+def test_without_beats_the_written_notes_are_an_error_and_an_error_stays_one(tmp_path):
+    records = [
+        record(write_midi(tmp_path / "est.mid", SONG)),
+        record(None, track="b", error="boom"),
+    ]
+    written = piano_bench.written_records(records, [("none", "transkun")], {("set", "a"): None})
+    assert [(r.error, r.notes) for r in written] == [
+        ("beats missing: run `stickler run` for this config", None),
+        ("boom", None),
+    ]
 
 
 def test_a_song_without_a_piano_counts_its_written_notes(tmp_path):
@@ -281,9 +378,19 @@ def bench(tmp_path, monkeypatch):
             f'[tool.stickler]\ninstrument = "{instrument}"\n', encoding="utf-8"
         )
 
+    beats = root / "beats" / "beat_this"
+    beats.mkdir(parents=True)
+    (beats / "run.py").write_text("", encoding="utf-8")
+    (beats / "pyproject.toml").write_text("[tool.stickler]\n", encoding="utf-8")
+
     def run(spec, audio, out_dir, device="auto", timeout=None, cancel=None):
-        notes = late(SONG if audio == stem else SONG[1:], 0.02)
-        out = write_midi(out_dir / spec.expected_output, notes)
+        out = out_dir / spec.expected_output
+        if spec.id == "beat_this":
+            beats = {"beats": [i * 0.5 + 0.02 for i in range(12)], "downbeats": [0.02, 2.02, 4.02]}
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(beats), encoding="utf-8")
+        else:
+            write_midi(out, late(SONG if audio == stem else SONG[1:], 0.02))
         meta = {"seconds": 3.0, "device": "cpu", "peak_rss_mb": 100.0}
         (out_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
         return adapters.AdapterResult(True, out, meta, None)
@@ -306,6 +413,29 @@ def test_run_and_eval_write_the_drums_files_for_the_piano(bench, tmp_path):
     assert {r["shift_ms"] for r in metrics} == {"-20"}
     with (out / "summary.csv").open(encoding="utf-8", newline="") as f:
         assert [r["weakest"] for r in csv.DictReader(f)] == ["a"] * 4
+
+
+def test_run_computes_the_beats_and_eval_scores_the_written_notes(bench, tmp_path):
+    cfg = config(tmp_path, "grid: [none+transkun]\n")
+    api.run_benchmark(cfg, **bench)
+    summary = api.evaluate_benchmark(cfg, results_dir=tmp_path / "results", **bench)
+    f1 = {(s["separator"], s["transcriber"]): s["micro_f1"] for s in summary}
+    assert f1[("none", "transkun@grid")] == f1[("none", "transkun")] == pytest.approx(6 / 7)
+    assert ("oracle", "transkun@grid") not in f1
+
+
+def test_eval_measures_the_offset_on_all_songs_and_scores_only_the_asked(
+    bench, tmp_path, monkeypatch
+):
+    seen = {}
+
+    def score(records, tracks, schemes, only):
+        seen.update(tracks=[r.track for r in records], only=only)
+        return []
+
+    monkeypatch.setattr(piano_bench, "score_records", score)
+    api.evaluate_benchmark(config(tmp_path), results_dir=tmp_path / "r", only={"x"}, **bench)
+    assert seen == {"tracks": ["a", "a"], "only": {"x"}}
 
 
 def test_only_restricts_a_piano_run_to_its_songs(bench, tmp_path):
@@ -349,3 +479,6 @@ def test_eval_prints_the_note_f1_the_mean_and_the_weakest_song(monkeypatch):
     assert "Note-F1" in result.output and "Macro" not in result.output
     for text in ("slakh_piano/acoustic", "0.812", "0.793", "0.404 Track01881", "20 tracks"):
         assert text in result.output
+    assert "Incomplete" not in result.output
+    summary[0]["errors"] = 1
+    assert "leaves the failed songs out" in CliRunner().invoke(cli.app, ["eval"]).output
