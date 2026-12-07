@@ -376,6 +376,109 @@
    "h": 560,
    "title": "MetaInfo branding, today / night blue",
    "radius": 12
+  },
+  "Piano-Sheet.dc.html": {
+   "x": 0,
+   "y": 12500,
+   "w": 1000,
+   "h": 700,
+   "title": "14 · The piano's sheet (light)",
+   "radius": 12
+  },
+  "Piano-Sheet-Dark.dc.html": {
+   "x": 0,
+   "y": 13320,
+   "w": 1000,
+   "h": 700,
+   "title": "14 · The piano's sheet, volume (dark)",
+   "radius": 12
+  },
+  "Piano-Consent.dc.html": {
+   "x": 1080,
+   "y": 12500,
+   "w": 1000,
+   "h": 700,
+   "title": "15 · The piano's models: consent (light)",
+   "radius": 12
+  },
+  "Piano-Consent-Dark.dc.html": {
+   "x": 1080,
+   "y": 13320,
+   "w": 1000,
+   "h": 700,
+   "title": "15 · The piano's models: consent (dark)",
+   "radius": 12
+  },
+  "Piano-Analysing.dc.html": {
+   "x": 2160,
+   "y": 12500,
+   "w": 1000,
+   "h": 700,
+   "title": "16 · Writing the piano part (light)",
+   "radius": 12
+  },
+  "Piano-Analysing-Dark.dc.html": {
+   "x": 2160,
+   "y": 13320,
+   "w": 1000,
+   "h": 700,
+   "title": "16 · Writing the piano part, second step (dark)",
+   "radius": 12
+  },
+  "Piano-Meanwhile.dc.html": {
+   "x": 3240,
+   "y": 12500,
+   "w": 1000,
+   "h": 700,
+   "title": "17 · The drums while the piano is written (light)",
+   "radius": 12
+  },
+  "Piano-Ready-Dark.dc.html": {
+   "x": 3240,
+   "y": 13320,
+   "w": 1000,
+   "h": 700,
+   "title": "17 · The drums, the piano is ready (dark)",
+   "radius": 12
+  },
+  "Piano-None.dc.html": {
+   "x": 4320,
+   "y": 12500,
+   "w": 1000,
+   "h": 700,
+   "title": "18 · No Piano Found (light)",
+   "radius": 12
+  },
+  "Drums-None-Dark.dc.html": {
+   "x": 4320,
+   "y": 13320,
+   "w": 1000,
+   "h": 700,
+   "title": "18 · No Drums Found, with \"Write the Piano\" (dark)",
+   "radius": 12
+  },
+  "Narrow-Piano.dc.html": {
+   "x": 5400,
+   "y": 12500,
+   "w": 400,
+   "h": 860,
+   "title": "19 · Narrow: the piano (light)",
+   "radius": 12
+  },
+  "Narrow-Meanwhile-Dark.dc.html": {
+   "x": 5880,
+   "y": 12500,
+   "w": 400,
+   "h": 860,
+   "title": "19 · Narrow: the drums meanwhile (dark)",
+   "radius": 12
+  },
+  "PianoPage.dc.html": {
+   "x": 6360,
+   "y": 12500,
+   "w": 640,
+   "h": 660,
+   "title": "Part: the engraved piano page (invented notes)"
   }
  },
  "order": [
@@ -424,7 +527,20 @@
   "Icon2-W2b-chosen.dc.html",
   "Brand-Web-Light.dc.html",
   "Brand-Web-Dark.dc.html",
-  "Brand-MetaInfo.dc.html"
+  "Brand-MetaInfo.dc.html",
+  "Piano-Sheet.dc.html",
+  "Piano-Sheet-Dark.dc.html",
+  "Piano-Consent.dc.html",
+  "Piano-Consent-Dark.dc.html",
+  "Piano-Analysing.dc.html",
+  "Piano-Analysing-Dark.dc.html",
+  "Piano-Meanwhile.dc.html",
+  "Piano-Ready-Dark.dc.html",
+  "Piano-None.dc.html",
+  "Drums-None-Dark.dc.html",
+  "Narrow-Piano.dc.html",
+  "Narrow-Meanwhile-Dark.dc.html",
+  "PianoPage.dc.html"
  ],
  "notes": {
   "row-setup": {
@@ -534,6 +650,21 @@
    "size": "m",
    "text": "Approved by the owner on 2026-12-05 (\"alles in nachtblau\"): variant A, night blue in light and dark; built the same day. Website: buttons, the first download row and the badge night blue #183a63 with white text in both modes; links and numbers #1a5fb4 / #99c1f1; underlines and the marked bar night blue on light, #62a0ea on dark; the kick dots #62a0ea. MetaInfo: light #183a63, dark #0f2744 (Flathub asks for two different colours, the dark one darker). The macOS tile #183a63.",
    "fill": "blue"
+  },
+  "row-piano": {
+   "x": 0,
+   "y": 12200,
+   "text": "The piano (piano-app)",
+   "kind": "title1",
+   "maxW": 5320
+  },
+  "piano": {
+   "x": 7080,
+   "y": 12500,
+   "w": 520,
+   "size": "m",
+   "fill": "blue",
+   "text": "Approved by the owner on 2026-12-07 (draft 1), SPEC.md \"Module piano-app\". The notes are invented, engraved by Verovio. The switch stands left in the header, after Open; in a narrow window it gets a bar of its own under the header, over the whole width (Ctrl+1, Ctrl+2). A small ring beside \"Piano\" says that it is being written. While there are no notes yet (or none were found) the song still plays: \"Notes\" and \"Both\" are off, as are the bars. The consent is a page, as at the first start, under the song's header; \"Not Now\" and \"Drums\" lead back to the drums. Corrections look as today, without the row \"Notation\"; Export says \"Piano Track…\" in place of \"Drum Track…\"; neither has a board of its own."
   }
  },
  "designSystems": []

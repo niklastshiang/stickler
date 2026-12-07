@@ -188,6 +188,93 @@
    "title": "M13 · Corrections inspector with Notation",
    "radius": 16,
    "is_interactive": true
+  },
+  "Piano-Sheet.dc.html": {
+   "x": 0,
+   "y": 9400,
+   "w": 1000,
+   "h": 700,
+   "title": "M14 · The piano's sheet (light)",
+   "radius": 16
+  },
+  "Piano-Sheet-Dark.dc.html": {
+   "x": 0,
+   "y": 10220,
+   "w": 1000,
+   "h": 700,
+   "title": "M14 · The piano's sheet, volume (dark)",
+   "radius": 16
+  },
+  "Piano-Consent.dc.html": {
+   "x": 1080,
+   "y": 9400,
+   "w": 1000,
+   "h": 700,
+   "title": "M15 · The piano's models: consent (light)",
+   "radius": 16
+  },
+  "Piano-Consent-Dark.dc.html": {
+   "x": 1080,
+   "y": 10220,
+   "w": 1000,
+   "h": 700,
+   "title": "M15 · The piano's models: consent (dark)",
+   "radius": 16
+  },
+  "Piano-Analysing.dc.html": {
+   "x": 2160,
+   "y": 9400,
+   "w": 1000,
+   "h": 700,
+   "title": "M16 · Writing the piano part (light)",
+   "radius": 16
+  },
+  "Piano-Analysing-Dark.dc.html": {
+   "x": 2160,
+   "y": 10220,
+   "w": 1000,
+   "h": 700,
+   "title": "M16 · Writing the piano part, second step (dark)",
+   "radius": 16
+  },
+  "Piano-Meanwhile.dc.html": {
+   "x": 3240,
+   "y": 9400,
+   "w": 1000,
+   "h": 700,
+   "title": "M17 · The drums while the piano is written (light)",
+   "radius": 16
+  },
+  "Piano-Ready-Dark.dc.html": {
+   "x": 3240,
+   "y": 10220,
+   "w": 1000,
+   "h": 700,
+   "title": "M17 · The drums, the piano is ready (dark)",
+   "radius": 16
+  },
+  "Piano-None.dc.html": {
+   "x": 4320,
+   "y": 9400,
+   "w": 1000,
+   "h": 700,
+   "title": "M18 · No Piano Found (light)",
+   "radius": 16
+  },
+  "Drums-None-Dark.dc.html": {
+   "x": 4320,
+   "y": 10220,
+   "w": 1000,
+   "h": 700,
+   "title": "M18 · No Drums Found, with \"Write the Piano\" (dark)",
+   "radius": 16
+  },
+  "PianoPage.dc.html": {
+   "x": 5400,
+   "y": 9400,
+   "w": 640,
+   "h": 660,
+   "title": "Part: the engraved piano page (invented notes)"
   }
  },
  "order": [
@@ -213,7 +300,18 @@
   "Corrections.dc.html",
   "Corrections-Dark.dc.html",
   "Menu-View-Corrections.dc.html",
-  "Corrections-Notation.dc.html"
+  "Corrections-Notation.dc.html",
+  "Piano-Sheet.dc.html",
+  "Piano-Sheet-Dark.dc.html",
+  "Piano-Consent.dc.html",
+  "Piano-Consent-Dark.dc.html",
+  "Piano-Analysing.dc.html",
+  "Piano-Analysing-Dark.dc.html",
+  "Piano-Meanwhile.dc.html",
+  "Piano-Ready-Dark.dc.html",
+  "Piano-None.dc.html",
+  "Drums-None-Dark.dc.html",
+  "PianoPage.dc.html"
  ],
  "notes": {
   "row1": {
@@ -303,6 +401,21 @@
    "size": "m",
    "fill": "blue",
    "text": "Approved by the owner on 2026-12-05 (draft 2), task 270, SPEC.md \"Notation after Gould\": a row \"Notation\" in \"Easier to Read\" under \"Repeat signs\", a pop-up button (a SwiftUI Picker) with \"Compact\" (the default) and \"Behind Bars (Gould)\"; a click here switches it. It applies to every song, unlike the inspector's other rows, so it says so; \"Back to Detected\" leaves it. A change writes the open song again. The Beat group as on M11. Draft 1 had it in the View menu as \"Stickler\"; moved by the owner."
+  },
+  "row-piano": {
+   "x": 0,
+   "y": 9100,
+   "text": "The piano (piano-app)",
+   "kind": "title1",
+   "maxW": 5320
+  },
+  "piano": {
+   "x": 6120,
+   "y": 9400,
+   "w": 520,
+   "size": "m",
+   "fill": "blue",
+   "text": "Approved by the owner on 2026-12-07 (draft 1), SPEC.md \"Module piano-app\". The notes are invented, engraved by Verovio. The switch is a segmented control in the middle of the toolbar (⌘1, ⌘2). A small ring beside \"Piano\" says that it is being written. While there are no notes yet (or none were found) the song still plays: \"Notes\" and \"Both\" are off, as are the bars. The consent is a sheet over the drums' window, as M1 is over the empty one. Corrections look as today, without the row \"Notation\"; Export says \"Piano Track…\" in place of \"Drum Track…\"; neither has a board of its own."
   }
  },
  "designSystems": []

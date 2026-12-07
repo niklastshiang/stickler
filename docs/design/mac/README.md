@@ -31,6 +31,12 @@ live copy; when a screen changes there, the files here are replaced with the new
 | `Menu-View-Corrections.dc.html` | M11 · Menu bar: View with Show Corrections |
 | `Corrections-Notation.dc.html` | M13 · The corrections inspector with the row "Notation" (SPEC.md "Notation after Gould"), approved 2026-12-05 |
 | `SheetPage.dc.html` | The engraved page, shared with the GTK mockups (Mac accent, marker off) |
+| `Piano-Sheet.dc.html`, `Piano-Sheet-Dark.dc.html` | M14 · The piano's sheet with the switch "Drums, Piano" (light; dark with the volume); approved 2026-12-07 |
+| `Piano-Consent.dc.html`, `Piano-Consent-Dark.dc.html` | M15 · The consent for the piano's two models; approved 2026-12-07 |
+| `Piano-Analysing.dc.html`, `Piano-Analysing-Dark.dc.html` | M16 · Writing the piano part (light at the first step, dark at the second); approved 2026-12-07 |
+| `Piano-Meanwhile.dc.html`, `Piano-Ready-Dark.dc.html` | M17 · The drums while the piano is written (light), and the notice that it is ready (dark); approved 2026-12-07 |
+| `Piano-None.dc.html`, `Drums-None-Dark.dc.html` | M18 · "No Piano Found" (light), and "No Drums Found" with "Write the Piano" (dark); approved 2026-12-07 |
+| `PianoPage.dc.html` | The engraved piano page: invented notes on a grand staff, drawn by Verovio (used by the piano's screens) |
 
 The dark boards import the light ones with `dark` on; `Menu-File` and `Menu-View` import
 `Menu-App` with another menu open; the M10 boards import `Playing`; `Corrections-Dark` imports `Corrections`, and

@@ -29,6 +29,12 @@ export.
 | `Corrections.dc.html`, `Corrections-Dark.dc.html` | W11 · Corrections (light with Simplify off; dark at half tempo while the notes are written), approved 2026-11-26 |
 | `Corrections-Notation.dc.html` | W13 · Corrections with the row "Notation" (SPEC.md "Notation after Gould"), approved 2026-12-05 |
 | `SheetPage.dc.html` | The engraved page, shared with the GTK and Mac mockups (Windows accent, marker off) |
+| `Piano-Sheet.dc.html`, `Piano-Sheet-Dark.dc.html` | W14 · The piano's sheet with the switch "Drums, Piano" (light; dark with the volume); approved 2026-12-07 |
+| `Piano-Consent.dc.html`, `Piano-Consent-Dark.dc.html` | W15 · The consent for the piano's two models; approved 2026-12-07 |
+| `Piano-Analysing.dc.html`, `Piano-Analysing-Dark.dc.html` | W16 · Writing the piano part (light at the first step, dark at the second); approved 2026-12-07 |
+| `Piano-Meanwhile.dc.html`, `Piano-Ready-Dark.dc.html` | W17 · The drums while the piano is written (light), and the notice that it is ready (dark); approved 2026-12-07 |
+| `Piano-None.dc.html`, `Drums-None-Dark.dc.html` | W18 · "No Piano Found" (light), and "No Drums Found" with "Write the Piano" (dark); approved 2026-12-07 |
+| `PianoPage.dc.html` | The engraved piano page: invented notes on a grand staff, drawn by Verovio (used by the piano's screens) |
 
 The dark boards import the light ones with `dark` on; the menu boards import `Sheet` with one
 menu's title marked, and the W10 boards import `Playing`; `Corrections-Dark` imports `Corrections`. Inter stands in for Segoe UI Variable on the canvas where it is missing, and

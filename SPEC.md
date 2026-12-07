@@ -6681,6 +6681,148 @@ tests/test_piano_score.py, test_slakh_piano.py, test_piano_mix.py, test_rwc_pian
    called the checkpoint unsuitable for a published app; it is changed. As for every model: the app
    downloads it with the user's consent, Stickler never ships it.
 
+### Module `piano-app` (approved 2026-12-07)
+
+> Status: **approved** by the owner on 2026-12-07 (the five answers at the end); being built (tasks 298
+> to 312).
+> The screens were approved the same day ("Ja, passt so"; GTK 14 to 19, Mac M14 to M18, Windows W14
+> to W18 in `docs/design/`).
+> **Built before the benchmark's figures** (owner, 2026-12-07: "Und bau mit der App jetzt, so weit
+> du kommst"): the rule below no longer holds back the building. It still holds back the release:
+> below 0.75 the figures go to the owner before the piano ships.
+> Proposed by Claude the same day, after the owner's "Kannst du schon piano-app anfangen?", before
+> `piano-benchmark`'s figures: the design canvases come first, and no app is touched until its
+> decision rule has given its answer (a note F1 of at least 0.75 on `slakh_piano`'s acoustic
+> songs). Built on "Piano" ("In the apps" and decisions 4 to 6), `piano-adapter` and
+> `piano-notation`.
+
+**Objective.** The reader of a song's drum sheet switches to "Piano" and gets the piano of the same
+song on two staves: to read, play along with, correct, print and export, in the GTK, Mac and
+Windows apps. Who never switches notices nothing: no download, no waiting, the same sheet.
+
+**What the code says today (read 2026-12-07).** What works as it is, and what would go wrong:
+1. `api.notate(instrument="piano")` gives the same `Notation` as the drums (bars, tempo, metre,
+   corrections, `empty` with `"no_piano"`), and `api.mode_ready("piano")` names the missing models.
+   `engraving.py` draws a bar's rectangle around all its staves, so the marker and a click on a bar
+   need no change.
+2. **One job at a time.** A drum analysis takes a minute or two and fills the window. The piano takes
+   about 10 minutes for a 4-minute song on the development laptop and several times that on a slower
+   computer.
+3. **"Not Now", "Cancel" and a finished download lead to the empty window**, right at the first
+   start. At the piano's download they would throw the open song away.
+4. **The files in the app's cache are named by song** (`score_path`, `hits_path`): the piano would
+   overwrite the drums'. The save dialogs would propose the same names for both, too.
+5. **The drums' notation style** goes into every `notate` call of the app; the piano refuses "Behind
+   Bars (Gould)" with an error, so a reader with that setting would get no piano at all.
+6. **Compound time is detected per instrument**, from the drums' hits and from the piano's notes: one
+   song could be in 4/4 for the drums and in 12/8 for the piano.
+7. **A backup keeps no separated stems** (63 MB for a 4-minute song), and Transkun's result is filed
+   under the stem's content. After a restore the piano would have to be separated again.
+8. **`roformer_piano`'s download fails behind a company's TLS proxy** (found on the owner's Windows PC,
+   2026-12-07: audio-separator trusts only certifi's certificates). Beat This! has a way around it
+   since task 189, this adapter does not.
+
+**Scope.**
+1. **The switch "Drums | Piano"** in the header, as decided ("Piano", decision 4), with the menu items
+   and Ctrl+1 and Ctrl+2 (⌘1, ⌘2). It shows whenever a song's result is open, also on "No Drums
+   Found", which also has a button "Write the Piano" (decision 2). A song always opens with its drums. Each side keeps
+   its sheet, so switching back and forth is immediate; the song goes on playing at its place. In a
+   narrow GTK window, where the header has no room, it gets a bar of its own under the header.
+2. **The first switch asks before it downloads.** With models missing, the consent page names
+   BS-RoFormer (1.4 GB and 0.7 GB) and Transkun (1.1 GB), what each does and its licence ("The licence
+   of its trained model is not stated."), 3.2 GB together. Its heading is not "Welcome to Stickler", and it
+   has no box for updates. "Not Now" and "Cancel" lead back to the drums' sheet; after the download the
+   piano's analysis starts by itself. The consent of the first start does not count for it, and an
+   interrupted piano download does not go on at the next start but at the next switch.
+3. **The analysis** shows the step list: "Separate the piano", "Detect the notes", "Find the beat and
+   the bars" (from the cache), "Write the notes". The first step says how long it takes. The estimate
+   comes from this computer's own earlier piano analyses (`meta.json` has the seconds); without one,
+   from the laptop's figures, with the words that a slower computer takes longer. The song can be
+   played meanwhile, as on an empty sheet: "Notes" and "Both" and the bars are off until there are
+   notes.
+4. **The reader can go on with the drums meanwhile** (decision 1): switching back shows the drums'
+   sheet with playback and corrections, the switch marks the piano as being written, and a notice says
+   when it is ready. The controller gets a second place for this one job. The drum track's export
+   waits until it is done (two models at once need too much memory). Another song, "Close Song" and
+   quitting cancel it, as they cancel every job.
+5. **Corrections.** Tempo, beats per bar, the first "one", "Beat divided in", "Simplify" and "Repeat
+   signs" are one set per song for both instruments (decision 3), stored as today. A change made on
+   one sheet is on the other when it is shown. The row "Notation" (Compact, Gould) is the drums' and
+   hidden for the piano, and the piano's analysis is never given the style. **Compound time:** one
+   answer per song, the drums' where there is a drum sheet, else the piano's. First the own songs are
+   counted where the two differ; if none does, the rule still stands, with a test.
+6. **Hearing the notes:** `api.render_notes` writes the piano's notes as a WAV as long as the song: a
+   plain tone of decaying harmonics, louder for a higher velocity, held as long as the key or the
+   pedal, set above the song as the clicks are. The playback bar reads "Song · Notes · Both" and
+   "Detected notes"; the volume is the one the hits have.
+7. **No piano:** "No Piano Found" when no note was heard, or so few that they are bleed from other
+   instruments (the band version of "Supernova" gave 11). The limit, in notes per minute, is set from
+   `no_piano`'s figures, which were planned for it (decision 4). "No Beat Found" gets a piano wording.
+8. **Export:** PDF and MusicXML of the shown sheet, the piano's named "Song (piano)"; "Piano Track…" in
+   place of "Drum Track…", without a wait, because the stem is already there (if it is not, after a
+   restore, the cost is said first, as for the drums).
+9. **Backup:** the core notes which stem a song's separation gave (its SHA-1, a small file beside it).
+   The backup takes that file, not the stem, and `transcribe_piano` finds Transkun's result through it.
+   A restored piano sheet is there at once.
+10. **The proxy:** `roformer_piano`'s setup trusts the system's certificates too, as Beat This!'s does;
+    checking stays on. Its digest pair goes into `digests.yaml`, as no result changes.
+11. **The bridge:** `analysing`, `result`, `consent`, `setting_up`, `setup_failed`, `exporting` and
+    `failed` name their `instrument`; `result` has what the switch shows (which side, which one is being
+    written); new commands `show_instrument` and `export_piano_track`. `docs/bridge.md` first, as
+    always. Fields are only added, so the protocol stays 1.
+12. **Texts** in English, German, Spanish and French: the pages' headings per instrument ("Writing the
+    Piano Part"), everything above. The empty window's and the About text's words belong to
+    `multi-instrument-look`, which comes with the same release.
+13. **The packages** already ship every adapter's sources; the bundle checks name the piano's two as
+    needed. `docs/requirements.md`, the guides and the website's figures on download, memory (3.4 GB)
+    and time follow.
+
+**Order of work.** The design canvases (the piano's sheet with the switch, its consent, its analysis,
+the drums while the piano is written, "No Piano Found", each for GTK, Mac and Windows, light and dark,
+and the narrow GTK window); the core and the bridge; then GTK, Windows and Mac, each with its own
+check.
+
+**Testing.**
+- Core and controller, with fake adapters: the first switch asks; "Not Now", "Cancel", a failed and a
+  finished download end where scope 2 says; the drums' corrections run while the piano is written;
+  another song cancels both; the Gould setting does not reach the piano; the files of the two
+  instruments never share a name; one answer on compound time.
+- `render_notes`: as long as the song, a tone at each note's pitch and time, nothing clips.
+- A backup restored into empty folders gives the piano's sheet without a model running.
+- The bridge's document test; SticklerCore on the Mac and Windows decode the new fields and their
+  absence; widget tests and screenshots of every new screen in all three apps.
+- **The drums unchanged:** MusicXML, clicks, cache keys and exports of the test songs byte for byte.
+- The owner's check in each app with a song with a piano, one without, and one without drums.
+
+**Boundaries.**
+- **Always:** the core decides, the apps draw; no download without the consent for exactly these
+  models; checking certificates stays on.
+- **Ask first:** a faster or second piano model; a progress bar inside the separation; a key
+  correction; a SoundFont; both instruments on one page.
+- **Never:** the piano's models at the first start; the drums' sheet slower or different because of
+  the piano; weights in a package.
+
+**Success criteria.**
+1. In each app, from a fresh install: open a song, switch to the piano, agree, and get its sheet;
+   switch back and forth without waiting; play, correct, print and export both.
+2. A song without a piano says so; a song without drums gives its piano.
+3. Who never switches downloads nothing more than with release 15.
+4. `scripts/check.sh task`, the `mac` and `win` workflows green; the owner's check in all three apps.
+
+**Decisions (owner, 2026-12-07: "Ja, alle fünf so").** The five questions as the proposal asked them,
+each answered as recommended:
+1. **The drums can be used while the piano is written** (scope 4). It is more work in the core than a
+   window that waits, but the wait is 10 minutes and more.
+2. **"No Drums Found" gets a second button, "Write the Piano"**, beside the switch, which is easily
+   missed there.
+3. **One set of corrections for both instruments**, "Simplify" and "Repeat signs" included: simpler to
+   understand, and the stored files stay as they are. The price: who wants the piano with every
+   detail gets the drums so, too.
+4. **Few notes count as "No Piano Found"**, with a limit from `no_piano`'s figures. They need the three
+   songs without a piano ("Everlong", "Highway to Hell", "Back in Black"; task 297).
+5. **The separated piano stays on the disk** (about 63 MB for a 4-minute song), so that "Piano Track…"
+   is immediate; "Remove Downloaded Models…" removes the stems with the other results.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
