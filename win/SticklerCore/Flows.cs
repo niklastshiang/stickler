@@ -25,8 +25,8 @@ public interface IAsk
 /// the questions and dialogs in the order the Mac and GTK apps ask them; the core does the work.</summary>
 public sealed class Flows
 {
-    /// <summary>What a drum track can be saved as: the app's ffmpeg writes these (as on the Mac).</summary>
-    public static readonly IReadOnlyList<string> DrumTrackEndings = ["flac", "wav"];
+    /// <summary>What a drum or piano track can be saved as: the app's ffmpeg writes these (as on the Mac).</summary>
+    public static readonly IReadOnlyList<string> TrackEndings = ["flac", "wav"];
 
     /// <summary>The song files Stickler opens (<c>paths.AUDIO_SUFFIXES</c>).</summary>
     public static readonly IReadOnlyList<string> SongEndings = ["mp3", "flac", "wav", "ogg", "oga", "opus", "m4a", "aac", "aif", "aiff"];
@@ -62,22 +62,42 @@ public sealed class Flows
     public async Task ExportMusicXmlAsync()
     {
         if (SheetResult is { } result
-            && await ask.SaveFileAsync(WindowView.MusicXmlName(result.Song), ["musicxml"]).ConfigureAwait(true) is { } dest)
+            && await ask.SaveFileAsync(WindowView.MusicXmlName(result.Song, result.Side, strings), ["musicxml"]).ConfigureAwait(true) is { } dest)
         {
             model.ExportMusicXml(dest);
         }
     }
 
-    /// <summary>The cost first (Demucs may be downloaded before), then where to save.</summary>
-    public async Task ExportDrumTrackAsync()
+    /// <summary>The shown side's track (the drums' or the piano's): the cost first (a separator may
+    /// be downloaded before), then where to save. The piano's costs nothing while the analysis's
+    /// separated piano is there: then nothing is asked.</summary>
+    public async Task ExportTrackAsync()
     {
-        if (Result is not { } result || await model.DrumTrackCostAsync().ConfigureAwait(true) is not { } cost)
+        if (Result is not { } result || !model.State.Can.ExportTrack)
         {
             return;
         }
-        var go = await ask.ConfirmAsync(
-            strings.Text("Save the Drum Track?"), cost.Text, strings.Text("Choose Where to Save…")).ConfigureAwait(true);
-        if (go && await ask.SaveFileAsync(WindowView.DrumTrackName(result.Song, strings), DrumTrackEndings).ConfigureAwait(true) is { } dest)
+        var piano = result.Side == Instrument.Piano;
+        var asked = piano ? model.PianoTrackCostAsync() : model.DrumTrackCostAsync();
+        if (await asked.ConfigureAwait(true) is not { } cost)
+        {
+            return;
+        }
+        var title = strings.Text(piano ? "Save the Piano Track?" : "Save the Drum Track?");
+        if (cost.Minutes > 0 && !await ask.ConfirmAsync(title, cost.Text, strings.Text("Choose Where to Save…")).ConfigureAwait(true))
+        {
+            return;
+        }
+        var name = piano ? WindowView.PianoTrackName(result.Song, strings) : WindowView.DrumTrackName(result.Song, strings);
+        if (await ask.SaveFileAsync(name, TrackEndings).ConfigureAwait(true) is not { } dest)
+        {
+            return;
+        }
+        if (piano)
+        {
+            model.ExportPianoTrack(dest);
+        }
+        else
         {
             model.ExportDrumTrack(dest);
         }
@@ -93,7 +113,7 @@ public sealed class Flows
     {
         ArgumentNullException.ThrowIfNull(print);
         if (SheetResult is not { } result
-            || await ask.SaveFileAsync(WindowView.PdfName(result.Song), ["pdf"]).ConfigureAwait(true) is not { } dest)
+            || await ask.SaveFileAsync(WindowView.PdfName(result.Song, result.Side, strings), ["pdf"]).ConfigureAwait(true) is not { } dest)
         {
             return;
         }

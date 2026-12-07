@@ -6,8 +6,8 @@ using System.Text.Json;
 namespace Stickler.Core;
 
 /// <summary>The window's Ctrl keys that also work while the sheet has the focus
-/// (<see cref="SheetHtml.AcceleratorScript"/>): Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+O, Ctrl+W and
-/// Ctrl+Shift+C.</summary>
+/// (<see cref="SheetHtml.AcceleratorScript"/>): Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+1, Ctrl+2,
+/// Ctrl+O, Ctrl+W and Ctrl+Shift+C.</summary>
 public enum SheetAccelerator
 {
     ZoomIn,
@@ -16,6 +16,8 @@ public enum SheetAccelerator
     Open,
     Close,
     Corrections,
+    Drums,
+    Piano,
 }
 
 /// <summary>A colour as bytes.</summary>
@@ -208,7 +210,7 @@ public static class SheetHtml
     public const string AcceleratorScript = """
         document.addEventListener("keydown", event => {
           if (!event.ctrlKey || event.altKey || event.metaKey) { return; }
-          const plain = { "+": "zoom_in", "=": "zoom_in", "-": "zoom_out", "0": "actual_size", "o": "open", "w": "close" };
+          const plain = { "+": "zoom_in", "=": "zoom_in", "-": "zoom_out", "0": "actual_size", "1": "drums", "2": "piano", "o": "open", "w": "close" };
           const shifted = { "c": "corrections" };
           const keys = event.shiftKey && event.key !== "+" ? shifted : plain;
           const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -229,6 +231,8 @@ public static class SheetHtml
         "accel:open" => SheetAccelerator.Open,
         "accel:close" => SheetAccelerator.Close,
         "accel:corrections" => SheetAccelerator.Corrections,
+        "accel:drums" => SheetAccelerator.Drums,
+        "accel:piano" => SheetAccelerator.Piano,
         _ => null,
     };
 

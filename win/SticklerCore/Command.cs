@@ -35,6 +35,7 @@ public sealed class Command
     public static Command Close { get; } = new("close");
     public static Command A4Pages { get; } = new("a4_pages");
     public static Command DrumTrackCost { get; } = new("drum_track_cost");
+    public static Command PianoTrackCost { get; } = new("piano_track_cost");
     public static Command Settings { get; } = new("settings");
     public static Command ZoomIn { get; } = new("zoom_in");
     public static Command ZoomOut { get; } = new("zoom_out");
@@ -49,6 +50,12 @@ public sealed class Command
     public static Command ExportMusicXml(string dest) => new("export_musicxml", ("dest", dest));
 
     public static Command ExportDrumTrack(string dest) => new("export_drum_track", ("dest", dest));
+
+    public static Command ExportPianoTrack(string dest) => new("export_piano_track", ("dest", dest));
+
+    /// <summary><c>show_instrument</c>: the switch "Drums, Piano".</summary>
+    public static Command ShowInstrument(Instrument instrument) =>
+        new("show_instrument", ("instrument", Instruments.Wire(instrument)));
 
     public static Command ForgetRecent(string path) => new("forget_recent", ("path", path));
 

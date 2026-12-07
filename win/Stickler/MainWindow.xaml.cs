@@ -16,8 +16,9 @@ using Page = Stickler.Core.Page;
 
 namespace Stickler;
 
-/// <summary>The window of design screens W1–W5, W7, W8, W10, W11 and W12 (SPEC.md, modules
-/// <c>win-shell</c>, <c>win-playback</c>, <c>win-corrections</c> and <c>empty-sheet</c>).
+/// <summary>The window of design screens W1–W5, W7, W8, W10–W12 and W14–W18 (SPEC.md, modules
+/// <c>win-shell</c>, <c>win-playback</c>, <c>win-corrections</c>, <c>empty-sheet</c> and
+/// <c>piano-app</c>).
 /// It draws what <see cref="AppModel"/> and <see cref="WindowView"/> say and forwards every
 /// click as one action; it decides nothing itself. A pure view: checked by screenshots and by
 /// hand, not counted for coverage.</summary>
@@ -35,6 +36,7 @@ public sealed partial class MainWindow : Window
     private readonly string windowSettings; // where "the corrections pane is open" is kept
     private bool correctionsShown;
     private bool closed; // the window is gone: nothing of it is touched any more
+    private bool renderingSide; // the switch is being set from the state: not the reader's doing
     private bool renderingCorrections; // the button is being set from the state: not the reader's doing
     private readonly DispatcherQueueTimer noticeTimer;
     private ContentDialog? setup;
@@ -128,10 +130,9 @@ public sealed partial class MainWindow : Window
         ExportPdfItem.Text = ExportPdfButton.Text = T("Sheet Music (PDF)…");
         ToolTipService.SetToolTip(ExportPdfButton, T("To print or to read on a tablet"));
         ExportMusicXmlItem.Text = ExportMusicXmlButton.Text = T("MusicXML…");
-        ExportDrumTrackItem.Text = ExportDrumTrackButton.Text = T("Drum Track…");
         OpenWithItem.Text = OpenWithButton.Text = T("Open With…");
         ToolTipService.SetToolTip(ExportMusicXmlButton, T("To edit in MuseScore or another notation program"));
-        ToolTipService.SetToolTip(ExportDrumTrackButton, T("As FLAC or WAV"));
+        ToolTipService.SetToolTip(ExportTrackButton, T("As FLAC or WAV"));
         ToolTipService.SetToolTip(OpenWithButton, T("The MusicXML in another program"));
         CloseSongItem.Text = T("Close Song");
         BackUpItem.Text = T("Back Up…");
@@ -144,6 +145,15 @@ public sealed partial class MainWindow : Window
         ZoomInItem.Text = T("Zoom In");
         ZoomOutItem.Text = T("Zoom Out");
         ActualSizeItem.Text = T("Actual Size");
+        DrumsItem.Text = T("Drums");
+        PianoItem.Text = PianoText.Text = T("Piano");
+        DrumsButton.Content = T("Drums");
+        AutomationProperties.SetName(SideGroup, T("Instrument"));
+        AutomationProperties.SetName(PianoButton, T("Piano"));
+        AutomationProperties.SetName(WritingRing, T("Being written"));
+        ToolTipService.SetToolTip(DrumsButton, $"{T("Drums")} ({T("Ctrl+1")})");
+        ToolTipService.SetToolTip(PianoButton, $"{T("Piano")} ({T("Ctrl+2")})");
+        WritePianoButton.Content = T("Write the Piano");
         CorrectionsItem.Text = T("Corrections");
         AutomationProperties.SetName(CorrectionsButton, T("Corrections"));
         ToolTipService.SetToolTip(CorrectionsButton, T("Corrections"));
@@ -182,11 +192,63 @@ public sealed partial class MainWindow : Window
     private void OnPlaybackChanged(object? sender, PropertyChangedEventArgs e)
     {
         // not the position, twenty times a second
-        if (e.PropertyName is nameof(PlaybackModel.Playing) or nameof(PlaybackModel.CanPlay) or nameof(PlaybackModel.CanStep) or nameof(PlaybackModel.Hear))
+        if (e.PropertyName is nameof(PlaybackModel.Playing) or nameof(PlaybackModel.CanPlay) or nameof(PlaybackModel.CanStep)
+            or nameof(PlaybackModel.Hear) or nameof(PlaybackModel.HasNotes) or nameof(PlaybackModel.Side))
         {
             RenderPlayback();
         }
     }
+
+    /// <summary>The switch "Drums, Piano" (W14), its View entries and what follows the side: the
+    /// track's export, and "Write the Piano" on the page "No Drums Found" (W18).</summary>
+    private void RenderSide()
+    {
+        var shown = WindowView.ShowsSwitch(model);
+        var piano = WindowView.Side(model) == Instrument.Piano;
+        var writing = WindowView.WritingPiano(model);
+        renderingSide = true;
+        DrumsButton.IsChecked = !piano;
+        PianoButton.IsChecked = piano;
+        renderingSide = false;
+        DrumsItem.IsChecked = !piano;
+        PianoItem.IsChecked = piano;
+        DrumsItem.IsEnabled = PianoItem.IsEnabled = shown;
+        SideGroup.Visibility = Shown(shown);
+        WritingRing.IsActive = writing;
+        WritingRing.Visibility = Shown(writing);
+        AutomationProperties.SetHelpText(PianoButton, writing ? strings.Text("Being written") : "");
+        WritePianoButton.Visibility = Shown(WindowView.OffersPiano(model));
+        EmptySheetOpenButton.Style = (Style)Application.Current.Resources[WindowView.OffersPiano(model) ? "DefaultButtonStyle" : "AccentButtonStyle"];
+        ExportTrackItem.Text = ExportTrackButton.Text = strings.Text(piano ? "Piano Track…" : "Drum Track…");
+        ExportTrackItem.IsEnabled = ExportTrackButton.IsEnabled = WindowView.CanExportTrack(model);
+        CorrectionsPaneView.ShowNotation(CorrectionsPane.ShowsNotation(model));
+    }
+
+    /// <summary>The switch, pressed or toggled by Narrator. The side shown already stays on; the
+    /// other one is shown by the core's next state, and a refusal's notice renders the old one.</summary>
+    private void OnSideToggled(object sender, RoutedEventArgs e)
+    {
+        if (renderingSide)
+        {
+            return;
+        }
+        var wanted = ReferenceEquals(sender, PianoButton) ? Instrument.Piano : Instrument.Drums;
+        ShowSide(wanted);
+    }
+
+    private void ShowSide(Instrument wanted)
+    {
+        if (wanted != WindowView.Side(model))
+        {
+            model.ShowInstrument(wanted);
+        }
+        RenderSide(); // one of the two is always on: the side shown until the core's state comes
+    }
+
+    private void OnDrums(object sender, RoutedEventArgs e) => ShowSide(Instrument.Drums);
+
+    /// <summary>View › Piano, and "Write the Piano" (W18).</summary>
+    private void OnPiano(object sender, RoutedEventArgs e) => ShowSide(Instrument.Piano);
 
     /// <summary>The corrections pane, its button and its View entry (W11) as
     /// <see cref="CorrectionsPane"/> says them; the ring turns while the notes are written.</summary>
@@ -235,7 +297,6 @@ public sealed partial class MainWindow : Window
     {
         MenuFlyoutItem[] items = [PlayItem, PreviousBarItem, NextBarItem, GoToStartItem];
         var entries = PlaybackMenu.Entries(model.Playback, strings);
-        var enabled = PlaybackMenu.Enabled(model);
         for (var i = 0; i < items.Length; i++)
         {
             items[i].Text = entries[i].Title;
@@ -248,7 +309,7 @@ public sealed partial class MainWindow : Window
         {
             hearing[i].Text = choices[i].Title;
             hearing[i].IsChecked = choices[i].IsChecked;
-            hearing[i].IsEnabled = enabled;
+            hearing[i].IsEnabled = choices[i].IsEnabled && PlaybackMenu.Enabled(model);
         }
     }
 
@@ -318,6 +379,12 @@ public sealed partial class MainWindow : Window
             case SheetAccelerator.Corrections when CorrectionsItem.IsEnabled:
                 OnCorrections(this, new RoutedEventArgs());
                 break;
+            case SheetAccelerator.Drums when DrumsItem.IsEnabled:
+                ShowSide(Instrument.Drums);
+                break;
+            case SheetAccelerator.Piano when PianoItem.IsEnabled:
+                ShowSide(Instrument.Piano);
+                break;
             default:
                 break;
         }
@@ -330,7 +397,7 @@ public sealed partial class MainWindow : Window
         return Down(Windows.System.VirtualKey.Control) || Down(Windows.System.VirtualKey.Menu) || Down(Windows.System.VirtualKey.Shift);
     }
 
-    /// <summary>View's keys (W8): Ctrl+Plus, Ctrl+Minus and Ctrl+0, also on the keypad; the
+    /// <summary>View's keys (W8, W14): Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+1 and Ctrl+2, also on the keypad; the
     /// menu shows Windows' own names for them.</summary>
     private void Keys()
     {
@@ -349,6 +416,12 @@ public sealed partial class MainWindow : Window
         ActualSizeItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.Number0));
         ActualSizeItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.NumberPad0));
         ActualSizeItem.KeyboardAcceleratorTextOverride = strings.Text("Ctrl+0");
+        DrumsItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.Number1));
+        DrumsItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.NumberPad1));
+        DrumsItem.KeyboardAcceleratorTextOverride = strings.Text("Ctrl+1");
+        PianoItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.Number2));
+        PianoItem.KeyboardAccelerators.Add(Key((int)Windows.System.VirtualKey.NumberPad2));
+        PianoItem.KeyboardAcceleratorTextOverride = strings.Text("Ctrl+2");
     }
 
     private void Render()
@@ -363,6 +436,7 @@ public sealed partial class MainWindow : Window
         StepsPage.Visibility = Shown(page == Page.Steps);
         FailedPage.Visibility = Shown(page == Page.Failed);
         ResultPage.Visibility = Shown(page == Page.Result);
+        PlayPane.Visibility = Shown(WindowView.ShowsPlaybar(model));
         StoppedPage.Visibility = Shown(page == Page.Stopped);
         Header.Visibility = Shown(WindowView.ShowsHeader(model));
         Title = model.Title == "Stickler" ? "Stickler" : $"{model.Title} – Stickler";
@@ -399,10 +473,20 @@ public sealed partial class MainWindow : Window
             shownCanOpen = state.Can.Open;
             RecentRowsAndMenu(); // not twice a second while a download reports progress
         }
+        var intro = WindowView.StepsIntro(model, strings);
+        StepsIntro.Visibility = Shown(intro is not null);
+        if (intro is { } words)
+        {
+            StepsTitle.Text = words.Title;
+            StepsText.Text = words.Text;
+        }
         switch (state.Screen)
         {
             case AnalysingScreen analysing:
                 Steps(StepRows, analysing.Steps);
+                break;
+            case SettingUpScreen { OpenSong: not null } settingUp: // the piano's download
+                Steps(StepRows, settingUp.Steps);
                 break;
             case ExportingScreen exporting:
                 Steps(StepRows, exporting.Steps);
@@ -421,6 +505,7 @@ public sealed partial class MainWindow : Window
             StoppedDetailsExpander.IsExpanded = end.NeverStarted;
         }
         RenderPlayback();
+        RenderSide();
         RenderCorrections();
         Setup(WindowView.Dialog(model));
         Notice();
@@ -623,7 +708,7 @@ public sealed partial class MainWindow : Window
 
     private void SetupConsent(ContentDialog dialog, ConsentScreen consent)
     {
-        dialog.Title = strings.Text("Welcome to Stickler");
+        dialog.Title = WindowView.ConsentTitle(consent, strings);
         var panel = new StackPanel { Spacing = 12, MinWidth = 440 };
         panel.Children.Add(new TextBlock { Text = WindowView.ConsentIntro(consent, strings), TextWrapping = TextWrapping.Wrap });
         if (consent.Needs is { } needs)
@@ -677,13 +762,28 @@ public sealed partial class MainWindow : Window
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
             });
         }
-        // the box keeps its tick while the dialog is drawn again; it starts as the core says
-        updatesBox = new CheckBox
+        if (WindowView.ConsentNote(consent, strings) is { } note)
         {
-            Content = strings.Text("Check for updates at every start"),
-            IsChecked = updatesBox?.IsChecked ?? consent.CheckUpdates,
-        };
-        panel.Children.Add(updatesBox);
+            panel.Children.Add(new TextBlock
+            {
+                Text = note,
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            });
+        }
+        // the first consent's box keeps its tick while the dialog is drawn again; it starts as
+        // the core says. The piano's consent (W15) has none.
+        updatesBox = consent.Side == Instrument.Piano
+            ? null
+            : new CheckBox
+            {
+                Content = strings.Text("Check for updates at every start"),
+                IsChecked = updatesBox?.IsChecked ?? consent.CheckUpdates,
+            };
+        if (updatesBox is not null)
+        {
+            panel.Children.Add(updatesBox);
+        }
         dialog.Content = panel;
         dialog.PrimaryButtonText = strings.Text("Download {size}", ("size", consent.TotalSize));
         dialog.IsPrimaryButtonEnabled = model.State.Can.Agree;
@@ -723,7 +823,7 @@ public sealed partial class MainWindow : Window
         args.Cancel = true; // the core's next state changes or closes the dialog
         if (shownSetup == SetupDialog.Consent)
         {
-            model.Agree(updatesBox?.IsChecked == true);
+            model.Agree(updatesBox?.IsChecked); // the piano's has no box: the setting stays
         }
         else if (shownSetup == SetupDialog.Failed)
         {
@@ -740,7 +840,7 @@ public sealed partial class MainWindow : Window
         }
         else if (shownSetup == SetupDialog.Consent)
         {
-            model.NotNow(updatesBox?.IsChecked == true);
+            model.NotNow(updatesBox?.IsChecked);
         }
         else
         {
@@ -764,9 +864,13 @@ public sealed partial class MainWindow : Window
         shownNotice = model.NoticeSerial;
         NoticeTip.Title = notice.Text;
         NoticeTip.Tag = notice;
-        NoticeTip.ActionButtonContent = notice.Update is not null
-            ? strings.Text("Details")
-            : notice.Opens is null ? null : strings.Text("Show in Folder");
+        NoticeTip.ActionButtonContent = notice switch
+        {
+            { Update: not null } => strings.Text("Details"),
+            { Shows: not null } => strings.Text("Show"), // W17: "The piano part is ready"
+            { Opens: not null } => strings.Text("Show in Folder"),
+            _ => null,
+        };
         NoticeTip.Target = Header.Visibility == Visibility.Visible ? ExportButton : null;
         NoticeTip.IsOpen = true;
         noticeTimer.Stop();
@@ -780,8 +884,13 @@ public sealed partial class MainWindow : Window
         {
             WinAsk.ShowInFolder(file);
         }
+        var shows = (sender.Tag as Notice)?.Shows;
         noticeTimer.Stop();
         model.DismissNotice();
+        if (shows is { } side)
+        {
+            ShowSide(side);
+        }
         if (update is not null)
         {
             _ = OneAtATime(() => UpdateAsync(update));
@@ -809,7 +918,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnExportMusicXml(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.ExportMusicXmlAsync());
 
-    private async void OnExportDrumTrack(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.ExportDrumTrackAsync());
+    private async void OnExportTrack(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.ExportTrackAsync());
 
     private async void OnOpenWith(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.OpenWithAsync());
 

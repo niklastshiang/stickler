@@ -86,7 +86,7 @@ public sealed class FlowsTests
     public async Task NothingIsExportedWithoutAResult()
     {
         await flows.ExportMusicXmlAsync();
-        await flows.ExportDrumTrackAsync();
+        await flows.ExportTrackAsync();
         await flows.OpenWithAsync();
         Assert.IsEmpty(ask.Asked);
         Assert.IsNull(flows.Result);
@@ -109,16 +109,16 @@ public sealed class FlowsTests
     {
         ShowResult();
         core.Answer("drum_track_cost", "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true");
-        await flows.ExportDrumTrackAsync();
+        await flows.ExportTrackAsync();
         Assert.AreEqual("confirm Save the Drum Track? | About 8 minutes. | Choose Where to Save…", ask.Asked[0]);
         Assert.AreEqual("save Eye of the Tiger (drums).flac [flac,wav]", ask.Asked[1]);
         var sent = await SentAfterStart(2);
         Assert.AreEqual(Command.ExportDrumTrack(@"C:\Out\file").Line(0), sent[1]);
         ask.Yes = false;
-        await flows.ExportDrumTrackAsync();
+        await flows.ExportTrackAsync();
         Assert.HasCount(3, ask.Asked); // no save dialog after Cancel
         core.Answer("drum_track_cost", "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"No.\"}");
-        await flows.ExportDrumTrackAsync();
+        await flows.ExportTrackAsync();
         Assert.HasCount(3, ask.Asked); // the refusal is the notice, no question
     }
 
@@ -353,9 +353,9 @@ public sealed class WindowViewTests
         Assert.IsTrue(WindowView.NamesNonCommercialUse(two));
         Assert.IsFalse(WindowView.NamesNonCommercialUse(one));
         Assert.AreEqual("Eye of the Tiger", WindowView.BaseName(@"C:\Music\Eye of the Tiger.flac"));
-        Assert.AreEqual("song.musicxml", WindowView.MusicXmlName("/m/song.mp3"));
+        Assert.AreEqual("song.musicxml", WindowView.MusicXmlName("/m/song.mp3", Instrument.Drums, german));
         Assert.EndsWith(".flac", WindowView.DrumTrackName("/m/song.mp3", german));
         Assert.AreNotEqual("song (drums).flac", WindowView.DrumTrackName("/m/song.mp3", german));
-        Assert.AreEqual("song.pdf", WindowView.PdfName(@"C:\m\song.mp3"));
+        Assert.AreEqual("song.pdf", WindowView.PdfName(@"C:\m\song.mp3", Instrument.Drums, german));
     }
 }

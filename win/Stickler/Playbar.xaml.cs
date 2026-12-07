@@ -8,7 +8,8 @@ using Stickler.Core;
 
 namespace Stickler;
 
-/// <summary>The playback bar of design screen W10 (SPEC.md, module <c>win-playback</c>, scope 4).
+/// <summary>The playback bar of design screens W10 and W14 (SPEC.md, modules <c>win-playback</c>,
+/// scope 4, and <c>piano-app</c>).
 /// It shows what <see cref="PlaybackModel"/> says and forwards every control as one call; it
 /// decides nothing but what a narrow window leaves out. A pure view: checked by screenshots and
 /// by hand, not counted for coverage.</summary>
@@ -44,11 +45,9 @@ public sealed partial class Playbar : UserControl
         AutomationProperties.SetName(PositionSlider, T("Position"));
         AutomationProperties.SetName(HearGroup, T("What to Hear"));
         SongVolumeText.Text = T("Song");
-        HitsVolumeText.Text = T("Detected hits");
         AutomationProperties.SetName(SongVolumeSlider, T("Song"));
-        AutomationProperties.SetName(HitsVolumeSlider, T("Detected hits"));
+        AboutNotes.Text = T("The notes are plain tones, as loud and as long as they were played.");
         HearSongButton.Content = T("Song");
-        HearHitsButton.Content = T("Hits");
         HearBothButton.Content = T("Both");
         model.PropertyChanged += OnPlaybackChanged;
         Show();
@@ -121,6 +120,18 @@ public sealed partial class Playbar : UserControl
             if (Is(nameof(PlaybackModel.HitsVolume)))
             {
                 HitsVolumeSlider.Value = Math.Round(model.HitsVolume * 100);
+            }
+            if (Is(nameof(PlaybackModel.Side)))
+            {
+                HearHitsButton.Content = PlaybackMenu.HitsTitle(model, strings);
+                HitsVolumeText.Text = PlaybackMenu.HitsVolumeTitle(model, strings);
+                AutomationProperties.SetName(HitsVolumeSlider, HitsVolumeText.Text);
+                AboutNotes.Visibility = model.Side == Instrument.Piano ? Visibility.Visible : Visibility.Collapsed;
+            }
+            if (Is(nameof(PlaybackModel.HasNotes)))
+            {
+                // the piano is not written yet, or none was found: only the song can be heard
+                HearHitsButton.IsEnabled = HearBothButton.IsEnabled = model.HasNotes;
             }
             if (Is(nameof(PlaybackModel.Hear)))
             {

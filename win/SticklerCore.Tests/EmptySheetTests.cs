@@ -183,7 +183,7 @@ public sealed class EmptySheetTests
         Assert.AreEqual(0, printed);
 
         core.Answer("drum_track_cost", "\"ok\": true, \"minutes\": 1, \"text\": \"About a minute.\", \"download\": false");
-        await flows.ExportDrumTrackAsync();
+        await flows.ExportTrackAsync();
         Assert.AreEqual("save Silence (drums).flac [flac,wav]", ask.Asked[1]);
         Assert.IsTrue(await Settled(() => core.Sent.Any(line => line.Contains("export_drum_track", StringComparison.Ordinal))));
         Assert.IsFalse(core.All.Any(line => line.Contains("a4_pages", StringComparison.Ordinal) || line.Contains("export_musicxml", StringComparison.Ordinal)));

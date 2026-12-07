@@ -34,6 +34,8 @@ public sealed class AppModel : INotifyPropertyChanged
     private int noticeSerial;
     private string? language;
     private string? version;
+    private ResultScreen? drums; // the open song's drums, also while a page of its piano is shown
+    private string? pianoOf; // the song whose piano has been shown
 
     /// <summary><paramref name="makeCore"/> builds a core for the reader's languages;
     /// <paramref name="post"/> runs work on the window's thread, in order (the dispatcher queue);
@@ -132,6 +134,7 @@ public sealed class AppModel : INotifyPropertyChanged
     /// core has stopped, as the page then shows no song (found 2026-11-30 on the owner's PC).</summary>
     public string Title => Phase == Phase.Stopped ? "Stickler" : State.Screen switch
     {
+        { OpenSong: { } song } => song.Title,
         ResultScreen result => result.Title,
         ExportingScreen exporting => exporting.Title,
         AnalysingScreen analysing => analysing.Name,
@@ -142,10 +145,24 @@ public sealed class AppModel : INotifyPropertyChanged
     /// <summary>The line under the title: artist, tempo and time signature of a result.</summary>
     public string Subtitle => Phase == Phase.Stopped ? "" : State.Screen switch
     {
+        { OpenSong: { } song } => song.Subtitle,
         ResultScreen result => result.Subtitle,
         ExportingScreen exporting => exporting.Subtitle,
         _ => "",
     };
+
+    /// <summary>The result in the window: the shown one, or the drums' under the dialogs that ask
+    /// for the piano's models (W15) or say that their download failed. Null on any other page and
+    /// while the core has stopped.</summary>
+    public ResultScreen? Result => Phase != Phase.Running ? null : State.Screen switch
+    {
+        ResultScreen result => result,
+        ConsentScreen { OpenSong: not null } or SetupFailedScreen { OpenSong: not null } => drums,
+        _ => null,
+    };
+
+    /// <summary>The piano of the song in the window has been shown: there is nothing to write.</summary>
+    public bool PianoWritten => Result is { } result && result.Song == pianoOf;
 
     // the core
 
@@ -176,6 +193,8 @@ public sealed class AppModel : INotifyPropertyChanged
         }
         core = next;
         lastSeq = 0;
+        drums = null;
+        pianoOf = null;
         State = AppState.Empty;
         Notice = null;
         End = null;
@@ -222,6 +241,7 @@ public sealed class AppModel : INotifyPropertyChanged
                 Version = hello.Hello.Version;
                 break;
             case StateEvent e when Fresh(e.Seq):
+                Remember(e.State.Screen);
                 State = e.State;
                 Sheet.Show(e.State.Screen);
                 Playback.Show(e.State.Screen);
@@ -244,6 +264,26 @@ public sealed class AppModel : INotifyPropertyChanged
                 break;
             default:
                 break; // a late event, or a reply (they go to their SendAsync)
+        }
+    }
+
+    /// <summary>The open song's drums and whether its piano was shown; forgotten with the song.</summary>
+    private void Remember(Screen screen)
+    {
+        switch (screen)
+        {
+            case ResultScreen { Side: Instrument.Piano } piano:
+                pianoOf = piano.Song;
+                break;
+            case ResultScreen result:
+                drums = result;
+                break;
+            case ExportingScreen or { OpenSong: not null }:
+                break;
+            default:
+                drums = null;
+                pianoOf = null;
+                break;
         }
     }
 
@@ -292,6 +332,11 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void ExportDrumTrack(string dest) => Send(Command.ExportDrumTrack(dest));
 
+    public void ExportPianoTrack(string dest) => Send(Command.ExportPianoTrack(dest));
+
+    /// <summary>The switch "Drums, Piano": the core shows the side, writes it or asks for its models.</summary>
+    public void ShowInstrument(Instrument side) => Send(Command.ShowInstrument(side));
+
     public void RemoveModels(bool everything)
     {
         Playback.LetGo(); // the core deletes the cache, where the player's files are
@@ -339,7 +384,10 @@ public sealed class AppModel : INotifyPropertyChanged
     public void DismissNotice() => Notice = null;
 
     /// <summary>What saving the drum track costs, for the dialog before it starts.</summary>
-    public Task<DrumTrackCost?> DrumTrackCostAsync() => AskAsync(Command.DrumTrackCost, DrumTrackCost.From);
+    public Task<TrackCost?> DrumTrackCostAsync() => AskAsync(Command.DrumTrackCost, TrackCost.From);
+
+    /// <summary>What saving the piano track costs: usually nothing.</summary>
+    public Task<TrackCost?> PianoTrackCostAsync() => AskAsync(Command.PianoTrackCost, TrackCost.From);
 
     /// <summary>What a backup holds and the restore's question; null (with the core's reason
     /// as the notice) when the file is no backup.</summary>

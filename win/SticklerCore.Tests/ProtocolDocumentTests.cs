@@ -66,7 +66,9 @@ public sealed partial class ProtocolDocumentTests
         var shown = AppState.Parse(states.Single(s => s.Heading == "result").Lines[0]);
         var result = (ResultScreen)shown.Screen;
         Assert.IsNull(result.Empty); // a sheet with notes, which can be exported
-        Assert.IsTrue(shown.Can.ExportSheet);
+        Assert.IsTrue(shown.Can is { ExportSheet: true, ExportTrack: true, ShowInstrument: true });
+        Assert.AreEqual(Instrument.Drums, result.Side);
+        Assert.IsNull(result.Writing);
         Assert.IsFalse(AppState.Parse(states.Single(s => s.Heading == "exporting").Lines[0]).Can.ExportSheet);
         Assert.AreEqual("Survivor · ♩ = 109 · 4/4", result.Subtitle);
         Assert.AreEqual(12, result.Sheet);
@@ -115,7 +117,8 @@ public sealed partial class ProtocolDocumentTests
     public void TheRepliesWithFieldsReadAsTheirPayloads()
     {
         string ReplyOf(string name) => Blocks().Single(b => b.Section == "Commands" && b.Heading == name).Lines[1];
-        Assert.AreEqual(8, DrumTrackCost.From(Reply.Parse(ReplyOf("drum_track_cost"))).Minutes);
+        Assert.AreEqual(8, TrackCost.From(Reply.Parse(ReplyOf("drum_track_cost"))).Minutes);
+        Assert.AreEqual(new TrackCost(0, "", false), TrackCost.From(Reply.Parse(ReplyOf("piano_track_cost"))));
         Assert.AreEqual(2213400000, RemovalSizes.From(Reply.Parse(ReplyOf("removal_sizes"))).Everything);
         Assert.AreEqual(12, BackupSummary.From(Reply.Parse(ReplyOf("backup_summary"))).Songs);
         Assert.StartsWith("This removes", UninstallSizes.From(Reply.Parse(ReplyOf("uninstall_sizes"))).KeepText);
@@ -189,6 +192,9 @@ public sealed partial class ProtocolDocumentTests
             "export_musicxml" => Command.ExportMusicXml(S("dest")),
             "drum_track_cost" => Command.DrumTrackCost,
             "export_drum_track" => Command.ExportDrumTrack(S("dest")),
+            "show_instrument" => Command.ShowInstrument(Enum.Parse<Instrument>(S("instrument"), ignoreCase: true)),
+            "piano_track_cost" => Command.PianoTrackCost,
+            "export_piano_track" => Command.ExportPianoTrack(S("dest")),
             "forget_recent" => Command.ForgetRecent(S("path")),
             "settings" => Command.Settings,
             "set_zoom" => Command.SetZoom(D("zoom")),

@@ -12,8 +12,11 @@ public static class CorrectionsPane
     public static CorrectionControls? Controls(AppModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return model.Phase == Phase.Running && model.State.Screen is ResultScreen result ? result.Controls : null;
+        return model.Result?.Controls;
     }
+
+    /// <summary>The row "Notation" (W13): only the drums are written in two ways.</summary>
+    public static bool ShowsNotation(AppModel model) => WindowView.Side(model) == Instrument.Drums;
 
     public static bool Enabled(AppModel model) => Controls(model) is not null;
 

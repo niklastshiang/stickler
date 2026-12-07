@@ -85,6 +85,9 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     private ICore? core;
     private string? song;
     private string? clicks;
+    private string? file; // what the player holds: the song or the core's copy of it
+    private Instrument side;
+    private bool hasNotes = true;
     private bool onScreen; // the result is shown, not an export's steps
     private bool loaded; // the player holds this song
     private bool atEnd; // played to the end: play starts again at 0
@@ -168,7 +171,15 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         }
     }
 
-    public Hear Hear { get => hear; private set => Set(ref hear, value); }
+    /// <summary>What is heard: the reader's choice, or the song alone while there are no notes.</summary>
+    public Hear Hear => hasNotes ? hear : Hear.Song;
+
+    /// <summary>The side of the song whose notes are heard (SPEC.md, module <c>piano-app</c>).</summary>
+    public Instrument Side { get => side; private set => Set(ref side, value); }
+
+    /// <summary>There is something to hear beside the song: not while the piano is being written,
+    /// and not when none was found.</summary>
+    public bool HasNotes => hasNotes;
 
     /// <summary>The volume slider of the song, 0 to 1 (remembered by the core for every song).</summary>
     public double SongVolume { get => songVolume; private set => Set(ref songVolume, value); }
@@ -241,21 +252,28 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     }
 
     /// <summary>The core's new state: a new song starts stopped at 0; a correction of the same song
-    /// goes on with its new bars; an export pauses; any other screen stops playback.</summary>
+    /// goes on with its new bars, its other side with that side's notes, and a page of its piano
+    /// with the song alone; an export pauses; any other screen stops playback. The piano's dialogs
+    /// (its consent, a failed download) lie over the drums and change nothing.</summary>
     internal void Show(Screen screen)
     {
         switch (screen)
         {
             case ResultScreen result:
-                if (result.Song != song)
-                {
-                    ForgetSong();
-                    Song = result.Song;
-                    clicks = result.Clicks;
-                }
-                OnScreen = true;
+                ShowSong(result.Song, result.Side, result.Clicks, result.Side == Instrument.Drums || result.Empty is null);
                 Bars = result.Bars;
                 Length = result.Seconds;
+                break;
+            case AnalysingScreen { OpenSong: { } open } page:
+                ShowPage(page.Song, open);
+                break;
+            case SettingUpScreen { OpenSong: { } open, Song: { } path }:
+                ShowPage(path, open);
+                break;
+            case FailedScreen { OpenSong: { } open } page:
+                ShowPage(page.Song, open);
+                break;
+            case { OpenSong: not null }:
                 break;
             case ExportingScreen:
                 OnScreen = false;
@@ -267,6 +285,76 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             default:
                 ForgetSong();
                 break;
+        }
+    }
+
+    /// <summary>A page in place of the piano's sheet: the song plays alone, without bars.</summary>
+    private void ShowPage(string path, OpenSong open)
+    {
+        ShowSong(path, Instrument.Piano, null, notes: false);
+        Bars = [];
+        Length = open.Seconds;
+    }
+
+    private void ShowSong(string path, Instrument shown, string? notesFile, bool notes)
+    {
+        if (path != song)
+        {
+            ForgetSong();
+            Song = path;
+        }
+        OnScreen = true;
+        Side = shown;
+        SetHasNotes(notes);
+        if (notesFile != clicks)
+        {
+            clicks = notesFile;
+            LoadAgain();
+        }
+    }
+
+    private void SetHasNotes(bool notes)
+    {
+        var before = Hear;
+        if (!Set(ref hasNotes, notes, nameof(HasNotes)) || Hear == before)
+        {
+            return;
+        }
+        Changed(nameof(Hear));
+        if (gains is not null)
+        {
+            _ = ChangeVolumes(null, null);
+        }
+    }
+
+    /// <summary>Other notes for the song the player holds: it goes on where it was.</summary>
+    private void LoadAgain()
+    {
+        if (!loaded || player is not { } active || file is not { } held)
+        {
+            return; // the next play loads them
+        }
+        var at = Now;
+        var going = playing;
+        var done = Try(() =>
+        {
+            active.Load(held, clicks);
+            if (gains is { } known)
+            {
+                active.SetGains(known);
+            }
+            active.Seek(at);
+            if (going)
+            {
+                active.Play();
+            }
+        });
+        Position = done ? Now : at;
+        if (!done)
+        {
+            loaded = false; // the next play tries again
+            Playing = false;
+            StopTicking();
         }
     }
 
@@ -340,7 +428,11 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     public void SetHear(Hear next)
     {
-        Hear = next;
+        if (!hasNotes)
+        {
+            return; // only the song can be heard
+        }
+        Set(ref hear, next, nameof(Hear));
         _ = ChangeVolumes(null, null);
     }
 
@@ -449,7 +541,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             Failed(failure);
             return false;
         }
-        return Loaded(player);
+        return Loaded(player, wanted);
     }
 
     private bool LoadCopy(string wanted, string path, IPlaying player)
@@ -467,12 +559,13 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             Failed(failure);
             return false;
         }
-        return Loaded(player);
+        return Loaded(player, path);
     }
 
-    private bool Loaded(IPlaying player)
+    private bool Loaded(IPlaying player, string path)
     {
         loaded = true;
+        file = path;
         if (gains is { } known)
         {
             _ = Try(() => player.SetGains(known));
@@ -537,6 +630,9 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         atEnd = false;
         Song = null;
         clicks = null;
+        file = null;
+        Side = Instrument.Drums;
+        SetHasNotes(true);
         OnScreen = false;
         Position = 0;
         Length = 0;
@@ -610,7 +706,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         var mine = ++volumeRequest;
         return volumes.Run(async () =>
         {
-            var (asked, wanted) = await OnWindow(() => (core, hear)).ConfigureAwait(false);
+            var (asked, wanted) = await OnWindow(() => (core, Hear)).ConfigureAwait(false);
             if (asked is null)
             {
                 return;

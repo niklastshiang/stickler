@@ -109,6 +109,10 @@ public sealed partial class CorrectionsView : UserControl
         }
     }
 
+    /// <summary>The row "Notation": the piano is written in one way only.</summary>
+    public void ShowNotation(bool shown) =>
+        NotationRule.Visibility = NotationRow.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+
     private void ShowStyle()
     {
         if (model is null)

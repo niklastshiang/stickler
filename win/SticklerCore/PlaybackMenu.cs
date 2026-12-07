@@ -18,8 +18,8 @@ public static class PlaybackMenu
     /// for display.</summary>
     public sealed record Entry(string Title, PlaybackKey Key, string KeyName);
 
-    /// <summary>One of the radio entries Song, Hits and Both.</summary>
-    public sealed record Choice(Hear Hear, string Title, bool IsChecked);
+    /// <summary>One of the radio entries Song, Hits (the piano's: Notes) and Both.</summary>
+    public sealed record Choice(Hear Hear, string Title, bool IsChecked, bool IsEnabled);
 
     /// <summary>The menu's own title.</summary>
     public static string MenuTitle(Strings strings) => strings.Text("Playback");
@@ -37,13 +37,22 @@ public static class PlaybackMenu
         new(strings.Text("Go to the Start"), PlaybackKey.Home, "Home"),
     ];
 
-    /// <summary>What to hear, in the menu's order, the current one checked.</summary>
+    /// <summary>What to hear, in the menu's order, the current one checked; only the song while
+    /// the piano has no notes.</summary>
     public static IReadOnlyList<Choice> Hearing(PlaybackModel playback, Strings strings) =>
     [
-        new(Hear.Song, strings.Text("Song"), playback.Hear == Hear.Song),
-        new(Hear.Hits, strings.Text("Hits"), playback.Hear == Hear.Hits),
-        new(Hear.Both, strings.Text("Both"), playback.Hear == Hear.Both),
+        new(Hear.Song, strings.Text("Song"), playback.Hear == Hear.Song, playback.CanPlay),
+        new(Hear.Hits, HitsTitle(playback, strings), playback.Hear == Hear.Hits, playback.CanPlay && playback.HasNotes),
+        new(Hear.Both, strings.Text("Both"), playback.Hear == Hear.Both, playback.CanPlay && playback.HasNotes),
     ];
+
+    /// <summary>"Hits", or "Notes" for the piano.</summary>
+    public static string HitsTitle(PlaybackModel playback, Strings strings) =>
+        strings.Text(playback.Side == Instrument.Piano ? "Notes" : "Hits");
+
+    /// <summary>What the volume's second slider sets: "Detected hits", or "Detected notes".</summary>
+    public static string HitsVolumeTitle(PlaybackModel playback, Strings strings) =>
+        strings.Text(playback.Side == Instrument.Piano ? "Detected notes" : "Detected hits");
 
     /// <summary>Only a shown result plays.</summary>
     public static bool Enabled(AppModel model) => model.Phase == Phase.Running && model.Playback.CanPlay;

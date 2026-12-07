@@ -11,7 +11,8 @@
 # captured once the pages are there, and the PDF is saved through Export's menu into -Out
 # (checked by scripts/check_pdf.py): the app's save dialog answers from STICKLER_SAVE_AS, as
 # Windows' own dialog cannot be driven by a script (owner, 2026-11-26). W12, a sheet without
-# notes, is the same song from a stand-in that hears no drums.
+# notes, is the same song from a stand-in that hears no drums. W14 to W18 (module `piano-app`)
+# are its piano: the consent, the steps, the drums meanwhile, the notice, the sheet, the empty pages.
 param(
     [Parameter(Mandatory = $true)][string]$App,
     [Parameter(Mandatory = $true)][string]$Out,
@@ -25,10 +26,18 @@ param(
     [string]$Export = "Export",
     # the title of an empty sheet's page (W12) in Windows' display language
     [string]$NoDrums = "No Drums Found",
+    # the words of the piano's screens in Windows' display language
+    [string]$Drums = "Drums",
+    [string]$Piano = "Piano",
+    [string]$Show = "Show",
+    [string]$WritePiano = "Write the Piano",
+    [string]$NoPiano = "No Piano Found",
     # leave out the sheet's screens (they set up the stand-in models first)
     [switch]$NoSheet,
     # only the sheet's screens (on a PC whose models are there, no consent comes)
-    [switch]$SheetOnly
+    [switch]$SheetOnly,
+    # only the piano's screens
+    [switch]$PianoOnly
 )
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -127,14 +136,19 @@ function Get-StandIns {
     $line | ConvertFrom-Json
 }
 
-# W6: a recent song opened, its sheet captured; in light also the View menu and the PDF
-function Save-Sheet($look, $standIns) {
+# data of its own for the app, with the stand-ins' song as its one recent song
+function New-Home($standIns) {
     Remove-Item -Recurse -Force $dataHome -ErrorAction SilentlyContinue
     $recent = "$dataHome\data\stickler"
     New-Item -ItemType Directory -Force $recent | Out-Null
     $today = (Get-Date).ToString("yyyy-MM-dd")
     $entry = @(@{ path = $standIns.song; title = "Groove"; artist = ""; opened = $today })
     [IO.File]::WriteAllText("$recent\recent.json", (ConvertTo-Json -InputObject $entry))  # UTF-8 without a BOM
+}
+
+# W6: a recent song opened, its sheet captured; in light also the View menu and the PDF
+function Save-Sheet($look, $standIns) {
+    New-Home $standIns
     # STICKLER_ADAPTERS: the app's core takes the stand-ins as they are (no consent, no download)
     $env:STICKLER_ADAPTERS = $standIns.models
     $pdf = Join-Path $Out "W6-sheet.pdf"
@@ -201,12 +215,7 @@ function Save-Sheet($look, $standIns) {
 # W12: the same song from a stand-in that hears no drums (STICKLER_TEST_NO_HITS): the page
 # that says why stands in place of the sheet, and Export keeps only the drum track
 function Save-EmptySheet($look, $standIns) {
-    Remove-Item -Recurse -Force $dataHome -ErrorAction SilentlyContinue
-    $recent = "$dataHome\data\stickler"
-    New-Item -ItemType Directory -Force $recent | Out-Null
-    $today = (Get-Date).ToString("yyyy-MM-dd")
-    $entry = @(@{ path = $standIns.song; title = "Groove"; artist = ""; opened = $today })
-    [IO.File]::WriteAllText("$recent\recent.json", (ConvertTo-Json -InputObject $entry))  # UTF-8 without a BOM
+    New-Home $standIns
     $env:STICKLER_ADAPTERS = $standIns.models
     $env:STICKLER_TEST_NO_HITS = "1"
     $process = Start-Process -FilePath $App -PassThru
@@ -242,10 +251,87 @@ function Save-EmptySheet($look, $standIns) {
     }
 }
 
+# the stand-ins' song opened, until Export says that its drums are there
+function Open-Groove($process) {
+    Invoke-Element (Find-Named $process "Groove" 60)
+    $exportButton = Find-Named $process $Export 60
+    $until = (Get-Date).AddSeconds(180)
+    while (-not $exportButton.Current.IsEnabled -and (Get-Date) -lt $until) { Start-Sleep -Seconds 1 }
+    if (-not $exportButton.Current.IsEnabled) { throw "no result" }
+    Start-Sleep -Seconds 3
+}
+
+# one start of the app on the stand-ins with $variables set, driven by $steps
+function Use-App($name, $standIns, $variables, $steps) {
+    New-Home $standIns
+    $env:STICKLER_ADAPTERS = $standIns.models
+    foreach ($key in $variables.Keys) { Set-Item "Env:$key" $variables[$key] }
+    $process = Start-Process -FilePath $App -PassThru
+    try {
+        Open-Groove $process
+        & $steps $process
+    }
+    catch {
+        "names now: " + (((Get-Names $process).Keys | Sort-Object) -join " | ")
+        Save-Window $process "$name-failed"
+        throw
+    }
+    finally {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        Remove-Item Env:STICKLER_ADAPTERS -ErrorAction SilentlyContinue
+        foreach ($key in $variables.Keys) { Remove-Item "Env:$key" -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+    }
+}
+
+# W14 to W18: the song's piano
+function Save-Piano($look, $standIns) {
+    # W15: without the environments of the piano's two models the switch asks for them
+    $environments = "separators\roformer_piano", "transcribers\transkun" | ForEach-Object { Join-Path $standIns.models "$_\.venv" }
+    foreach ($folder in $environments) { Rename-Item $folder "venv-away" }
+    try {
+        Use-App "W15-piano-consent-$look" $standIns @{} {
+            param($process)
+            Invoke-Element (Find-Named $process $Piano)
+            Find-Named $process $NotNow 30 | Out-Null
+            Start-Sleep -Seconds 2
+            Save-Window $process "W15-piano-consent-$look"
+        }
+    }
+    finally {
+        foreach ($folder in $environments) { Rename-Item (Join-Path (Split-Path $folder) "venv-away") ".venv" }
+    }
+    # W16, W17 and W14: the steps, the drums meanwhile, the notice, the sheet
+    Use-App "W16-piano-$look" $standIns @{ STICKLER_TEST_HOLD_PIANO = "40" } {
+        param($process)
+        Invoke-Element (Find-Named $process $Piano)
+        Start-Sleep -Seconds 6
+        Save-Window $process "W16-piano-writing-$look"
+        Invoke-Element (Find-Named $process $Drums)
+        Start-Sleep -Seconds 4
+        Save-Window $process "W17-drums-meanwhile-$look"
+        $show = Find-Named $process $Show 120
+        Save-Window $process "W17-piano-ready-$look"
+        Invoke-Element $show
+        Start-Sleep -Seconds 8
+        Save-Window $process "W14-piano-sheet-$look"
+    }
+    # W18: no drums, then no piano either
+    Use-App "W18-none-$look" $standIns @{ STICKLER_TEST_NO_HITS = "1"; STICKLER_TEST_NO_PIANO = "1" } {
+        param($process)
+        $write = Find-Named $process $WritePiano
+        Save-Window $process "W18-no-drums-$look"
+        Invoke-Element $write
+        Find-Named $process $NoPiano 120 | Out-Null
+        Start-Sleep -Seconds 3
+        Save-Window $process "W18-no-piano-$look"
+    }
+}
+
 $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 $before = (Get-ItemProperty $theme -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme
 try {
-    foreach ($look in @(@{ Name = "light"; Value = 1 }, @{ Name = "dark"; Value = 0 }) | Where-Object { $Looks -contains $_.Name -and -not $SheetOnly }) {
+    foreach ($look in @(@{ Name = "light"; Value = 1 }, @{ Name = "dark"; Value = 0 }) | Where-Object { $Looks -contains $_.Name -and -not $SheetOnly -and -not $PianoOnly }) {
         New-Item -Force $theme | Out-Null
         Set-ItemProperty $theme -Name AppsUseLightTheme -Value $look.Value -Type DWord
         Remove-Item -Recurse -Force $dataHome -ErrorAction SilentlyContinue
@@ -262,8 +348,11 @@ try {
         $standIns = Get-StandIns
         foreach ($look in @(@{ Name = "light"; Value = 1 }, @{ Name = "dark"; Value = 0 }) | Where-Object { $Looks -contains $_.Name }) {
             Set-ItemProperty $theme -Name AppsUseLightTheme -Value $look.Value -Type DWord
-            Save-Sheet $look.Name $standIns
-            Save-EmptySheet $look.Name $standIns
+            if (-not $PianoOnly) {
+                Save-Sheet $look.Name $standIns
+                Save-EmptySheet $look.Name $standIns
+            }
+            Save-Piano $look.Name $standIns
         }
     }
 }

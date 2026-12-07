@@ -1,5 +1,5 @@
 """The bridge as a real process (SPEC.md, module `core-bridge`, Testing): `python -m
-stickler_app.bridge` with stand-in models called `adtof` and `beat_this`, which run through the
+stickler_app.bridge` with stand-in models called like the real ones, which run through the
 real chain (their own uv environment and process group, the results cache), so closing stdin
 during an analysis must end the model too and leave no half-written cache entry."""
 
@@ -126,6 +126,40 @@ def test_a_song_becomes_a_result_and_its_pages_through_the_process(models, song,
         assert bridge.reply(ident) == {"id": ident, "ok": True}
         assert bridge.proc.wait(10) == 0
         assert all("event" in line or "id" in line for line in bridge.lines)
+    finally:
+        bridge.proc.kill()
+        bridge.proc.wait()
+
+
+def test_the_piano_is_written_behind_the_drums_through_the_process(models, song, tmp_path):
+    """SPEC.md, module `piano-app`: the switch, the drums meanwhile, the notice, the piano's
+    sheet and its track at once."""
+    bridge = Process(models, tmp_path, STICKLER_TEST_HOLD_PIANO="2")
+    try:
+        bridge.read()  # hello
+        bridge.send("open", path=str(song))
+        assert bridge.state("result")["can_show_instrument"]
+        bridge.send("show_instrument", instrument="piano")
+        writing = bridge.state("analysing")
+        assert writing["instrument"] == "piano" and writing["open_song"]["title"] == "Groove"
+        bridge.send("show_instrument", instrument="drums")
+        drums = bridge.state("result")
+        assert (drums["instrument"], drums["writing"]) == ("drums", "piano")
+        notice = bridge.until(lambda line: line.get("event") == "notice")
+        assert notice["shows"] == "piano"
+        bridge.send("show_instrument", instrument="piano")
+        piano = bridge.state("result")
+        assert piano["instrument"] == "piano" and piano["empty"] is None
+        assert Path(piano["clicks"]).exists() and len(piano["bars"]) == 4
+        pages = bridge.reply(bridge.send("pages", width=800))
+        assert pages["ok"] and [b["bar"] for b in pages["pages"][0]["bars"]] == [1, 2, 3, 4]
+        assert bridge.reply(bridge.send("piano_track_cost"))["minutes"] == 0
+        dest = tmp_path / "piano.flac"
+        bridge.send("export_piano_track", dest=str(dest))
+        bridge.until(lambda line: line.get("event") == "notice" and line["opens"] == str(dest))
+        assert dest.stat().st_size > 0
+        bridge.reply(bridge.send("quit"))
+        assert bridge.proc.wait(10) == 0
     finally:
         bridge.proc.kill()
         bridge.proc.wait()

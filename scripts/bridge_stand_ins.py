@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Stand-in models for the bridge's process tests (Python: tests/app/test_bridge_process.py;
-Swift: SticklerCore's client tests). They are called `adtof` and `beat_this` and run through the
-real chain (their own uv environment and process group, the results cache), in a second each.
+Swift: SticklerCore's client tests). They are called `adtof`, `beat_this`, `roformer_piano` and
+`transkun` and run through the real chain (their own uv environment and process group, the
+results cache), in a second each.
 
 Usage: uv run python scripts/bridge_stand_ins.py <folder>
 Writes <folder>/models (set up with uv, offline) and <folder>/Groove.wav (eight quiet seconds)
@@ -27,6 +28,7 @@ dependencies = ["stickler-adapter"]
 [tool.uv.sources]
 stickler-adapter = {{ path = "{common}", editable = true }}
 """
+PIANO_ONLY = '\n[tool.stickler]\ninstrument = "piano"\n'
 
 TRANSCRIBER = '''"""Stand-in for ADTOF: a groove; with STICKLER_TEST_HOLD it writes its pid
 there and waits like a long model; with STICKLER_TEST_NO_HITS it hears no drums (a sheet
@@ -72,18 +74,83 @@ if __name__ == "__main__":
     run(track_beats, stage="beats", adapter="beat_this", version="stand-in")
 '''
 
+SEPARATOR = '''"""Stand-in for BS-RoFormer: the piano of a quiet song is as quiet; with
+STICKLER_TEST_HOLD_PIANO it takes that many seconds, so the piano's steps can be seen."""
+
+import os
+import shutil
+import time
+from pathlib import Path
+
+from stickler_adapter import run
+
+
+def separate(audio: Path, out_dir: Path, device: str) -> None:
+    time.sleep(float(os.environ.get("STICKLER_TEST_HOLD_PIANO") or 0))
+    shutil.copyfile(audio, out_dir / "piano.wav")
+
+
+if __name__ == "__main__":
+    run(separate, stage="separators", adapter="roformer_piano", version="stand-in")
+'''
+
+PIANIST = '''"""Stand-in for Transkun: a C major scale in the right hand over a fifth in the left;
+with STICKLER_TEST_NO_PIANO it hears no note."""
+
+import os
+from pathlib import Path
+
+from stickler_adapter import run
+
+TICKS = 480  # a beat of half a second at MIDI's own tempo
+
+
+def number(value: int) -> bytes:
+    """MIDI's variable-length number."""
+    out = [value & 0x7F]
+    while value := value >> 7:
+        out.append(value & 0x7F | 0x80)
+    return bytes(reversed(out))
+
+
+def transcribe(audio: Path, out_dir: Path, device: str) -> None:
+    events = []  # (tick, on, pitch)
+    scale = [60, 62, 64, 65, 67, 69, 71, 72]
+    notes = [(k, 1, pitch) for k, pitch in enumerate(scale + scale[::-1])]
+    notes += [(bar * 4, 4, pitch) for bar in range(4) for pitch in (48, 55)]
+    if os.environ.get("STICKLER_TEST_NO_PIANO"):
+        notes = []
+    for beat, beats, pitch in notes:
+        events += [(beat * TICKS, 1, pitch), ((beat + beats) * TICKS - 20, 0, pitch)]
+    track, at = b"", 0
+    for tick, on, pitch in sorted(events):
+        track += number(tick - at) + bytes([0x90 if on else 0x80, pitch, 80 if on else 0])
+        at = tick
+    track += bytes([0, 0xFF, 0x2F, 0])
+    head = b"MThd" + (6).to_bytes(4) + (0).to_bytes(2) + (1).to_bytes(2) + TICKS.to_bytes(2)
+    (out_dir / "piano.mid").write_bytes(head + b"MTrk" + len(track).to_bytes(4) + track)
+
+
+if __name__ == "__main__":
+    run(transcribe, stage="transcribers", adapter="transkun", version="stand-in")
+'''
+
 
 def set_up(root: Path) -> Path:
     """The stand-ins under `root`, set up (uv sync; their only dependency is local)."""
     for stage, name, code in (
         ("transcribers", "adtof", TRANSCRIBER),
         ("beats", "beat_this", BEATS),
+        ("separators", "roformer_piano", SEPARATOR),
+        ("transcribers", "transkun", PIANIST),
     ):
         folder = root / stage / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "run.py").write_text(code, encoding="utf-8")
+        piano_only = PIANO_ONLY if name in ("roformer_piano", "transkun") else ""
         (folder / "pyproject.toml").write_text(
-            PYPROJECT.format(name=name, common=COMMON.as_posix()), encoding="utf-8"
+            PYPROJECT.format(name=name.replace("_", "-"), common=COMMON.as_posix()) + piano_only,
+            encoding="utf-8",
         )
     for spec in adapters.discover(root).values():
         adapters.setup_adapter(spec)

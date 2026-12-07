@@ -7,9 +7,12 @@ namespace Stickler.Core;
 /// <c>can_export_sheet</c>: a core from before <c>empty-sheet</c> does not send it, and every
 /// result it shows has a sheet to export, so <paramref name="ExportSheet"/> follows
 /// <paramref name="Export"/> then.</summary>
-/// <param name="Export">There is a result: the Export menu and its drum track.</param>
+/// <param name="Export">There is a result: the Export menu.</param>
 /// <param name="ExportSheet">The result has notes: its PDF and MusicXML (SPEC.md "Say why a
 /// sheet is empty").</param>
+/// <param name="ExportTrack">The drum or piano track can be saved: not while the piano is being
+/// written. As <paramref name="Export"/> in a line of a core from before <c>piano-app</c>.</param>
+/// <param name="ShowInstrument">The switch "Drums, Piano" works (SPEC.md, module <c>piano-app</c>).</param>
 public sealed record Abilities(
     bool Open = false,
     bool Cancel = false,
@@ -20,7 +23,9 @@ public sealed record Abilities(
     bool NotNow = false,
     bool RetrySetup = false,
     bool RemoveModels = false,
-    bool ExportSheet = false)
+    bool ExportSheet = false,
+    bool ExportTrack = false,
+    bool ShowInstrument = false)
 {
     internal static Abilities Read(JsonElement s) => new(
         Json.Flag(s, "can_open"),
@@ -32,7 +37,39 @@ public sealed record Abilities(
         Json.Flag(s, "can_not_now"),
         Json.Flag(s, "can_retry_setup"),
         Json.Flag(s, "can_remove_models"),
-        Json.Has(s, "can_export_sheet") ? Json.Bool(s, "can_export_sheet") : Json.Flag(s, "can_export"));
+        Json.Has(s, "can_export_sheet") ? Json.Bool(s, "can_export_sheet") : Json.Flag(s, "can_export"),
+        Json.Has(s, "can_export_track") ? Json.Bool(s, "can_export_track") : Json.Flag(s, "can_export"),
+        Json.Flag(s, "can_show_instrument"));
+}
+
+/// <summary>The two sides of a song (SPEC.md, module <c>piano-app</c>; wire names <c>drums</c>,
+/// <c>piano</c>).</summary>
+public enum Instrument
+{
+    Drums,
+    Piano,
+}
+
+/// <summary>Reading and writing an <see cref="Instrument"/>'s wire name.</summary>
+internal static class Instruments
+{
+    public static string Wire(Instrument instrument) => instrument == Instrument.Piano ? "piano" : "drums";
+
+    /// <summary>The field <paramref name="name"/>; null when the core does not send it.</summary>
+    public static Instrument? Read(JsonElement s, string name) => Json.OptStr(s, name) switch
+    {
+        null => null,
+        "drums" => Instrument.Drums,
+        "piano" => Instrument.Piano,
+        var other => throw new UnreadableLineException($"an instrument \"{other}\""),
+    };
+}
+
+/// <summary>The song a page of its piano stands over: what its header and the playback bar need.</summary>
+public sealed record OpenSong(string Title, string Subtitle, double Seconds)
+{
+    internal static OpenSong Read(JsonElement s) =>
+        new(Json.Str(s, "title"), Json.Str(s, "subtitle"), Json.Double(s, "seconds"));
 }
 
 public enum StepProgress
@@ -126,11 +163,13 @@ public sealed record CorrectionControls(
 }
 
 /// <summary>Why a result holds no note (SPEC.md "Say why a sheet is empty"): no hit was heard,
-/// or hits but no beat to write them on (wire names <c>no_drums</c>, <c>no_beat</c>).</summary>
+/// no piano, or notes but no beat to write them on (wire names <c>no_drums</c>, <c>no_piano</c>,
+/// <c>no_beat</c>).</summary>
 public enum EmptyReason
 {
     NoDrums,
     NoBeat,
+    NoPiano,
 }
 
 /// <summary>A result without notes (design screen W12): why, and the page's title and sentence,
@@ -142,6 +181,7 @@ public sealed record EmptySheet(EmptyReason Reason, string Title, string Descrip
         {
             "no_drums" => EmptyReason.NoDrums,
             "no_beat" => EmptyReason.NoBeat,
+            "no_piano" => EmptyReason.NoPiano,
             var other => throw new UnreadableLineException($"an empty sheet's reason \"{other}\""),
         },
         Json.Str(s, "title"),
@@ -149,7 +189,15 @@ public sealed record EmptySheet(EmptyReason Reason, string Title, string Descrip
 }
 
 /// <summary>What the window shows: one screen of the core's states.</summary>
-public abstract record Screen(string Kind);
+public abstract record Screen(string Kind)
+{
+    /// <summary>Which side of the song it belongs to; the drums in a line of an older core.</summary>
+    public Instrument Side { get; init; }
+
+    /// <summary>The open song a page of its piano stands over (its consent, steps or failure);
+    /// null for everything else.</summary>
+    public OpenSong? OpenSong { get; init; }
+}
 
 public sealed record EmptyScreen() : Screen("empty");
 
@@ -186,7 +234,8 @@ public sealed record ResultScreen(
     int Sheet = 0,
     CorrectionControls? Controls = null,
     bool Correcting = false,
-    EmptySheet? Empty = null) : Screen("result");
+    EmptySheet? Empty = null,
+    Instrument? Writing = null) : Screen("result"); // the side being written behind this one
 
 public sealed record ExportingScreen(
     string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps) : Screen("exporting");
@@ -255,7 +304,8 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.OptInt(s, "sheet") ?? 0,
                 Json.Has(s, "controls") ? CorrectionControls.Read(Json.Field(s, "controls")) : null,
                 Json.Flag(s, "correcting"),
-                Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null),
+                Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null,
+                Instruments.Read(s, "writing")),
             "exporting" => new ExportingScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),
@@ -276,6 +326,11 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Str(s, "description"),
                 Json.Str(s, "details")),
             _ => new UnknownScreen(kind),
+        };
+        screen = screen with
+        {
+            Side = Instruments.Read(s, "instrument") ?? Instrument.Drums,
+            OpenSong = Json.Has(s, "open_song") ? OpenSong.Read(Json.Field(s, "open_song")) : null,
         };
         return new AppState(screen, Abilities.Read(s));
     }

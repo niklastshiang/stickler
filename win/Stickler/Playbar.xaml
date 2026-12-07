@@ -3,8 +3,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Design screen W10 (docs/design/win/Playing.dc.html): the playback bar under the sheet,
-         on the header's layer. Every text is set from code, from po/ through the string tables. -->
+    <!-- Design screens W10 and W14 (docs/design/win/Playing.dc.html, Piano-Sheet.dc.html): the
+         playback bar under the sheet, on the header's layer. Every text is set from code, from po/ through the string tables. -->
     <Grid x:Name="Bar" Height="64" Padding="24,0,24,0" ColumnSpacing="12"
           Background="{ThemeResource LayerFillColorDefaultBrush}"
           BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
@@ -50,11 +50,15 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="32" />
                             <RowDefinition Height="32" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock x:Name="SongVolumeText" VerticalAlignment="Center" />
                         <Slider x:Name="SongVolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="OnSongVolumeChanged" />
                         <TextBlock x:Name="HitsVolumeText" Grid.Row="1" VerticalAlignment="Center" />
                         <Slider x:Name="HitsVolumeSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center" ValueChanged="OnHitsVolumeChanged" />
+                        <!-- W14: what the piano's notes sound like -->
+                        <TextBlock x:Name="AboutNotes" Grid.Row="2" Grid.ColumnSpan="2" TextWrapping="Wrap" Visibility="Collapsed"
+                                   Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </Grid>
                 </Flyout>
             </Button.Flyout>

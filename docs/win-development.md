@@ -76,6 +76,11 @@ light saves the PDF through Export (`STICKLER_SAVE_AS` answers the save dialog),
 for "dark"; the consent does not come where the models are set up); the runner takes both
 looks and everything.
 
+With `-PianoOnly` it takes only the piano beside the drums (W14 to W18). On a German Windows the
+names it looks for are German too: `-Looks light -PianoOnly -Export "Exportieren" -NotNow "Nicht
+jetzt" -Drums "Schlagzeug" -Piano "Klavier" -Show "Anzeigen" -WritePiano "Klavier schreiben"
+-NoPiano "Kein Klavier gefunden" -NoDrums "Kein Schlagzeug gefunden"`.
+
 ## At the checkpoint (SPEC.md, module `win-shell`, success criteria)
 
 1. A development build finds the checkout, asks for consent, downloads the Fast models into

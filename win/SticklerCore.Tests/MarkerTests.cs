@@ -162,6 +162,8 @@ public sealed class MarkerTests
         Assert.AreEqual(SheetAccelerator.Open, SheetHtml.AcceleratorOfMessage("accel:open"));
         Assert.AreEqual(SheetAccelerator.Close, SheetHtml.AcceleratorOfMessage("accel:close"));
         Assert.AreEqual(SheetAccelerator.Corrections, SheetHtml.AcceleratorOfMessage("accel:corrections"));
+        Assert.AreEqual(SheetAccelerator.Drums, SheetHtml.AcceleratorOfMessage("accel:drums"));
+        Assert.AreEqual(SheetAccelerator.Piano, SheetHtml.AcceleratorOfMessage("accel:piano"));
         foreach (var message in new[] { "", "accel:", "accel:Open", "accel:zoom", "zoom_in", "key:space", "bar:0:1:2", "accel:open " })
         {
             Assert.IsNull(SheetHtml.AcceleratorOfMessage(message), message);

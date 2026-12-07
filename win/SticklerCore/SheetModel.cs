@@ -76,9 +76,10 @@ public sealed class SheetModel : INotifyPropertyChanged
         });
     }
 
-    /// <summary>The core's new state: a new result asks for its pages, an export keeps them,
-    /// any other screen empties the sheet, as does a result without notes (W12: its page stands
-    /// in place of the sheet, and the core engraves nothing for it).</summary>
+    /// <summary>The core's new state: a new result asks for its pages; an export and the pages of
+    /// the song's piano keep them (back at the drums they are there at once); any other screen
+    /// empties the sheet, as does a result without notes (W12: its page stands in place of the
+    /// sheet, and the core engraves nothing for it).</summary>
     public void Show(Screen screen)
     {
         switch (screen)
@@ -93,7 +94,7 @@ public sealed class SheetModel : INotifyPropertyChanged
                     AskForPages();
                 }
                 break;
-            case ExportingScreen:
+            case ExportingScreen or { OpenSong: not null }:
                 Showing(false);
                 break;
             default:

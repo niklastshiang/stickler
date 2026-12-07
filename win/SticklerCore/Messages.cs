@@ -19,8 +19,9 @@ public sealed record RecentRow(string Path, string Title, string Detail, bool Mi
 }
 
 /// <summary>A short message (the flyout after saving, other notes); <c>Opens</c> a file just saved;
-/// <c>Update</c> a newer release, whose "Details" open the update dialog without asking again.</summary>
-public sealed record Notice(string Text, string? Opens, UpdateResult? Update = null);
+/// <c>Update</c> a newer release, whose "Details" open the update dialog without asking again;
+/// <c>Shows</c> the side the message is about ("The piano part is ready"), to switch to.</summary>
+public sealed record Notice(string Text, string? Opens, UpdateResult? Update = null, Instrument? Shows = null);
 
 /// <summary>The result of a check for updates (<c>update</c> event, <c>docs/bridge.md</c>); the
 /// texts are translated by the core and shown as they are.</summary>
@@ -90,7 +91,8 @@ public abstract record Incoming
             {
                 "state" => new StateEvent(seq, AppState.Read(Json.Field(root, "state"))),
                 "recent" => new RecentEvent(seq, Json.List(root, "rows", RecentRow.Read)),
-                "notice" => new NoticeEvent(seq, new Notice(Json.Str(root, "text"), Json.OptStr(root, "opens"))),
+                "notice" => new NoticeEvent(seq, new Notice(
+                    Json.Str(root, "text"), Json.OptStr(root, "opens"), Shows: Instruments.Read(root, "shows"))),
                 "update" => new UpdateEvent(seq, Json.Flag(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
                 _ => new UnknownEvent(seq, name),
             };
@@ -155,10 +157,11 @@ public sealed class Reply
     }
 }
 
-/// <summary><c>drum_track_cost</c>: what saving the drum track costs, said before it starts.</summary>
-public sealed record DrumTrackCost(int Minutes, string Text, bool Download)
+/// <summary><c>drum_track_cost</c>, <c>piano_track_cost</c>: what saving the track costs, said
+/// before it starts. 0 minutes: nothing to ask, the separated piano is there.</summary>
+public sealed record TrackCost(int Minutes, string Text, bool Download)
 {
-    public static DrumTrackCost From(Reply reply) =>
+    public static TrackCost From(Reply reply) =>
         new(Json.Int(reply.Fields, "minutes"), Json.Str(reply.Fields, "text"), Json.Bool(reply.Fields, "download"));
 }
 
