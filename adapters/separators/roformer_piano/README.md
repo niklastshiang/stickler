@@ -7,7 +7,7 @@ Band-Split RoFormer, checkpoint **BS-Roformer-SW** (6 stems), via [python-audio-
 | Architecture | Lu et al.: *Music Source Separation with Band-Split RoPE Transformer*, ICASSP 2024. Implementation after [lucidrains/BS-RoFormer](https://github.com/lucidrains/BS-RoFormer) (MIT) |
 | Library | `audio-separator[cpu]==0.48.0` (MIT, 2026-10-29), without `diffq` (only its Demucs models import it; it has no wheel and would need a C compiler) |
 | Weights | `BS-Roformer-SW.ckpt` from jarredou, SHA-256 `24e7d35ee9c6…775916e`, the drums' RoFormer's file. Origin and license only partially clarified, see **ADR 0004** |
-| Setup | `setup.py` takes the checkpoint from `../roformer/weights/` when it is there with this SHA-256, else audio-separator downloads it; the SHA-256 is checked either way (`weights.py`, tested in `tests/test_roformer_piano_weights.py`) |
+| Setup | `setup.py` takes the checkpoint from `../roformer/weights/` when it is there with this SHA-256, else audio-separator downloads it; the SHA-256 is checked either way (`weights.py`, tested in `tests/test_roformer_piano_weights.py`). The download trusts the system's certificates beside certifi's, for a company's proxy (`certificates.py`) |
 | Stem | `piano`, one window over each sample (`mdxc_params` overlap 1; the checkpoint's config says 2) |
 | Python | 3.12: audio-separator 0.48.0 pins `beartype<0.19`, which fails on 3.14 ("stft_window_fn … currently unsupported by @beartype", 2026-12-06) |
 | Instrument | `piano` (`[tool.stickler] instrument`): writes `piano.wav`, goes with piano transcribers only |

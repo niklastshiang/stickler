@@ -34,6 +34,8 @@ equivalent:
   # downloads and caches, not part of what an adapter computes. scripts/lock_platforms.py shows
   # filelock as the only Linux difference in each lock; the rest of the diff is uv's newer
   # lock revision and equivalent markers.
+  # 2026-12-07 (Task 298): roformer_piano's setup.py also trusts the system's certificates for
+  # its download (certificates.py); the checkpoint (same SHA-256) and run.py are unchanged.
   adt_str:
     - {from: a6e42d04761802db0916ae4029de8712578a80a4, to: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70}
     - {from: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70, to: 3d0efac430f0061229d6ab6874ec48a3c9b15b50}
@@ -96,6 +98,8 @@ equivalent:
     - {from: 1209353ce874149fe3f122455800b1dc936c2bc3, to: 202ae1ba336031b352d5eab45e4f6fd4b6b8dc78}
     - {from: 202ae1ba336031b352d5eab45e4f6fd4b6b8dc78, to: 7f506a76d2d7d175ecde96bc855a74d321664e45}
     - {from: 7f506a76d2d7d175ecde96bc855a74d321664e45, to: d7a2a1176f568fde54d46fbe79ade612e683ffc8}
+  roformer_piano:
+    - {from: 1c43002a264b8e9a229c6c86c56e799331016522, to: d71b47f0b432c3661046e56465c1334f0a6eefed}
   drumsep_onset:
     - {from: db087b83385068ff632a2a06f4aab1585aa2d18a, to: 8170051ae6e8db607d87f25115aa88ff4530362d}
     - {from: 8170051ae6e8db607d87f25115aa88ff4530362d, to: 050f7c71cd298b0376d0af81d9a68e42b61f9904}
