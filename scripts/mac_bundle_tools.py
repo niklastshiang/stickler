@@ -29,9 +29,11 @@ APP_ADAPTERS = ("transcribers/adtof", "beats/beat_this", "separators/demucs")
 ADAPTER_FILES = ("pyproject.toml", "uv.lock", "run.py")
 PROGRAMS = ("bin/uv", "bin/ffmpeg", "bin/ffprobe", "python/bin/python3")
 WINDOWS_PROGRAMS = ("bin/uv.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "python/python.exe")
-OWN = ("uv", "ffmpeg", "stickler")  # licences handed over by the build, not found in a wheel
-# and for Windows: the player's library, the music font, what python-build-standalone links in
-WINDOWS_OWN = (*OWN, "naudio", "leipzig", "python-libraries")
+# licences handed over by the build, not found in a wheel (python-libraries: what
+# python-build-standalone links into its Python)
+OWN = ("uv", "ffmpeg", "stickler", "python-libraries")
+# and for Windows: the player's library and the music font (the Mac app has the font's itself)
+WINDOWS_OWN = (*OWN, "naudio", "leipzig")
 NEVER = (".venv", "weights", "__pycache__", ".pytest_cache", ".setup-done")
 NEVER_SUFFIXES = (".pyc", ".ckpt", ".pth", ".safetensors")
 NOTICES = ("LICENSE", "LICENCE", "THIRD-PARTY-NOTICES", "NOTICE")
@@ -154,7 +156,8 @@ def _licence_files(info: Path) -> list[tuple[Path, Path]]:
 
 def collect_licenses(core: Path, extra: dict[str, list[Path]]) -> None:
     """Copies the licence of every shipped part into `core/licenses/<name>/` with an index:
-    each wheel's own files, Python's, and `extra` (uv, ffmpeg, Stickler itself)."""
+    each wheel's own files, Python's, and `extra` (uv, ffmpeg, Stickler itself, the libraries
+    linked into Python)."""
     site = _site(core)
     if site is None:
         raise ValueError(f"no Python packages in {core}")

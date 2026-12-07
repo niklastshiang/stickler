@@ -204,6 +204,7 @@ def test_environments_weights_caches_and_pip_are_found(tmp_path, extra):
         "python/share/stickler/adapters/separators/demucs/pyproject.toml",
         "python/share/stickler/adapters/_common/pyproject.toml",
         "licenses/ffmpeg/ffmpeg-LICENSE",
+        "licenses/python-libraries/python-libraries-LICENSE",
         "python/lib/python3.14/site-packages/stickler_app/__init__.py",
     ],
 )
@@ -362,14 +363,39 @@ def test_a_windows_core_without_the_app_next_to_it_is_named(tmp_path):
     assert tools.problems(core, languages=[]) == ["missing: Stickler.deps.json next to core"]
 
 
+def _python_libraries(script: str) -> dict[str, str]:
+    """The pinned licence texts of what is linked into Python: library → SHA-256."""
+    rows = re.search(r'^PYTHON_LIBRARIES="\n(.+?)\n"$', script, re.M | re.S).group(1).split("\n")
+    assert all(re.fullmatch(r"[a-z0-9-]+ [0-9a-f]{64}", row) for row in rows)
+    return dict(row.split() for row in rows)
+
+
 def test_the_windows_build_hands_over_every_licence_and_stops_without_one():
     script = (ROOT / "scripts" / "win_bundle.sh").read_text(encoding="utf-8")
     for name in tools.WINDOWS_OWN:
         assert f'"{name}=' in script, name
     assert not re.search(r"< <\(\s*tool", script)  # bash ignores how such a command ends
-    libraries = re.search(r'^PYTHON_LIBRARIES="\n(.+?)\n"$', script, re.M | re.S).group(1)
-    assert all(re.fullmatch(r"[a-z0-9-]+ [0-9a-f]{64}", row) for row in libraries.split("\n"))
-    assert {"openssl-3", "libffi", "sqlite"} <= {row.split()[0] for row in libraries.split("\n")}
+    assert {"openssl-3", "libffi", "sqlite"} <= set(_python_libraries(script))
+
+
+def test_the_mac_build_hands_over_every_licence():
+    """Up to release 15 the Mac app had no licence text of the libraries linked into its Python.
+    The nine are the static links python-build-standalone names for this build."""
+    script = (ROOT / "scripts" / "mac_bundle.sh").read_text(encoding="utf-8")
+    for name in tools.OWN:
+        assert f'"{name}=' in script, name
+    assert '"${libraries[@]}"' in script
+    assert set(_python_libraries(script)) == {
+        "bzip2",
+        "expat",
+        "libffi",
+        "liblzma",
+        "libuuid",
+        "mpdecimal",
+        "openssl-3",
+        "sqlite",
+        "zstd",
+    }
 
 
 def test_a_windows_core_without_packages_is_named(tmp_path):

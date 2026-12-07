@@ -216,6 +216,8 @@ jobs:
           print("engraved", len(pages[0].svg), "bytes,", len(pages[0].bars), "bars")
           ')
           test -f "$core/licenses/README.txt"
+          test -s "$core/licenses/python-libraries/LICENSE.openssl-3.txt"
+          ls "$core/licenses/python-libraries"
           # nothing was written into the app
           codesign --verify --strict "$app"
           test -z "$(find "$core" -name __pycache__ -print -quit)"

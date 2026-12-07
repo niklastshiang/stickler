@@ -2607,8 +2607,15 @@ no Homebrew, no checkout. The app brings the core along; `mac-shell`'s folder qu
      own sources (`stickler`, `stickler_app`);
    - `python/share/stickler/adapters` (sources only, never environments or weights), the `.mo` files
      built from `po/` at build time, the Leipzig font as today;
-   - the licences of what is shipped (uv, ffmpeg, Python, the wheels) in one folder, linked
-     from Help (Help › "Licences" opens the folder; greyed out in a build without its core).
+   - the licences of what is shipped (uv, ffmpeg, Python, the libraries linked into it, the
+     wheels) in one folder, linked from Help (Help › "Licences" opens the folder; greyed out in
+     a build without its core).
+     **The linked libraries' texts were missing up to release 15** (found 2026-12-07 beside the
+     review of `win-package`). python-build-standalone's `PYTHON.json` for this build and the
+     program itself name nine linked in: bzip2, expat, libffi, liblzma, libuuid, mpdecimal,
+     OpenSSL, SQLite and zstd; zlib, libedit and ncurses are macOS' own here, and Tcl/Tk is
+     pruned. A new Python release means reading that file again. Without the folder
+     `licenses/python-libraries` the build stops.
 3. **Starting the core:** `CoreClient` starts the bundled core with `STICKLER_PACKAGED=macos`,
    `STICKLER_ADAPTER_SOURCES`, `uv`'s folders inside Stickler's own (`UV_CACHE_DIR`,
    `UV_PYTHON_INSTALL_DIR`, managed Pythons only, as `paths.py` does for the AppImage) and a

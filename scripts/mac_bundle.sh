@@ -24,6 +24,20 @@ PYTHON_SHA256=f15ec3d15460dd66c2eb88639b152cd9040e7d1ece11e38bf89e8f53f0171e02
 # uv's licence texts at that version (it is under either of them)
 UV_MIT_SHA256=860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c
 UV_APACHE_SHA256=c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+# what python-build-standalone links into its Python for the Mac (the static links in the
+# PYTHON.json of its "full" archive; zlib, libedit and ncurses are the system's, Tcl/Tk is
+# pruned): its own licence texts at that release
+PYTHON_LIBRARIES="
+bzip2 1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441
+expat 122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534
+libffi deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0
+liblzma 9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02
+libuuid 122ee1f7e258f2c3c0e538a75c037684f420454bf3850ddc74ce750bbf5fe86b
+mpdecimal 669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b
+openssl-3 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a
+sqlite 38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719
+zstd 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8
+"
 
 app=${1:?usage: scripts/mac_bundle.sh <Stickler.app> <folder with ffmpeg and ffprobe>}
 tools=${2:?usage: scripts/mac_bundle.sh <Stickler.app> <folder with ffmpeg and ffprobe>}
@@ -57,6 +71,13 @@ fetch "https://github.com/astral-sh/python-build-standalone/releases/download/$P
   "$work/python.tar.gz" "$PYTHON_SHA256"
 tar -xzf "$work/python.tar.gz" -C "$core" # unpacks to python/
 py="$core/python/bin/python3"
+libraries=()
+while read -r library sha256; do
+  if [ -z "$library" ]; then continue; fi
+  fetch "https://raw.githubusercontent.com/astral-sh/python-build-standalone/$PYTHON_BUILD/LICENSE.$library.txt" \
+    "$work/LICENSE.$library.txt" "$sha256"
+  libraries+=("python-libraries=$work/LICENSE.$library.txt")
+done <<<"$PYTHON_LIBRARIES"
 
 echo "== the core's packages, as uv.lock pins them"
 # the benchmark's and the command line's packages stay out (mir-eval with scipy; typer)
@@ -92,7 +113,7 @@ echo "Python: $before MB → $(du -sm "$core/python" | cut -f1) MB"
 
 echo "== licences"
 tool licenses "$core" "uv=$work/uv-LICENSE-MIT" "uv=$work/uv-LICENSE-APACHE" \
-  "ffmpeg=$tools/ffmpeg-COPYING.LGPLv2.1" "stickler=LICENSE"
+  "ffmpeg=$tools/ffmpeg-COPYING.LGPLv2.1" "stickler=LICENSE" "${libraries[@]}"
 
 echo "== nothing missing, nothing too much"
 tool check "$core"
