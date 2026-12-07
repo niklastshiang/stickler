@@ -6457,6 +6457,186 @@ itself always has Leipzig (scripts/gtk.sh, every package).
 2. **The pedal:** a general "Ped." only, no detailed marks ("ja").
 3. **`stickler notate --instrument piano` in this module** ("ja").
 
+### Module `piano-benchmark` (approved 2026-12-07)
+
+> Status: **approved** by the owner on 2026-12-07 ("Ja, alles freigeben", the four answers at the
+> end); nothing built. Proposed by Claude the same day. Built on `piano-adapter`
+> (`roformer_piano+transkun`) and `piano-notation` (the notes on the beat grid).
+
+**Objective.** Know how good the piano is before the apps show it. Today's figures rest on two
+mixes, one level and a piano that belongs to another song than the band around it. This module
+puts the piano into the benchmark the drums have (`stickler run`, `eval`, `report`), on songs
+where piano and band play the same music, at several levels, and on songs without a piano. It
+changes no model and tunes nothing; the drums' benchmark, figures and cache stay as they are.
+
+**What was found** (2026-12-07, read from the projects' pages, APIs and metadata; no audio
+or MIDI downloaded).
+- **Slakh2100-redux** (Zenodo 4599666, CC BY 4.0): songs rendered from MIDI with sampled
+  instruments, 44.1 kHz, mono, with each stem and the MIDI that rendered it, so the reference is
+  exact. Every one of the test split's 151 songs has a stem of the class "Piano" and drums. Zenodo
+  has one archive of 104 GB. BabySlakh (883 MB) is 16 kHz and so no test for the separator. A
+  copy on Hugging Face (`J1mmymm/MIMuT_Data_v2`, revision `3a62b3a`) holds the same layout file by
+  file, about 17 MB for a song's mix and piano stem.
+- **The class "Piano" is not always a piano.** It holds the MIDI programs 0–7, harpsichord and
+  clavinet included, and the program does not say what sounds: a "harpsichord" part is played by a
+  grand piano, an "electric piano" by a clavinet. The stem's `plugin_name` does. By it, 50 of the
+  151 songs have only acoustic pianos, 38 only electric ones, 35 both, 28 a clavinet or harpsichord.
+- **RWC Popular** (Zenodo 18656623, CC BY-NC 4.0, open since February 2026): 100 produced pop songs,
+  one archive of 4.1 GB. Eight of them name a piano played live, three with a band or drums
+  (P051, P066, P070), five without drums. Their MIDI was transcribed after the recording and
+  aligned by dynamic time warping, checked by ear (Balke et al., TISMIR 2026); the paper names missing
+  and wrong notes and no accuracy in milliseconds. So it is **no exact reference** (decision 2).
+- **MulTTiPop** (arXiv 2607.08756, CC BY 4.0): Lakh MIDI warped onto the beats of YouTube audio, which
+  it does not ship. Not used: no audio, no stated accuracy within a beat.
+
+**Assumptions.**
+1. **Four sets, each for one question:**
+   - **`slakh_piano`: how good on whole songs?** 30 songs of the test split: 20 with only acoustic
+     pianos, 10 with only electric ones, by `plugin_name`. In the order of their numbers, the first
+     that have at least 200 piano notes; chosen before any model runs. The reference is all of a
+     song's piano stems together, as the separator gives one piano stem.
+   - **`piano_mix`: how does the level count?** Rendered pianos under songs without one, as in the
+     spike: "Don't Stop Me Now" over "Everlong", "What I've Done" over "Highway to Hell", and
+     "Unfaithful" over "Back in Black", each with the piano 5, 10.4 and 16 dB down (the spike's
+     definition of the level, taken over from its `mix.py`). The two mixes at 10.4 dB stay byte for
+     byte, so their cached results and figures (0.886, 0.897) hold. "Unfaithful" needs a rendering
+     from MuseScore like the other two; without it the set has two songs at three levels.
+   - **`no_piano`: what is written where there is none?** The three songs under the mixes, alone.
+     `piano-app` needs the figure for its page "No Piano Found".
+   - **`rwc_piano`: does it hold on real recordings?** RWC Popular's eight songs with a live piano
+     (P051, P066, P070, P071, P072, P073, P075, P077), against the piano track of their aligned MIDI.
+     Reported under its own heading as **agreement with a transcription**, not as accuracy, the
+     three songs with drums apart from the five without. First to check: whether the MIDI keeps the
+     piano in a track of its own; a song where it does not is left out and named.
+2. **Three pipelines:** `oracle+transkun` (the song's own piano stem: the transcriber alone),
+   `roformer_piano+transkun` (the app), `none+transkun` (no separation). The difference between the
+   first two is what the separation costs. `no_piano` runs the app's pipeline only; `rwc_piano` has no
+   stems and so no `oracle`.
+3. **The score is a note's, not a drum class's.** Two schemes, both from `mir_eval`: `onset` (pitch,
+   onset within 50 ms) and `offset` (also the end, within 50 ms or 20 % of the note's length). Their
+   "classes" are four registers: below C3, C3–B3, C4–B4, C5 and above. A match needs the same pitch,
+   so the registers add up to the whole, and `metrics.csv` and `summary.csv` keep their form. The
+   piano's main figure is the **note F1** over all notes (the drums' micro-F1); the mean of the
+   registers is not reported. `rwc_piano` gets `onset` at 50 and at 100 ms, as its alignment's
+   accuracy is not known. Beside the note F1: the mean over the songs and the weakest song, as a
+   few long songs can hide a bad one.
+4. **`onset` decides, `offset` is only reported.** A pianist's pedal holds notes beyond the key, and
+   references differ in whether a note ends with the key or the pedal. The oracle shows which one
+   Transkun follows; the report names it.
+5. **The time offset** between MIDI and audio is measured, not assumed: for `piano_mix` per
+   rendering, as `piano-measure` does; for `slakh_piano` one value for the whole set (the median
+   deviation of the oracle's matched notes), so no song is moved to fit its own result. `rwc_piano`
+   is taken as it was aligned.
+6. **The notes as written** (`roformer_piano+transkun@grid`): placed on Beat This!'s beats by
+   `piano_notation.fill_gaps` and `place`, then scored in seconds. `piano-notation` could only use
+   the reference's own beats, because its mixes have a band at another tempo. In Slakh piano and band
+   share one, so this is the first figure for the sheet on the beats a reader gets. For
+   `slakh_piano` only.
+7. **What the figures do not say**, named in the report: Slakh is synthesized and mono, and gives its
+   stems a similar loudness, where a real mix has a stereo image and a mixer's hand; its songs are
+   MIDI arrangements, not recordings. What BS-Roformer-SW was trained on is unknown (ADR 0004), so it
+   may have seen Slakh.
+8. **Where the data comes from:** `stickler fetch slakh_piano` takes only the chosen songs' files
+   from the Hugging Face copy at the pinned revision (about 0.5 GB) and checks each against a
+   SHA-256 list in the repository, written at the first download (decision 1). `stickler fetch
+   piano_mix` builds the mixes from the files in `data/piano-measure/input/` and the own songs.
+   `stickler fetch rwc_piano` downloads `RWC-P.zip` from Zenodo (4.1 GB), checks its MD5, keeps the
+   eight songs and deletes the archive, as ENST's fetch does; the MIDI comes from
+   `rwc-music/rwc-annotations` at a pinned commit. Audio and MIDI stay in `data/`, never in the
+   repository.
+9. **The runs** take about ten hours on the laptop, one night: 6.5 for `slakh_piano`, 1.5 for
+   `piano_mix`, half an hour for `no_piano`, 1.5 for `rwc_piano` (from the measured 2.15 and 0.33
+   times the song's length). No rented GPU; `stickler remote` refuses a piano config and says so.
+
+**How it fits the code.**
+- A config names its instrument (`instrument: piano`, default `drums`); it picks the scoring and the
+  report's words. A config that mixes instruments is refused, as a pipeline is.
+- The runner's `oracle` takes the track's stem of that instrument.
+- The scoring moves from `scripts/piano_measure.py` into the core (`stickler/piano_score.py`); both
+  piano scripts import it from there, and their figures do not change. It loads `mir_eval` only when
+  it scores, as the packaged apps ship without it (`packaging`; a test guards it).
+- Four configs, as the sets need different pipelines: `config/piano.yaml` (`slakh_piano`, with
+  `grid`), `config/piano_mix.yaml`, `config/piano_none.yaml`, `config/piano_rwc.yaml`. The
+  separator's time limit is `{factor: 10, min: 600}` (`piano-adapter`, assumption 3).
+
+**Commands.**
+```bash
+uv run stickler fetch slakh_piano                     # 30 songs, about 0.5 GB
+uv run stickler fetch piano_mix                       # builds the mixes from data/
+uv run stickler fetch rwc_piano                       # 8 songs out of a 4.1 GB archive
+uv run stickler run  --config config/piano.yaml       # about 6.5 h on the laptop, cached
+uv run stickler eval --config config/piano.yaml       # → results/piano/metrics.csv, summary.csv
+uv run stickler report                                # the piano's sections beside the drums'
+```
+
+**Project structure (additions).**
+```
+src/stickler/piano_score.py            # notes, matching, registers, offset (from piano_measure.py)
+src/stickler/datasets/slakh_piano.py   # fetch, tracks, reference; its list of songs with SHA-256
+src/stickler/datasets/piano_mix.py     # the mixes at three levels; the songs without a piano
+src/stickler/datasets/rwc_piano.py     # fetch, tracks, the piano's track of the aligned MIDI
+src/stickler/runner.py, api.py         # the config's instrument, the oracle's stem, the scoring
+src/stickler/report.py                 # note F1, registers, mean and weakest song
+config/piano.yaml, piano_mix.yaml, piano_none.yaml, piano_rwc.yaml
+docs/piano/benchmark.md                # the figures and how to read them
+tests/test_piano_score.py, test_slakh_piano.py, test_piano_mix.py, test_rwc_piano.py
+```
+
+**Testing.**
+- **The score**, on hand-made notes: a hit, a wrong octave, a note 60 ms late, a right onset with a
+  wrong end; the registers add up to the whole; a song without reference notes; the shift for the
+  whole set.
+- **The choice of songs**, on hand-made `metadata.yaml`: acoustic, electric, both, a clavinet behind
+  an electric piano's program, too few notes; the same list on every run.
+- **The fetches** against a local folder: a wrong SHA-256 or MD5 refused, a second call downloads
+  nothing; RWC's piano track found by its program, a song without one left out and named.
+- **The mixes:** the piano's level is the one asked for, nothing clips.
+- **Nothing else moves:** the drums' `metrics.csv` and `summary.csv` from the cache are byte for byte
+  as before; `piano_measure.py` gives the figures in `docs/piano/measure.md`; every adapter's digest
+  is unchanged.
+
+**Decision rule** (fixed before the figures).
+- "Piano", success criterion 1 holds if the app's pipeline reaches a note F1 of at least 0.85 on the
+  mixes at 10.4 dB. It does today on two; the third is new.
+- On `slakh_piano`'s acoustic songs the app's pipeline should reach at least **0.75** (decision 3).
+  If it does, `piano-app` is specified next. If not, the figures go to the owner before any app is
+  touched: what is lost, by register and level, and whether the separation or the transcriber
+  loses it.
+- The electric songs, the other levels, `no_piano` and `rwc_piano` are reported without a limit.
+
+**Boundaries.**
+- **Always:** songs, pipelines and limits fixed before the first run; synthesized, rendered and real
+  recordings reported apart, never as one mean.
+- **Ask first:** another dataset or model; a rented GPU; more songs than these.
+- **Never:** a threshold or a rule of the notation tuned on these songs (they would stop being a
+  test); audio, MIDI or stems in the repository; a figure from a reference that does not fit the audio
+  exactly reported as accuracy.
+
+**Success criteria.**
+1. `stickler run`, `eval` and `report` give the four sets' figures from a fresh `data/` folder (the
+   mixes from the owner's files).
+2. `docs/piano/benchmark.md` says how good the piano is, what the separation costs, how the level and
+   the register count, what the sheet loses on Beat This!'s beats, how many notes are written where
+   no piano plays, and how far the real recordings agree with their transcriptions.
+3. The decision rule gives an answer, or the figures are put to the owner.
+4. The drums' figures unchanged; `scripts/check.sh task` green.
+
+**Decisions (owner, 2026-12-07).** The four questions as the proposal asked them, answered together
+("Ja, alles freigeben"):
+1. **Slakh from the Hugging Face copy:** yes, 0.5 GB instead of 104 GB. The copy is not the authors'
+   own; its files cannot be checked one by one against Zenodo, which gives only the whole archive's
+   checksum. The SHA-256 list keeps them from changing later, and a stem that did not fit its MIDI
+   would show in the oracle's figure.
+2. **RWC's eight songs with a live piano:** yes, as a fourth set (`rwc_piano`), apart from the others,
+   without a limit and not as accuracy. Without it, no figure would come from a real recording.
+3. **The limit for going on to the apps:** a note F1 of 0.75 on `slakh_piano`'s acoustic songs. It is a
+   judgement, not a measured value: lower than the mixes' 0.85, because a song's bass, guitar and
+   organ play in the piano's harmony there and are harder to tell apart from it.
+4. **The apps may fetch BS-Roformer-SW** for the piano, although its weights' licence is unclear:
+   "Eine unbekannte Lizenz ist kein Ausschlussgrund", a rule for every model (ADR 0002). ADR 0004 had
+   called the checkpoint unsuitable for a published app; it is changed. As for every model: the app
+   downloads it with the user's consent, Stickler never ships it.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
