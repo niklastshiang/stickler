@@ -52,3 +52,6 @@ def test_the_app_the_window_and_the_installer_use_it():
     assert "<ApplicationIcon>Stickler.ico</ApplicationIcon>" in project
     assert re.search(r'Content Include="Stickler\.ico"', project)
     assert "Stickler.ico" in (ROOT / "win" / "Stickler" / "App.xaml.cs").read_text(encoding="utf-8")
+    installer = (ROOT / "win" / "installer" / "Stickler.iss").read_text(encoding="utf-8")
+    assert "SetupIconFile=..\\Stickler\\Stickler.ico" in installer
+    assert "UninstallDisplayIcon={app}\\Stickler.exe" in installer

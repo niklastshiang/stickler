@@ -215,7 +215,7 @@ public sealed class CoreLaunchTests
         var core = CoreLaunch.Installed(app, environment, ["de-DE", "en-GB"]);
         var folder = Path.Combine(app, "core");
         Assert.AreEqual(Path.Combine(folder, "python", "python.exe"), core.Executable);
-        Assert.AreEqual("-m stickler_app.bridge", string.Join(" ", core.Arguments));
+        Assert.AreEqual("-I -X utf8 -m stickler_app.bridge", string.Join(" ", core.Arguments));
         Assert.AreEqual(folder, core.Directory);
         Assert.AreEqual("windows", core.Environment["STICKLER_PACKAGED"]);
         Assert.AreEqual("de_DE:en", core.Environment["LANGUAGE"]);

@@ -28,6 +28,9 @@ AppSupportURL=https://github.com/niklastshiang/stickler/issues
 AppUpdatesURL=https://stickler.tshia.ng/#get
 VersionInfoVersion={#AppVersion}.0.0.0
 VersionInfoProductName=Stickler
+; the same product version as Stickler.exe's (scripts/win_bundle.sh)
+VersionInfoProductVersion={#AppVersion}.0.0.0
+VersionInfoProductTextVersion={#AppVersion}.0.0.0
 ; per user only: never offered for all users (no administrator rights, no UAC prompt)
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Stickler
@@ -150,6 +153,24 @@ begin
   Result := True;
 end;
 
+{ What the core could not remove, for the reader to delete by hand, each folder on a line of its
+  own. With the settings kept these are only the models' and the analyses' folders (removal.py,
+  `targets`), never the folder above, which holds the settings, recent songs and corrections. }
+function Still(Folder: String): String;
+begin
+  Result := '';
+  if DirExists(ExpandConstant('{localappdata}\Stickler\') + Folder) then
+    Result := #13#10 + ExpandConstant('{localappdata}\Stickler\') + Folder;
+end;
+
+function NotRemoved(): String;
+begin
+  if RemoveEverything then
+    Result := Still('data') + Still('cache') + Still('config')
+  else
+    Result := Still('data\adapters') + Still('data\python') + Still('cache');
+end;
+
 { Settings > Apps starts the uninstaller without switches. Inno asks its own question first
   (its text is Stickler's: "Uninstall Stickler? This removes Stickler, its models and the saved
   analyses..."); then comes the second one, No by default; then the installed core removes
@@ -179,8 +200,8 @@ begin
         begin
           Log(Format('The core''s removal did not finish (exit code %d)', [Code]));
           { a line of its own must not begin with "[": Inno reads that as a section }
-          MsgBox(FmtMessage(CustomMessage('DataNotRemoved'), [ExpandConstant('{localappdata}\Stickler')]),
-            mbError, MB_OK);
+          if NotRemoved() <> '' then
+            MsgBox(FmtMessage(CustomMessage('DataNotRemoved'), [NotRemoved()]), mbError, MB_OK);
         end;
       end;
   end;

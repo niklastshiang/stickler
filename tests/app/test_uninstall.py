@@ -299,7 +299,7 @@ def test_the_uninstall_entry_says_when_a_folder_cannot_be_removed(tmp_path, monk
     env = _windows(tmp_path)
     _stored(env)
 
-    def refuse(_folder):
+    def refuse(_folder, **_kwargs):
         raise PermissionError("in use")
 
     monkeypatch.setattr(shutil, "rmtree", refuse)

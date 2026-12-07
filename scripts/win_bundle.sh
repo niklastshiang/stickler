@@ -11,8 +11,10 @@
 #   scripts/win_bundle.sh <layout>
 #
 # Run with Git's bash on Windows x64 (the release workflow's runner, or the owner's PC) from a
-# clean checkout; `dotnet` is taken from DOTNET or the PATH. Every download is pinned by version
-# and SHA-256 and checked before it is used. The installer is made from the folder afterwards:
+# clean checkout; `dotnet` is taken from DOTNET or the PATH. Every file this script downloads is
+# pinned by version and SHA-256 and checked before it is used; the app's NuGet packages are pinned
+# by version in its project files, the .NET runtime follows global.json's SDK. The installer is
+# made from the folder afterwards:
 #   ISCC /DLayout=<layout> /DAppVersion=<n> /DOutDir=<folder> win\installer\Stickler.iss
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -30,7 +32,23 @@ FFMPEG_SHA256=b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd
 # uv's licence texts at that version (it is under either of them)
 UV_MIT_SHA256=860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c
 UV_APACHE_SHA256=c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+# what python-build-standalone links into its Python for Windows: its own licence texts at that
+# release (Python's LICENSE.txt covers CPython and bzip2 only)
+PYTHON_LIBRARIES="
+bzip2 1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441
+expat 122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534
+libffi deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0
+liblzma 9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02
+mpdecimal 669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b
+openssl-3 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a
+sqlite 38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719
+zlib e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
+zlib-ng 6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee
+zstd 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8
+"
 
+version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+test -n "$version"
 layout=${1:?usage: scripts/win_bundle.sh <layout folder>}
 rm -rf "$layout"
 mkdir -p "$layout"
@@ -53,9 +71,12 @@ fetch() { # url, file, sha256
 echo "== the app"
 # built, not published: `dotnet publish` of the unpackaged WinUI app leaves out its own
 # resources (Stickler.pri and the compiled XAML), and the installed app ended at once on the
-# runner (run 45807640975); the self-contained build's folder is the one win.yml starts
+# runner (run 45807640975); the self-contained build's folder is the one win.yml starts.
+# The version as the installer's (VersionInfoVersion), without the commit .NET would append:
+# SignPath wants one product version in every signed file (docs/signpath-application.md)
 "${DOTNET:-dotnet}" build win/Stickler/Stickler.csproj -c Release -p:Platform=x64 \
-  -p:SticklerInstalled=true -o "$layout" --nologo
+  -p:SticklerInstalled=true -p:Version="$version.0.0.0" \
+  -p:IncludeSourceRevisionInInformationalVersion=false -o "$layout" --nologo
 rm -f "$layout"/*.pdb
 
 echo "== Python $PYTHON_VERSION"
@@ -63,6 +84,13 @@ fetch "https://github.com/astral-sh/python-build-standalone/releases/download/$P
   "$work/python.tar.gz" "$PYTHON_SHA256"
 tar --force-local -xzf "$work/python.tar.gz" -C "$core" # unpacks to python/ (a D: path is no host)
 py="$core/python/python.exe"
+libraries=()
+while read -r library sha256; do
+  if [ -z "$library" ]; then continue; fi
+  fetch "https://raw.githubusercontent.com/astral-sh/python-build-standalone/$PYTHON_BUILD/LICENSE.$library.txt" \
+    "$work/LICENSE.$library.txt" "$sha256"
+  libraries+=("python-libraries=$work/LICENSE.$library.txt")
+done <<<"$PYTHON_LIBRARIES"
 unzip_to() { "$py" -I -B -m zipfile -e "$1" "$2"; } # archive, folder
 
 echo "== uv $UV_VERSION"
@@ -93,7 +121,6 @@ echo "== the core's packages, as uv.lock pins them"
 
 echo "== the core"
 site=$(cygpath -u "$("$py" -I -B -c 'import sysconfig; print(sysconfig.get_path("purelib"))')")
-version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
 cp -R src/stickler src/stickler_app "$site/"
 mkdir -p "$site/stickler-$version.dist-info"
 printf 'Metadata-Version: 2.1\nName: stickler\nVersion: %s\n' "$version" \
@@ -121,11 +148,14 @@ echo "== licences"
 # NAudio's packages carry only a link to the MIT licence, so its text (with the copyright line
 # the licence asks to keep) comes from this repository, copied from NAudio's at tag v3.3.0
 packages=$("${DOTNET:-dotnet}" nuget locals global-packages --list | sed -n 's/^global-packages: //p' | tr -d '\r')
-mapfile -t runtimes < <(tool app-licences "$layout/Stickler.deps.json" "$packages" "$work/notes" | tr -d '\r')
+# into a file first: bash ignores how a `< <(…)` ends, so a package without a licence would not
+# stop the build and every runtime's licence would be missing
+tool app-licences "$layout/Stickler.deps.json" "$packages" "$work/notes" >"$work/runtimes.txt"
+mapfile -t runtimes < <(tr -d '\r' <"$work/runtimes.txt")
 tool licenses "$core" "uv=$work/uv-LICENSE-MIT" "uv=$work/uv-LICENSE-APACHE" \
   "ffmpeg=$work/ffmpeg-LICENSE.txt" "ffmpeg=$work/ffmpeg-README.txt" "stickler=LICENSE" \
-  "naudio=win/SticklerAudio/NAudio-LICENSE.txt" \
-  "${runtimes[@]}"
+  "naudio=win/SticklerAudio/NAudio-LICENSE.txt" "leipzig=packaging/fonts/OFL.txt" \
+  "${libraries[@]}" "${runtimes[@]}"
 
 echo "== nothing missing, nothing too much"
 tool check "$core"

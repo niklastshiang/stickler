@@ -8,6 +8,10 @@ public interface IUninstaller
     /// antivirus that holds back a new program, as on the owner's PC).</summary>
     bool StartUninstaller();
 
+    /// <summary>Shows <paramref name="text"/> until <paramref name="work"/> is done; meanwhile
+    /// nothing else in the window can be used and the window cannot be closed.</summary>
+    Task<bool> BusyAsync(string text, Func<Task<bool>> work);
+
     /// <summary>A message with a single button to close it.</summary>
     Task TellAsync(string text);
 
@@ -17,13 +21,18 @@ public interface IUninstaller
 
 /// <summary>File › "Uninstall Stickler…" (SPEC.md, module <c>win-package</c>, scope 5; release
 /// 10, scope B): the sizes, the question with the box off, then the core removes Stickler's
-/// folders and replies once they are gone; the core is stopped, the uninstaller removes the
+/// folders and replies once they are gone (minutes with an antivirus: the window says so and
+/// waits); the core is stopped, the uninstaller removes the
 /// program silently (it waits for the app to end), and the app ends. If Windows does not start
 /// the uninstaller, the app says that the data is gone and where the program can be removed.</summary>
 public sealed class Uninstalling
 {
     /// <summary>The uninstaller asks nothing and keeps the data (the core removed it already).</summary>
     public static readonly IReadOnlyList<string> SilentSwitches = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
+
+    /// <summary>The mutex the running app holds; the installer script names the same one
+    /// (<c>AppMutex</c>, and the silent uninstaller's wait for the app to end).</summary>
+    public const string RunningMutex = "ng.tshia.Stickler";
 
     private readonly AppModel model;
     private readonly IAsk ask;
@@ -62,7 +71,7 @@ public sealed class Uninstalling
             return; // Cancel: nothing is removed
         }
         var noticed = model.NoticeSerial;
-        if (!await model.UninstallAsync(all).ConfigureAwait(true))
+        if (!await windows.BusyAsync(strings.Text("Removing Stickler’s data…"), () => model.UninstallAsync(all)).ConfigureAwait(true))
         {
             // The core refused, or a folder could not be removed (its reason names the folder, so
             // it can be deleted by hand). A message to close, not a notice that fades: what was

@@ -767,7 +767,7 @@ def test_removing_everything_also_forgets_the_recent_songs(monkeypatch, tmp_path
 
 
 def test_a_removal_that_fails_says_why(monkeypatch, tmp_path, host):
-    from stickler_app import removal
+    from stickler_app import paths, removal, settings, setup
 
     _installed(monkeypatch)
 
@@ -778,6 +778,9 @@ def test_a_removal_that_fails_says_why(monkeypatch, tmp_path, host):
         raise OSError(16, "Device or resource busy")
 
     monkeypatch.setattr(removal, "remove", busy)
+    synced = []
+    monkeypatch.setenv("STICKLER_ADAPTER_SOURCES", str(tmp_path / "shipped"))
+    monkeypatch.setattr(setup, "sync_adapters", lambda source, root: synced.append(root))
     ctl = _made(host)
     assert not ctl.removing
     ctl.remove_models(False)
@@ -786,6 +789,9 @@ def test_a_removal_that_fails_says_why(monkeypatch, tmp_path, host):
     assert wait(lambda: host.notices())
     assert host.notices() == ["Could not remove everything: [Errno 16] Device or resource busy"]
     assert ctl.can_remove_models and not ctl.removing
+    # most of the models are gone all the same: their sources come back, the download is asked for
+    assert synced == [paths.adapters_root()]
+    assert not settings.load(settings.store_path()).setup_agreed
 
 
 def test_models_are_not_removed_while_something_runs(monkeypatch, tmp_path, host):

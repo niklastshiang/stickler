@@ -26,12 +26,27 @@ import sys
 from pathlib import Path
 
 APP_ADAPTERS = ("transcribers/adtof", "beats/beat_this", "separators/demucs")
+ADAPTER_FILES = ("pyproject.toml", "uv.lock", "run.py")
 PROGRAMS = ("bin/uv", "bin/ffmpeg", "bin/ffprobe", "python/bin/python3")
 WINDOWS_PROGRAMS = ("bin/uv.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "python/python.exe")
 OWN = ("uv", "ffmpeg", "stickler")  # licences handed over by the build, not found in a wheel
+# and for Windows: the player's library, the music font, what python-build-standalone links in
+WINDOWS_OWN = (*OWN, "naudio", "leipzig", "python-libraries")
 NEVER = (".venv", "weights", "__pycache__", ".pytest_cache", ".setup-done")
 NEVER_SUFFIXES = (".pyc", ".ckpt", ".pth", ".safetensors")
 NOTICES = ("LICENSE", "LICENCE", "THIRD-PARTY-NOTICES", "NOTICE")
+
+
+def app_packages(deps: Path) -> list[tuple[str, str]]:
+    """(name, version) of every NuGet package and runtime pack the Windows app's
+    `Stickler.deps.json` names."""
+    libraries = json.loads(deps.read_text(encoding="utf-8"))["libraries"]
+    found = []
+    for key, entry in sorted(libraries.items()):
+        if entry.get("type") in ("package", "runtimepack"):
+            name, _, version = key.removeprefix("runtimepack.").partition("/")
+            found.append((name, version))
+    return found
 
 
 def app_licences(deps: Path, packages: Path, notes: Path) -> list[str]:
@@ -41,12 +56,8 @@ def app_licences(deps: Path, packages: Path, notes: Path) -> list[str]:
     `Stickler.deps.json` names, from the NuGet folder it was restored into. A package that has
     only a licence link in its .nuspec gets a note with the link, written into `notes`; one
     with neither stops the build."""
-    libraries = json.loads(deps.read_text(encoding="utf-8"))["libraries"]
     pairs = []
-    for key, entry in sorted(libraries.items()):
-        if entry.get("type") not in ("package", "runtimepack"):
-            continue
-        name, _, version = key.removeprefix("runtimepack.").partition("/")
+    for name, version in app_packages(deps):
         folder = packages / name.lower() / version
         files = sorted(folder.iterdir()) if folder.is_dir() else []
         found = [p for p in files if p.is_file() and p.name.upper().startswith(NOTICES)]
@@ -246,8 +257,9 @@ def problems(core: Path, languages: list[str]) -> list[str]:
             found.append(f"cannot run: {program}")
     site = _site(core)
     wanted = [f"python/share/locale/{lang}/LC_MESSAGES/stickler.mo" for lang in languages]
-    wanted += [f"python/share/stickler/adapters/{a}/pyproject.toml" for a in APP_ADAPTERS]
-    wanted += [f"python/share/stickler/adapters/{a}/uv.lock" for a in APP_ADAPTERS]
+    wanted += [
+        f"python/share/stickler/adapters/{a}/{file}" for a in APP_ADAPTERS for file in ADAPTER_FILES
+    ]
     wanted.append("python/share/stickler/adapters/_common/pyproject.toml")
     found += [f"missing: {rel}" for rel in wanted if not (core / rel).is_file()]
     if site is None:
@@ -257,8 +269,15 @@ def problems(core: Path, languages: list[str]) -> list[str]:
         init = site / package / "__init__.py"
         if not init.is_file():
             found.append(f"missing: {init.relative_to(core).as_posix()}")
-    licensed = [name for name, _v, _i in _distributions(site) if name not in OWN]
-    for name in sorted({*licensed, *OWN, "python"}):
+    licensed = {name for name, _v, _i in _distributions(site)} | {*OWN, "python"}
+    if windows:  # the app next to the core carries its runtimes
+        licensed |= set(WINDOWS_OWN)
+        deps = core.parent / "Stickler.deps.json"
+        if deps.is_file():
+            licensed |= {name.lower() for name, _version in app_packages(deps)}
+        else:
+            found.append(f"missing: {deps.name} next to {core.name}")
+    for name in sorted(licensed):
         folder = core / "licenses" / name
         if not folder.is_dir() or not any(folder.iterdir()):
             found.append(f"missing: licenses/{name} (no licence file)")

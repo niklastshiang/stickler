@@ -3,10 +3,13 @@
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
 import pytest
+
+from stickler_app import removal
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("winstrings", ROOT / "scripts" / "winstrings.py")
@@ -151,6 +154,23 @@ def test_every_language_has_an_inno_name_and_the_script_includes_the_messages():
     for name in winstrings.INNO_LANGUAGES.values():
         assert f'Name: "{name}"' in script
     assert '#include "Messages.iss"' in script
+
+
+def test_the_uninstaller_names_only_what_was_to_go(tmp_path):
+    """Review of 2026-12-07: after a removal that failed it told the reader to delete all of
+    Stickler's folder, also when they had chosen to keep their settings and corrections."""
+    script = (ROOT / "win" / "installer" / "Stickler.iss").read_text(encoding="utf-8")
+    both = re.search(
+        r"if RemoveEverything then\s+Result := (Still.+)\s+else\s+Result := (Still.+);", script
+    )
+    env = {"STICKLER_PACKAGED": "windows", "LOCALAPPDATA": str(tmp_path)}
+    for named, everything in zip(both.groups(), (True, False), strict=True):
+        folders = [
+            tmp_path.joinpath("Stickler", *name.split("\\"))
+            for name in re.findall(r"Still\('([^']+)'\)", named)
+        ]
+        assert folders == removal.targets(env, everything=everything)
+    assert "[NotRemoved()]" in script and script.count("'DataNotRemoved'") == 1
 
 
 def test_the_installers_box_writes_settings_the_app_reads(tmp_path):

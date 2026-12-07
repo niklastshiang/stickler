@@ -365,6 +365,7 @@ class Bridge:
         self._outbox = Outbox()
         self._seq = 0
         self.controller: controller.Controller | None = None
+        self._uninstalled = False  # Stickler's folders are gone: only `quit` is answered
         self.update_opener: updates.Opener = urllib.request.urlopen  # tests script it
         self._commands: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "start": self._start,
@@ -458,6 +459,8 @@ class Bridge:
             self._reply_error(ident, "unknown_command", message)
             return None
         try:
+            if self._uninstalled and name != "quit":
+                raise _not_now()
             extra = handler(command)
         except CommandError as exc:
             self._reply_error(ident, exc.code, exc.message)
@@ -708,15 +711,21 @@ class Bridge:
     def _uninstall(self, everything: bool) -> dict[str, Any]:
         """Removes Stickler's folders before it replies, so the Mac app quits only once they
         are gone (it moves its own bundle to the Bin itself). Not while something runs, and not
-        from the checkout."""
-        if not self._ctl.can_remove_models:
+        from the checkout. The song is closed first: the removal can take minutes, and nothing
+        may be played, corrected or saved meanwhile. Once the folders are gone only `quit` is
+        answered: a command sent during the removal would write the settings again."""
+        if not self._ctl.begin_uninstall():
             raise _not_now()
         try:
             uninstall.remove(uninstall.plan(keep_settings=not everything))
+            self._uninstalled = True
         except OSError as exc:  # the reason names the folder, so it can be deleted by hand
             reason = f"{exc.strerror}: {exc.filename}" if exc.filename else str(exc)
             text = _("Stickler could not be uninstalled: {reason}").format(reason=reason)
             raise CommandError("not_removed", text) from exc
+        finally:
+            if not self._uninstalled:
+                self._ctl.end_uninstall()
         return {}
 
     def _removal_sizes(self, _command: dict[str, Any]) -> dict[str, Any]:

@@ -2837,26 +2837,25 @@
         }
       }
     },
-    "Not all of Stickler’s data could be removed. You can delete the folder yourself: %1$@" : {
-      "comment" : "Translators: Windows uninstaller, when a file of Stickler's could not be deleted (it is in use); {folder} is the folder under AppData",
+    "Not all of Stickler’s data could be removed. You can delete what is left yourself: %1$@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht alle Daten von Stickler ließen sich entfernen. Du kannst diesen Ordner selbst löschen: %1$@"
+            "value" : "Nicht alle Daten von Stickler ließen sich entfernen. Was übrig ist, kannst du selbst löschen: %1$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron quitar todos los datos de Stickler. Puedes borrar esta carpeta tú mismo: %1$@"
+            "value" : "No se pudieron quitar todos los datos de Stickler. Puedes borrar tú mismo lo que queda: %1$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certaines données de Stickler n’ont pas pu être supprimées. Vous pouvez supprimer le dossier vous-même : %1$@"
+            "value" : "Certaines données de Stickler n’ont pas pu être supprimées. Vous pouvez supprimer vous-même ce qui reste : %1$@"
           }
         }
       }
@@ -3736,6 +3735,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer le Flatpak"
+          }
+        }
+      }
+    },
+    "Removing Stickler’s data…" : {
+      "comment" : "Translators: Windows app, beside a turning ring after \"Uninstall\" was chosen, until the models and the other files are deleted (up to a few minutes)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Daten von Stickler werden entfernt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitando los datos de Stickler…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression des données de Stickler…"
           }
         }
       }

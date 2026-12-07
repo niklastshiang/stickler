@@ -150,6 +150,49 @@ def test_a_folder_that_is_itself_a_link_is_refused_and_nothing_inside_it_goes(tm
     removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows
 
 
+def _in_use(monkeypatch, name):
+    """Files of this name cannot be deleted, as one another program has open on Windows."""
+    unlink = os.unlink
+
+    def refused(path, *args, **kwargs):
+        if Path(path).name == name:
+            raise PermissionError(13, "in use", str(path))
+        unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "unlink", refused)
+
+
+def test_one_file_in_use_keeps_nothing_else_and_is_the_one_named(tmp_path, monkeypatch):
+    """Review of 2026-12-07: the first locked file stopped the removal, and the Windows
+    uninstaller then removed the program: up to 2.5 GB stayed with nothing to remove them."""
+    adapters, cache = tmp_path / "data" / "adapters", tmp_path / "cache"
+    for file in ("a/locked.bin", "a/z.bin", "b/c/w.bin"):
+        (adapters / file).parent.mkdir(parents=True, exist_ok=True)
+        (adapters / file).write_bytes(b"x")
+    (cache / "results").mkdir(parents=True)
+    (cache / "results" / "s.json").write_bytes(b"x")
+    with monkeypatch.context() as patch:
+        _in_use(patch, "locked.bin")
+        with pytest.raises(PermissionError) as error:
+            removal.remove([adapters, cache])
+    assert error.value.filename == str(adapters / "a" / "locked.bin")
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == [adapters / "a" / "locked.bin"]
+    assert not cache.exists()
+    removal.remove([adapters, cache])  # no longer in use: the next try ends it
+    assert not adapters.exists()
+
+
+def test_a_link_that_cannot_be_deleted_keeps_nothing_else(tmp_path, monkeypatch):
+    python, outside = _uv_python(tmp_path)
+    with monkeypatch.context() as patch:
+        _in_use(patch, "songs")
+        with pytest.raises(PermissionError):
+            removal.remove([python])
+    assert [p.name for p in python.iterdir()] == ["songs"]
+    assert (outside / "song.flac").read_bytes() == b"x" * 5000
+    removal.remove([python])  # pytest's own cleanup would leave the junctions on Windows
+
+
 def test_the_size_counts_no_link_and_no_missing_folder(tmp_path):
     python, _outside = _uv_python(tmp_path)
     assert removal.size([python, tmp_path / "gone"]) == 100

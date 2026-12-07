@@ -95,18 +95,22 @@ def _core(root: Path) -> Path:
     _file(site / "verovio-6.4.1.dist-info" / "licenses" / "COPYING.LESSER", "LGPL")
     _file(core / "python" / "lib" / "python3.14" / "LICENSE.txt", "PSF")
     share = core / "python" / "share"
-    for adapter in tools.APP_ADAPTERS:
-        _file(share / "stickler" / "adapters" / adapter / "pyproject.toml")
-        _file(share / "stickler" / "adapters" / adapter / "uv.lock")
-    _file(share / "stickler" / "adapters" / "_common" / "pyproject.toml")
-    for language in ("de", "es"):
-        _file(share / "locale" / language / "LC_MESSAGES" / "stickler.mo")
+    _shared(share)
     return core
 
 
-def _licensed(core: Path, tmp_path: Path) -> None:
+def _shared(share: Path) -> None:
+    for adapter in tools.APP_ADAPTERS:
+        for file in tools.ADAPTER_FILES:
+            _file(share / "stickler" / "adapters" / adapter / file)
+    _file(share / "stickler" / "adapters" / "_common" / "pyproject.toml")
+    for language in ("de", "es"):
+        _file(share / "locale" / language / "LC_MESSAGES" / "stickler.mo")
+
+
+def _licensed(core: Path, tmp_path: Path, names: tuple[str, ...] = tools.OWN) -> None:
     extra = {}
-    for name in ("uv", "ffmpeg", "stickler"):
+    for name in names:
         _file(tmp_path / f"{name}-LICENSE", name)
         extra[name] = [tmp_path / f"{name}-LICENSE"]
     tools.collect_licenses(core, extra)
@@ -280,8 +284,8 @@ def test_uv_is_one_version_in_every_package_and_every_download_is_pinned():
 def test_the_check_names_files_the_repository_really_has():
     """The check once asked for a file that never existed and failed every build."""
     for adapter in tools.APP_ADAPTERS:
-        assert (ROOT / "adapters" / adapter / "pyproject.toml").is_file()
-        assert (ROOT / "adapters" / adapter / "uv.lock").is_file()
+        for file in tools.ADAPTER_FILES:
+            assert (ROOT / "adapters" / adapter / file).is_file()
     assert (ROOT / "adapters" / "_common" / "pyproject.toml").is_file()
 
 
@@ -299,19 +303,24 @@ def _windows_core(root: Path) -> Path:
     _file(site / "numpy-2.5.4.dist-info" / "LICENSE.txt", "BSD")
     _file(core / "python" / "LICENSE.txt", "PSF")  # next to python.exe, not in Lib
     share = core / "python" / "share"
-    for adapter in tools.APP_ADAPTERS:
-        _file(share / "stickler" / "adapters" / adapter / "pyproject.toml")
-        _file(share / "stickler" / "adapters" / adapter / "uv.lock")
-    _file(share / "stickler" / "adapters" / "_common" / "pyproject.toml")
-    for language in ("de", "es"):
-        _file(share / "locale" / language / "LC_MESSAGES" / "stickler.mo")
+    _shared(share)
+    libraries = {
+        "Stickler/1.0.0": {"type": "project"},
+        "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.15": {"type": "runtimepack"},
+        "Microsoft.WindowsAppSDK.WinUI/2.7.0": {"type": "package"},
+    }
+    _file(root / "Stickler.deps.json", json.dumps({"libraries": libraries}))
     return core
+
+
+RUNTIMES = ("microsoft.netcore.app.runtime.win-x64", "microsoft.windowsappsdk.winui")
+WINDOWS_LICENCES = (*tools.WINDOWS_OWN, *RUNTIMES)
 
 
 def test_a_complete_windows_core_passes_without_executable_bits(tmp_path):
     core = _windows_core(tmp_path)
     assert tools.is_windows(core) and not tools.is_windows(_core(tmp_path / "mac"))
-    _licensed(core, tmp_path)
+    _licensed(core, tmp_path, WINDOWS_LICENCES)
     assert (core / "licenses" / "python" / "LICENSE.txt").read_text(encoding="utf-8") == "PSF"
     assert tools.problems(core, languages=["de", "es"]) == []
 
@@ -324,14 +333,43 @@ def test_a_complete_windows_core_passes_without_executable_bits(tmp_path):
         "python/python.exe",
         "python/Lib/site-packages/stickler/__init__.py",
         "python/share/stickler/adapters/beats/beat_this/uv.lock",
+        "python/share/stickler/adapters/separators/demucs/run.py",
     ],
 )
 def test_a_missing_part_of_the_windows_core_is_named(tmp_path, missing):
     core = _windows_core(tmp_path)
-    _licensed(core, tmp_path)
+    _licensed(core, tmp_path, WINDOWS_LICENCES)
     (core / missing).unlink()
     found = tools.problems(core, languages=["de", "es"])
     assert found and any(missing in line for line in found), found
+
+
+# without Stickler's own the collecting stops already (its package has no licence file)
+@pytest.mark.parametrize("missing", [name for name in WINDOWS_LICENCES if name != "stickler"])
+def test_a_licence_missing_from_the_windows_installer_is_named(tmp_path, missing):
+    """Review of 2026-12-07: without one licence of the app's runtimes, its player or its font
+    the check still passed, and the music font's was never shipped."""
+    core = _windows_core(tmp_path)
+    _licensed(core, tmp_path, tuple(name for name in WINDOWS_LICENCES if name != missing))
+    found = tools.problems(core, languages=["de", "es"])
+    assert found == [f"missing: licenses/{missing} (no licence file)"]
+
+
+def test_a_windows_core_without_the_app_next_to_it_is_named(tmp_path):
+    core = _windows_core(tmp_path)
+    _licensed(core, tmp_path, WINDOWS_LICENCES)
+    (tmp_path / "Stickler.deps.json").unlink()
+    assert tools.problems(core, languages=[]) == ["missing: Stickler.deps.json next to core"]
+
+
+def test_the_windows_build_hands_over_every_licence_and_stops_without_one():
+    script = (ROOT / "scripts" / "win_bundle.sh").read_text(encoding="utf-8")
+    for name in tools.WINDOWS_OWN:
+        assert f'"{name}=' in script, name
+    assert not re.search(r"< <\(\s*tool", script)  # bash ignores how such a command ends
+    libraries = re.search(r'^PYTHON_LIBRARIES="\n(.+?)\n"$', script, re.M | re.S).group(1)
+    assert all(re.fullmatch(r"[a-z0-9-]+ [0-9a-f]{64}", row) for row in libraries.split("\n"))
+    assert {"openssl-3", "libffi", "sqlite"} <= {row.split()[0] for row in libraries.split("\n")}
 
 
 def test_a_windows_core_without_packages_is_named(tmp_path):

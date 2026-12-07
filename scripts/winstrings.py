@@ -59,8 +59,8 @@ INSTALLER_TEXTS = (
         "CustomMessages",
         "DataNotRemoved",
         (
-            "Not all of Stickler’s data could be removed. You can delete the folder yourself: "
-            "{folder}",
+            "Not all of Stickler’s data could be removed. You can delete what is left yourself: "
+            "{folders}",
         ),
     ),
 )

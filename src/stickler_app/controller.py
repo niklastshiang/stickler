@@ -328,26 +328,29 @@ class Controller:
             chosen = removal.targets(everything=everything)
 
             def remove() -> None:
-                removal.remove(chosen)
-                shipped = paths.adapter_sources()
-                if shipped is not None:  # the models' sources went too; without them no song runs
-                    setup.sync_adapters(shipped, paths.adapters_root())
+                try:
+                    removal.remove(chosen)
+                finally:  # an error leaves only what could not be deleted
+                    shipped = paths.adapter_sources()
+                    if shipped is not None:  # the models' sources went too; no song runs without
+                        setup.sync_adapters(shipped, paths.adapters_root())
 
-            def done(_result: None) -> None:
+            def ended(text: str) -> None:
                 self._removing = False
                 if everything:
-                    self._recent = []
-                    self._post(RecentChanged(()))
+                    self._recent = recent.load(self._recent_store)
+                    self._post(RecentChanged(tuple(self._recent)))
                 else:
                     with contextlib.suppress(OSError):  # asks again before the next download
                         settings.update(settings.store_path(), setup_agreed=False)
                 self._set(session.Empty())
-                self._notice(_("The downloaded models are removed"))
+                self._notice(text)
+
+            def done(_result: None) -> None:
+                ended(_("The downloaded models are removed"))
 
             def failed(exc: BaseException) -> None:
-                self._removing = False
-                self._set(session.Empty())
-                self._notice(_("Could not remove everything: {reason}").format(reason=exc))
+                ended(_("Could not remove everything: {reason}").format(reason=exc))
 
             self._run(remove, done, failed)
             return True
@@ -367,10 +370,10 @@ class Controller:
 
     def end_uninstall(self) -> None:
         """The uninstall did not happen (a cancelled password prompt, an error): the app goes
-        on."""
+        on. The state is the same, what the user can do is not: it is sent again."""
         with self._lock:
             self._removing = False
-            self._set(self._state)
+            self._post(Changed(self._state))
 
     # Back Up… and Restore Backup… (SPEC.md "Release 10 (proposed): keep and remove", scope A)
 

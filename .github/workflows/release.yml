@@ -319,7 +319,7 @@ jobs:
           $env:UV_OFFLINE = '1'; $env:HF_HUB_OFFLINE = '1'; $env:HTTPS_PROXY = 'http://127.0.0.1:9'; $env:HTTP_PROXY = 'http://127.0.0.1:9'
           $saved = $env:PATH
           $env:PATH = "$core\bin;$env:SystemRoot\System32;$env:SystemRoot"
-          $out = '{"id": 1, "cmd": "settings"}', '{"id": 2, "cmd": "quit"}' | & "$core\python\python.exe" -I -B -m stickler_app.bridge
+          $out = '{"id": 1, "cmd": "settings"}', '{"id": 2, "cmd": "quit"}' | & "$core\python\python.exe" -I -X utf8 -m stickler_app.bridge
           $out | Write-Host
           Check 'the core says hello in German' (($out -match '"event": "hello"') -and ($out -match '"language": "de"'))
           Check 'the core answers' ($out -match '"id": 1, "ok": true')
@@ -333,14 +333,29 @@ jobs:
           print("engraved", len(pages[0].svg), "bytes,", len(pages[0].bars), "bars")
           '@
           Check 'the installed core engraves' ($LASTEXITCODE -eq 0)
-          & "$core\bin\uv.exe" --version
-          & "$core\bin\ffprobe.exe" -version | Select-Object -First 1
+          foreach ($program in @('uv', '--version'), @('ffmpeg', '-version'), @('ffprobe', '-version')) {
+            $said = & "$core\bin\$($program[0]).exe" $program[1]
+            Check "it runs: $($said | Select-Object -First 1)" ($LASTEXITCODE -eq 0)
+          }
           $env:PATH = $saved
+          foreach ($licence in 'leipzig\OFL.txt', 'python-libraries\LICENSE.openssl-3.txt', 'naudio\NAudio-LICENSE.txt') {
+            Check "the licence $licence" (Test-Path "$core\licenses\$licence")
+          }
+          $versions = (Get-Item $setup), (Get-Item "$app\Stickler.exe") | ForEach-Object { "$($_.VersionInfo.ProductName) $($_.VersionInfo.ProductVersion)".Trim() }
+          Check "one product and version in the installer and the app: $($versions -join ', ')" (
+            $versions[0] -eq $versions[1] -and $versions[1] -eq "Stickler $version.0.0.0")
 
-          # the app starts its own core and shows its window (the consent: no models here)
+          # the app starts its own core and shows its window (the consent: no models here); the
+          # variables set above are the app's to set
+          Remove-Item Env:STICKLER_PACKAGED, Env:LANGUAGE, Env:PYTHONUTF8
           $run = Start-Process (Join-Path $app 'Stickler.exe') -PassThru
           Start-Sleep -Seconds 20
           Check "the app still runs after 20 s (it ended with: $(if ($run.HasExited) { $run.ExitCode } else { 'nothing' }))" (-not $run.HasExited)
+          $run.Refresh()
+          Check "its window: $($run.MainWindowTitle)" ($run.MainWindowHandle -ne [IntPtr]::Zero)
+          # the installer and the uninstaller see by it that Stickler runs (AppMutex)
+          function Running { $held = $null; $is = [Threading.Mutex]::TryOpenExisting('ng.tshia.Stickler', [ref]$held); if ($held) { $held.Dispose() }; $is }
+          Check 'the running app holds its mutex' (Running)
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
@@ -350,8 +365,14 @@ jobs:
           $bitmap.Save("$env:RUNNER_TEMP\screens\installed-app.png")
           $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($run.Id)" | Select-Object -ExpandProperty Name
           Check "the app started its core: $($children -join ', ')" ($children -contains 'python.exe')
-          $run.CloseMainWindow() | Out-Null
-          if (-not $run.WaitForExit(15000)) { Stop-Process -Id $run.Id -Force }
+          # an uninstall beside the running app waits for it, then stops and removes nothing
+          $p = Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\uninstall-running.log" -Wait -PassThru
+          Start-Sleep -Seconds 30 # it goes on from a copy in TEMP
+          Check "the uninstaller leaves a running Stickler alone (exit code $($p.ExitCode))" (
+            (Test-Path "$app\Stickler.exe") -and (Test-Path "$core\python\python.exe") -and (Test-Path $key) -and -not $run.HasExited)
+          Check 'the window closes' ($run.CloseMainWindow())
+          Check 'the app ends by itself' ($run.WaitForExit(15000))
+          Check 'and lets its mutex go' (-not (Running))
 
           # the uninstaller's removal of the data (as with the box ticked), then a silent
           # uninstall: the program, its entries and WebView2's folder go, kept data stays
@@ -359,7 +380,7 @@ jobs:
           Set-Content "$data\config\settings.json" '{}'
           & "$core\python\python.exe" -I -m stickler_app.uninstall --everything
           Check 'the core removed its folders' (($LASTEXITCODE -eq 0) -and -not (Test-Path "$data\data") -and -not (Test-Path "$data\config") -and -not (Test-Path "$data\cache"))
-          New-Item -ItemType Directory -Force "$data\config" | Out-Null
+          New-Item -ItemType Directory -Force "$data\config", "$data\data\adapters\x", "$data\cache\results" | Out-Null
           Set-Content "$data\config\settings.json" '{}'
           $p = Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\uninstall.log" -Wait -PassThru
           Check "the uninstaller's exit code 0 ($($p.ExitCode))" ($p.ExitCode -eq 0)
@@ -368,11 +389,11 @@ jobs:
           Check 'the Settings > Apps entry is gone' (-not (Test-Path $key))
           Check 'the Start menu entry and the desktop icon are gone' (-not (Test-Path $menu) -and -not (Test-Path $desktop))
           Check "WebView2's folder is gone" (-not (Test-Path "$data\WebView2"))
-          Check 'a silent uninstall keeps the settings' (Test-Path "$data\config\settings.json")
+          Check 'a silent uninstall keeps the data' ((Test-Path "$data\config\settings.json") -and (Test-Path "$data\data\adapters\x") -and (Test-Path "$data\cache\results"))
       - name: The logs
         if: always()
         run: |
-          for log in install uninstall; do
+          for log in install uninstall-running uninstall; do
             echo "== $log"; cat "$RUNNER_TEMP/$log.log" 2>/dev/null | tail -n 40 || true
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -407,6 +428,7 @@ jobs:
           $p = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\refused.log" -Wait -PassThru
           Get-Content "$env:RUNNER_TEMP\refused.log" -ErrorAction SilentlyContinue | Select-Object -Last 15
           if ($p.ExitCode -eq 0) { throw 'installed on build 20348' }
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\refused.log" -SimpleMatch 'Stickler needs Windows 11' -Quiet)) { throw 'refused without its message' }
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Stickler')) { throw 'wrote the program folder' }
           "### Refused below Windows 11 (exit code $($p.ExitCode))" >> $env:GITHUB_STEP_SUMMARY
 

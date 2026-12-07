@@ -58,8 +58,14 @@ TEXTS = (
     # (the default) keeps them, so a new install picks up where the user left off
     N_("Also remove your settings, recent songs and corrections?"),
     # Translators: Windows uninstaller, when a file of Stickler's could not be deleted (it is
-    # in use); {folder} is the folder under AppData
-    N_("Not all of Stickler’s data could be removed. You can delete the folder yourself: {folder}"),
+    # in use); {folders} is one or more folders under AppData, each on a line of its own
+    N_(
+        "Not all of Stickler’s data could be removed. You can delete what is left yourself: "
+        "{folders}"
+    ),
+    # Translators: Windows app, beside a turning ring after "Uninstall" was chosen, until the
+    # models and the other files are deleted (up to a few minutes)
+    N_("Removing Stickler’s data…"),
     # Translators: Windows app, after "Uninstall Stickler…" removed the data but Windows (or an
     # antivirus) did not let the uninstaller start; Settings › Apps is Windows' own page
     N_("Stickler’s data is removed. Remove the program later in Settings › Apps."),

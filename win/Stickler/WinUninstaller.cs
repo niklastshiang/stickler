@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Stickler.Core;
@@ -29,6 +30,30 @@ internal sealed class WinUninstaller(Window window, Strings strings) : IUninstal
         catch (Win32Exception)
         {
             return false; // refused: an antivirus holding back a new program ("Access denied")
+        }
+    }
+
+    public async Task<bool> BusyAsync(string text, Func<Task<bool>> work)
+    {
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        content.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
+        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        var dialog = new ContentDialog { XamlRoot = window.Content.XamlRoot, Title = "Stickler", Content = content };
+        var done = false;
+        dialog.Closing += (_, args) => args.Cancel = !done; // Escape
+        void Stay(AppWindow sender, AppWindowClosingEventArgs args) => args.Cancel = true;
+        window.AppWindow.Closing += Stay; // closing the window would end the core halfway
+        var shown = dialog.ShowAsync().AsTask();
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            done = true;
+            window.AppWindow.Closing -= Stay;
+            dialog.Hide();
+            await shown; // only one dialog at a time: a message may follow
         }
     }
 

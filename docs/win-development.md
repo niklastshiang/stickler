@@ -180,5 +180,8 @@ Its texts beyond Inno's own (the Windows 10 message, the uninstaller's two quest
    `spike-log.txt` and `spike-out` there are no Stickler files: delete them by hand first.)
 4. **File › Stickler deinstallieren …** in the app does the same with its box; the app ends,
    and the program goes a moment later (if Panda holds the uninstaller back, the app says
-   where to remove it later).
+   where to remove it later). While the data goes, "Die Daten von Stickler werden entfernt …"
+   stands over the window, and neither Escape nor the window's X closes it (since 2026-12-07).
 5. Help › Licences opens the installed licences folder.
+6. With Stickler open, the uninstall from Settings › Apps and a newer installer both ask to close
+   it first (since 2026-12-07; up to release 15 neither noticed).

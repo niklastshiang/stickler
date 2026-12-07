@@ -59,14 +59,28 @@ def remove(folders: list[Path]) -> None:
     so uv's junction `cpython-3.14-…` outlived the Python folder it points to, and on Windows
     with an antivirus such a junction could no longer be opened, not even to delete it; the
     removal stopped with "directory not empty" and left most of Stickler's data (found
-    2026-11-30 on the owner's PC)."""
+    2026-11-30 on the owner's PC).
+
+    What cannot be deleted (a file another program has open) does not keep the rest: all that
+    can go goes, in every folder, and then the first error is raised. The Windows uninstaller
+    removes the program afterwards either way, so nothing could try again."""
+    errors: list[OSError] = []
+
+    def kept(_call: object, path: str, exc: BaseException) -> None:
+        if not isinstance(exc, OSError):
+            raise exc
+        exc.filename = path  # the whole path: rmtree may have worked with the name alone
+        errors.append(exc)
+
     for folder in folders:
         if folder.exists():
             # a folder that is itself a link (moved elsewhere and linked back): nothing inside
             # it is touched, and rmtree refuses it as before
             if not (folder.is_symlink() or folder.is_junction()):
-                _remove_links(str(folder))
-            shutil.rmtree(folder)
+                _remove_links(str(folder), errors)
+            shutil.rmtree(folder, onexc=kept)
+    if errors:
+        raise errors[0]
 
 
 def _entries(folder: str) -> list[os.DirEntry[str]]:
@@ -83,9 +97,12 @@ def _is_link(entry: os.DirEntry[str]) -> bool:
     return entry.is_symlink() or entry.is_junction()
 
 
-def _remove_links(folder: str) -> None:
+def _remove_links(folder: str, errors: list[OSError]) -> None:
     for entry in _entries(folder):
         if _is_link(entry):
-            os.unlink(entry.path)  # on Windows also a junction or a link to a folder
+            try:
+                os.unlink(entry.path)  # on Windows also a junction or a link to a folder
+            except OSError as exc:
+                errors.append(exc)
         elif entry.is_dir(follow_symlinks=False):
-            _remove_links(entry.path)
+            _remove_links(entry.path, errors)

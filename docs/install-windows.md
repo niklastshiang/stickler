@@ -1,16 +1,15 @@
 # Installing Stickler on Windows
 
 You need Windows 11 on a PC with an Intel or AMD processor (x64), and about 4 GB free for the
-models. No administrator rights are needed, and nothing else is installed: Stickler brings what
-it needs along.
+models. No administrator rights are needed, and Stickler brings what it needs along, except
+for a runtime of Microsoft's that many PCs have already (see [The first start](#the-first-start)).
 
-The same steps on the website: <https://stickler.tshia.ng/install-windows.html> (online with
-release 11).
+The same steps on the website: <https://stickler.tshia.ng/install-windows.html>.
 
 Windows warns before the first start, because Stickler's installer is not signed yet: signing
 costs developers a yearly fee, and Stickler is free. A free signature for open-source projects
-is applied for (SignPath Foundation); until then, the steps below are Windows' own way to start
-a program it does not know yet. Microsoft describes the warning on its page
+(SignPath Foundation) is planned; until then, the steps below are Windows' own way to start a
+program it does not know yet. Microsoft describes the warning on its page
 [SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
 ## Step by step
@@ -29,9 +28,10 @@ a program it does not know yet. Microsoft describes the warning on its page
 
 3. **Install**
 
-   The installer is in the language of Windows. Choose **Install**; it asks for no folder and
-   no password, and puts Stickler under your own user only
-   (`%LOCALAPPDATA%\Programs\Stickler`). At the end, **Start Stickler** is ticked: choose
+   The installer is in the language of Windows. The first time it shows one box, **Check for
+   updates at every start**: leave it ticked or not, then choose **Next**. Choose **Install**; it
+   asks for no folder and no password, and puts Stickler under your own user only
+   (`%LOCALAPPDATA%\Programs\Stickler`). At the end, **Launch Stickler** is ticked: choose
    **Finish**.
 
 Stickler is now in the Start menu and on the desktop.
@@ -42,6 +42,10 @@ Stickler needs trained models to hear the drums. It shows which ones, their lice
 their size, and downloads them only after you agree. After that it works without the
 internet; your songs stay on your PC. The first export of a drum track asks once more, for one
 more model.
+
+If Stickler says that it needs **Microsoft's Visual C++ Redistributable**, your PC lacks a runtime
+the models need. Choose **Download from Microsoft**, install it (this one asks for administrator
+rights; on a company PC, ask your IT department) and start Stickler again.
 
 ## When Windows or the antivirus says no
 

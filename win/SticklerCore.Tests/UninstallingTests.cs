@@ -13,6 +13,14 @@ internal sealed class FakeUninstaller : IUninstaller
         return Starts;
     }
 
+    public async Task<bool> BusyAsync(string text, Func<Task<bool>> work)
+    {
+        Done.Add($"busy {text}");
+        var done = await work();
+        Done.Add("no longer busy");
+        return done;
+    }
+
     public Task TellAsync(string text)
     {
         Done.Add($"tell {text}");
@@ -30,6 +38,8 @@ public sealed class UninstallingTests
         "\"ok\": true, \"keep\": 2213000000, \"everything\": 2213400000, "
         + "\"keep_text\": \"This removes Stickler and frees 2.2 GB. Your songs and exports stay.\", \"everything_text\": \"E\"";
 
+    private static readonly string[] Removing = ["busy Removing Stickler’s data…", "no longer busy"];
+
     private readonly FakeCore core = new();
     private readonly FakeAsk ask = new();
     private readonly FakeUninstaller windows = new();
@@ -41,6 +51,8 @@ public sealed class UninstallingTests
     {
         model = new AppModel(["en"], _ => core, work => work());
         model.Launch();
+        // `start` is sent beside the test: a command of the test's could come first (seen 2026-12-07)
+        Assert.IsTrue(SpinWait.SpinUntil(() => core.Sent.Count == 1, TimeSpan.FromSeconds(10)));
         uninstalling = new Uninstalling(model, ask, windows, Strings.English);
         core.Answer("uninstall_sizes", Sizes);
     }
@@ -59,7 +71,7 @@ public sealed class UninstallingTests
             new List<string> { Command.UninstallSizes.Line(0), Command.Uninstall(false).Line(0) },
             SentAfterStart.ToList());
         Assert.AreEqual(3.0, core.QuitWith); // the core is stopped before the uninstaller starts
-        CollectionAssert.AreEqual(new List<string> { "start uninstaller", "exit" }, windows.Done);
+        CollectionAssert.AreEqual(new List<string>([.. Removing, "start uninstaller", "exit"]), windows.Done);
     }
 
     [TestMethod]
@@ -86,7 +98,7 @@ public sealed class UninstallingTests
         core.Answer("uninstall", "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"Not now.\"}");
         await uninstalling.RunAsync();
         Assert.IsNull(core.QuitWith);
-        CollectionAssert.AreEqual(new List<string> { "tell Not now." }, windows.Done);
+        CollectionAssert.AreEqual(new List<string>([.. Removing, "tell Not now."]), windows.Done);
         Assert.IsNull(model.Notice); // said once, in the message to close
         windows.Done.Clear();
         core.Answer("uninstall_sizes", "not running");
@@ -101,7 +113,7 @@ public sealed class UninstallingTests
         core.Answer("uninstall", "not running");
         await uninstalling.RunAsync();
         Assert.IsNull(core.QuitWith);
-        Assert.IsEmpty(windows.Done);
+        CollectionAssert.AreEqual(Removing, windows.Done);
         Assert.AreEqual("The correction did not work: boom", model.Notice?.Text);
     }
 
@@ -113,7 +125,7 @@ public sealed class UninstallingTests
         await uninstalling.RunAsync();
         Assert.IsNull(core.QuitWith); // the program stays: its uninstaller would not remove the rest
         CollectionAssert.AreEqual(
-            new List<string> { "tell Stickler could not be uninstalled: The directory is not empty: C:\\Users\\me\\AppData\\Local\\Stickler\\data\\python" },
+            new List<string>([.. Removing, "tell Stickler could not be uninstalled: The directory is not empty: C:\\Users\\me\\AppData\\Local\\Stickler\\data\\python"]),
             windows.Done);
     }
 
@@ -123,13 +135,26 @@ public sealed class UninstallingTests
         windows.Starts = false;
         await uninstalling.RunAsync();
         CollectionAssert.AreEqual(
-            new List<string>
-            {
+            new List<string>([
+                .. Removing,
                 "start uninstaller",
                 "tell Stickler’s data is removed. Remove the program later in Settings › Apps.",
                 "exit",
-            },
+            ]),
             windows.Done);
+    }
+
+    /// <summary>One name on both sides, and a mutex made with the app: as a static member nobody
+    /// read, it was never made (review of 2026-12-07). That it is there while the app runs, the
+    /// release workflow's start test checks.</summary>
+    [TestMethod]
+    public void TheInstallerWaitsForTheMutexTheAppHolds()
+    {
+        var script = File.ReadAllText(Path.Combine(Repo.Root, "win", "installer", "Stickler.iss"));
+        Assert.Contains($"\nAppMutex={Uninstalling.RunningMutex}", script);
+        Assert.Contains($"CheckForMutexes('{Uninstalling.RunningMutex}')", script);
+        var app = File.ReadAllText(Path.Combine(Repo.Root, "win", "Stickler", "App.xaml.cs"));
+        Assert.Contains("internal Mutex Running { get; } = new(false, Uninstalling.RunningMutex);", app);
     }
 
     [TestMethod]

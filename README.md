@@ -100,7 +100,7 @@ before the download; some are for non-commercial use only (see [`> LICENSE`](#-l
 | Download on first start | about 2.2 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
 | First drum-track export | about 1.2 GB more (Demucs) |
 | Memory | about 1 GB while a song is analysed |
-| Also needed | nothing: no Python, `uv` or ffmpeg to install; the Flatpak takes the GNOME 51 runtime from Flathub, the `.deb` and `.rpm` take Python, GTK and ffmpeg from the system |
+| Also needed | no Python, `uv` or ffmpeg to install; on Windows Microsoft's Visual C++ Redistributable, if the PC lacks it (the app says so and links it); the Flatpak takes the GNOME 51 runtime from Flathub, the `.deb` and `.rpm` take Python, GTK and ffmpeg from the system |
 
 More on disk, memory and time: [requirements](docs/requirements.md).
 
@@ -608,7 +608,7 @@ scripts/check.sh task
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test`, also in the workflow `check` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
 | `mac_tests` | The Mac app's: `SticklerCore` (139, `swift test`, on Linux and macOS) and the app with its screenshots (105), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (230) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `win_tests` | The Windows app's: `SticklerCore` (231) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 

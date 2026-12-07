@@ -5088,9 +5088,11 @@ then a development build's only.
      Mac's (tests, `idlelib`, `tkinter`, `ensurepip`, headers, pip, the entry-point `.exe`
      files that hold the build's paths); the `.mo` files built from `po/` and the Leipzig
      font as on the Mac;
-   - `core\python\share\stickler\adapters\`: the sources of ADTOF, Beat This!, Demucs and
-     `_common` with their locks (tracked files only), never environments or weights;
-   - `core\licenses\`: Stickler's, uv's, ffmpeg's, Python's and the wheels' licences, and those
+   - `core\python\share\stickler\adapters\`: the adapters' sources with their locks (every
+     tracked file of `adapters/`, as in the other packages; the app uses ADTOF, Beat This! and
+     Demucs), never environments or weights;
+   - `core\licenses\`: Stickler's, uv's, ffmpeg's, the music font's, Python's and the wheels'
+     licences, those of the libraries linked into Python (OpenSSL, libffi, SQLite, …), and those
      of the app's runtimes (.NET, the Windows App SDK and what it pulls in, the Windows SDK's
      projection, WebView2's loader: each NuGet package `Stickler.deps.json` names, a link where
      the package has only a link); Help › Licences opens the folder (until now the
@@ -5098,7 +5100,8 @@ then a development build's only.
 2. **The installed core** (`win/SticklerCore/CoreLaunch.cs`, "where the core is"): the app
    starts `core\python\python.exe -m stickler_app.bridge` from its own folder, with
    `STICKLER_PACKAGED=windows`, `LANGUAGE`, `PYTHONUTF8=1` and a `PATH` that starts with
-   `core\bin`, without `PYTHONPATH` and `PYTHONHOME`. Before each start it looks for the
+   `core\bin`, without `PYTHONPATH` and `PYTHONHOME`; isolated (`-I -X utf8`, since 2026-12-07),
+   so packages the user installed for themself never come before Stickler's. Before each start it looks for the
    Python, `uv`, ffmpeg, ffprobe and the adapters' folder; with one missing the core is not
    started and "Stickler Stopped Unexpectedly" names it (as the Mac app). Without a `core`
    folder next to it, a development build reads `STICKLER_CHECKOUT` and searches for a
@@ -5144,7 +5147,9 @@ then a development build's only.
    nothing. On "Uninstall" the uninstaller first runs the installed core's own removal
    (`python -m stickler_app.uninstall`, a small entry point over `uninstall.plan` and
    `uninstall.remove`, with `--everything` when the box is ticked: the same folders as the
-   app's, kept settings forget the consent to download), then removes the program. A silent
+   app's, kept settings forget the consent to download), then removes the program. A file in use
+   keeps nothing else from going; what is left is then named by its folders, with "No" never the
+   one that also holds the settings and corrections (2026-12-07). A silent
    uninstall (`/SILENT`, `/VERYSILENT`) asks nothing and removes only the program, as the app's
    own "Uninstall Stickler…" starts it after removing the data itself; it first waits up to
    20 s for the app to end (the app's mutex), since Inno would otherwise stop at once while the
@@ -5152,7 +5157,8 @@ then a development build's only.
 5. **"Uninstall Stickler…" in the app** (File menu, below "Remove Downloaded Models…", only in
    an installed build; release 10, scope B1): the sizes from `uninstall_sizes`, the same
    ContentDialog as "Remove Downloaded Models…" with the box off, then `uninstall` (the core
-   removes Stickler's folders and replies once they are gone), the core stopped, the
+   removes Stickler's folders and replies once they are gone; until then a dialog says
+   "Removing Stickler's data…", and neither it nor the window can be closed), the core stopped, the
    uninstaller started silently (`unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`,
    which waits for the app to end), and the app ends. If Windows refuses to start the
    uninstaller (Panda, assumption 6), the app says that Stickler's data is removed and that the
@@ -5170,7 +5176,7 @@ then a development build's only.
    40, 48, 64 and 256 pixels, PNG inside) from the GTK icon's SVG with `rsvg-convert`; the
    file is committed, as the Mac's icon is. The app's `.exe`, its window, the installer, the
    Start menu and Settings › Apps show it.
-8. **The build and the release:** `scripts/win_bundle.ps1` assembles the folder (each download
+8. **The build and the release:** `scripts/win_bundle.sh` assembles the folder (each download
    checked against its SHA-256 before use) and runs `ISCC`. `release.yml` gets a `windows` job
    on `windows-2025`: build, bundle, installer, then a start test (scope "Testing"), and
    `Stickler-<version>-setup.exe` goes to the release with the other packages; a manual run
@@ -5254,6 +5260,25 @@ download, as on the Mac), ARM64, CUDA.
 - Paths below `%LOCALAPPDATA%\Programs\Stickler\core\python\Lib\site-packages` are longer
   than in the spike (`core\` and `Programs\Stickler` in front); measured on the runner with
   `LongPathsEnabled=0` and a 50-character profile name, as the spike did.
+
+**Found by the fresh-context review of 2026-12-07 (task 219), fixed for the next release:**
+- **No Stickler up to release 15 held the mutex** the installer and the uninstaller look for: it was
+  a static member nothing read, and .NET makes such a one only when it is read. An uninstall beside
+  a running Stickler did not ask to close it, and the silent one did not wait for the app to end.
+  The app now makes it when it starts; the release job checks it and an uninstall beside the
+  running app.
+- The installed core took a user's own Python packages before its own (scope 2); one file in use
+  stopped the removal of all the rest, and the uninstaller then named the folder with the kept
+  settings as the one to delete (scope 4); the window could be used while the data was removed, so
+  a command could write the settings again (scope 5).
+- The licences of the music font and of the libraries in Python were not shipped, and a missing
+  licence of the app's runtimes would not have stopped the build (scope 1).
+- The guides and the website said that a signature "is applied for" (it is not), that nothing else
+  is needed (Microsoft's Visual C++ Redistributable may be) and that Stickler goes online once (it
+  also looks for updates).
+- **Left as it is:** `XDG_*` variables set on Windows move the core's folders, but not where the
+  installer looks for the settings: rare, and nothing is lost. The uninstaller's two questions run
+  in no workflow (a silent run asks nothing); they are checked by hand.
 
 **Decided (owner, 2026-11-26: "Ja, alle so"; question 5 changed afterwards: "Doch, Icon direkt
 mitnehmen")**, the questions as they were asked, with Claude's proposals:

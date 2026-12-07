@@ -6,33 +6,73 @@ application needs, written for the owner to submit (SPEC.md, module `win-package
 **after release 11 is out**, because the foundation signs only projects already released in
 the form to be signed).
 
-Conditions read on <https://signpath.org/terms> on 2026-11-26; the form is at
-<https://signpath.org/apply> (it is drawn by a script, so its exact fields were not read; the
-answers below cover what the terms ask).
+Conditions read on <https://signpath.org/terms> on 2026-11-26 and again on 2026-12-07; the form at
+<https://signpath.org/apply> read field by field on 2026-12-07 (nothing filled in or sent).
+**The application has not been sent.**
 
 ## Before submitting
 
-- [ ] Release 11 is published with `Stickler-11-setup.exe` (the form to be signed).
-- [ ] The website's home page and download section have the **code signing policy** below
-      (the terms ask for it on the home and the download page).
+- [x] Released in the form to be signed: `Stickler-<version>-setup.exe` since release 11
+      (2026-11-27).
+- [ ] **Reputation, a required field** ("links or information showing that your project is
+      widely used or trusted": media coverage, blog posts, download statistics, discussions).
+      The terms: "we require a certain verifiable reputation" for programs that people download
+      and run. On 2026-12-07 there is little to show: the repository is from 2026-11-12, with one
+      star, and the five Windows installers were downloaded 12 times together, our own checks
+      included. An application now may well be refused for this alone.
+- [ ] The website's home page and download section have the **code signing policy** below (the
+      terms ask for it on both; the form says of the download page that it "must mention that the
+      project uses the SignPath Foundation for code signing").
 - [ ] Multi-factor authentication is on for the owner's GitHub account (the repository) and
       will be for the SignPath account.
-- [ ] Every component Stickler ships is under an OSI-approved licence (checked below).
+- [ ] The Windows App SDK's runtime settled ("Open before submitting" below).
+- [ ] The owner has read the Code of Conduct (the terms' page), which the form asks to agree to.
 
 ## The answers
 
-**Project name:** Stickler
+In the form's order; * marks what it requires.
 
-**Repository:** <https://github.com/niklastshiang/stickler>
+**Project Name\*:** Stickler ("a Google search for this name should clearly identify your
+project": the word alone does not, "Stickler drum sheet music" is the search to try first)
 
-**Website:** <https://stickler.tshia.ng/> (download: <https://stickler.tshia.ng/#get>)
+**Repository URL\*:** <https://github.com/niklastshiang/stickler>
 
-**Licence:** GPL-3.0-or-later (OSI-approved), the whole repository.
+**Homepage URL\*:** <https://stickler.tshia.ng/>
 
-**What it does (one paragraph):** Stickler turns drum recordings into sheet music. A drummer
-opens a song; open-source models transcribe the drums and find the beats, and Stickler writes
-the result as engraved sheet music, MusicXML and PDF. It runs on Linux, macOS and Windows; the
-Windows app is a WinUI 3 interface over a Python core that it brings along.
+**Download URL:** <https://stickler.tshia.ng/#get>
+
+**Privacy Policy URL:** <https://stickler.tshia.ng/privacy.html>
+
+**Wikipedia URL:** none
+
+**Tagline\*:** Stickler turns drum recordings into sheet music, on your own computer.
+
+**Category\*:** a list; the entry nearest to music or audio (its entries were not read)
+
+**Description\*:** Stickler turns drum recordings into sheet music. A drummer opens a song;
+open-source models transcribe the drums and find the beats, and Stickler writes the result as
+engraved sheet music, MusicXML and PDF. It runs on Linux, macOS and Windows, works on the user's
+own computer and needs no account.
+
+**Reputation\*:** the owner's to fill with what there is on that day (see above); nothing made up.
+
+**Maintainer Type:** an individual (a list)
+
+**Build System\*:** GitHub Actions (a list)
+
+**First Name\*, Last Name\*, Email\*, Company Name:** the owner's own; they become the SignPath
+account
+
+**Primary Discovery Channel\*:** the owner's answer (a list)
+
+**Boxes:** the Code of Conduct\* and storing the personal data\* are required; "other
+communications" is not.
+
+## What the terms ask beyond the form
+
+Ready for SignPath's questions.
+
+**Licence:** GPL-3.0-or-later (OSI-approved), the whole repository, no commercial dual licence.
 
 **What is to be signed:** the Windows installer `Stickler-<version>-setup.exe` (Inno Setup),
 its uninstaller `unins000.exe`, and the app's own `Stickler.exe`. Built only on GitHub-hosted
@@ -58,24 +98,31 @@ The model weights are **not** shipped: the app downloads them only after the use
 with its own licence, which the app names (some are for non-commercial use only). ffmpeg and
 the Python packages are unsigned upstream programs, which the terms allow to be bundled.
 
-**Open before submitting (found 2026-11-26, the owner's decision):** the terms ask for no
-proprietary components, and the self-contained Windows App SDK (and the Windows ML runtime it
-pulls in) is Microsoft's proprietary, redistributable runtime. Whether SignPath counts a
-platform runtime like it as a proprietary component is not stated in the terms. Ways out, each
-a change of its own: ask SignPath before applying; ship the app framework-dependent (the
-Windows App SDK runtime then comes from Microsoft's own installer, not from Stickler's), which
-also drops the 41 MB of the ML runtime; or reference the SDK's component packages instead of
-its metapackage, which drops the ML runtime only.
+**Open before submitting (found 2026-11-26, the owner's decision):** the terms forbid a
+"proprietary, non open-source component", and the self-contained Windows App SDK (with the
+Windows ML runtime it pulls in) is Microsoft's proprietary, redistributable runtime. The terms
+make one exception (read 2026-12-07): "you may include System Libraries in signed packages", as
+section 1 of the GPL v3 defines them. That definition asks for something that comes in the normal
+form of packaging a major component of the operating system (kernel, window system) and serves
+only to use the program with it. WinUI's runtime is Windows' own interface library, which speaks
+for it; it is delivered apart from Windows, which speaks against it; the ML runtime, unused, fits
+worst. Only SignPath can say. Ways to a clearer case, each a change of its own: ask SignPath
+before applying; ship the app framework-dependent (the runtime then comes from Microsoft's own
+installer, not from Stickler's), which also drops the 41 MB of the ML runtime; or reference the
+SDK's component packages instead of its metapackage, which drops the ML runtime only.
 
 **Team and roles** (the terms ask for authors, reviewers and approvers):
 
-- Author, reviewer and approver: the project owner (GitHub `niklastshiang`). Stickler has one
-  maintainer; changes are written with an AI assistant and reviewed by the owner before they
-  are merged.
+- Author, reviewer and approver: the project owner (GitHub `niklastshiang`), the only maintainer.
+  The code is written by an AI assistant on the owner's instructions, as the README says; the
+  owner decides what is built and approves every release.
 
-**Privacy:** Stickler sends nothing about its users anywhere. It goes online only to download
-the models, after asking, from the models' own servers (GitHub, Hugging Face, JKU Linz,
-download.pytorch.org). Privacy page: <https://stickler.tshia.ng/privacy.html>.
+**Privacy:** Stickler sends no songs, results or settings anywhere and collects nothing. It goes
+online to download the models and the programs they run with, after asking (pypi.org,
+download.pytorch.org, GitHub, Hugging Face, JKU Linz), and, since release 12, to ask GitHub for
+the newest release: on a click, and at every start while "Check for updates at every start" is
+ticked (ticked at first; a box in the installer and on the welcome page turns it off). That
+request carries the app's version.
 
 **Uninstallation:** provided: Settings › Apps and File › Uninstall Stickler…, both asking
 whether the user's settings go too.
@@ -87,7 +134,10 @@ project.
 ## The code signing policy (for the website)
 
 To go on the home page (a line in the footer) and in the download section, in English and
-German, once the foundation approves; until then the page stays unpublished.
+German. The terms and the form want it there when the application is judged, but its first
+sentence is true only once SignPath signs. Proposal: shortly before submitting, publish it with
+"Stickler is applying to the SignPath Foundation for:" in front of that sentence ("Stickler
+beantragt bei der SignPath Foundation:"), and drop those words with the first signed release.
 
 > **Code signing policy.** Free code signing provided by SignPath.io, certificate by SignPath
 > Foundation. Windows releases are built on GitHub-hosted runners from this repository's
@@ -95,10 +145,10 @@ German, once the foundation approves; until then the page stays unpublished.
 > Team: the project owner is the author, reviewer and approver. Privacy: this program will not
 > transfer any information to other networked systems unless specifically requested by the
 > user or the person installing or operating it; the models are downloaded only after the user
-> agrees (see the privacy page).
+> agrees, and the check for updates can be switched off in the installer and in the app (see the
+> privacy page).
 
-(The privacy sentence follows the statement the terms suggest; compare it word for word with
-<https://signpath.org/terms> before publishing.)
+(The privacy sentence is the terms' own, compared word for word on 2026-12-07.)
 
 > **Richtlinie zur Code-Signatur.** Kostenlose Code-Signatur von SignPath.io, Zertifikat der
 > SignPath Foundation. Windows-Versionen werden auf GitHub-eigenen Runnern aus den
@@ -106,8 +156,8 @@ German, once the foundation approves; until then the page stays unpublished.
 > die Version freigegeben hat. Team: Der Inhaber des Projekts ist Autor, Prüfer und
 > Freigebender. Datenschutz: Dieses Programm überträgt keine Informationen an andere Systeme im
 > Netz, außer der Nutzer oder die Person, die es installiert oder betreibt, verlangt es
-> ausdrücklich; die Modelle werden erst heruntergeladen, wenn du zustimmst (siehe
-> Datenschutz).
+> ausdrücklich; die Modelle werden erst heruntergeladen, wenn du zustimmst, und die Suche nach
+> Updates lässt sich im Installationsprogramm und in der App abschalten (siehe Datenschutz).
 
 ## After approval (not part of `win-package`)
 

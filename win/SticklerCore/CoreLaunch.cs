@@ -21,6 +21,9 @@ public static class CoreLaunch
     /// with Stickler's own <c>uv</c>, ffmpeg and ffprobe first on the <c>PATH</c> and then
     /// only Windows' own folders, so a <c>uv</c> or ffmpeg of the user's is never taken. The
     /// core finds its adapters' sources below its Python itself (module <c>win-spike</c>).
+    /// Python runs isolated (<c>-I</c>), as in the Mac app: else the packages a user installed
+    /// for themself (<c>pip install --user</c>) come before Stickler's own. Isolated it does not
+    /// read <c>PYTHONUTF8</c>, hence <c>-X utf8</c>; the variable is for the programs it starts.
     /// A missing part is named and the core not started.</summary>
     public static CoreClient Installed(
         string appFolder, IReadOnlyDictionary<string, string?> environment, IEnumerable<string> languages)
@@ -36,7 +39,7 @@ public static class CoreLaunch
             Path.Combine(system, "System32", "Wbem"));
         return new CoreClient(
             python,
-            ["-m", "stickler_app.bridge"],
+            ["-I", "-X", "utf8", "-m", "stickler_app.bridge"],
             core,
             new Dictionary<string, string>
             {

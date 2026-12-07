@@ -789,6 +789,29 @@ def test_the_mac_app_uninstalls_its_data_over_the_bridge_and_is_told_when_it_is_
         running.stop()
 
 
+def test_nothing_is_written_again_once_stickler_is_uninstalled(monkeypatch, tmp_path):
+    """Review of 2026-12-07: a zoom or a volume sent while the core removed the folders ran
+    after it and wrote the settings anew, with "everything" chosen."""
+    from stickler_app import paths, settings
+
+    monkeypatch.setenv("STICKLER_PACKAGED", "macos")
+    settings.update(settings.store_path(), zoom=1.25)
+    running = Running()
+    try:
+        assert wait(lambda: running.states())
+        assert running.send("uninstall", everything=True)["ok"]
+        for command, fields in (
+            ("zoom_in", {}),
+            ("set_check_updates", {"on": True}),
+            ("open", {"path": str(tmp_path / "song.flac")}),
+        ):
+            assert running.send(command, **fields)["error"]["code"] == "not_now"
+        assert running.state()["can_remove_models"] is False
+    finally:
+        running.stop()
+    assert not settings.store_path().exists() and not paths.data_home().exists()
+
+
 def test_a_removal_that_fails_says_why_and_names_the_folder(monkeypatch, tmp_path):
     """Found on Windows (2026-11-30): a folder that could not be removed was "Something went
     wrong inside Stickler", and the app said nothing lasting."""
@@ -808,6 +831,8 @@ def test_a_removal_that_fails_says_why_and_names_the_folder(monkeypatch, tmp_pat
         assert error["message"] == (
             f"Stickler could not be uninstalled: The directory is not empty: {tmp_path / 'python'}"
         )
+        assert running.send("zoom_in")["ok"]  # the app goes on
+        assert wait(lambda: running.state()["can_remove_models"])
     finally:
         running.stop()
 

@@ -485,9 +485,11 @@ Stickler's folders (`everything`), each with the dialog's text. It walks the fol
 
 Removes Stickler's folders, with `everything` the settings, recent songs and corrections too,
 and replies once they are gone; the Mac app then moves its own bundle to the Bin and quits.
-Only in an installed app, and not while something runs (`can_remove_models`). A folder that
-cannot be removed is refused with the code `not_removed` and a message that names it, so it can
-be deleted by hand; what was removed before stays removed.
+Only in an installed app, and not while something runs (`can_remove_models`). An open song is
+closed first (a `state` event), since the removal can take minutes. A file or folder that cannot
+be removed is refused with the code `not_removed` and a message that names the first one, so it
+can be deleted by hand; everything else is removed all the same. After an `ok` the core answers
+only `quit`; any other command is refused with `not_now`.
 
 ```json
 {"id": 26, "cmd": "uninstall", "everything": false}
