@@ -278,12 +278,14 @@ public struct SongResult: Codable, Equatable, Sendable {
     public var dotted = false
     /// The piano while it is being written behind the drums; nil otherwise.
     public var writing: Instrument?
+    /// The other side has its sheet already; false in a line from before `piano-app`.
+    public var otherWritten = false
 }
 
 extension SongResult {
     private enum Keys: String, CodingKey {
         case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
-        case correcting, clicks, bars, controls, sheet, empty, dotted, writing
+        case correcting, clicks, bars, controls, sheet, empty, dotted, writing, otherWritten
     }
 
     /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
@@ -308,6 +310,7 @@ extension SongResult {
         empty = try container.decodeIfPresent(EmptySheet.self, forKey: .empty)
         dotted = try container.decodeIfPresent(Bool.self, forKey: .dotted) ?? false
         writing = try container.decodeIfPresent(Instrument.self, forKey: .writing)
+        otherWritten = try container.decodeIfPresent(Bool.self, forKey: .otherWritten) ?? false
     }
 
     /// `clicks`, `controls`, `empty` and `writing` are sent as `null` when there are none, as
@@ -331,6 +334,7 @@ extension SongResult {
         try container.encode(empty, forKey: .empty)
         try container.encode(dotted, forKey: .dotted)
         try container.encode(writing, forKey: .writing)
+        try container.encode(otherWritten, forKey: .otherWritten)
     }
 }
 

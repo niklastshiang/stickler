@@ -9,19 +9,21 @@ extension PlaybackModel {
     }
 
     /// Asks the core where to go from the position and goes there, unless the song changed
-    /// meanwhile. The questions go out one after another, each from where the one before
+    /// meanwhile or a page without bars is shown (the core then refuses, which is not told). The
+    /// questions go out one after another, each from where the one before
     /// went, so two quick presses of → go two bars on.
     func ask(_ question: @escaping @MainActor (Double) -> Command) {
         guard let core, let asked = song else { return }
         let before = moves
         moves = Task {
             await before?.value
-            guard asked == song else { return }
+            guard asked == song, canStep else { return }
             do {
                 let reply = try await core.send(question(now)).payload(Seconds.self)
                 guard asked == song, let seconds = reply.seconds else { return }
                 seek(to: seconds)
             } catch {
+                guard canStep else { return }
                 refused(error)
             }
         }

@@ -86,8 +86,6 @@ public final class AppModel {
     private var lastSeq = 0
     /// The open song's drums, also while a page of its piano is shown.
     private(set) var drums: SongResult?
-    /// The song whose piano has been shown: there is nothing to write.
-    private(set) var pianoOf: String?
 
     /// `settle`: how long the sheet's width must hold before its pages are asked for.
     /// `makeCore` builds a core for the reader's languages: the app's own (`CoreClient.app`).
@@ -160,7 +158,6 @@ public final class AppModel {
         core = next
         state = .empty
         drums = nil
-        pianoOf = nil
         lastSeq = 0
         notice = nil
         update = nil
@@ -227,13 +224,11 @@ public final class AppModel {
         }
     }
 
-    /// The open song's drums and whether its piano was shown; forgotten with the song.
+    /// The open song's drums; forgotten with the song.
     private func remember(_ next: AppState) {
         switch next.screen {
         case .result(let result):
-            if next.instrument == .piano {
-                pianoOf = result.song
-            } else {
+            if next.instrument == .drums {
                 drums = result
             }
         case .exporting:
@@ -241,7 +236,9 @@ public final class AppModel {
         default:
             guard next.openSong == nil else { return }
             drums = nil
-            pianoOf = nil
+            if notice?.shows != nil {
+                notice = nil  // its "Show" would write the next song's piano
+            }
         }
     }
 

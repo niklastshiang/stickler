@@ -11,7 +11,8 @@ import Testing
 /// artist alone under the title.
 func emptyResultEvent(seq: Int, reason: String = "no_drums") -> String {
     #"{"event": "state", "seq": \#(seq), "state": {"kind": "result", "#
-        + #""instrument": "drums", "writing": null, "song": "/m/quiet.flac", "#
+        + #""instrument": "drums", "writing": null, "other_written": false, "#
+        + #""song": "/m/quiet.flac", "#
         + #""title": "Quiet", "subtitle": "Nobody", "artist": "Nobody", "seconds": 12.0, "#
         + #""tempo": 120, "meter": [4, 4], "dotted": false, "musicxml": "/c/q.musicxml", "#
         + #""corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "#

@@ -5,7 +5,7 @@ import Testing
 
 /// The piano beside the drums (SPEC.md, module `piano-app`, design screens M14 to M18): what the
 /// states carry, also from an older core, and what the window, the sheet and the playback make
-/// of it.
+/// of it. What comes too late: PianoOvertakenTests.swift.
 
 /// A state over the open song, as the core sends the piano's pages and sheets.
 func overSong(_ kind: String, _ fields: String) -> String {
@@ -16,7 +16,7 @@ func overSong(_ kind: String, _ fields: String) -> String {
 
 private let step = #"[{"id": "separate", "label": "Separate the piano", "detail": "", "#
     + #""state": "running"}]"#
-private let pianoAnalysing = overSong("analysing", #""name": "e", "steps": \#(step)"#)
+let pianoAnalysing = overSong("analysing", #""name": "e", "steps": \#(step)"#)
 private let pianoDownload = overSong("setting_up", #""steps": \#(step)"#)
 private let pianoSetupFailed = overSong(
     "setup_failed",
@@ -35,6 +35,7 @@ struct SideResult {
     var sheet = 1
     var track = true
     var song = "/m/e.flac"
+    var other = false
 
     var line: String {
         let clicks = side == "piano" ? "/c/e.piano.wav" : "/c/e.wav"
@@ -42,7 +43,8 @@ struct SideResult {
         let why = empty.map { #"{"reason": "\#($0)", "title": "T", "description": "D"}"# }
         let found = empty == nil
         return #"{"kind": "result", "instrument": "\#(side)", "#
-            + #""writing": \#(writing.map { "\"\($0)\"" } ?? "null"), "song": "\#(song)", "#
+            + #""writing": \#(writing.map { "\"\($0)\"" } ?? "null"), "#
+            + #""other_written": \#(other), "song": "\#(song)", "#
             + #""title": "Tiger", "subtitle": "\#(side)", "artist": "", "seconds": 12.0, "#
             + #""tempo": 109, "meter": [4, 4], "musicxml": "/c/e.\#(side).musicxml", "#
             + #""corrections": {"tempo": "normal", "beats_per_bar": null, "#
@@ -162,16 +164,18 @@ struct SideCase: Sendable {
     @Test func aSongWithoutDrumsOffersItsPianoUntilItIsWritten() async throws {
         let (harness, model) = try running()
         let quiet = SideResult(empty: "no_drums")
-        var none = quiet
-        none.side = "piano"
-        none.empty = "no_piano"
+        let none = SideResult(side: "piano", empty: "no_piano", other: true)
+        let written = SideResult(empty: "no_drums", other: true)
+        let cancelled = #"{"kind": "analysing", "song": "/a", "name": "a", "steps": []}"#
         var writing = quiet
         writing.writing = "piano"
         var other = quiet
         other.song = "/m/other.flac"
         let cases: [(String, Bool)] = [
-            (quiet.line, true), (pianoConsent, true), (writing.line, false), (none.line, false),
-            (quiet.line, false),  // written: the switch shows it
+            (quiet.line, true), (pianoConsent, true), (writing.line, false),
+            (written.line, false),  // ready behind the drums, not shown yet
+            (none.line, false), (cancelled, false),
+            (written.line, false),  // after another song was cancelled: the switch shows it
             (other.line, true), (SideResult(empty: "no_beat").line, false),
             (SideResult().line, false)
         ]
@@ -220,8 +224,16 @@ struct SideCase: Sendable {
         try harness.core.show(6, SideResult(writing: "piano").line)
         #expect(await settled { model.sheet.canZoom })
         #expect(pagesAsked(harness.core).count == 1)
+        harness.core.queue("pages", with: pagesReply("piano"), after: .milliseconds(80))
         try harness.core.show(7, SideResult(side: "piano", sheet: 2).line)
         #expect(await settled { pagesAsked(harness.core).count == 2 })  // the other side's own
+        #expect(model.sheet.pages.isEmpty)  // not the drums' notes under the piano's name
+        #expect(await settled { model.sheet.pages.first?.svg == "piano" })
+        try harness.core.show(8, SideResult().line)
+        #expect(await settled { model.sheet.pages.first?.svg == "p" })
+        try harness.core.show(9, SideResult(side: "piano", sheet: 2).line)
+        #expect(await settled { model.sheet.pages.first?.svg == "piano" })
+        #expect(pagesAsked(harness.core).count == 2)  // each side keeps its own
     }
 }
 

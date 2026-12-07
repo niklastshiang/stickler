@@ -6,7 +6,8 @@ import Observation
 /// note size is the core's setting.
 @MainActor @Observable
 public final class SheetModel {
-    /// The shown result's pages at the sheet's width; the old ones stay while new ones come.
+    /// The shown result's pages at the sheet's width; the old ones stay while new ones of the
+    /// same side come.
     public private(set) var pages: [Page] = []
     /// The note size, 1 is 100 %.
     public private(set) var zoom = 1.0
@@ -27,10 +28,19 @@ public final class SheetModel {
         let sheet: Int
     }
 
+    /// Pages as they came: the song's other side is there at once when it is shown again.
+    private struct Engraved {
+        let music: Music
+        let width: Double
+        let zoom: Double
+        let pages: [Page]
+    }
+
     private let settle: Duration
     private let refused: @MainActor (any Error) -> Void
     private var core: (any Core)?
     private var music: Music?
+    private var kept: [String: Engraved] = [:]  // the song's two sides, by MusicXML
     private var onScreen = false  // the result is shown, not an export's steps
     private var owed = false  // pages wanted while they could not be asked for
     private var width: Double?
@@ -50,6 +60,7 @@ public final class SheetModel {
         music = nil
         onScreen = false
         owed = false
+        kept = [:]
         pages = []
         request += 1
         settling?.cancel()
@@ -67,8 +78,9 @@ public final class SheetModel {
         }
     }
 
-    /// The core's new state: a new result asks for its pages; an export and the pages of the
-    /// song's piano keep them (back at the drums they are there at once); any other screen
+    /// The core's new state: a new result asks for its pages, unless it is the song's other
+    /// side, engraved before at this width and size; an export and the pages of the song's
+    /// piano keep them (back at the drums they are there at once); any other screen
     /// empties the sheet, as does a result without notes (its page says why; the core engraves
     /// no pages for it).
     func show(_ state: AppState) {
@@ -78,8 +90,9 @@ public final class SheetModel {
                 song: result.song, musicxml: result.musicxml, sheet: result.sheet)
             onScreen = true
             guard next != music || owed else { return }
+            let otherSide = next.musicxml != music?.musicxml
             music = next
-            askForPages()
+            engrave(next, otherSide: otherSide)
         case .exporting:
             onScreen = false
         case _ where state.openSong != nil:
@@ -88,9 +101,24 @@ public final class SheetModel {
             music = nil
             onScreen = false
             owed = false
+            kept = [:]
             pages = []
             request += 1
         }
+    }
+
+    private func engrave(_ next: Music, otherSide: Bool) {
+        if let before = kept[next.musicxml], before.music == next, before.width == width,
+            before.zoom == zoom {
+            owed = false
+            request += 1  // an answer still on its way is the other side's
+            pages = before.pages
+            return
+        }
+        if otherSide {
+            pages = []  // not the drums' notes under the piano's name
+        }
+        askForPages()
     }
 
     /// The sheet's width in points: the first one counts at once, later ones once they held
@@ -158,7 +186,7 @@ public final class SheetModel {
     }
 
     private func askForPages() {
-        guard let core, music != nil, let width else { return }
+        guard let core, let music, let width else { return }
         guard onScreen else {
             owed = true  // asked for when the result is back
             return
@@ -173,8 +201,14 @@ public final class SheetModel {
                 guard mine == request else { return }
                 pages = next.pages
                 zoom = next.zoom
+                kept[music.musicxml] = Engraved(
+                    music: music, width: width, zoom: next.zoom, pages: next.pages)
             } catch {
                 guard mine == request else { return }
+                guard onScreen else {
+                    owed = true  // the side was left before the core came to it: nothing to tell
+                    return
+                }
                 refused(error)
             }
         }

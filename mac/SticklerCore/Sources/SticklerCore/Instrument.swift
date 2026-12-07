@@ -58,6 +58,6 @@ extension AppModel {
     /// written.
     public var offersPiano: Bool {
         guard let result, result.empty?.reason == "no_drums" else { return false }
-        return showsSwitch && !writingPiano && result.song != pianoOf
+        return showsSwitch && !writingPiano && !result.otherWritten
     }
 }
