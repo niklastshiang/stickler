@@ -343,13 +343,13 @@ def correct(result: Result, corrections: api.Corrections) -> Result:
     return replace(result, pending=Pending(next(_jobs), corrections))
 
 
-def _correcting(state: State, job: int) -> bool:
+def correcting(state: State, job: int) -> bool:
     return isinstance(state, Result) and state.pending is not None and state.pending.job == job
 
 
 def corrected(state: State, job: int, notation: api.Notation, style: str | None = None) -> State:
     """The newest correction's sheet; an older one finishing late changes nothing."""
-    if not _correcting(state, job):
+    if not correcting(state, job):
         return state
     done = state.pending
     return replace(
@@ -364,7 +364,7 @@ def corrected(state: State, job: int, notation: api.Notation, style: str | None 
 
 def correction_failed(state: State, job: int) -> State:
     """The last sheet stays, and so do the values it was made with."""
-    return replace(state, pending=None) if _correcting(state, job) else state
+    return replace(state, pending=None) if correcting(state, job) else state
 
 
 def cancel(state: State) -> State:

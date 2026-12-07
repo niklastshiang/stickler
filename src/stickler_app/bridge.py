@@ -150,6 +150,7 @@ def _result(state: session.Result) -> dict[str, Any]:
     return {
         "instrument": state.instrument,
         "writing": state.writing,
+        "other_written": state.other is not None,
         "song": str(state.song),
         "title": state.title,
         "subtitle": state.subtitle,

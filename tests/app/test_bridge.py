@@ -1263,8 +1263,9 @@ def test_the_piano_is_asked_for_downloaded_written_and_shown(monkeypatch, tmp_pa
     pages = [s for s in running.states() if s.get("instrument") == "piano" and "sheet" not in s]
     assert {s["kind"] for s in pages} == {"consent", "setting_up", "analysing"}
     assert all(s["open_song"] == over and s["can_show_instrument"] for s in pages)
+    assert not drums["other_written"] and piano["other_written"]
     running.send("show_instrument", instrument="drums")
-    assert running.state() == drums
+    assert running.state() == drums | {"other_written": True}
 
 
 def test_a_notice_says_that_the_piano_is_ready(monkeypatch, tmp_path, running):
@@ -1276,6 +1277,7 @@ def test_a_notice_says_that_the_piano_is_ready(monkeypatch, tmp_path, running):
     running.send("show_instrument", instrument="drums")
     meanwhile = running.until("result")
     assert meanwhile["writing"] == "piano" and not meanwhile["can_export_track"]
+    assert not meanwhile["other_written"]
     dest = str(tmp_path / "drums.flac")
     assert running.send("export_drum_track", dest=dest)["error"]["code"] == "not_now"
     fake.release.set()
@@ -1286,7 +1288,7 @@ def test_a_notice_says_that_the_piano_is_ready(monkeypatch, tmp_path, running):
         None,
         "piano",
     )
-    assert running.state()["writing"] is None
+    assert running.state()["writing"] is None and running.state()["other_written"]
 
 
 def test_the_open_song_can_be_made_playable_on_the_pianos_pages(monkeypatch, tmp_path, running):

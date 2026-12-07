@@ -1,6 +1,7 @@
 """The piano beside the drums (SPEC.md, module `piano-app`): the switch, its consent and
 download, the drums meanwhile, one set of corrections, the exports; stickler.api faked."""
 
+import threading
 import time
 from pathlib import Path
 
@@ -102,6 +103,21 @@ def test_there_is_nothing_to_switch_without_a_result(monkeypatch, host, song):
     assert _at(ctl, session.Result, "drums")
     assert not ctl.show_instrument("bass")
     assert ctl.show_instrument("drums") and not fake.piano_runs  # already there
+
+
+def test_nothing_is_written_while_the_models_are_removed_or_a_backup_is_restored(
+    monkeypatch, host, song
+):
+    fake = FakePiano(monkeypatch)
+    ctl = _opened(host, song)
+    monkeypatch.setattr(ctl, "_removing", True)
+    assert not ctl.show_instrument("piano") and not fake.piano_runs
+    assert ctl.state.instrument == "drums"
+    monkeypatch.setattr(ctl, "_removing", False)
+    assert ctl.show_instrument("piano")
+    assert _at(ctl, session.Result, "piano")
+    monkeypatch.setattr(ctl, "_removing", True)
+    assert ctl.show_instrument("drums")  # there already: nothing runs
 
 
 # --- the consent and the download (scope 2) ---
@@ -389,6 +405,94 @@ def test_a_change_on_one_sheet_is_on_the_other_when_it_is_shown(monkeypatch, hos
     assert fake.runs[-1] == (song, half)
     ctl.show_instrument("piano")
     assert ctl.state.pending is None  # it has them already
+
+
+class Engraver:
+    """api.notate whose sheets say their tempo; `late` holds a run back after its last look at
+    the cancel token, as the real engraving does: it writes its file although it was stopped."""
+
+    def __init__(self, monkeypatch, fake):
+        self.fake, self.late = fake, False
+        self.writing, self.go_on = threading.Event(), threading.Event()
+        monkeypatch.setattr(api, "notate", self.notate)
+
+    def notate(self, song, out, **kw):
+        late = self.late
+        written = self.fake.notate(song, out, **kw)
+        if late:
+            self.writing.set()
+            assert self.go_on.wait(5)
+        Path(out).write_text(f"tempo {written.tempo}", encoding="utf-8")
+        return written
+
+
+def _sheet(state) -> str:
+    return state.notation.musicxml.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("side", ["drums", "piano"])
+def test_a_stopped_correction_does_not_touch_the_sheet(monkeypatch, host, song, side):
+    engraver = Engraver(monkeypatch, FakePiano(monkeypatch))
+    ctl = _both(host, song)
+    ctl.show_instrument(side)
+    engraver.late = True
+    ctl.correct(api.Corrections(tempo="half"))
+    assert engraver.writing.wait(5)
+    engraver.late = False
+    other = "drums" if side == "piano" else "piano"
+    assert ctl.show_instrument(other)  # the correction is stopped and follows here
+    ctl.correct(api.Corrections())  # taken back
+    engraver.go_on.set()
+    assert wait(lambda: ctl.state.pending is None and not ctl._threads)
+    assert ctl.show_instrument(side)
+    assert ctl.state.pending is None and ctl.state.notation.tempo == 109
+    assert _sheet(ctl.state) == "tempo 109"
+    assert ctl.state.notation.musicxml == paths.score_path(song, instrument=side)
+    assert len(list(paths.score_path(song).parent.iterdir())) == 2  # no draft is left
+
+
+def test_a_sheet_another_program_reads_is_written_all_the_same(monkeypatch, host, song):
+    Engraver(monkeypatch, FakePiano(monkeypatch))
+    ctl = _opened(host, song)
+
+    def in_use(*_a):
+        raise PermissionError(13, "in use")  # Windows, while another program has it open
+
+    monkeypatch.setattr(controller.os, "replace", in_use)
+    ctl.correct(api.Corrections(tempo="half"))
+    assert wait(lambda: ctl.state.pending is None and ctl.state.notation.tempo == 54)
+    assert _sheet(ctl.state) == "tempo 54"
+
+
+def test_a_sheet_that_cannot_be_put_in_place_is_a_failed_correction(monkeypatch, host, song):
+    Engraver(monkeypatch, FakePiano(monkeypatch))
+    ctl = _opened(host, song)
+
+    def full(*_a):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(controller.os, "replace", full)
+    ctl.correct(api.Corrections(tempo="half"))
+    assert wait(lambda: ctl.state.pending is None)
+    assert ctl.state.corrections == api.Corrections() and _sheet(ctl.state) == "tempo 109"
+    assert "No space left" in host.events[-1].text
+
+
+def test_a_correction_that_fails_on_one_side_is_gone_on_both_and_in_the_store(
+    monkeypatch, host, song
+):
+    fake = FakePiano(monkeypatch)
+    ctl = _both(host, song)
+    ctl.correct(api.Corrections(tempo="half"))
+    assert wait(lambda: ctl.state.notation.tempo == 54)
+    fake.error = RuntimeError("no space")
+    assert ctl.show_instrument("drums")
+    assert wait(lambda: ctl.state.pending is None)
+    assert ctl.state.wanted == api.Corrections()
+    stored = corrections.lookup(corrections.store_path(), song.absolute(), paths.song_digest(song))
+    assert stored == api.Corrections()
+    assert ctl.show_instrument("piano")
+    assert wait(lambda: ctl.state.pending is None and ctl.state.notation.tempo == 109)
 
 
 def test_a_style_set_at_the_piano_reaches_the_drums_when_they_are_shown(monkeypatch, host, song):

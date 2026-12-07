@@ -337,6 +337,7 @@ class Window(Adw.ApplicationWindow):
         )
         self.add_action(self.check_updates)
         self.connect("close-request", self._on_close)
+        self._side_toast: Adw.Toast | None = None  # "The piano part is ready", for this song
         self._consent_for: tuple[str, ...] = ()
         self._step_rows: list[tuple[StepRow, Adw.ActionRow]] = []  # what the step list shows
         self.show(self.state)
@@ -619,6 +620,7 @@ class Window(Adw.ApplicationWindow):
             toast = Adw.Toast(title=event.text, button_label=_("Show"), timeout=10)
             toast.connect("button-clicked", lambda _t, side=event.shows: self.show_instrument(side))
             self.toasts.add_toast(toast)
+            self._side_toast = toast
         else:
             self.toast(event.text)
 
@@ -955,6 +957,10 @@ class Window(Adw.ApplicationWindow):
         self.actions["retry"].set_enabled(can.retry)
         is_result = can.export  # a result: its exports, playback, bars and corrections
         piano_page = can.show_instrument and not is_result  # its consent, steps or failure
+        same_song = can.show_instrument or isinstance(state, session.Exporting)
+        if self._side_toast is not None and not same_song:
+            self._side_toast.dismiss()  # its "Show" would write the next song's piano
+            self._side_toast = None
         self.actions["export"].set_enabled(is_result)
         for name in ("export-drums", "export-piano"):
             self.actions[name].set_enabled(can.export_track)

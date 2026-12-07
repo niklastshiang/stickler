@@ -137,6 +137,9 @@ def test_the_drums_meanwhile_and_the_notice_that_the_piano_is_ready(made, monkey
     assert window.actions["export-drums"].get_enabled() and _side(window) == "drums"
     toasts[0].emit("button-clicked")
     assert _piano_shown(window)
+    assert window._side_toast is toasts[0]
+    window.controller.close()  # the next song's piano is not what its button is about
+    assert _wait(lambda: window._side_toast is None)
 
 
 def test_switching_sides_keeps_the_song_playing_with_the_other_notes(made):

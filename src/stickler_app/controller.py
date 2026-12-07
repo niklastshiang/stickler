@@ -15,6 +15,7 @@ cancel token of its own."""
 from __future__ import annotations
 
 import contextlib
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -161,7 +162,8 @@ class Controller:
         """The switch "Drums | Piano". The piano is written at the first switch (its models are
         asked for if they are missing); back at the drums it goes on behind them. Each side
         keeps its sheet and is written again only when the corrections have changed. False
-        when there is nothing to switch."""
+        when there is nothing to switch, and while the models are removed or a backup is
+        restored: the piano's analysis would use the same folders."""
         with self._lock:
             state = self._state
             allowed = session.abilities(state, installed=False, removing=self._removing)
@@ -176,6 +178,8 @@ class Controller:
                 drums = replace(state.previous, writing="piano" if running else None)
                 self._show_side(drums, drums.wanted)
                 return True
+            if state.other is None and self._removing:
+                return False
             self._leave(state)
             if state.other is not None:
                 self._show_side(session.turned(state), state.wanted)
@@ -562,18 +566,21 @@ class Controller:
                 self._set_recent(recent.add(self._recent, entry))
             self._set(state)
 
+        def failed(exc: BaseException) -> None:
+            self._set(session.failed(self._state, job, exc))
+
         self._run(
             lambda: analysis.analyse(
                 song,
-                paths.score_path(song),
+                _draft(song, "drums", job),
                 report,
                 token,
                 paths.hits_path(song),
                 state.corrections,
                 style=style,
             ),
-            done,
-            lambda exc: self._set(session.failed(self._state, job, exc)),
+            _sheet(song, "drums", lambda: session.holds(self._state, job), done, failed),
+            failed,
         )
 
     # the piano (SPEC.md, module `piano-app`)
@@ -625,10 +632,13 @@ class Controller:
             else:
                 self._broke_off(page, behind=behind)
 
+        def current() -> bool:
+            return any(session.holds(s, job) for s in (self._state, self._behind))
+
         self._run(
             lambda: analysis.analyse(
                 song,
-                paths.score_path(song, instrument="piano"),
+                _draft(song, "piano", job),
                 report,
                 token,
                 paths.hits_path(song, instrument="piano"),
@@ -637,7 +647,7 @@ class Controller:
                 instrument="piano",
                 beside=beside,
             ),
-            done,
+            _sheet(song, "piano", current, done, failed),
             failed,
         )
 
@@ -743,12 +753,14 @@ class Controller:
             state = session.correction_failed(self._state, job)
             if state is not self._state:
                 self._set(state)
+                if state.other is not None:  # it worked on the other side, which follows this one
+                    self._remember(song, state.wanted)
                 self._notice(_("The correction did not work: {reason}").format(reason=exc))
 
         self._run(
             lambda: analysis.analyse(
                 song,
-                paths.score_path(song, instrument=result.instrument),
+                _draft(song, result.instrument, job),
                 lambda _step: None,
                 token,
                 corrections=fix,
@@ -757,7 +769,13 @@ class Controller:
                 instrument=result.instrument,
                 beside=beside,
             ),
-            done,
+            _sheet(
+                song,
+                result.instrument,
+                lambda: session.correcting(self._state, job),
+                done,
+                failed,
+            ),
             failed,
         )
 
@@ -930,6 +948,47 @@ class Controller:
         if job:
             self._threads.add(thread)
         thread.start()
+
+
+Finished = tuple[api.SongInfo, api.Notation]
+
+
+def _draft(song: Path, instrument: str, job: int) -> Path:
+    """Where a job writes its sheet. A stopped job can still write: the engraving does not look
+    at the cancel token. Only the sheet that is shown takes the side's place (`_sheet`)."""
+    score = paths.score_path(song, instrument=instrument)
+    return score.with_name(f"{score.stem}-{job}{score.suffix}")
+
+
+def _sheet(
+    song: Path,
+    instrument: str,
+    current: Callable[[], bool],
+    done: Callable[[Finished], None],
+    failed: Callable[[BaseException], None],
+) -> Callable[[Finished], None]:
+    """`done` for a job that writes a sheet: its draft becomes the side's file while the job is
+    still `current` and is thrown away otherwise. Runs under the lock, as `done` does."""
+
+    def finish(finished: Finished) -> None:
+        info, notation = finished
+        draft, score = notation.musicxml, paths.score_path(song, instrument=instrument)
+        if not current():
+            draft.unlink(missing_ok=True)
+            return
+        try:
+            try:
+                os.replace(draft, score)
+            except PermissionError:  # Windows, while another program has the old sheet open
+                score.write_bytes(draft.read_bytes())
+                draft.unlink()
+        except OSError as exc:
+            draft.unlink(missing_ok=True)
+            failed(exc)
+            return
+        done((info, replace(notation, musicxml=score)))
+
+    return finish
 
 
 def _style() -> str:

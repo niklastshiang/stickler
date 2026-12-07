@@ -193,6 +193,8 @@ The sheet music. `subtitle` is the header's second line. The pages come from `pa
 
 `instrument` is the side shown. `writing` is `"piano"` while the piano is being written behind
 the drums (the switch marks it), otherwise `null`; a `notice` says when it is ready.
+`other_written` is true once the song's other side has its sheet: the page "No Drums Found" offers
+"Write the Piano" until then.
 
 For the corrections (SPEC.md "Mac corrections"): `corrections` are the wanted values, `null`
 where nothing is corrected, and `correcting` is true while a correction is being notated: the
@@ -220,7 +222,7 @@ a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", 
 track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
 
 ```json
-{"kind": "result", "instrument": "drums", "writing": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_export_track": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": true}
+{"kind": "result", "instrument": "drums", "writing": null, "other_written": false, "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_export_track": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": true}
 ```
 
 ### `exporting`

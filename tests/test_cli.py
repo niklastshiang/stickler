@@ -602,6 +602,7 @@ def test_piano_prints_its_steps_and_saves_both_files(monkeypatch, tmp_path):
 
     seen = {}
     song = tmp_path / "s.mp3"
+    (tmp_path / "p.wav").write_bytes(b"sound")
     result = PianoTranscription(song, tmp_path / "p.wav", tmp_path / "p.mid", [], [], [], [])
 
     def fake_piano(audio, *, device, progress, cancel):
@@ -621,6 +622,25 @@ def test_piano_prints_its_steps_and_saves_both_files(monkeypatch, tmp_path):
     assert seen == {"audio": song, "device": "auto", "saved": (result, tmp_path / "o")}
     assert "[1/3] separate (roformer_piano) … done" in out.output
     assert f"Notes: 0\nMIDI: {tmp_path / 'o' / 'piano.mid'}" in out.output
+
+
+def test_piano_separates_again_when_only_the_notes_are_left(monkeypatch, tmp_path):
+    from stickler.api import PianoTranscription
+
+    song, stem, midi = (tmp_path / name for name in ("s.mp3", "piano.wav", "piano.mid"))
+    midi.write_bytes(b"notes")
+    heard = PianoTranscription(song, stem, midi, [], [], [], [])
+
+    def separate(audio, **kw):
+        assert audio == song and kw["device"] == "auto"
+        stem.write_bytes(b"sound")
+        return stem
+
+    monkeypatch.setattr(api, "transcribe_piano", lambda audio, **kw: heard)
+    monkeypatch.setattr(api, "separate_piano", separate)
+    out = CliRunner().invoke(cli.app, ["piano", str(song), "--out", str(tmp_path / "o")])
+    assert out.exit_code == 0, out.output
+    assert (tmp_path / "o" / "piano.wav").read_bytes() == b"sound"
 
 
 def test_piano_without_its_models_says_how_to_set_them_up(monkeypatch, tmp_path):
