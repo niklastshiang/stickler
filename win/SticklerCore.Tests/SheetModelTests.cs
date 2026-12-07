@@ -93,8 +93,10 @@ public sealed class SheetModelTests
     private readonly Lock gate = new();
     private readonly List<BridgeError> refusals = [];
 
-    private static ResultScreen Result(string song, int sheet) =>
-        new(song, "Groove", "", "", 8.0, 120, [4, 4], "/c/groove.musicxml", null, [], sheet);
+    private static ResultScreen Result(string song, int sheet, string musicXml = "/c/groove.musicxml") =>
+        new(song, "Groove", "", "", 8.0, 120, [4, 4], musicXml, null, [], sheet);
+
+    private static ResultScreen Piano(int sheet) => Result("/m/groove.wav", sheet, "/c/groove-piano.musicxml");
 
     private static string PagesReply(double width, double zoom = 1.5, string svg = "<svg/>") =>
         $"\"ok\": true, \"zoom\": {zoom.ToString(System.Globalization.CultureInfo.InvariantCulture)}, \"pages\": [{{\"svg\": \"{svg}\", \"width\": {width.ToString(System.Globalization.CultureInfo.InvariantCulture)}, \"height\": 300.0, \"bars\": []}}]";
@@ -178,6 +180,47 @@ public sealed class SheetModelTests
         sheet.Show(Result("/m/groove.wav", 1)); // a correction's new notation
         Assert.AreEqual(2, core.Count("pages"));
         sheet.Show(Result("/m/other.wav", 1)); // another song
+        Assert.AreEqual(3, core.Count("pages"));
+    }
+
+    [TestMethod]
+    public async Task EachSideKeepsItsPagesAndNeverShowsTheOthers()
+    {
+        var (sheet, core) = await Shown(Model());
+        sheet.Show(Piano(5));
+        Assert.IsEmpty(sheet.Pages); // not the drums' notes under the piano's name
+        core.Answer("pages", 1, PagesReply(800, svg: "<svg id='piano'/>"));
+        Assert.IsTrue(await Settled(() => sheet.Pages.Count == 1));
+        sheet.Show(Groove);
+        Assert.AreEqual("<svg/>", sheet.Pages.Single().Svg); // there at once
+        sheet.Show(Piano(5));
+        Assert.Contains("piano", sheet.Pages.Single().Svg);
+        Assert.AreEqual(2, core.Count("pages"));
+
+        sheet.Show(Result("/m/groove.wav", 6)); // the drums, corrected meanwhile
+        Assert.AreEqual(3, core.Count("pages"));
+        core.Answer("pages", 2, PagesReply(800));
+        Assert.IsTrue(await Settled(() => sheet.Pages.Count == 1));
+        sheet.Resize(600);
+        Assert.IsTrue(await Settled(() => core.Count("pages") == 4));
+        sheet.Show(Piano(5)); // engraved for another width
+        Assert.AreEqual(5, core.Count("pages"));
+        core.Answer("pages", 3, PagesReply(600)); // the drums', overtaken
+        await Task.Delay(200);
+        Assert.IsEmpty(sheet.Pages);
+    }
+
+    [TestMethod]
+    public async Task PagesRefusedBecauseTheSideWasLeftAreAskedForWhenItIsBack()
+    {
+        var (sheet, core) = await Shown(Model());
+        var corrected = Result("/m/groove.wav", 1);
+        sheet.Show(corrected);
+        sheet.Show(new AnalysingScreen("/m/groove.wav", "groove", []) { OpenSong = new OpenSong("Groove", "", 8) });
+        core.Answer("pages", 1, "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"This is not possible right now.\"}");
+        await Task.Delay(200);
+        Assert.IsEmpty(refusals);
+        sheet.Show(corrected);
         Assert.AreEqual(3, core.Count("pages"));
     }
 

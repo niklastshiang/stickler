@@ -14,6 +14,7 @@ public sealed class Player : IPlaying, IDisposable
     private readonly Func<ISampleProvider, IOutput> makeOutput;
     private readonly Func<Exception, string> cannotPlay;
     private Mix? mix;
+    private string? held; // the song's file in the mix
     private IOutput? output; // only while playing
     private double floor; // where this run of playing began: nothing earlier was heard
     private bool stopped; // the device stopped by itself and waits to be disposed
@@ -62,13 +63,16 @@ public sealed class Player : IPlaying, IDisposable
         }
     }
 
+    /// <summary>The song it holds already stays open and only its clicks change (the switch between
+    /// the drums and the piano): opening it can mean decoding all of it.</summary>
     public void Load(string song, string? clicks)
     {
+        ISeekableSamples? open = song == held ? KeepTheSong() : null;
         Release();
         ISeekableSamples music;
         try
         {
-            music = openSong(song);
+            music = open ?? openSong(song);
         }
         catch (Exception unreadable)
         {
@@ -83,6 +87,7 @@ public sealed class Player : IPlaying, IDisposable
             lock (gate)
             {
                 mix = next;
+                held = song;
                 floor = 0;
                 finished = false;
             }
@@ -92,6 +97,19 @@ public sealed class Player : IPlaying, IDisposable
             music.Dispose();
             throw new PlayerFailedException(cannotPlay(broken));
         }
+    }
+
+    private ISeekableSamples? KeepTheSong()
+    {
+        Close();
+        Mix? old;
+        lock (gate)
+        {
+            old = mix;
+            mix = null;
+        }
+
+        return old?.LetGoOfTheSong();
     }
 
     /// <summary>The song with its clicks; clicks that cannot be read or mixed are left out and
@@ -208,6 +226,7 @@ public sealed class Player : IPlaying, IDisposable
         {
             old = mix;
             mix = null;
+            held = null;
             floor = 0;
             finished = false;
         }

@@ -25,11 +25,11 @@ public sealed class PianoTests
     private int seq;
 
     private static string Result(
-        string side = "drums", string? writing = null, string? empty = null, int sheet = 1, bool track = true, string song = "/m/e.flac")
+        string side = "drums", string? writing = null, string? empty = null, int sheet = 1, bool track = true, string song = "/m/e.flac", bool other = false)
     {
         var clicks = side == "piano" ? "/c/e.piano.wav" : "/c/e.wav";
         var why = empty is null ? "null" : $"{{\"reason\": \"{empty}\", \"title\": \"Nothing\", \"description\": \"D\"}}";
-        return $"{{\"kind\": \"result\", \"instrument\": \"{side}\", \"writing\": {(writing is null ? "null" : $"\"{writing}\"")}, \"song\": \"{song}\", "
+        return $"{{\"kind\": \"result\", \"instrument\": \"{side}\", \"writing\": {(writing is null ? "null" : $"\"{writing}\"")}, \"other_written\": {(other ? "true" : "false")}, \"song\": \"{song}\", "
             + $"\"title\": \"Tiger\", \"subtitle\": \"{side}\", \"artist\": \"\", \"seconds\": 12.0, \"tempo\": 109, \"meter\": [4, 4], "
             + $"\"musicxml\": \"/c/e.{side}.musicxml\", \"clicks\": {(empty is null ? $"\"{clicks}\"" : "null")}, \"bars\": {(empty is null ? Bar : "[]")}, "
             + $"\"controls\": {(empty is null ? Controls : "null")}, \"empty\": {why}, \"sheet\": {sheet}, \"can_open\": true, \"can_close\": true, \"can_export\": true, "
@@ -170,9 +170,12 @@ public sealed class PianoTests
         Assert.IsNotNull(WindowView.WhyEmpty(model));
         Show(Result(empty: "no_drums", writing: "piano"));
         Assert.IsFalse(WindowView.OffersPiano(model));
-        Show(Result("piano", empty: "no_piano"));
+        Show(Result(empty: "no_drums", other: true)); // ready behind the drums, not shown yet
         Assert.IsFalse(WindowView.OffersPiano(model));
-        Show(Result(empty: "no_drums"));
+        Show(Result("piano", empty: "no_piano", other: true));
+        Assert.IsFalse(WindowView.OffersPiano(model));
+        Show("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"steps\": []}"); // another song, cancelled
+        Show(Result(empty: "no_drums", other: true));
         Assert.IsFalse(WindowView.OffersPiano(model)); // written: the switch shows it
         Show(Result(empty: "no_drums", song: "/m/other.flac"));
         Assert.IsTrue(WindowView.OffersPiano(model));
@@ -196,6 +199,23 @@ public sealed class PianoTests
     }
 
     // what the reader does
+
+    [TestMethod]
+    public void TheNoticeThatThePianoIsReadyGoesWithItsSong()
+    {
+        var model = Launched();
+        Show(Result(writing: "piano"));
+        Show(Result(other: true));
+        core.Emit($"{{\"event\": \"notice\", \"seq\": {++seq}, \"text\": \"Ready\", \"opens\": null, \"shows\": \"piano\"}}");
+        Show(Result(other: true, sheet: 2)); // a correction: still this song
+        Assert.AreEqual("Ready", model.Notice?.Text);
+        Show("{\"kind\": \"analysing\", \"song\": \"/b\", \"name\": \"b\", \"steps\": []}");
+        Assert.IsNull(model.Notice);
+        model.Tell(new Notice("Saved", "/f"));
+        Show(Result(song: "/b"));
+        Show("{\"kind\": \"empty\", \"can_open\": true}");
+        Assert.AreEqual("Saved", model.Notice?.Text); // a saved file stays worth showing
+    }
 
     [TestMethod]
     public async Task TheSwitchIsOneCommand()
@@ -351,6 +371,24 @@ public sealed class PianoTests
         Assert.AreEqual(Hear.Hits, harness.Read(() => playback.Hear)); // what the reader had chosen
         Assert.AreEqual(Command.Volumes(Hear.Hits).Line(0), harness.VolumesAsked()[^1]);
         Assert.IsTrue(harness.Read(() => playback.Playing));
+    }
+
+    [TestMethod]
+    public async Task ABarStepOvertakenByThePianosPageSaysNothing()
+    {
+        var harness = await Playing(new FakePlayer());
+        var playback = harness.Playback;
+        var held = new Gate();
+        harness.Core.Queue("step", PlaybackHarness.Refusal("Not now."), held.Opened);
+        harness.Ui(playback.NextBar);
+        harness.Ui(playback.NextBar); // waits for the first
+        Assert.IsTrue(await harness.Settled(() => harness.Count("step") == 1));
+        harness.Core.Emit(Event(2, Analysing));
+        Assert.IsTrue(await harness.Settled(() => !playback.CanStep));
+        held.Release();
+        await harness.Quiet();
+        Assert.IsNull(harness.Read(() => harness.Model.Notice));
+        Assert.AreEqual(1, harness.Count("step"));
     }
 
     [TestMethod]

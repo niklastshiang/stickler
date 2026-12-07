@@ -675,18 +675,18 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     }
 
     /// <summary>Asks the core where to go from the position and goes there, unless the song changed
-    /// meanwhile. The questions go out one after another, each from where the one before went, so
+    /// meanwhile or a page without bars is shown (the core then refuses, which is not told). The questions go out one after another, each from where the one before went, so
     /// two quick presses of Right go two bars on.</summary>
     private void Ask(ICore asked, string wanted, Func<double, Command> question)
     {
         _ = moves.Run(async () =>
         {
-            var command = await OnWindow(() => wanted == song ? question(Now) : null).ConfigureAwait(false);
+            var command = await OnWindow(() => wanted == song && CanStep ? question(Now) : null).ConfigureAwait(false);
             if (command is null)
             {
                 return;
             }
-            if (await Request(asked, command, Seconds.From).ConfigureAwait(false) is { Value: { } seconds })
+            if (await Request(asked, command, Seconds.From, () => CanStep).ConfigureAwait(false) is { Value: { } seconds })
             {
                 await OnWindow(() =>
                 {
@@ -730,8 +730,9 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     }
 
     /// <summary>Sends <paramref name="command"/> and reads its reply; <c>null</c> when it was
-    /// refused (the reader is told why) or the core is gone or answered something unreadable.</summary>
-    private async Task<T?> Request<T>(ICore asked, Command command, Func<Reply, T> read)
+    /// refused (the reader is told why, if it is still <paramref name="worthTelling"/>) or the core is
+    /// gone or answered something unreadable.</summary>
+    private async Task<T?> Request<T>(ICore asked, Command command, Func<Reply, T> read, Func<bool>? worthTelling = null)
         where T : class
     {
         try
@@ -740,7 +741,13 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         }
         catch (CoreRefusedException refusal)
         {
-            post(() => tell(new Notice(refusal.Error.Message, null)));
+            post(() =>
+            {
+                if (worthTelling?.Invoke() ?? true)
+                {
+                    tell(new Notice(refusal.Error.Message, null));
+                }
+            });
         }
         catch (CoreNotRunningException)
         {

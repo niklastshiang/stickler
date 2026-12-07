@@ -213,7 +213,8 @@ public static class SheetHtml
           const plain = { "+": "zoom_in", "=": "zoom_in", "-": "zoom_out", "0": "actual_size", "1": "drums", "2": "piano", "o": "open", "w": "close" };
           const shifted = { "c": "corrections" };
           const keys = event.shiftKey && event.key !== "+" ? shifted : plain;
-          const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+          const digit = /^Digit([012])$/.exec(event.code); // the key's place: on a French keyboard "1" needs Shift
+          const key = digit ? digit[1] : event.key.length === 1 ? event.key.toLowerCase() : event.key;
           const name = Object.prototype.hasOwnProperty.call(keys, key) ? keys[key] : null;
           if (name === null) { return; }
           event.preventDefault();

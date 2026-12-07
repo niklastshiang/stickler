@@ -13,6 +13,7 @@ public sealed class SheetModel : INotifyPropertyChanged
     private readonly TimeSpan settle;
     private readonly Action<BridgeError> refused;
     private ICore? core;
+    private readonly Dictionary<string, Engraved> kept = []; // the song's two sides, by MusicXML
     private Music? music;
     private bool onScreen; // the result is shown, not an export's steps
     private bool owed; // pages wanted while they could not be asked for
@@ -37,7 +38,8 @@ public sealed class SheetModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>The shown result's pages at the sheet's width; the old ones stay while new ones come.</summary>
+    /// <summary>The shown result's pages at the sheet's width; the old ones stay while new ones of
+    /// the same side come.</summary>
     public IReadOnlyList<SheetPage> Pages { get => pages; private set => Set(ref pages, value); }
 
     /// <summary>The note size, 1 is 100 %.</summary>
@@ -60,6 +62,7 @@ public sealed class SheetModel : INotifyPropertyChanged
         core = next;
         music = null;
         owed = false;
+        kept.Clear();
         Showing(false);
         Pages = [];
         request++;
@@ -76,7 +79,8 @@ public sealed class SheetModel : INotifyPropertyChanged
         });
     }
 
-    /// <summary>The core's new state: a new result asks for its pages; an export and the pages of
+    /// <summary>The core's new state: a new result asks for its pages, unless it is the song's other
+    /// side, engraved before at this width and size; an export and the pages of
     /// the song's piano keep them (back at the drums they are there at once); any other screen
     /// empties the sheet, as does a result without notes (W12: its page stands in place of the
     /// sheet, and the core engraves nothing for it).</summary>
@@ -87,11 +91,12 @@ public sealed class SheetModel : INotifyPropertyChanged
             case ResultScreen result when result.Empty is null:
                 var next = new Music(result.Song, result.MusicXml, result.Sheet);
                 var fresh = next != music || owed;
+                var otherSide = next.MusicXml != music?.MusicXml;
                 music = next;
                 Showing(true);
                 if (fresh)
                 {
-                    AskForPages();
+                    Engrave(next, otherSide);
                 }
                 break;
             case ExportingScreen or { OpenSong: not null }:
@@ -100,6 +105,7 @@ public sealed class SheetModel : INotifyPropertyChanged
             default:
                 music = null;
                 owed = false;
+                kept.Clear();
                 Showing(false);
                 Pages = [];
                 request++;
@@ -188,9 +194,25 @@ public sealed class SheetModel : INotifyPropertyChanged
         });
     }
 
+    private void Engrave(Music next, bool otherSide)
+    {
+        if (kept.TryGetValue(next.MusicXml, out var before) && before.Of == next && before.Width == width && before.Zoom == zoom)
+        {
+            owed = false;
+            request++; // an answer still on its way is the other side's
+            Pages = before.Pages;
+            return;
+        }
+        if (otherSide)
+        {
+            Pages = []; // not the drums' notes under the piano's name
+        }
+        AskForPages();
+    }
+
     private void AskForPages()
     {
-        if (core is not { } asked || music is null || width is not { } wide)
+        if (core is not { } asked || music is not { } wanted || width is not { } wide)
         {
             return;
         }
@@ -209,7 +231,15 @@ public sealed class SheetModel : INotifyPropertyChanged
             }
             Pages = next.Sheets;
             Zoom = next.Zoom;
-        }, () => mine == request);
+            kept[wanted.MusicXml] = new Engraved(wanted, wide, next.Zoom, next.Sheets);
+        }, () =>
+        {
+            if (mine == request && !onScreen)
+            {
+                owed = true; // the side was left before the core came to it: nothing to tell
+            }
+            return mine == request && onScreen;
+        });
     }
 
     /// <summary>Sends <paramref name="command"/>; its reply is used on the window's thread while
@@ -269,4 +299,6 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// <summary>What decides the pages of a result: a correction's new notation changes it
     /// (<c>sheet</c>), its start does not (the notes are still the old ones then), nor does an export.</summary>
     private sealed record Music(string Song, string MusicXml, int Sheet);
+
+    private sealed record Engraved(Music Of, double Width, double Zoom, IReadOnlyList<SheetPage> Pages);
 }

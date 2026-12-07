@@ -189,6 +189,7 @@ public sealed class MarkerTests
             Assert.IsNotNull(SheetHtml.AcceleratorOfMessage("accel:" + name.Groups[1].Value), name.Groups[1].Value);
         }
         Assert.DoesNotContain("\"c\": \"copy\"", script);
+        Assert.Contains("/^Digit([012])$/.exec(event.code)", script, "Ctrl+0, 1 and 2 by the key's place (AZERTY)");
     }
 
     [TestMethod]

@@ -110,7 +110,7 @@ public static class WindowView
     /// <summary>"Write the Piano" on the page "No Drums Found" (W18): until it is written or being
     /// written.</summary>
     public static bool OffersPiano(AppModel model) =>
-        WhyEmpty(model) is { Reason: EmptyReason.NoDrums } && ShowsSwitch(model) && !WritingPiano(model) && !model.PianoWritten;
+        WhyEmpty(model) is { Reason: EmptyReason.NoDrums } && ShowsSwitch(model) && !WritingPiano(model) && model.Result is { OtherWritten: false };
 
     /// <summary>The heading and the sentence over the steps of the piano's analysis and download
     /// (W16); null for the drums', which have none.</summary>

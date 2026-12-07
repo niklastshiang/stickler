@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
     private ContentDialog? setup;
     private SetupDialog shownSetup = SetupDialog.None;
     private CheckBox? updatesBox;
+    private ContentDialog? leavingSetup; // hidden, its closing not over yet
     private bool closingSetup;
     private AppState? setupState;
     private StackPanel? downloadSteps; // the download dialog's rows, kept while it is open
@@ -648,6 +649,7 @@ public sealed partial class MainWindow : Window
             if (setup is not null)
             {
                 closingSetup = true;
+                leavingSetup = setup;
                 setup.Hide();
                 setup = null;
                 closingSetup = false;
@@ -662,12 +664,24 @@ public sealed partial class MainWindow : Window
         {
             return; // not shown yet, or a question is open: rendered again after it
         }
+        if (setup is null && leavingSetup is not null)
+        {
+            return; // WinUI opens one dialog at a time: rendered again once the old one is gone
+        }
         if (setup is null)
         {
             setup = new ContentDialog { XamlRoot = Root.XamlRoot, DefaultButton = ContentDialogButton.Primary };
             setup.PrimaryButtonClick += OnSetupPrimary;
             setup.CloseButtonClick += OnSetupClose;
             setup.Closing += (_, args) => args.Cancel = !closingSetup;
+            setup.Closed += (dialog, _) =>
+            {
+                if (ReferenceEquals(dialog, leavingSetup))
+                {
+                    leavingSetup = null;
+                    DispatcherQueue.TryEnqueue(Render);
+                }
+            };
             _ = setup.ShowAsync();
         }
         if (wanted == shownSetup && ReferenceEquals(model.State, setupState))

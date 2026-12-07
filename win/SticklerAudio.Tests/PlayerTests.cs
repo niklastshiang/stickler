@@ -152,11 +152,11 @@ public sealed class PlayerTests
         Assert.AreEqual(1, songs.Count);
         Assert.AreEqual(1, clicks.Count);
 
-        player.Load("song.wav", Path.Combine(folder, "missing.wav"));
+        player.Load("other.wav", Path.Combine(folder, "missing.wav"));
         Assert.AreEqual(2, songs.Count);
         Assert.AreEqual(1, clicks.Count);
 
-        player.Load("song.wav", null);
+        player.Load("third.wav", null);
         Assert.AreEqual(3, songs.Count);
         Assert.AreEqual(1, clicks.Count);
         Assert.AreEqual(0, outputs.Count, "no output before Play");
@@ -173,6 +173,32 @@ public sealed class PlayerTests
         Assert.IsTrue(songs[0].Disposed);
         Assert.IsTrue(clicks[0].Disposed);
         Assert.IsFalse(songs[1].Disposed);
+    }
+
+    [TestMethod]
+    public void TheSameSongStaysOpenAndOnlyItsClicksChange()
+    {
+        using Player player = Make();
+        player.Load("a.mp3", clicksPath);
+        player.Play();
+        outputs[0].Pull(500);
+
+        player.Load("a.mp3", clicksPath); // the other side's notes
+        Assert.AreEqual(1, songs.Count, "decoding it again would stop the music");
+        Assert.IsFalse(songs[0].Disposed);
+        Assert.IsTrue(clicks[0].Disposed);
+        Assert.AreEqual(1, outputs[0].Disposals);
+        Assert.AreEqual(0, player.Position, "stopped at its start, as after any load");
+        player.SetGains(new Gains(1, 0));
+        player.Play();
+        Assert.AreEqual(1f, outputs[1].Pull(1)[0], "the song's first frame");
+
+        player.Load("a.mp3", null);
+        Assert.AreEqual(1, songs.Count);
+        player.Release();
+        Assert.IsTrue(songs[0].Disposed && clicks[1].Disposed);
+        player.Load("a.mp3", null);
+        Assert.AreEqual(2, songs.Count, "let go of before: opened again");
     }
 
     [TestMethod]

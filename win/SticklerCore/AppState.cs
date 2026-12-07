@@ -235,7 +235,8 @@ public sealed record ResultScreen(
     CorrectionControls? Controls = null,
     bool Correcting = false,
     EmptySheet? Empty = null,
-    Instrument? Writing = null) : Screen("result"); // the side being written behind this one
+    Instrument? Writing = null, // the side being written behind this one
+    bool OtherWritten = false) : Screen("result"); // the other side has its sheet already
 
 public sealed record ExportingScreen(
     string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps) : Screen("exporting");
@@ -305,7 +306,8 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Has(s, "controls") ? CorrectionControls.Read(Json.Field(s, "controls")) : null,
                 Json.Flag(s, "correcting"),
                 Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null,
-                Instruments.Read(s, "writing")),
+                Instruments.Read(s, "writing"),
+                Json.Flag(s, "other_written")),
             "exporting" => new ExportingScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),

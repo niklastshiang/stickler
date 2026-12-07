@@ -128,6 +128,18 @@ public sealed class Mix : ISampleProvider, IDisposable
         }
     }
 
+    /// <summary>Ends this mix and hands its song back, still open and at its start, for the next mix.</summary>
+    public ISeekableSamples LetGoOfTheSong()
+    {
+        lock (gate)
+        {
+            disposed = true;
+            clicks?.Dispose();
+            song.Seek(0);
+            return song;
+        }
+    }
+
     public void Dispose()
     {
         lock (gate)

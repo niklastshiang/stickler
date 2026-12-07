@@ -35,7 +35,6 @@ public sealed class AppModel : INotifyPropertyChanged
     private string? language;
     private string? version;
     private ResultScreen? drums; // the open song's drums, also while a page of its piano is shown
-    private string? pianoOf; // the song whose piano has been shown
 
     /// <summary><paramref name="makeCore"/> builds a core for the reader's languages;
     /// <paramref name="post"/> runs work on the window's thread, in order (the dispatcher queue);
@@ -161,9 +160,6 @@ public sealed class AppModel : INotifyPropertyChanged
         _ => null,
     };
 
-    /// <summary>The piano of the song in the window has been shown: there is nothing to write.</summary>
-    public bool PianoWritten => Result is { } result && result.Song == pianoOf;
-
     // the core
 
     /// <summary>At launch: the app's core starts.</summary>
@@ -194,7 +190,6 @@ public sealed class AppModel : INotifyPropertyChanged
         core = next;
         lastSeq = 0;
         drums = null;
-        pianoOf = null;
         State = AppState.Empty;
         Notice = null;
         End = null;
@@ -267,22 +262,22 @@ public sealed class AppModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>The open song's drums and whether its piano was shown; forgotten with the song.</summary>
+    /// <summary>The open song's drums; forgotten with the song.</summary>
     private void Remember(Screen screen)
     {
         switch (screen)
         {
-            case ResultScreen { Side: Instrument.Piano } piano:
-                pianoOf = piano.Song;
-                break;
-            case ResultScreen result:
+            case ResultScreen { Side: Instrument.Drums } result:
                 drums = result;
                 break;
-            case ExportingScreen or { OpenSong: not null }:
+            case ResultScreen or ExportingScreen or { OpenSong: not null }:
                 break;
             default:
                 drums = null;
-                pianoOf = null;
+                if (Notice?.Shows is not null)
+                {
+                    Notice = null; // its "Show" would write the next song's piano
+                }
                 break;
         }
     }
