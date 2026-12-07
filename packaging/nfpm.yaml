@@ -43,6 +43,8 @@ contents:
     dst: /usr/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg
   - src: dist/linux-stage/usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg
     dst: /usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg
+  - src: dist/linux-stage/usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg
+    dst: /usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg
   - src: dist/linux-stage/usr/share/locale/de/LC_MESSAGES/stickler.mo
     dst: /usr/share/locale/de/LC_MESSAGES/stickler.mo
   - src: dist/linux-stage/usr/share/locale/es/LC_MESSAGES/stickler.mo

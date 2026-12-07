@@ -73,6 +73,13 @@ def _rows(rows) -> list[dict[str, str]]:
     return [{"id": r.id, "label": r.label, "detail": r.detail, "state": r.state} for r in rows]
 
 
+def _side(state: session.State) -> dict[str, Any]:
+    """Which instrument's page it is and, for the piano's, the song it stands over."""
+    over = session.shown_song(state)
+    song = over and {"title": over.title, "subtitle": over.subtitle, "seconds": over.info.seconds}
+    return {"instrument": session.instrument(state), "open_song": song}
+
+
 def _consent(state: session.Consent) -> dict[str, Any]:
     models = []
     for adapter in state.missing:
@@ -88,6 +95,7 @@ def _consent(state: session.Consent) -> dict[str, Any]:
         )
     needs = setup.prerequisite()
     return {
+        **_side(state),
         "song": _path(state.song),
         "models": models,
         "total_size": setup.total_size(state.missing),
@@ -102,11 +110,12 @@ def _setting_up(state: session.SettingUp) -> dict[str, Any]:
     for row in state.steps:
         amount = setup.amount(row.id, state.grown) if row.state == "running" else ""
         rows.append(dataclasses.replace(row, detail=amount) if amount else row)
-    return {"song": _path(state.song), "steps": _rows(rows)}
+    return {**_side(state), "song": _path(state.song), "steps": _rows(rows)}
 
 
 def _setup_failed(state: session.SetupFailed) -> dict[str, Any]:
     return {
+        **_side(state),
         "song": _path(state.song),
         "steps": _rows(state.steps),
         "step": state.step,
@@ -116,11 +125,17 @@ def _setup_failed(state: session.SetupFailed) -> dict[str, Any]:
 
 
 def _analysing(state: session.Analysing) -> dict[str, Any]:
-    return {"song": str(state.song), "name": state.song.stem, "steps": _rows(state.steps)}
+    return {
+        **_side(state),
+        "song": str(state.song),
+        "name": state.song.stem,
+        "steps": _rows(state.steps),
+    }
 
 
 def _exporting(state: session.Exporting) -> dict[str, Any]:
     return {
+        "instrument": state.instrument,
         "song": str(state.song),
         "title": state.previous.title,
         "subtitle": state.previous.subtitle,
@@ -131,7 +146,10 @@ def _exporting(state: session.Exporting) -> dict[str, Any]:
 
 def _result(state: session.Result) -> dict[str, Any]:
     num, den = state.notation.meter
+    clicks = paths.hits_path(state.song, instrument=state.instrument)
     return {
+        "instrument": state.instrument,
+        "writing": state.writing,
         "song": str(state.song),
         "title": state.title,
         "subtitle": state.subtitle,
@@ -146,15 +164,16 @@ def _result(state: session.Result) -> dict[str, Any]:
         # none for a sheet without notes: no correction adds beats or hits
         "controls": None if state.notation.empty else dataclasses.asdict(_controls(state)),
         # why the sheet holds no note, with its page's texts; null for a sheet with notes
-        "empty": _empty(state.notation.empty),
+        "empty": _empty(state),
         "sheet": state.sheet,
-        "clicks": _path(clicks if (clicks := paths.hits_path(state.song)).is_file() else None),
+        "clicks": _path(clicks if clicks.is_file() else None),
         "bars": _bars(state.notation.bars),
     }
 
 
-def _empty(reason: str | None) -> dict[str, str] | None:
-    return None if reason is None else dataclasses.asdict(emptysheet.page(reason))
+def _empty(state: session.Result) -> dict[str, str] | None:
+    reason = state.notation.empty
+    return None if reason is None else dataclasses.asdict(emptysheet.page(reason, state.instrument))
 
 
 def _controls(state: session.Result) -> corrections.Controls:
@@ -176,6 +195,7 @@ def _bars(bars: list) -> list[dict[str, Any]]:
 
 def _failed(state: session.Failed) -> dict[str, Any]:
     return {
+        **_side(state),
         "song": str(state.song),
         "name": state.song.stem,
         "reason": state.kind,
@@ -376,14 +396,19 @@ class Bridge:
             "cancel": lambda _c: self._fits(self._ctl.cancel()),
             "retry": lambda _c: self._fits(self._ctl.retry()),
             "close": self._close,
+            "show_instrument": self._show_instrument,
             "pages": self._pages,
             "a4_pages": self._a4_pages,
             "export_musicxml": lambda c: self._fits(
                 self._ctl.export_musicxml(Path(_text(c, "dest")))
             ),
-            "drum_track_cost": self._drum_track_cost,
+            "drum_track_cost": lambda _c: self._cost(self._ctl.drum_track_cost()),
             "export_drum_track": lambda c: self._fits(
                 self._ctl.export_drum_track(Path(_text(c, "dest")))
+            ),
+            "piano_track_cost": lambda _c: self._cost(self._ctl.piano_track_cost()),
+            "export_piano_track": lambda c: self._fits(
+                self._ctl.export_piano_track(Path(_text(c, "dest")))
             ),
             "forget_recent": self._forget_recent,
             "settings": self._settings,
@@ -496,6 +521,13 @@ class Bridge:
         self._ctl.close()
         return {}
 
+    def _show_instrument(self, command: dict[str, Any]) -> dict[str, Any]:
+        """The switch "Drums, Piano" (SPEC.md, module `piano-app`, scope 1)."""
+        name = command.get("instrument")
+        if name not in session.INSTRUMENTS:
+            raise _bad_argument("instrument")
+        return self._fits(self._ctl.show_instrument(name))
+
     def _result(self) -> session.Result:
         state = self._ctl.state
         if not isinstance(state, session.Result):
@@ -524,8 +556,8 @@ class Bridge:
         pages = engraving.a4_pages(self._musicxml())
         return {"title": result.title, "pages": [encode_page(p) for p in pages]}
 
-    def _drum_track_cost(self, _command: dict[str, Any]) -> dict[str, Any]:
-        cost = self._ctl.drum_track_cost()
+    @staticmethod
+    def _cost(cost: controller.TrackCost | None) -> dict[str, Any]:
         if cost is None:
             raise _not_now()
         return {"minutes": cost.minutes, "text": cost.text, "download": cost.download}
@@ -661,9 +693,12 @@ class Bridge:
         return {"song": song, "hits": hits}
 
     def _playable(self, _command: dict[str, Any]) -> dict[str, Any]:
-        """The result's song as FLAC, for a player that cannot read its format; decoded once
-        into the cache. Takes a moment the first time."""
-        song = self._result().song
+        """The open song as FLAC, for a player that cannot read its format; decoded once into
+        the cache. Takes a moment the first time."""
+        shown = session.shown_song(self._ctl.state)
+        if shown is None:
+            raise _not_now()
+        song = shown.song
         try:
             made = playback.playable(song, paths.playable_path(song))
         except RuntimeError as exc:
@@ -779,6 +814,7 @@ class Bridge:
             line["at_start"], line["result"] = at_start, found.encode()
         else:
             line["text"], line["opens"] = payload.text, _path(payload.opens)
+            line["shows"] = payload.shows
         return line
 
 

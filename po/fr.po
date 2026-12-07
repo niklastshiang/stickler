@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-07 12:39+0100\n"
+"POT-Creation-Date: 2026-12-07 17:54+0100\n"
 "PO-Revision-Date: 2026-11-27 11:38+0100\n"
 "Last-Translator: Claude (AI), unreviewed\n"
 "Language-Team: none\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/stickler_app/backup.py:49
+#: src/stickler_app/backup.py:51
 #, python-brace-format
 msgid ""
 "Made on {date}, analysed songs: {songs} ({size}). Songs and corrections "
@@ -27,118 +27,131 @@ msgstr ""
 "corrections déjà présents sur cet ordinateur sont conservés ; les paramètres "
 "sont remplacés."
 
-#: src/stickler_app/bridge.py:233
+#: src/stickler_app/bridge.py:253
 msgid "This is not possible right now."
 msgstr "Ce n’est pas possible pour le moment."
 
-#: src/stickler_app/bridge.py:238
+#: src/stickler_app/bridge.py:258
 #, python-brace-format
 msgid "The value of “{argument}” is not valid."
 msgstr "La valeur de « {argument} » n’est pas valide."
 
-#: src/stickler_app/bridge.py:454
+#: src/stickler_app/bridge.py:479
 msgid "The request could not be read."
 msgstr "La requête n’a pas pu être lue."
 
-#: src/stickler_app/bridge.py:458
+#: src/stickler_app/bridge.py:483
 #, python-brace-format
 msgid "Stickler does not know the command “{name}”."
 msgstr "Stickler ne connaît pas la commande « {name} »."
 
-#: src/stickler_app/bridge.py:470 src/stickler_gtk/ui/updates.py:79
+#: src/stickler_app/bridge.py:495 src/stickler_gtk/ui/updates.py:79
 msgid "Something went wrong inside Stickler."
 msgstr "Une erreur s’est produite dans Stickler."
 
-#: src/stickler_app/bridge.py:671
+#: src/stickler_app/bridge.py:706
 #, python-brace-format
 msgid "“{name}” cannot be played."
 msgstr "« {name} » ne peut pas être lu."
 
-#: src/stickler_app/bridge.py:684 src/stickler_app/controller.py:416
-#: src/stickler_gtk/ui/window.py:672
+#: src/stickler_app/bridge.py:719 src/stickler_app/controller.py:515
+#: src/stickler_gtk/ui/window.py:752
 #, python-brace-format
 msgid "This is no Stickler backup: {reason}"
 msgstr "Ce n’est pas une sauvegarde Stickler : {reason}"
 
-#: src/stickler_app/bridge.py:700 src/stickler_gtk/ui/window.py:721
+#: src/stickler_app/bridge.py:735 src/stickler_gtk/ui/window.py:801
 #, python-brace-format
 msgid "This removes Stickler and frees {size}. Your songs and exports stay."
 msgstr ""
 "Cela supprime Stickler et libère {size}. Vos morceaux et vos exports sont "
 "conservés."
 
-#: src/stickler_app/bridge.py:724 src/stickler_gtk/ui/window.py:771
-#: src/stickler_gtk/ui/window.py:783
+#: src/stickler_app/bridge.py:759 src/stickler_gtk/ui/window.py:851
+#: src/stickler_gtk/ui/window.py:863
 #, python-brace-format
 msgid "Stickler could not be uninstalled: {reason}"
 msgstr "Stickler n’a pas pu être désinstallé : {reason}"
 
-#: src/stickler_app/bridge.py:738 src/stickler_gtk/ui/window.py:618
+#: src/stickler_app/bridge.py:773 src/stickler_gtk/ui/window.py:698
 #, python-brace-format
 msgid "This frees {size}. Stickler asks before it downloads the models again."
 msgstr ""
 "Cela libère {size}. Stickler vous demandera votre accord avant de "
 "télécharger à nouveau les modèles."
 
-#: src/stickler_app/controller.py:174
+#: src/stickler_app/controller.py:216
 #, python-brace-format
 msgid "The setting could not be saved: {reason}"
 msgstr "Le réglage n’a pas pu être enregistré : {reason}"
 
-#: src/stickler_app/controller.py:211 src/stickler_gtk/ui/window.py:611
-#: src/stickler_gtk/ui/window.py:696
+#: src/stickler_app/controller.py:253 src/stickler_gtk/ui/window.py:691
+#: src/stickler_gtk/ui/window.py:776
 #, python-brace-format
 msgid "Could not check the models: {reason}"
 msgstr "Impossible de vérifier les modèles : {reason}"
 
-#: src/stickler_app/controller.py:261 src/stickler_gtk/ui/window.py:472
+#: src/stickler_app/controller.py:311 src/stickler_app/controller.py:368
+#: src/stickler_gtk/ui/window.py:530
 #, python-brace-format
 msgid "Could not save: {reason}"
 msgstr "Impossible d’enregistrer : {reason}"
 
-#: src/stickler_app/controller.py:350
+#: src/stickler_app/controller.py:449
 msgid "The downloaded models are removed"
 msgstr "Les modèles téléchargés ont été supprimés"
 
-#: src/stickler_app/controller.py:353
+#: src/stickler_app/controller.py:452
 #, python-brace-format
 msgid "Could not remove everything: {reason}"
 msgstr "Impossible de tout supprimer : {reason}"
 
-#: src/stickler_app/controller.py:384
+#: src/stickler_app/controller.py:483
 msgid "Backup saved"
 msgstr "Sauvegarde enregistrée"
 
-#: src/stickler_app/controller.py:387
+#: src/stickler_app/controller.py:486
 #, python-brace-format
 msgid "The backup could not be saved: {reason}"
 msgstr "La sauvegarde n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:410
+#: src/stickler_app/controller.py:509
 msgid "Backup restored"
 msgstr "Sauvegarde restaurée"
 
-#: src/stickler_app/controller.py:418
+#: src/stickler_app/controller.py:517
 #, python-brace-format
 msgid "The backup could not be restored: {reason}"
 msgstr "La sauvegarde n’a pas pu être restaurée : {reason}"
 
-#: src/stickler_app/controller.py:508
+#: src/stickler_app/controller.py:602
+msgid "Already done"
+msgstr "Déjà fait"
+
+#: src/stickler_app/controller.py:613
+msgid "The piano part is ready"
+msgstr "La partie de piano est prête"
+
+#: src/stickler_app/controller.py:654
+msgid "The piano part could not be written"
+msgstr "La partie de piano n’a pas pu être écrite"
+
+#: src/stickler_app/controller.py:746
 #, python-brace-format
 msgid "The correction did not work: {reason}"
 msgstr "La correction n’a pas fonctionné : {reason}"
 
-#: src/stickler_app/controller.py:529
+#: src/stickler_app/controller.py:770
 #, python-brace-format
 msgid "The correction could not be saved: {reason}"
 msgstr "La correction n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:537
+#: src/stickler_app/controller.py:778
 #, python-brace-format
 msgid "Recent songs could not be saved: {reason}"
 msgstr "La liste des morceaux récents n’a pas pu être enregistrée : {reason}"
 
-#: src/stickler_app/controller.py:598 src/stickler_gtk/ui/window.py:474
+#: src/stickler_app/controller.py:866 src/stickler_gtk/ui/window.py:532
 #, python-brace-format
 msgid "Saved “{name}”"
 msgstr "« {name} » enregistré"
@@ -187,12 +200,38 @@ msgstr ""
 "Stickler a entendu de la batterie, mais aucune pulsation régulière sur "
 "laquelle l’écrire, comme dans un son de test ou un morceau sans pulsation."
 
-#: src/stickler_app/exports.py:36
+#. Translators: shown in place of the sheet music when no piano was heard
+#: src/stickler_app/emptysheet.py:31
+msgid "No Piano Found"
+msgstr "Aucun piano trouvé"
+
+#: src/stickler_app/emptysheet.py:33
+msgid ""
+"Stickler heard no piano in this song, or only a few notes that come from "
+"other instruments."
+msgstr ""
+"Stickler n’a entendu aucun piano dans ce morceau, ou seulement quelques "
+"notes qui viennent d’autres instruments."
+
+#: src/stickler_app/emptysheet.py:39
+msgid ""
+"Stickler heard a piano, but no steady beat to write it on, as in a free "
+"introduction or a song without a pulse."
+msgstr ""
+"Stickler a entendu un piano, mais aucune pulsation régulière sur laquelle "
+"l’écrire, comme dans une introduction libre ou un morceau sans pulsation."
+
+#: src/stickler_app/exports.py:30
+#, python-brace-format
+msgid "{title} (piano)"
+msgstr "{title} (piano)"
+
+#: src/stickler_app/exports.py:42
 #, python-brace-format
 msgid "{title} (drums)"
 msgstr "{title} (batterie)"
 
-#: src/stickler_app/exports.py:49
+#: src/stickler_app/exports.py:59
 #, python-brace-format
 msgid "Separating the drums takes about {minutes} minute on this computer."
 msgid_plural ""
@@ -204,11 +243,27 @@ msgstr[1] ""
 "La séparation de la batterie prend environ {minutes} minutes sur cet "
 "ordinateur."
 
-#: src/stickler_app/exports.py:54
+#: src/stickler_app/exports.py:64
 #, python-brace-format
 msgid "Before that, Demucs is downloaded once (about {size:n} GB)."
 msgstr ""
 "Avant cela, Demucs est téléchargé une seule fois (environ {size:n} Go)."
+
+#: src/stickler_app/exports.py:76
+#, python-brace-format
+msgid "Separating the piano takes about {minutes} minute on this computer."
+msgid_plural ""
+"Separating the piano takes about {minutes} minutes on this computer."
+msgstr[0] ""
+"La séparation du piano prend environ {minutes} minute sur cet ordinateur."
+msgstr[1] ""
+"La séparation du piano prend environ {minutes} minutes sur cet ordinateur."
+
+#: src/stickler_app/exports.py:82
+#, python-brace-format
+msgid "Before that, BS-RoFormer is downloaded once (about {size})."
+msgstr ""
+"Avant cela, BS-RoFormer est téléchargé une seule fois (environ {size})."
 
 #: src/stickler_app/legend.py:14
 msgid "China"
@@ -404,35 +459,41 @@ msgstr "ouvert le {date}"
 msgid "file not found"
 msgstr "fichier introuvable"
 
-#: src/stickler_app/session.py:279
+#: src/stickler_app/session.py:405
 #, python-brace-format
 msgid "“{name}” cannot be read. Is it a complete sound file?"
 msgstr "« {name} » ne peut pas être lu. Est-ce un fichier audio complet ?"
 
-#: src/stickler_app/session.py:283
+#: src/stickler_app/session.py:409
 msgid "Cannot Read This File"
 msgstr "Impossible de lire ce fichier"
 
-#: src/stickler_app/session.py:289
+#: src/stickler_app/session.py:416
+#, python-brace-format
+msgid "Saving the piano track of “{name}” did not work."
+msgstr ""
+"L’enregistrement de la piste de piano de « {name} » n’a pas fonctionné."
+
+#: src/stickler_app/session.py:418
 #, python-brace-format
 msgid "Saving the drum track of “{name}” did not work."
 msgstr ""
 "L’enregistrement de la piste de batterie de « {name} » n’a pas fonctionné."
 
-#: src/stickler_app/session.py:291
+#: src/stickler_app/session.py:422
 msgid "The Export Failed"
 msgstr "L’export a échoué"
 
-#: src/stickler_app/session.py:293
+#: src/stickler_app/session.py:428
 #, python-brace-format
 msgid "Something went wrong while listening to “{name}”."
 msgstr "Une erreur s’est produite pendant l’écoute de « {name} »."
 
-#: src/stickler_app/session.py:295
+#: src/stickler_app/session.py:432
 msgid "The Analysis Failed"
 msgstr "L’analyse a échoué"
 
-#: src/stickler_app/setup.py:50
+#: src/stickler_app/setup.py:54
 msgid ""
 "Stickler needs Microsoft’s Visual C++ Redistributable, which this PC does "
 "not have. Install it, then start Stickler again."
@@ -441,55 +502,67 @@ msgstr ""
 "installé sur ce PC. Installez-le, puis relancez Stickler."
 
 #. Translators: the text of the link to Microsoft's installer for that runtime
-#: src/stickler_app/setup.py:55
+#: src/stickler_app/setup.py:59
 msgid "Download from Microsoft"
 msgstr "Télécharger sur le site de Microsoft"
 
-#: src/stickler_app/setup.py:87 src/stickler_app/setup.py:159
+#: src/stickler_app/setup.py:91 src/stickler_app/setup.py:171
 #, python-brace-format
 msgid "{size:n} GB"
 msgstr "{size:n} Go"
 
-#: src/stickler_app/setup.py:88
+#: src/stickler_app/setup.py:92
 #, python-brace-format
 msgid "{size:n} MB"
 msgstr "{size:n} Mo"
 
-#: src/stickler_app/setup.py:97
+#: src/stickler_app/setup.py:101
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done} sur {total}"
 
-#: src/stickler_app/setup.py:104
+#: src/stickler_app/setup.py:108
 msgid "the Python package servers (pypi.org, download.pytorch.org, github.com)"
 msgstr ""
 "les serveurs de paquets Python (pypi.org, download.pytorch.org, github.com)"
 
-#: src/stickler_app/setup.py:106
+#: src/stickler_app/setup.py:110
 msgid "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)"
 msgstr "la JKU Linz (cloud.cp.jku.at) et la copie de Stickler (github.com)"
 
-#: src/stickler_app/setup.py:107
+#: src/stickler_app/setup.py:111
 msgid "the model’s server"
 msgstr "le serveur du modèle"
 
-#: src/stickler_app/setup.py:138
+#: src/stickler_app/setup.py:142
 msgid "detects the hits"
 msgstr "détecte les frappes"
 
-#: src/stickler_app/setup.py:139
+#: src/stickler_app/setup.py:143
 msgid ""
 "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0)."
 msgstr ""
 "Son modèle entraîné est réservé à un usage non commercial (CC BY-NC-SA 4.0)."
 
-#: src/stickler_app/setup.py:142
+#: src/stickler_app/setup.py:146
 msgid "finds the beat and the bars"
 msgstr "trouve la pulsation et les mesures"
 
-#: src/stickler_app/setup.py:143
+#: src/stickler_app/setup.py:147
 msgid "MIT licence. Its model comes from the JKU Linz server."
 msgstr "Licence MIT. Son modèle vient du serveur de la JKU Linz."
+
+#: src/stickler_app/setup.py:150
+msgid "separates the piano from the song"
+msgstr "sépare le piano du morceau"
+
+#: src/stickler_app/setup.py:151 src/stickler_app/setup.py:155
+msgid "The licence of its trained model is not stated."
+msgstr "La licence de son modèle entraîné n’est pas indiquée."
+
+#: src/stickler_app/setup.py:154
+msgid "detects the notes"
+msgstr "détecte les notes"
 
 #: src/stickler_app/steps.py:13
 msgid "Only the drum track, without the band"
@@ -507,7 +580,7 @@ msgstr "Détecter les frappes"
 msgid "Kick, snare, toms, hi-hat, cymbals"
 msgstr "Grosse caisse, caisse claire, toms, charleston, cymbales"
 
-#: src/stickler_app/steps.py:15
+#: src/stickler_app/steps.py:15 src/stickler_app/steps.py:24
 msgid "Find the beat and the bars"
 msgstr "Trouver la pulsation et les mesures"
 
@@ -519,7 +592,7 @@ msgstr "Tempo, chiffrage de la mesure, premier temps"
 msgid "Bars, repeats, beams"
 msgstr "Mesures, reprises, ligatures"
 
-#: src/stickler_app/steps.py:16
+#: src/stickler_app/steps.py:16 src/stickler_app/steps.py:25
 msgid "Write the notes"
 msgstr "Écrire les notes"
 
@@ -527,27 +600,75 @@ msgstr "Écrire les notes"
 msgid "Make the PDF"
 msgstr "Créer le PDF"
 
-#: src/stickler_app/steps.py:17 src/stickler_gtk/ui/window.py:308
+#: src/stickler_app/steps.py:17 src/stickler_gtk/ui/window.py:357
 msgid "To print or to read on a tablet"
 msgstr "Pour imprimer ou lire sur une tablette"
 
-#: src/stickler_app/steps.py:48
+#: src/stickler_app/steps.py:22
+msgid "Separate the piano"
+msgstr "Séparer le piano"
+
+#: src/stickler_app/steps.py:23
+msgid "Detect the notes"
+msgstr "Détecter les notes"
+
+#: src/stickler_app/steps.py:23
+msgid "Pitch, length and pedal"
+msgstr "Hauteur, durée et pédale"
+
+#: src/stickler_app/steps.py:24
+msgid "Already known from the drums"
+msgstr "Déjà connus grâce à la batterie"
+
+#: src/stickler_app/steps.py:25
+msgid "Two staves, key, bars, repeats"
+msgstr "Deux portées, tonalité, mesures, reprises"
+
+#: src/stickler_app/steps.py:58
 #, python-brace-format
 msgid "Download the programs for {model}"
 msgstr "Télécharger les programmes pour {model}"
 
-#: src/stickler_app/steps.py:49
+#: src/stickler_app/steps.py:59
 msgid "Once; later songs use them too"
 msgstr "Une seule fois ; les morceaux suivants les utilisent aussi"
 
-#: src/stickler_app/steps.py:51
+#: src/stickler_app/steps.py:61
 #, python-brace-format
 msgid "Download the {model} model"
 msgstr "Télécharger le modèle {model}"
 
-#: src/stickler_app/steps.py:52
+#: src/stickler_app/steps.py:62
 msgid "Once; later songs use it too"
 msgstr "Une seule fois ; les morceaux suivants l’utilisent aussi"
+
+#: src/stickler_app/steps.py:83
+#, python-brace-format
+msgid "About {minutes} minute on this computer"
+msgid_plural "About {minutes} minutes on this computer"
+msgstr[0] "Environ {minutes} minute sur cet ordinateur"
+msgstr[1] "Environ {minutes} minutes sur cet ordinateur"
+
+#: src/stickler_app/steps.py:90
+#, python-brace-format
+msgid "About {minutes} minute, longer on a slower computer"
+msgid_plural "About {minutes} minutes, longer on a slower computer"
+msgstr[0] "Environ {minutes} minute, plus sur un ordinateur plus lent"
+msgstr[1] "Environ {minutes} minutes, plus sur un ordinateur plus lent"
+
+#: src/stickler_app/steps.py:99
+#, python-brace-format
+msgid "About {minutes} minute"
+msgid_plural "About {minutes} minutes"
+msgstr[0] "Environ {minutes} minute"
+msgstr[1] "Environ {minutes} minutes"
+
+#: src/stickler_app/steps.py:107
+#, python-brace-format
+msgid "Took {minutes} minute"
+msgid_plural "Took {minutes} minutes"
+msgstr[0] "A pris {minutes} minute"
+msgstr[1] "A pris {minutes} minutes"
 
 #: src/stickler_app/uninstall.py:84
 msgid "the system’s package service (PackageKit) does not answer"
@@ -732,9 +853,18 @@ msgstr "Ctrl+Moins"
 msgid "Ctrl+0"
 msgstr "Ctrl+0"
 
+#. Translators: Windows app, View menu, the keys beside Drums and Piano
+#: src/stickler_app/win_texts.py:52
+msgid "Ctrl+1"
+msgstr "Ctrl+1"
+
+#: src/stickler_app/win_texts.py:53
+msgid "Ctrl+2"
+msgstr "Ctrl+2"
+
 #. Translators: Windows installer, shown on Windows 10 or a PC with an ARM processor, where
 #. it installs nothing (SPEC.md, module `win-package`)
-#: src/stickler_app/win_texts.py:53
+#: src/stickler_app/win_texts.py:56
 msgid "Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64)."
 msgstr ""
 "Stickler nécessite Windows 11 sur un PC équipé d’un processeur Intel ou AMD "
@@ -742,7 +872,7 @@ msgstr ""
 
 #. Translators: Windows uninstaller (Settings › Apps), below "Uninstall Stickler?"; "Yes"
 #. uninstalls, "No" changes nothing
-#: src/stickler_app/win_texts.py:56
+#: src/stickler_app/win_texts.py:59
 msgid ""
 "This removes Stickler, its models and the saved analyses. Your songs and "
 "exports stay."
@@ -752,12 +882,12 @@ msgstr ""
 
 #. Translators: Windows uninstaller, the second question after "Uninstall Stickler?"; "No"
 #. (the default) keeps them, so a new install picks up where the user left off
-#: src/stickler_app/win_texts.py:59
+#: src/stickler_app/win_texts.py:62
 msgid "Also remove your settings, recent songs and corrections?"
 msgstr ""
 "Supprimer aussi vos paramètres, vos morceaux récents et vos corrections ?"
 
-#: src/stickler_app/win_texts.py:63
+#: src/stickler_app/win_texts.py:66
 #, python-brace-format
 msgid ""
 "Not all of Stickler’s data could be removed. You can delete what is left "
@@ -768,13 +898,13 @@ msgstr ""
 
 #. Translators: Windows app, beside a turning ring after "Uninstall" was chosen, until the
 #. models and the other files are deleted (up to a few minutes)
-#: src/stickler_app/win_texts.py:68
+#: src/stickler_app/win_texts.py:71
 msgid "Removing Stickler’s data…"
 msgstr "Suppression des données de Stickler…"
 
 #. Translators: Windows app, after "Uninstall Stickler…" removed the data but Windows (or an
 #. antivirus) did not let the uninstaller start; Settings › Apps is Windows' own page
-#: src/stickler_app/win_texts.py:71
+#: src/stickler_app/win_texts.py:74
 msgid ""
 "Stickler’s data is removed. Remove the program later in Settings › Apps."
 msgstr ""
@@ -784,11 +914,11 @@ msgstr ""
 #. Translators: Windows app, corrections pane, beside a switch (Simplify, Repeat signs):
 #. what Windows itself writes there ("Ein"/"Aus" in German, "Activado"/"Desactivado" in
 #. Spanish); Stickler writes it so the words follow the app's language
-#: src/stickler_app/win_texts.py:75
+#: src/stickler_app/win_texts.py:78
 msgid "On"
 msgstr "Activé"
 
-#: src/stickler_app/win_texts.py:76
+#: src/stickler_app/win_texts.py:79
 msgid "Off"
 msgstr "Désactivé"
 
@@ -798,7 +928,7 @@ msgstr "Désactivé"
 msgid "{percent}%"
 msgstr "{percent} %"
 
-#: src/stickler_gtk/ui/application.py:111
+#: src/stickler_gtk/ui/application.py:113
 msgid "Details"
 msgstr "Détails"
 
@@ -888,119 +1018,127 @@ msgstr "Plus facile à lire"
 msgid "Back to Detected"
 msgstr "Revenir aux valeurs détectées"
 
-#: src/stickler_gtk/ui/menu.py:48
+#: src/stickler_gtk/ui/menu.py:49
 msgid "Follow System Style"
 msgstr "Suivre le style du système"
 
-#: src/stickler_gtk/ui/menu.py:49
+#: src/stickler_gtk/ui/menu.py:50
 msgid "Light Style"
 msgstr "Style clair"
 
-#: src/stickler_gtk/ui/menu.py:50
+#: src/stickler_gtk/ui/menu.py:51
 msgid "Dark Style"
 msgstr "Style sombre"
 
-#: src/stickler_gtk/ui/menu.py:74 src/stickler_gtk/ui/menu.py:133
+#: src/stickler_gtk/ui/menu.py:75 src/stickler_gtk/ui/menu.py:140
 msgid "Zoom Out"
 msgstr "Zoom arrière"
 
-#: src/stickler_gtk/ui/menu.py:79 src/stickler_gtk/ui/menu.py:134
+#: src/stickler_gtk/ui/menu.py:80 src/stickler_gtk/ui/menu.py:141
 msgid "Fit the Window's Width"
 msgstr "Ajuster à la largeur de la fenêtre"
 
-#: src/stickler_gtk/ui/menu.py:83 src/stickler_gtk/ui/menu.py:132
+#: src/stickler_gtk/ui/menu.py:84 src/stickler_gtk/ui/menu.py:139
 msgid "Zoom In"
 msgstr "Zoom avant"
 
-#: src/stickler_gtk/ui/menu.py:100 src/stickler_gtk/ui/window.py:56
+#: src/stickler_gtk/ui/menu.py:101 src/stickler_gtk/ui/window.py:60
 msgid "Open a Song…"
 msgstr "Ouvrir un morceau…"
 
-#: src/stickler_gtk/ui/menu.py:101
+#: src/stickler_gtk/ui/menu.py:102
 msgid "Close Song"
 msgstr "Fermer le morceau"
 
-#: src/stickler_gtk/ui/menu.py:104 src/stickler_gtk/ui/menu.py:136
+#: src/stickler_gtk/ui/menu.py:105 src/stickler_gtk/ui/menu.py:143
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
-#: src/stickler_gtk/ui/menu.py:105
+#: src/stickler_gtk/ui/menu.py:106
 msgid "About Stickler"
 msgstr "À propos de Stickler"
 
-#: src/stickler_gtk/ui/menu.py:106
+#: src/stickler_gtk/ui/menu.py:107
 msgid "Check for Updates…"
 msgstr "Rechercher des mises à jour…"
 
-#: src/stickler_gtk/ui/menu.py:110
+#: src/stickler_gtk/ui/menu.py:115
 msgid "Back Up…"
 msgstr "Sauvegarder…"
 
-#: src/stickler_gtk/ui/menu.py:111
+#: src/stickler_gtk/ui/menu.py:116
 msgid "Restore Backup…"
 msgstr "Restaurer une sauvegarde…"
 
-#: src/stickler_gtk/ui/menu.py:112
+#: src/stickler_gtk/ui/menu.py:117
 msgid "Remove Downloaded Models…"
 msgstr "Supprimer les modèles téléchargés…"
 
-#: src/stickler_gtk/ui/menu.py:113
+#: src/stickler_gtk/ui/menu.py:118
 msgid "Uninstall Stickler…"
 msgstr "Désinstaller Stickler…"
 
-#: src/stickler_gtk/ui/menu.py:119 src/stickler_gtk/ui/menu.py:135
+#: src/stickler_gtk/ui/menu.py:124 src/stickler_gtk/ui/menu.py:142
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: src/stickler_gtk/ui/menu.py:124 src/stickler_gtk/ui/window.py:129
-#: src/stickler_gtk/ui/window.py:134 src/stickler_gtk/ui/window.py:338
+#: src/stickler_gtk/ui/menu.py:129 src/stickler_gtk/ui/window.py:134
+#: src/stickler_gtk/ui/window.py:139 src/stickler_gtk/ui/window.py:390
 msgid "Open a Song"
 msgstr "Ouvrir un morceau"
 
-#: src/stickler_gtk/ui/menu.py:125 src/stickler_gtk/ui/window.py:108
-#: src/stickler_gtk/ui/window.py:112
+#: src/stickler_gtk/ui/menu.py:130 src/stickler_gtk/ui/window.py:113
+#: src/stickler_gtk/ui/window.py:117
 msgid "Export"
 msgstr "Exporter"
 
-#: src/stickler_gtk/ui/menu.py:126
+#: src/stickler_gtk/ui/menu.py:131
 msgid "Cancel the Analysis or Export"
 msgstr "Annuler l’analyse ou l’export"
 
-#: src/stickler_gtk/ui/menu.py:127
+#: src/stickler_gtk/ui/menu.py:132
 msgid "Play or Pause"
 msgstr "Lire ou mettre en pause"
 
-#: src/stickler_gtk/ui/menu.py:128
+#: src/stickler_gtk/ui/menu.py:133
 msgid "Previous Bar"
 msgstr "Mesure précédente"
 
-#: src/stickler_gtk/ui/menu.py:129
+#: src/stickler_gtk/ui/menu.py:134
 msgid "Next Bar"
 msgstr "Mesure suivante"
 
-#: src/stickler_gtk/ui/menu.py:130
+#: src/stickler_gtk/ui/menu.py:135
 msgid "Go to the Start"
 msgstr "Aller au début"
 
-#: src/stickler_gtk/ui/menu.py:131 src/stickler_gtk/ui/window.py:121
+#: src/stickler_gtk/ui/menu.py:136
+msgid "Show the Drums"
+msgstr "Afficher la batterie"
+
+#: src/stickler_gtk/ui/menu.py:137
+msgid "Show the Piano"
+msgstr "Afficher le piano"
+
+#: src/stickler_gtk/ui/menu.py:138 src/stickler_gtk/ui/window.py:126
 msgid "Corrections"
 msgstr "Corrections"
 
-#: src/stickler_gtk/ui/menu.py:137
+#: src/stickler_gtk/ui/menu.py:144
 msgid "Close the Song, Then the Window"
 msgstr "Fermer le morceau, puis la fenêtre"
 
-#: src/stickler_gtk/ui/menu.py:138
+#: src/stickler_gtk/ui/menu.py:145
 msgid "Quit"
 msgstr "Quitter"
 
-#: src/stickler_gtk/ui/menu.py:176
+#: src/stickler_gtk/ui/menu.py:183
 msgid "Writes the drums of a song as sheet music, so you can play along."
 msgstr ""
 "Transcrit la batterie d’un morceau en partition, pour que vous puissiez "
 "jouer dessus."
 
-#: src/stickler_gtk/ui/playbar.py:42 src/stickler_gtk/ui/playbar.py:210
+#: src/stickler_gtk/ui/playbar.py:42 src/stickler_gtk/ui/playbar.py:254
 msgid "Play"
 msgstr "Lire"
 
@@ -1016,27 +1154,41 @@ msgstr "À écouter"
 msgid "Both"
 msgstr "Les deux"
 
-#: src/stickler_gtk/ui/playbar.py:54
+#: src/stickler_gtk/ui/playbar.py:54 src/stickler_gtk/ui/playbar.py:148
 msgid "Hits"
 msgstr "Frappes"
 
-#: src/stickler_gtk/ui/playbar.py:54 src/stickler_gtk/ui/playbar.py:107
+#: src/stickler_gtk/ui/playbar.py:54 src/stickler_gtk/ui/playbar.py:110
 msgid "Song"
 msgstr "Morceau"
 
-#: src/stickler_gtk/ui/playbar.py:63
+#: src/stickler_gtk/ui/playbar.py:65
 msgid "Volume"
 msgstr "Volume"
 
-#: src/stickler_gtk/ui/playbar.py:107
+#: src/stickler_gtk/ui/playbar.py:109 src/stickler_gtk/ui/playbar.py:149
 msgid "Detected hits"
 msgstr "Frappes détectées"
 
+#: src/stickler_gtk/ui/playbar.py:118
+msgid "The notes are plain tones, as loud and as long as they were played."
+msgstr ""
+"Les notes sont des sons simples, aussi forts et aussi longs qu’ils ont été "
+"joués."
+
 #: src/stickler_gtk/ui/playbar.py:148
+msgid "Notes"
+msgstr "Notes"
+
+#: src/stickler_gtk/ui/playbar.py:149
+msgid "Detected notes"
+msgstr "Notes détectées"
+
+#: src/stickler_gtk/ui/playbar.py:187
 msgid "Pause"
 msgstr "Pause"
 
-#: src/stickler_gtk/ui/setup.py:18
+#: src/stickler_gtk/ui/setup.py:16
 #, python-brace-format
 msgid ""
 "To hear the drums, Stickler needs a trained model. It is downloaded once; "
@@ -1053,16 +1205,50 @@ msgstr[1] ""
 "Ils sont téléchargés une seule fois ; ensuite, tout fonctionne sur cet "
 "ordinateur, hors ligne."
 
-#: src/stickler_gtk/ui/setup.py:31
+#: src/stickler_gtk/ui/setup.py:28
+msgid "The Piano Needs One More Model"
+msgstr "Le piano a besoin d’un modèle de plus"
+
+#: src/stickler_gtk/ui/setup.py:29
+msgid ""
+"To write the piano part, Stickler needs one more trained model. It is "
+"downloaded once; after that, everything runs on this computer, offline."
+msgstr ""
+"Pour écrire la partie de piano, Stickler a besoin d’un modèle entraîné de "
+"plus. Il est téléchargé une seule fois ; ensuite, tout fonctionne sur cet "
+"ordinateur, hors ligne."
+
+#: src/stickler_gtk/ui/setup.py:32
+msgid "The Piano Needs Two More Models"
+msgstr "Le piano a besoin de deux modèles de plus"
+
+#: src/stickler_gtk/ui/setup.py:33
+msgid ""
+"To write the piano part, Stickler needs two more trained models. They are "
+"downloaded once; after that, everything runs on this computer, offline."
+msgstr ""
+"Pour écrire la partie de piano, Stickler a besoin de deux modèles entraînés "
+"de plus. Ils sont téléchargés une seule fois ; ensuite, tout fonctionne sur "
+"cet ordinateur, hors ligne."
+
+#: src/stickler_gtk/ui/setup.py:59
 msgid "Together, on disk"
 msgstr "Au total, sur le disque"
 
-#: src/stickler_gtk/ui/setup.py:34
+#: src/stickler_gtk/ui/setup.py:62
 #, python-brace-format
 msgid "about {size}"
 msgstr "environ {size}"
 
-#: src/stickler_gtk/ui/setup.py:45
+#: src/stickler_gtk/ui/setup.py:75
+msgid ""
+"Writing the piano takes longer than the drums: about 10 minutes for a song "
+"of 4 minutes, more on a slower computer."
+msgstr ""
+"Écrire le piano prend plus de temps que la batterie : environ 10 minutes "
+"pour un morceau de 4 minutes, plus sur un ordinateur plus lent."
+
+#: src/stickler_gtk/ui/setup.py:84
 msgid ""
 "By downloading, you accept that ADTOF’s model is used for non-commercial "
 "purposes only."
@@ -1070,49 +1256,49 @@ msgstr ""
 "En téléchargeant, vous acceptez que le modèle d’ADTOF ne soit utilisé qu’à "
 "des fins non commerciales."
 
-#: src/stickler_gtk/ui/setup.py:57
+#: src/stickler_gtk/ui/setup.py:94
 msgid "Check for updates at every start"
 msgstr "Rechercher des mises à jour à chaque démarrage"
 
-#: src/stickler_gtk/ui/setup.py:62
+#: src/stickler_gtk/ui/setup.py:99
 msgid "Not Now"
 msgstr "Pas maintenant"
 
-#: src/stickler_gtk/ui/setup.py:64
+#: src/stickler_gtk/ui/setup.py:101
 #, python-brace-format
 msgid "Download {size}"
 msgstr "Télécharger {size}"
 
-#: src/stickler_gtk/ui/setup.py:74
+#: src/stickler_gtk/ui/setup.py:113
 msgid "Welcome to Stickler"
 msgstr "Bienvenue dans Stickler"
 
-#: src/stickler_gtk/ui/setup.py:89
+#: src/stickler_gtk/ui/setup.py:127
 msgid "Ready"
 msgstr "Prêt"
 
-#: src/stickler_gtk/ui/setup.py:92
+#: src/stickler_gtk/ui/setup.py:130
 msgid "Not reached"
 msgstr "Serveur injoignable"
 
-#: src/stickler_gtk/ui/setup.py:95 src/stickler_gtk/ui/window.py:162
+#: src/stickler_gtk/ui/setup.py:133 src/stickler_gtk/ui/window.py:187
 msgid "Technical Details"
 msgstr "Détails techniques"
 
-#: src/stickler_gtk/ui/setup.py:96
+#: src/stickler_gtk/ui/setup.py:134
 msgid "Later"
 msgstr "Plus tard"
 
-#: src/stickler_gtk/ui/setup.py:98 src/stickler_gtk/ui/updates.py:67
-#: src/stickler_gtk/ui/window.py:164
+#: src/stickler_gtk/ui/setup.py:136 src/stickler_gtk/ui/updates.py:67
+#: src/stickler_gtk/ui/window.py:189
 msgid "Try Again"
 msgstr "Réessayer"
 
-#: src/stickler_gtk/ui/setup.py:111
+#: src/stickler_gtk/ui/setup.py:149
 msgid "A Download Server Is Not Answering"
 msgstr "Un serveur de téléchargement ne répond pas"
 
-#: src/stickler_gtk/ui/setup.py:113
+#: src/stickler_gtk/ui/setup.py:151
 #, python-brace-format
 msgid ""
 "Stickler could not reach {server}. Everything that is done stays downloaded."
@@ -1120,13 +1306,37 @@ msgstr ""
 "Stickler n’a pas pu joindre {server}. Ce qui est déjà téléchargé est "
 "conservé."
 
+#: src/stickler_gtk/ui/switch.py:14
+msgid "Drums"
+msgstr "Batterie"
+
+#: src/stickler_gtk/ui/switch.py:14
+msgid "Drums (Ctrl+1)"
+msgstr "Batterie (Ctrl+1)"
+
+#: src/stickler_gtk/ui/switch.py:15
+msgid "Piano"
+msgstr "Piano"
+
+#: src/stickler_gtk/ui/switch.py:15
+msgid "Piano (Ctrl+2)"
+msgstr "Piano (Ctrl+2)"
+
+#: src/stickler_gtk/ui/switch.py:30
+msgid "Instrument"
+msgstr "Instrument"
+
+#: src/stickler_gtk/ui/switch.py:31
+msgid "Being written"
+msgstr "En cours d’écriture"
+
 #: src/stickler_gtk/ui/updates.py:36
 msgid "Check at every start"
 msgstr "Rechercher à chaque démarrage"
 
-#: src/stickler_gtk/ui/updates.py:51 src/stickler_gtk/ui/window.py:152
-#: src/stickler_gtk/ui/window.py:496 src/stickler_gtk/ui/window.py:626
-#: src/stickler_gtk/ui/window.py:678 src/stickler_gtk/ui/window.py:729
+#: src/stickler_gtk/ui/updates.py:51 src/stickler_gtk/ui/window.py:177
+#: src/stickler_gtk/ui/window.py:578 src/stickler_gtk/ui/window.py:706
+#: src/stickler_gtk/ui/window.py:758 src/stickler_gtk/ui/window.py:809
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -1135,8 +1345,8 @@ msgid "Checking for Updates…"
 msgstr "Recherche de mises à jour…"
 
 #: src/stickler_gtk/ui/updates.py:65 src/stickler_gtk/ui/updates.py:67
-#: src/stickler_gtk/ui/updates.py:69 src/stickler_gtk/ui/window.py:787
-#: src/stickler_gtk/ui/window.py:816
+#: src/stickler_gtk/ui/updates.py:69 src/stickler_gtk/ui/window.py:867
+#: src/stickler_gtk/ui/window.py:896
 msgid "Close"
 msgstr "Fermer"
 
@@ -1144,11 +1354,11 @@ msgstr "Fermer"
 msgid "Open Download Page"
 msgstr "Ouvrir la page de téléchargement"
 
-#: src/stickler_gtk/ui/window.py:60
+#: src/stickler_gtk/ui/window.py:64
 msgid "Drop a Song Here"
 msgstr "Déposez un morceau ici"
 
-#: src/stickler_gtk/ui/window.py:62
+#: src/stickler_gtk/ui/window.py:66
 msgid ""
 "Stickler listens to the drums and writes them as sheet music. MP3, M4A, "
 "FLAC, WAV or OGG; a song takes about 15 seconds."
@@ -1156,135 +1366,151 @@ msgstr ""
 "Stickler écoute la batterie et la transcrit en partition. MP3, M4A, FLAC, "
 "WAV ou OGG ; l’analyse d’un morceau prend environ 15 secondes."
 
-#: src/stickler_gtk/ui/window.py:82
+#: src/stickler_gtk/ui/window.py:86
 msgid "Done"
 msgstr "Terminé"
 
-#: src/stickler_gtk/ui/window.py:90
+#: src/stickler_gtk/ui/window.py:94
 msgid "Waiting"
 msgstr "En attente"
 
-#: src/stickler_gtk/ui/window.py:127
+#: src/stickler_gtk/ui/window.py:132
 msgid "Open…"
 msgstr "Ouvrir…"
 
-#: src/stickler_gtk/ui/window.py:158 src/stickler_gtk/ui/window.py:901
+#: src/stickler_gtk/ui/window.py:183 src/stickler_gtk/ui/window.py:1035
 msgid "Writing the Drum Part"
 msgstr "Écriture de la partie de batterie"
 
-#: src/stickler_gtk/ui/window.py:167 src/stickler_gtk/ui/window.py:191
+#: src/stickler_gtk/ui/window.py:192 src/stickler_gtk/ui/window.py:216
 msgid "Open Another Song…"
 msgstr "Ouvrir un autre morceau…"
 
-#: src/stickler_gtk/ui/window.py:179
+#: src/stickler_gtk/ui/window.py:204
 msgid "Recent"
 msgstr "Récents"
 
-#: src/stickler_gtk/ui/window.py:185
+#: src/stickler_gtk/ui/window.py:210
 #, python-brace-format
 msgid "The song cannot be played: {reason}"
 msgstr "Le morceau ne peut pas être lu : {reason}"
 
-#: src/stickler_gtk/ui/window.py:308
+#: src/stickler_gtk/ui/window.py:220
+msgid "Write the Piano"
+msgstr "Écrire le piano"
+
+#: src/stickler_gtk/ui/window.py:357
 msgid "Sheet Music (PDF)…"
 msgstr "Partition (PDF)…"
 
-#: src/stickler_gtk/ui/window.py:311
+#: src/stickler_gtk/ui/window.py:360
 msgid "MusicXML…"
 msgstr "MusicXML…"
 
-#: src/stickler_gtk/ui/window.py:312
+#: src/stickler_gtk/ui/window.py:361
 msgid "To edit in MuseScore or another notation program"
 msgstr "Pour modifier dans MuseScore ou un autre logiciel de notation"
 
-#: src/stickler_gtk/ui/window.py:314
+#: src/stickler_gtk/ui/window.py:363 src/stickler_gtk/ui/window.py:364
 msgid "As FLAC or WAV"
 msgstr "En FLAC ou WAV"
 
-#: src/stickler_gtk/ui/window.py:314
+#: src/stickler_gtk/ui/window.py:363
 msgid "Drum Track…"
 msgstr "Piste de batterie…"
 
-#: src/stickler_gtk/ui/window.py:315
+#: src/stickler_gtk/ui/window.py:364
+msgid "Piano Track…"
+msgstr "Piste de piano…"
+
+#: src/stickler_gtk/ui/window.py:365
 msgid "Open With…"
 msgstr "Ouvrir avec…"
 
-#: src/stickler_gtk/ui/window.py:315
+#: src/stickler_gtk/ui/window.py:365
 msgid "The MusicXML in another program"
 msgstr "Le fichier MusicXML dans un autre logiciel"
 
-#: src/stickler_gtk/ui/window.py:334
+#: src/stickler_gtk/ui/window.py:386
 msgid "Songs"
 msgstr "Morceaux"
 
-#: src/stickler_gtk/ui/window.py:353
+#: src/stickler_gtk/ui/window.py:405
 msgid "Not an audio file"
 msgstr "Ce n’est pas un fichier audio"
 
-#: src/stickler_gtk/ui/window.py:381
+#: src/stickler_gtk/ui/window.py:439
 msgid "Save As"
 msgstr "Enregistrer sous"
 
-#: src/stickler_gtk/ui/window.py:495
+#: src/stickler_gtk/ui/window.py:555
 msgid "Save the Drum Track?"
 msgstr "Enregistrer la piste de batterie ?"
 
-#: src/stickler_gtk/ui/window.py:497
+#: src/stickler_gtk/ui/window.py:572
+msgid "Save the Piano Track?"
+msgstr "Enregistrer la piste de piano ?"
+
+#: src/stickler_gtk/ui/window.py:579
 msgid "Choose Where to Save…"
 msgstr "Choisir où enregistrer…"
 
-#: src/stickler_gtk/ui/window.py:516
+#: src/stickler_gtk/ui/window.py:592
 msgid "Open"
 msgstr "Ouvrir"
 
-#: src/stickler_gtk/ui/window.py:555
+#: src/stickler_gtk/ui/window.py:619
+msgid "Show"
+msgstr "Afficher"
+
+#: src/stickler_gtk/ui/window.py:635
 msgid "Remove from the List"
 msgstr "Retirer de la liste"
 
-#: src/stickler_gtk/ui/window.py:621
+#: src/stickler_gtk/ui/window.py:701
 msgid "Also remove settings, recent songs and corrections"
 msgstr ""
 "Supprimer aussi les paramètres, les morceaux récents et les corrections"
 
-#: src/stickler_gtk/ui/window.py:623
+#: src/stickler_gtk/ui/window.py:703
 msgid "Remove Downloaded Models?"
 msgstr "Supprimer les modèles téléchargés ?"
 
-#: src/stickler_gtk/ui/window.py:627
+#: src/stickler_gtk/ui/window.py:707
 msgid "Remove"
 msgstr "Supprimer"
 
-#: src/stickler_gtk/ui/window.py:641
+#: src/stickler_gtk/ui/window.py:721
 msgid "The models can be removed once the current work is done"
 msgstr ""
 "Les modèles pourront être supprimés une fois le travail en cours terminé"
 
-#: src/stickler_gtk/ui/window.py:651
+#: src/stickler_gtk/ui/window.py:731
 msgid "Backups"
 msgstr "Sauvegardes"
 
-#: src/stickler_gtk/ui/window.py:655
+#: src/stickler_gtk/ui/window.py:735
 msgid "Restore Backup"
 msgstr "Restaurer une sauvegarde"
 
-#: src/stickler_gtk/ui/window.py:677
+#: src/stickler_gtk/ui/window.py:757
 msgid "Restore Backup?"
 msgstr "Restaurer la sauvegarde ?"
 
-#: src/stickler_gtk/ui/window.py:679
+#: src/stickler_gtk/ui/window.py:759
 msgid "Restore"
 msgstr "Restaurer"
 
-#: src/stickler_gtk/ui/window.py:687
+#: src/stickler_gtk/ui/window.py:767
 msgid "The backup can be restored once the current work is done"
 msgstr ""
 "La sauvegarde pourra être restaurée une fois le travail en cours terminé"
 
-#: src/stickler_gtk/ui/window.py:709 src/stickler_gtk/ui/window.py:726
+#: src/stickler_gtk/ui/window.py:789 src/stickler_gtk/ui/window.py:806
 msgid "Uninstall Stickler?"
 msgstr "Désinstaller Stickler ?"
 
-#: src/stickler_gtk/ui/window.py:711
+#: src/stickler_gtk/ui/window.py:791
 msgid ""
 "The Software app opens on Stickler’s page. Uninstall it there; it asks "
 "whether Stickler’s data goes too."
@@ -1293,28 +1519,28 @@ msgstr ""
 "cette page ; Logiciels vous demandera si les données de Stickler doivent "
 "aussi être supprimées."
 
-#: src/stickler_gtk/ui/window.py:724
+#: src/stickler_gtk/ui/window.py:804
 msgid "Also remove my settings, recent songs and corrections"
 msgstr ""
 "Supprimer aussi mes paramètres, mes morceaux récents et mes corrections"
 
-#: src/stickler_gtk/ui/window.py:730
+#: src/stickler_gtk/ui/window.py:810
 msgid "Uninstall"
 msgstr "Désinstaller"
 
-#: src/stickler_gtk/ui/window.py:749
+#: src/stickler_gtk/ui/window.py:829
 msgid "Stickler can be uninstalled once the current work is done"
 msgstr "Stickler pourra être désinstallé une fois le travail en cours terminé"
 
-#: src/stickler_gtk/ui/window.py:784
+#: src/stickler_gtk/ui/window.py:864
 msgid "To remove it, run in a terminal:"
 msgstr "Pour le supprimer, exécutez dans un terminal :"
 
-#: src/stickler_gtk/ui/window.py:807
+#: src/stickler_gtk/ui/window.py:887
 msgid "Remove the Flatpak"
 msgstr "Supprimer le Flatpak"
 
-#: src/stickler_gtk/ui/window.py:809
+#: src/stickler_gtk/ui/window.py:889
 msgid ""
 "No Software app opens Stickler’s page here. To remove Stickler, run in a "
 "terminal (without --delete-data its models, settings and recent songs stay):"
@@ -1323,11 +1549,19 @@ msgstr ""
 "Pour supprimer Stickler, exécutez dans un terminal (sans --delete-data, ses "
 "modèles, paramètres et morceaux récents sont conservés) :"
 
-#: src/stickler_gtk/ui/window.py:885
+#: src/stickler_gtk/ui/window.py:1005
 msgid "Downloading the Models"
 msgstr "Téléchargement des modèles"
 
-#: src/stickler_gtk/ui/window.py:888
+#: src/stickler_gtk/ui/window.py:1008
+msgid ""
+"You can go on with the drums. If this is interrupted, Stickler picks up "
+"where it stopped the next time you switch to the piano."
+msgstr ""
+"Vous pouvez continuer avec la batterie. Si cela est interrompu, Stickler "
+"reprendra là où il s’est arrêté la prochaine fois que vous passerez au piano."
+
+#: src/stickler_gtk/ui/window.py:1013
 msgid ""
 "If this is interrupted, Stickler picks up where it stopped the next time you "
 "open it."
@@ -1335,6 +1569,21 @@ msgstr ""
 "Si cela est interrompu, Stickler reprendra là où il s’est arrêté la "
 "prochaine fois que vous l’ouvrirez."
 
-#: src/stickler_gtk/ui/window.py:896
+#: src/stickler_gtk/ui/window.py:1023
 msgid "Saving the Drum Track"
 msgstr "Enregistrement de la piste de batterie"
+
+#: src/stickler_gtk/ui/window.py:1023
+msgid "Saving the Piano Track"
+msgstr "Enregistrement de la piste de piano"
+
+#: src/stickler_gtk/ui/window.py:1030
+msgid "Writing the Piano Part"
+msgstr "Écriture de la partie de piano"
+
+#: src/stickler_gtk/ui/window.py:1032
+msgid ""
+"You can go on with the drums. Stickler tells you when the piano is ready."
+msgstr ""
+"Vous pouvez continuer avec la batterie. Stickler vous prévient quand le "
+"piano est prêt."

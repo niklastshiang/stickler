@@ -61,6 +61,8 @@ install -Dm644 packaging/icons/ng.tshia.Stickler.svg \
 	/usr/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg
 install -Dm644 packaging/icons/ng.tshia.Stickler-symbolic.svg \
 	/usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg
+install -Dm644 packaging/icons/ng.tshia.Stickler.piano-symbolic.svg \
+	/usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg
 install -Dm644 packaging/ng.tshia.Stickler.desktop /usr/share/applications/ng.tshia.Stickler.desktop
 install -Dm644 packaging/ng.tshia.Stickler.metainfo.xml \
 	/usr/share/metainfo/ng.tshia.Stickler.metainfo.xml

@@ -56,7 +56,7 @@ def test_the_document_names_every_event():
         "hello": {"event", "protocol", "version", "language"},
         "state": {"event", "seq", "state"},
         "recent": {"event", "seq", "rows"},
-        "notice": {"event", "seq", "text", "opens"},
+        "notice": {"event", "seq", "text", "opens", "shows"},
         "update": {"event", "seq", "at_start", "result"},
     }
     for name, text in SECTIONS["Events"].items():

@@ -617,7 +617,7 @@ def test_the_drum_track_cost_says_whether_demucs_comes_first(monkeypatch, tmp_pa
     assert ctl.drum_track_cost() is None
     _result(ctl, tmp_path / "eye.flac")  # 246 s at 1.84: about 8 minutes
     cost = ctl.drum_track_cost()
-    assert cost == controller.DrumTrackCost(
+    assert cost == controller.TrackCost(
         8, "Separating the drums takes about 8 minutes on this computer.", False
     )
     fake.missing = ["demucs"]

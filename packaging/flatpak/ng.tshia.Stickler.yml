@@ -59,6 +59,7 @@ modules:
       - install -Dm644 LICENSE /app/share/licenses/ng.tshia.Stickler/LICENSE
       - install -Dm644 packaging/icons/ng.tshia.Stickler.svg /app/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg
       - install -Dm644 packaging/icons/ng.tshia.Stickler-symbolic.svg /app/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg
+      - install -Dm644 packaging/icons/ng.tshia.Stickler.piano-symbolic.svg /app/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg
       - install -Dm644 packaging/ng.tshia.Stickler.desktop /app/share/applications/ng.tshia.Stickler.desktop
       - install -Dm644 packaging/ng.tshia.Stickler.metainfo.xml /app/share/metainfo/ng.tshia.Stickler.metainfo.xml
       - |

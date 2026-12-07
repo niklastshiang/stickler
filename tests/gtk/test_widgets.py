@@ -369,7 +369,7 @@ def test_the_shortcuts_dialog_lists_every_shortcut_and_about_names_the_version()
     from stickler_gtk.ui import menu
     from stickler_gtk.ui.application import ACCELS
 
-    assert len(menu.SHORTCUTS) == 15
+    assert len(menu.SHORTCUTS) == 17
     keys = {key for key, _title in menu.SHORTCUTS}
     assert keys >= {"<Control>o", "<Control>q", "F10", "space", "Left", "Right", "Home", "F9"}
     assert all(any(key in accels for accels in ACCELS.values()) for key in keys - {"F10"})
@@ -620,8 +620,8 @@ def test_the_window_can_be_made_narrow_while_the_sheet_is_shown(monkeypatch, tmp
         assert window.sheet.pages[0].width > 900
         assert window.sheet.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= MINIMUM_SIZE[0]
         # the labelled header buttons need a little more, but less than the width at which
-        # the narrow layout swaps them for icons (NARROW, 550sp)
-        assert window.get_content().measure(Gtk.Orientation.HORIZONTAL, -1)[0] < 550
+        # they are swapped for icons (ICONS, 760sp; every language: test_piano_widgets.py)
+        assert window.get_content().measure(Gtk.Orientation.HORIZONTAL, -1)[0] < 760
     finally:
         window.close()
 
@@ -678,6 +678,7 @@ def test_the_app_finds_its_own_icon():
     application.register_icons()
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     assert theme.has_icon(APP_ID) and theme.has_icon(f"{APP_ID}-symbolic")
+    assert theme.has_icon(f"{APP_ID}.piano-symbolic")  # the piano's consent page
 
 
 class _FakePlayer:

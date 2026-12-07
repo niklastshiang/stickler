@@ -38,10 +38,14 @@ from stickler_gtk.ui import menu, packagekit, pdf, worker
 from stickler_gtk.ui import setup as setup_ui
 from stickler_gtk.ui.playbar import PlayBar
 from stickler_gtk.ui.sheet import Sheet
+from stickler_gtk.ui.switch import InstrumentSwitch
 
 DEFAULT_SIZE = (1000, 700)
 MINIMUM_SIZE = (360, 294)  # GNOME HIG: the smallest a window should get
-NARROW = "max-width: 550sp"  # below this the header keeps icon buttons only
+NARROW = "max-width: 550sp"  # below this the window has its narrow layout (design screens 11, 19)
+# below this the header keeps icon buttons only: with the switch "Drums | Piano" beside them, the
+# labelled ones need up to 720 (German)
+ICONS = "max-width: 760sp"
 
 
 def _open_button(label: str) -> Gtk.Button:
@@ -99,6 +103,7 @@ class Window(Adw.ApplicationWindow):
         self.state: session.State = session.Empty()  # the state drawn
         self.controller = controller.Controller(post=worker.to_main_loop(self._on_event))
 
+        self.track_buttons: list[tuple[str, Gtk.Button]] = []  # (instrument, its menu row)
         self.note_size = settings.load(settings.store_path()).zoom
         self.playbar = PlayBar(on_position=self.show_position)
         self.zoom_label = Gtk.Label(label=zoom.percent(self.note_size))
@@ -136,15 +141,35 @@ class Window(Adw.ApplicationWindow):
         )
         header.pack_start(self.open_wide)
         header.pack_start(self.open_narrow)
+        # "Drums | Piano" (design screen 14): in the header, or in a narrow window (screen 19) in
+        # a bar of its own under it; each inside a slot, as the breakpoint shows one of the two
+        in_header = InstrumentSwitch(self.show_instrument)
+        in_bar = InstrumentSwitch(
+            self.show_instrument,
+            hexpand=True,
+            homogeneous=True,
+            margin_start=6,
+            margin_end=6,
+            margin_bottom=6,
+        )
+        self.switches = (in_header, in_bar)
+        self.switch_wide = Adw.Bin(child=in_header)
+        self.switch_narrow = Adw.Bin(child=in_bar, visible=False)
+        header.pack_start(self.switch_wide)
+        # only one breakpoint applies at a time, the last one added that fits
+        icons = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(ICONS))
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(NARROW))
-        for wide_one, narrow_one in (
-            (self.open_wide, self.open_narrow),
-            (self.export_wide, self.export_narrow),
+        for wide_one, narrow_one, breakpoints in (
+            (self.open_wide, self.open_narrow, (icons, narrow)),
+            (self.export_wide, self.export_narrow, (icons, narrow)),
+            (self.switch_wide, self.switch_narrow, (narrow,)),
         ):
-            narrow.add_setter(wide_one, "visible", False)
-            narrow.add_setter(narrow_one, "visible", True)
+            for breakpoint_ in breakpoints:
+                breakpoint_.add_setter(wide_one, "visible", False)
+                breakpoint_.add_setter(narrow_one, "visible", True)
         narrow.connect("apply", lambda _b: self._set_narrow(True))
         narrow.connect("unapply", lambda _b: self._set_narrow(False))
+        self.add_breakpoint(icons)
         self.add_breakpoint(narrow)
 
         self.steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -188,19 +213,28 @@ class Window(Adw.ApplicationWindow):
         # design screen 12: a sheet without notes says why, in place of the sheet (SPEC.md
         # "Say why a sheet is empty"); the song still plays below it
         another = Gtk.Button(
-            label=_("Open Another Song…"), halign=Gtk.Align.CENTER, action_name="win.open"
+            label=_("Open Another Song…"), action_name="win.open", css_classes=["pill"]
         )
-        another.add_css_class("pill")
+        # a song without drums may have a piano (design screen 18)
+        self.write_piano = Gtk.Button(
+            label=_("Write the Piano"), css_classes=["pill", "suggested-action"]
+        )
+        self.write_piano.set_detailed_action_name("win.instrument::piano")
+        empty_buttons = Adw.WrapBox(child_spacing=12, line_spacing=12, align=0.5)
+        empty_buttons.append(another)
+        empty_buttons.append(self.write_piano)
         self.empty_sheet = Adw.StatusPage(
-            icon_name="audio-x-generic-symbolic", child=another, vexpand=True
+            icon_name="audio-x-generic-symbolic", child=empty_buttons, vexpand=True
         )
         self.sheet_or_empty = Gtk.Stack(vexpand=True)
         self.sheet_or_empty.add_named(self.sheet, "sheet")
         self.sheet_or_empty.add_named(self.empty_sheet, "empty")
-        result_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.song_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.song_bar.append(Gtk.Separator())
+        self.song_bar.append(self.playbar)
+        self.result_page = result_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         result_page.append(self.sheet_or_empty)
-        result_page.append(Gtk.Separator())
-        result_page.append(self.playbar)
+        result_page.append(self.song_bar)
         self.panel = corrections_ui.CorrectionsPanel(
             on_change=self.change_corrections, on_style=self.change_notation_style
         )
@@ -237,9 +271,14 @@ class Window(Adw.ApplicationWindow):
         self.setup_error = Adw.Bin()  # design screen 3
         self.pages.add_named(self.setup_error, "setup-error")
 
-        self.toasts = Adw.ToastOverlay(child=self.pages)
+        # the piano's pages have the playback bar below them (design screens 15 and 16)
+        self.pages.set_vexpand(True)
+        self.pages_and_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.pages_and_bar.append(self.pages)
+        self.toasts = Adw.ToastOverlay(child=self.pages_and_bar)
         view = Adw.ToolbarView(content=self.toasts)
         view.add_top_bar(header)
+        view.add_top_bar(self.switch_narrow)
         self.set_content(view)
 
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
@@ -258,6 +297,7 @@ class Window(Adw.ApplicationWindow):
             ("export-musicxml", self.export_musicxml),
             ("open-with", self.open_with),
             ("export-drums", self.export_drums),
+            ("export-piano", self.export_piano),
             ("close", self.close_song_or_window),
             ("close-song", self.controller.close),
             ("play", self.playbar.toggle),
@@ -283,6 +323,14 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda _action, _param, run=handler: run())
             self.add_action(action)
             self.actions[name] = action
+        # the side shown: the menu's two items, Ctrl+1 and Ctrl+2
+        self.instrument = Gio.SimpleAction.new_stateful(
+            "instrument", GLib.VariantType.new("s"), GLib.Variant.new_string("drums")
+        )
+        self.instrument.connect(
+            "activate", lambda _a, name: self.show_instrument(name.get_string())
+        )
+        self.add_action(self.instrument)
         # the welcome page's box "Check for updates at every start" (SPEC.md "Check for updates")
         self.check_updates = Gio.SimpleAction.new_stateful(
             "check-updates-at-start", None, GLib.Variant.new_boolean(True)
@@ -302,7 +350,8 @@ class Window(Adw.ApplicationWindow):
         return self.check_updates.get_state().get_boolean()
 
     def _export_menu(self) -> Gtk.Popover:
-        """Design screen 8: each export with a line on what it is for."""
+        """Design screen 8: each export with a line on what it is for. The track is the shown
+        side's."""
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         for action, title, detail in (
             ("win.export-pdf", _("Sheet Music (PDF)…"), _("To print or to read on a tablet")),
@@ -312,6 +361,7 @@ class Window(Adw.ApplicationWindow):
                 _("To edit in MuseScore or another notation program"),
             ),
             ("win.export-drums", _("Drum Track…"), _("As FLAC or WAV")),
+            ("win.export-piano", _("Piano Track…"), _("As FLAC or WAV")),
             ("win.open-with", _("Open With…"), _("The MusicXML in another program")),
         ):
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -319,6 +369,8 @@ class Window(Adw.ApplicationWindow):
             text.append(Gtk.Label(label=detail, xalign=0, css_classes=["caption", "dim-label"]))
             button = Gtk.Button(child=text, action_name=action, css_classes=["flat"])
             box.append(button)
+            if action in ("win.export-drums", "win.export-piano"):
+                self.track_buttons.append((action.removeprefix("win.export-"), button))
         popover = Gtk.Popover(child=box)
         for button in _children(box):
             button.connect("clicked", lambda _b: popover.popdown())
@@ -357,6 +409,12 @@ class Window(Adw.ApplicationWindow):
 
     def open_song(self, song: Path) -> None:
         self.controller.open(song)
+
+    def show_instrument(self, name: str) -> None:
+        """The switch, the menu and the notice "The piano part is ready". Refused, the switch
+        goes back to the side shown."""
+        if not self.controller.show_instrument(name):
+            self._show_side(self.state)
 
     def retry(self) -> None:
         self.controller.retry()
@@ -473,7 +531,7 @@ class Window(Adw.ApplicationWindow):
                 return
             self._saved(_("Saved “{name}”").format(name=dest.name), dest)
 
-        self._save_dialog(exports.pdf_name(result.song), save)
+        self._save_dialog(exports.pdf_name(result.song, result.instrument), save)
 
     def open_with(self) -> None:
         """The system's app chooser for the MusicXML (OpenURI portal in the Flatpak)."""
@@ -484,7 +542,7 @@ class Window(Adw.ApplicationWindow):
     def export_musicxml(self) -> None:
         result = self.state
         if isinstance(result, session.Result):
-            name = exports.musicxml_name(result.song)
+            name = exports.musicxml_name(result.song, result.instrument)
             self._save_dialog(name, self.controller.export_musicxml)
 
     def export_drums(self) -> None:
@@ -492,18 +550,36 @@ class Window(Adw.ApplicationWindow):
         cost = self.controller.drum_track_cost()
         if not isinstance(result, session.Result) or cost is None:
             return
-        alert = Adw.AlertDialog(heading=_("Save the Drum Track?"), body=cost.text)
+        name = exports.drum_track_name(result.song)
+        self._ask_for_track(
+            _("Save the Drum Track?"),
+            cost.text,
+            lambda: self._save_dialog(name, lambda dest: self._start_drums(result, dest)),
+        )
+
+    def export_piano(self) -> None:
+        """At once from the separated piano; when that is gone, its cost is said first."""
+        result = self.state
+        cost = self.controller.piano_track_cost()
+        if not isinstance(result, session.Result) or cost is None:
+            return
+
+        def choose() -> None:
+            name = exports.piano_track_name(result.song)
+            self._save_dialog(name, self.controller.export_piano_track)
+
+        if cost.minutes:
+            self._ask_for_track(_("Save the Piano Track?"), cost.text, choose)
+        else:
+            choose()
+
+    def _ask_for_track(self, heading: str, cost: str, choose) -> None:
+        alert = Adw.AlertDialog(heading=heading, body=cost)
         alert.add_response("cancel", _("Cancel"))
         alert.add_response("save", _("Choose Where to Save…"))
         alert.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         alert.set_default_response("save")
-
-        def answered(_alert, response: str) -> None:
-            if response == "save":
-                name = exports.drum_track_name(result.song)
-                self._save_dialog(name, lambda dest: self._start_drums(result, dest))
-
-        alert.connect("response", answered)
+        alert.connect("response", lambda _alert, answer: answer == "save" and choose())
         alert.present(self)
 
     def _start_drums(self, _result: session.Result, dest: Path, *, setup: bool = False) -> None:
@@ -539,6 +615,10 @@ class Window(Adw.ApplicationWindow):
             self._show_recent()
         elif event.opens is not None:
             self._saved(event.text, event.opens)
+        elif event.shows is not None:
+            toast = Adw.Toast(title=event.text, button_label=_("Show"), timeout=10)
+            toast.connect("button-clicked", lambda _t, side=event.shows: self.show_instrument(side))
+            self.toasts.add_toast(toast)
         else:
             self.toast(event.text)
 
@@ -583,7 +663,7 @@ class Window(Adw.ApplicationWindow):
         """Rows whose step and state stay are kept, so a running spinner is not restarted by
         each progress report (the download reports twice a second); only their line changes."""
         shown = self._step_rows
-        if [r.id for r in rows] != [r.id for r, _w in shown]:
+        if [(r.id, r.label) for r in rows] != [(r.id, r.label) for r, _w in shown]:
             self.steps.remove_all()
             shown = []
         kept = []
@@ -836,6 +916,36 @@ class Window(Adw.ApplicationWindow):
             rows.append(replace(row, detail=amount) if amount else row)
         return rows
 
+    def _show_side(self, state: session.State) -> None:
+        """Which side the switch, the menu, the export menu and the corrections show."""
+        side = session.instrument(state)
+        writing = getattr(state, "writing", None) == "piano" or (
+            side == "piano" and isinstance(state, session.Analysing | session.SettingUp)
+        )
+        for switch in self.switches:
+            switch.show_side(side, writing=writing)
+        self.instrument.set_state(GLib.Variant.new_string(side))
+        for instrument, button in self.track_buttons:
+            button.set_visible(instrument == side)
+        self.panel.show_instrument(side)
+
+    def _place_song_bar(self, below_pages: bool) -> None:
+        """The playback bar stands under the sheet, beside the corrections, or under a page of
+        the piano."""
+        target = self.pages_and_bar if below_pages else self.result_page
+        if self.song_bar.get_parent() is not target:
+            self.song_bar.get_parent().remove(self.song_bar)
+            target.append(self.song_bar)
+
+    def _show_piano_page(self, state: session.State) -> None:
+        """The header and the playback bar of the open song over a page of its piano."""
+        drums = state.previous
+        self.heading.set_title(drums.title)
+        self.heading.set_subtitle(drums.subtitle)
+        self.playbar.set_side(None, instrument="piano", notes=False)
+        if self.playbar.bars:
+            self.playbar.set_bars([])
+
     def show(self, state: session.State) -> None:
         self.state = state
         # one rule for both apps: what the Mac app gets from the bridge as can_* (task 125)
@@ -844,14 +954,23 @@ class Window(Adw.ApplicationWindow):
         )
         self.actions["retry"].set_enabled(can.retry)
         is_result = can.export  # a result: its exports, playback, bars and corrections
-        for name in ("export", "export-drums", "play", "to-start"):
-            self.actions[name].set_enabled(is_result)
+        piano_page = can.show_instrument and not is_result  # its consent, steps or failure
+        self.actions["export"].set_enabled(is_result)
+        for name in ("export-drums", "export-piano"):
+            self.actions[name].set_enabled(can.export_track)
+        for name in ("play", "to-start"):
+            self.actions[name].set_enabled(is_result or piano_page)
+        self.instrument.set_enabled(can.show_instrument)
+        for switch in self.switches:
+            switch.set_visible(can.show_instrument)
+        self._show_side(state)
         # a sheet without notes has nothing to print, open, correct or step through
         sheet = ("export-pdf", "export-musicxml", "open-with", "corrections")
         for name in (*sheet, "previous-bar", "next-bar"):
             self.actions[name].set_enabled(can.export_sheet)
-        if not is_result:
+        if not (is_result or piano_page):
             self.playbar.stop()
+        self._place_song_bar(below_pages=piano_page)
         self.export_box.set_visible(is_result)
         self.corrections_button.set_visible(can.export_sheet)
         if is_result and not can.export_sheet:
@@ -865,11 +984,12 @@ class Window(Adw.ApplicationWindow):
         if isinstance(state, session.Consent):
             self.heading.set_title(APP_NAME)
             self.heading.set_subtitle("")
-            if self.consent.get_child() is None or self._consent_for != state.missing:
-                self._consent_for = state.missing
+            asked = (state.instrument, *state.missing)
+            if self.consent.get_child() is None or self._consent_for != asked:
+                self._consent_for = asked
                 offered = updates.offered(settings.load(settings.store_path()))
                 self.check_updates.set_state(GLib.Variant.new_boolean(offered))
-                self.consent.set_child(setup_ui.consent_page(state.missing))
+                self.consent.set_child(setup_ui.consent_page(state.missing, state.instrument))
             self.pages.set_visible_child_name("consent")
         elif isinstance(state, session.SetupFailed):
             self.heading.set_title(APP_NAME)
@@ -883,22 +1003,36 @@ class Window(Adw.ApplicationWindow):
             self.heading.set_title(APP_NAME)
             self.heading.set_subtitle("")
             self.analysing.set_title(_("Downloading the Models"))
-            self.analysing.set_description(
-                _(
+            if piano_page:
+                text = _(
+                    "You can go on with the drums. If this is interrupted, Stickler picks up "
+                    "where it stopped the next time you switch to the piano."
+                )
+            else:
+                text = _(
                     "If this is interrupted, Stickler picks up where it stopped the next time "
                     "you open it."
                 )
-            )
+            self.analysing.set_description(text)
             self._show_steps(self._setup_rows(state))
         elif isinstance(state, session.Exporting):
             self.heading.set_title(state.previous.title)
             self.heading.set_subtitle(state.previous.subtitle)
-            self.analysing.set_title(_("Saving the Drum Track"))
+            piano = state.instrument == "piano"
+            self.analysing.set_title(
+                _("Saving the Piano Track") if piano else _("Saving the Drum Track")
+            )
             self._show_steps(state.steps)
         elif isinstance(state, session.Analysing):
             self.heading.set_title(state.song.stem)
             self.heading.set_subtitle("")
-            self.analysing.set_title(_("Writing the Drum Part"))
+            if piano_page:
+                self.analysing.set_title(_("Writing the Piano Part"))
+                self.analysing.set_description(
+                    _("You can go on with the drums. Stickler tells you when the piano is ready.")
+                )
+            else:
+                self.analysing.set_title(_("Writing the Drum Part"))
             self._show_steps(state.steps)
         elif isinstance(state, session.Result):
             self.heading.set_title(state.title)
@@ -907,22 +1041,31 @@ class Window(Adw.ApplicationWindow):
                 corrected = state.info is self._shown_info  # same analysis, new notation
                 self._shown, self._shown_info = state.notation, state.info
                 if state.notation.empty:
-                    page = emptysheet.page(state.notation.empty)
+                    page = emptysheet.page(state.notation.empty, state.instrument)
                     self.empty_sheet.set_title(page.title)
                     self.empty_sheet.set_description(page.description)
                     self.sheet_or_empty.set_visible_child_name("empty")
                 else:
                     self.sheet_or_empty.set_visible_child_name("sheet")
                     self.sheet.show_musicxml(state.notation.musicxml.read_text(encoding="utf-8"))
-                if corrected:  # the music goes on; the marker follows the new bars
-                    self.playbar.set_bars(state.notation.bars)
-                else:
+                if not corrected:
                     self.playbar.set_song(
                         state.song,
-                        paths.hits_path(state.song),
+                        paths.hits_path(state.song, instrument=state.instrument),
                         state.info.seconds,
                         state.notation.bars,
                     )
+            # a correction or the other side: the music goes on, the marker follows the new bars
+            self.playbar.set_side(
+                paths.hits_path(state.song, instrument=state.instrument),
+                instrument=state.instrument,
+                notes=state.instrument == "drums" or not state.notation.empty,
+            )
+            if self.playbar.bars != state.notation.bars:
+                self.playbar.set_bars(state.notation.bars)
+            # offered until the piano is written or being written
+            no_drums = state.notation.empty == "no_drums"
+            self.write_piano.set_visible(no_drums and not state.writing and state.other is None)
             self.panel.show_values(
                 state.wanted,
                 beats_per_bar=state.notation.beats_per_bar,
@@ -942,3 +1085,5 @@ class Window(Adw.ApplicationWindow):
             self.heading.set_title(APP_NAME)
             self.heading.set_subtitle("")
             self.pages.set_visible_child_name("empty")
+        if piano_page:
+            self._show_piano_page(state)

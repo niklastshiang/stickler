@@ -160,6 +160,10 @@ class CorrectionsPanel(Gtk.Box):
         finally:
             self._showing = False
 
+    def show_instrument(self, instrument: str) -> None:
+        """The notation style is the drums' alone; everything else is one set for the song."""
+        self.notation.set_visible(instrument == "drums")
+
     def show_style(self, style: str) -> None:
         """The notation style as stored, for every song."""
         styles = [name for name, _label in corrections.NOTATION_STYLES]

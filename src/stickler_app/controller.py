@@ -6,7 +6,11 @@ happen, from whichever thread made them; `post` must not block (GTK: at once on 
 thread, else `GLib.idle_add`; the bridge: a queue its writer drains). The flows are the GTK
 window's of release 7, copied, not redesigned: one job at a time, a new song cancels the
 running job, a correction waits for the changes to pause, the setup's download is measured
-twice a second."""
+twice a second.
+
+The piano (SPEC.md, module `piano-app`) is the one exception to one job at a time: while it is
+written, its state can stand behind the drums' (`_behind`), which stay usable. Its job has a
+cancel token of its own."""
 
 from __future__ import annotations
 
@@ -14,7 +18,7 @@ import contextlib
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +34,7 @@ from stickler_app import (
     session,
     settings,
     setup,
+    steps,
 )
 from stickler_app.i18n import _
 
@@ -55,19 +60,21 @@ class RecentChanged:
 @dataclass(frozen=True)
 class Notice:
     """A short message for the reader (a toast in GTK); the state stays as it is. `opens`: a
-    file just saved, which the host may offer to open."""
+    file just saved, which the host may offer to open; `shows`: the instrument the message is
+    about, which the host may offer to show (`show_instrument`)."""
 
     text: str
     opens: Path | None = None
+    shows: str | None = None
 
 
 @dataclass(frozen=True)
-class DrumTrackCost:
-    """What a drum track costs, said before it starts (design screen 8)."""
+class TrackCost:
+    """What a drum or piano track costs, said before it starts (design screen 8)."""
 
-    minutes: int
+    minutes: int  # 0: nothing to wait for, the separated piano is there
     text: str
-    download: bool  # Demucs is downloaded first
+    download: bool  # the separator is downloaded first
 
 
 Event = Changed | RecentChanged | Notice
@@ -82,6 +89,9 @@ class Controller:
         self._recent = recent.load(self._recent_store)
         self._digests: dict[Path, str] = {}  # each opened song's content (paths.song_digest)
         self._token: api.CancelToken | None = None
+        # the piano's job while the drums are shown, or the page on which it failed
+        self._behind: session.State | None = None
+        self._piano_token: api.CancelToken | None = None
         self._threads: set[threading.Thread] = set()  # jobs still running, replaced ones too
         self._closed = False  # after `shutdown` no job starts
         self._timer: threading.Timer | None = None  # a correction waiting for a pause
@@ -126,6 +136,9 @@ class Controller:
             state = self._state
             if not (isinstance(state, session.Failed) and state.can_retry):
                 return False
+            if state.instrument == "piano":
+                self._write_piano(state.previous)
+                return True
             self._start(session.open_song(state.song, state.previous, self._stored(state.song)))
             return True
 
@@ -134,15 +147,44 @@ class Controller:
         with self._lock:
             if not isinstance(self._state, BUSY):
                 return False
-            self._stop_job()
-            self._set(session.cancel(self._state))
+            self._stop_all()
+            self._go_back(session.cancel(self._state))
             return True
 
     def close(self) -> None:
         """Back to the empty window; a running job is cancelled."""
         with self._lock:
-            self._stop_job()
+            self._stop_all()
             self._set(session.Empty())
+
+    def show_instrument(self, name: str) -> bool:
+        """The switch "Drums | Piano". The piano is written at the first switch (its models are
+        asked for if they are missing); back at the drums it goes on behind them. Each side
+        keeps its sheet and is written again only when the corrections have changed. False
+        when there is nothing to switch."""
+        with self._lock:
+            state = self._state
+            allowed = session.abilities(state, installed=False, removing=self._removing)
+            if name not in session.INSTRUMENTS or not allowed.show_instrument:
+                return False
+            if name == session.instrument(state):
+                return True
+            if not isinstance(state, session.Result):  # a page of the piano
+                if not isinstance(state, session.Consent):
+                    self._behind = state
+                running = isinstance(state, BUSY)
+                drums = replace(state.previous, writing="piano" if running else None)
+                self._show_side(drums, drums.wanted)
+                return True
+            self._leave(state)
+            if state.other is not None:
+                self._show_side(session.turned(state), state.wanted)
+            elif self._behind is not None:
+                page, self._behind = self._behind, None
+                self._set(replace(page, previous=replace(state, writing=None)))
+            else:
+                self._write_piano(state)
+            return True
 
     def forget_recent(self, song: Path) -> None:
         with self._lock:
@@ -175,8 +217,8 @@ class Controller:
             return False
         with self._lock:
             result = self._state
-        if isinstance(result, session.Result):
-            self.correct(result.wanted)
+        if isinstance(result, session.Result) and result.instrument == "drums":
+            self.correct(result.wanted)  # behind the piano they follow when they are shown
         return True
 
     # the setup assistant (SPEC.md, module `setup-assistant`)
@@ -219,17 +261,25 @@ class Controller:
             state = self._state
             if not isinstance(state, session.Consent) or setup.prerequisite() is not None:
                 return False
+            if state.instrument == "piano":  # its own consent, without the updates' box
+                agreed = {"piano_agreed": True}
+            else:
+                agreed = {"setup_agreed": True, **_box(check_updates)}
             with contextlib.suppress(OSError):  # unsaved, the download still runs now
-                settings.update(settings.store_path(), setup_agreed=True, **_box(check_updates))
-            self._start_setup(state.missing, state.song)
+                settings.update(settings.store_path(), **agreed)
+            self._start_setup(state.missing, state.song, state.previous)
             return True
 
     def not_now(self, check_updates: bool | None = None) -> bool:
-        """ "Not Now" on the consent, "Later" after a failed download: the empty window. The
-        welcome page's box is remembered either way; "Later" has none."""
+        """ "Not Now" on the consent, "Later" after a failed download: the empty window, or the
+        open song's drums when it was the piano's. The welcome page's box is remembered either
+        way; "Later" has none."""
         with self._lock:
             if not isinstance(self._state, session.Consent | session.SetupFailed):
                 return False
+            if self._state.previous is not None:
+                self._go_back(self._state.previous)
+                return True
             if isinstance(self._state, session.Consent) and check_updates is not None:
                 with contextlib.suppress(OSError):
                     settings.update(settings.store_path(), **_box(check_updates))
@@ -242,7 +292,7 @@ class Controller:
             state = self._state
             if not isinstance(state, session.SetupFailed):
                 return False
-            self._start_setup(state.missing, state.song)
+            self._start_setup(state.missing, state.song, state.previous)
             return True
 
     # exports (design screen 8)
@@ -263,7 +313,7 @@ class Controller:
                 self._saved(dest)
             return True
 
-    def drum_track_cost(self) -> DrumTrackCost | None:
+    def drum_track_cost(self) -> TrackCost | None:
         """What saving the drum track would cost now; None without a result."""
         with self._lock:
             result = self._state
@@ -271,38 +321,85 @@ class Controller:
                 return None
             download = self._separator_missing()
             cost = exports.drum_track_cost(result.info.seconds, download=download)
-            return DrumTrackCost(cost.minutes, cost.text, download)
+            return TrackCost(cost.minutes, cost.text, download)
+
+    def piano_track_cost(self) -> TrackCost | None:
+        """What saving the piano track would cost now: nothing while the analysis's separated
+        piano is there. None without the piano's result."""
+        with self._lock:
+            result = self._state
+            if not isinstance(result, session.Result) or result.instrument != "piano":
+                return None
+            if self._piano_stem(result.song) is not None:
+                return TrackCost(0, "", False)
+            download = self._piano_separator_missing()
+            pace = api.piano_pace(cache_dir=paths.results_cache())
+            cost = exports.piano_track_cost(result.info.seconds, pace=pace, download=download)
+            return TrackCost(cost.minutes, cost.text, download)
 
     def export_drum_track(self, dest: Path) -> bool:
         """Separates the drums (Demucs downloaded first if missing) and saves them at `dest`,
-        with steps and Cancel; back to the result after. False without a result."""
+        with steps and Cancel; back to the result after. False without a result, and while the
+        piano is being written (two models at once need too much memory)."""
         with self._lock:
-            result = self._state
-            if not isinstance(result, session.Result) or result.pending is not None:
-                return False  # the export would cancel the correction and keep it pending
+            result = self._exportable("drums")
+            if result is None:
+                return False
             download = self._separator_missing()
-            self._stop_job()
-            self._token = token = api.CancelToken()
-            state = session.export_drums(result, dest, setup=download)
-            job = state.job
-            self._set(state)
-
-            def report(step: api.Step) -> None:
-                with self._lock:
-                    self._set(session.on_step(self._state, job, step))
-
-            def done(saved: Path) -> None:
-                state = session.exported(self._state, job)
-                if state is not self._state:
-                    self._set(state)
-                    self._saved(saved)
-
-            self._run(
-                lambda: exports.drum_track(result.song, dest, report, token, setup=download),
-                done,
-                lambda exc: self._set(session.failed(self._state, job, exc)),
-            )
+            self._export(session.export_drums(result, dest, setup=download), download)
             return True
+
+    def export_piano_track(self, dest: Path) -> bool:
+        """Saves the separated piano at `dest`: at once from the analysis's, or separated again
+        when that is gone (see `piano_track_cost`). False without the piano's result."""
+        with self._lock:
+            result = self._exportable("piano")
+            if result is None:
+                return False
+            stem = self._piano_stem(result.song)
+            if stem is None:
+                cost = self.piano_track_cost()
+                about = steps.about(cost.minutes)
+                state = session.export_piano(result, dest, about, setup=cost.download)
+                self._export(state, cost.download)
+                return True
+
+            def failed(exc: BaseException) -> None:
+                self._notice(_("Could not save: {reason}").format(reason=exc))
+
+            self._run(lambda: api.export_drum_track(stem, dest), self._saved, failed)
+            return True
+
+    def _exportable(self, instrument: str) -> session.Result | None:
+        """The result whose track can be saved now. While a correction is being written the
+        export would cancel it and keep it pending."""
+        result = self._state
+        if not isinstance(result, session.Result) or result.instrument != instrument:
+            return None
+        return result if result.pending is None and result.writing is None else None
+
+    def _export(self, state: session.Exporting, download: bool) -> None:
+        self._stop_job()
+        self._token = token = api.CancelToken()
+        job = state.job
+        self._set(state)
+        save = exports.piano_track if state.instrument == "piano" else exports.drum_track
+
+        def report(step: api.Step) -> None:
+            with self._lock:
+                self._set(session.on_step(self._state, job, step))
+
+        def done(saved: Path) -> None:
+            after = session.exported(self._state, job)
+            if after is not self._state:
+                self._set(after)
+                self._saved(saved)
+
+        self._run(
+            lambda: save(state.song, state.dest, report, token, setup=download),
+            done,
+            lambda exc: self._set(session.failed(self._state, job, exc)),
+        )
 
     # removing the downloaded models (SPEC.md, module `polish`)
 
@@ -322,7 +419,7 @@ class Controller:
         with self._lock:
             if not self.can_remove_models:
                 return False
-            self._stop_job()
+            self._stop_all()
             self._removing = True
             self._set(session.Empty())
             chosen = removal.targets(everything=everything)
@@ -342,7 +439,9 @@ class Controller:
                     self._post(RecentChanged(tuple(self._recent)))
                 else:
                     with contextlib.suppress(OSError):  # asks again before the next download
-                        settings.update(settings.store_path(), setup_agreed=False)
+                        settings.update(
+                            settings.store_path(), setup_agreed=False, piano_agreed=False
+                        )
                 self._set(session.Empty())
                 self._notice(text)
 
@@ -363,7 +462,7 @@ class Controller:
         with self._lock:
             if not self.can_remove_models:
                 return False
-            self._stop_job()
+            self._stop_all()
             self._removing = True
             self._set(session.Empty())
             return True
@@ -427,10 +526,8 @@ class Controller:
         leaves nothing behind. No job starts after it (a setup ending meanwhile opens no song)."""
         with self._lock:
             self._closed = True
-            if self._timer is not None:
-                self._timer.cancel()
             self._stop_sampling()
-            self._stop_job()
+            self._stop_all()
             threads = list(self._threads)
         deadline = time.monotonic() + seconds
         for thread in threads:
@@ -447,9 +544,9 @@ class Controller:
     def _start(self, state: session.Analysing) -> None:
         if self._closed:
             return
-        self._stop_job()
+        self._stop_all()
         self._token = token = api.CancelToken()
-        job, song = state.job, state.song
+        job, song, style = state.job, state.song, _style()
         self._set(state)
 
         def report(step: api.Step) -> None:
@@ -458,7 +555,7 @@ class Controller:
 
         def done(finished: tuple[api.SongInfo, api.Notation]) -> None:
             info, notation = finished
-            state = session.finished(self._state, job, info, notation)
+            state = session.finished(self._state, job, info, notation, style)
             if isinstance(state, session.Result):
                 digest = self._digests.get(state.song, "")
                 entry = recent.opened_now(state.song, info.title, info.artist, digest)
@@ -473,52 +570,196 @@ class Controller:
                 token,
                 paths.hits_path(song),
                 state.corrections,
+                style=style,
             ),
             done,
             lambda exc: self._set(session.failed(self._state, job, exc)),
         )
+
+    # the piano (SPEC.md, module `piano-app`)
+
+    def _write_piano(
+        self, drums: session.Result, *, behind: bool = False, set_up: bool = False
+    ) -> None:
+        """Analyses the open song's piano, shown or `behind` the drums. Missing models lead to
+        the consent or, once agreed, to their download; not again right after one (`set_up`)."""
+        if self._closed:
+            return
+        self._stop_piano()
+        self._piano_token = token = api.CancelToken()
+        pace = api.piano_pace(cache_dir=paths.results_cache())
+        state = session.write_piano(drums, steps.estimate(drums.info.seconds, pace))
+        job, song, info, fix = state.job, state.song, drums.info, state.corrections
+        beside = session.heard_drums(drums)
+        self._put(state, behind=behind)
+        begun = time.monotonic()
+
+        def report(step: api.Step) -> None:
+            with self._lock:
+                self._change(job, lambda s: session.on_step(s, job, step))
+                if step.id == "separate" and step.state == "done":
+                    seconds = time.monotonic() - begun
+                    detail = _("Already done") if step.cached else steps.took(seconds)
+                    self._change(job, lambda s: session.step_detail(s, job, step.id, detail))
+
+        def done(finished: tuple[api.SongInfo, api.Notation]) -> None:
+            if session.holds(self._state, job):
+                wanted = self._state.previous.wanted  # corrected meanwhile, perhaps
+                self._show_side(session.finished(self._state, job, *finished), wanted)
+            elif session.holds(self._behind, job):
+                side = session.finished(self._behind, job, *finished)
+                self._behind = None
+                self._set(replace(self._state, other=session.at_rest(side), writing=None))
+                self._notice(_("The piano part is ready"), shows="piano")
+
+        def failed(exc: BaseException) -> None:
+            behind = session.holds(self._behind, job)
+            held = self._behind if behind else self._state
+            page = session.failed(held, job, exc)
+            if page is held:
+                return  # cancelled or replaced
+            agreed = settings.load(settings.store_path()).piano_agreed and not set_up
+            if isinstance(page, session.Consent) and agreed and setup.prerequisite() is None:
+                under = self._state if behind else page.previous
+                self._start_setup(page.missing, song, under, behind=behind)
+            else:
+                self._broke_off(page, behind=behind)
+
+        self._run(
+            lambda: analysis.analyse(
+                song,
+                paths.score_path(song, instrument="piano"),
+                report,
+                token,
+                paths.hits_path(song, instrument="piano"),
+                fix,
+                info,
+                instrument="piano",
+                beside=beside,
+            ),
+            done,
+            failed,
+        )
+
+    def _broke_off(self, page: session.State, *, behind: bool) -> None:
+        """The piano's job failed: its page, at once or at the next switch (then a notice says
+        so). A consent asked for behind the drums waits for the next switch, which asks anew."""
+        if not behind:
+            self._set(page)
+            return
+        failed = isinstance(page, session.Failed | session.SetupFailed)
+        self._behind = page if failed else None
+        self._set(replace(self._state, writing=None))
+        if failed:
+            self._notice(_("The piano part could not be written"), shows="piano")
+
+    def _put(self, state: session.State, *, behind: bool) -> None:
+        if behind:
+            self._behind = state
+        else:
+            self._set(state)
+
+    def _change(self, job: int, change: Callable[[session.State], session.State]) -> None:
+        """Changes the state whose job this is, shown or behind the drums."""
+        if session.holds(self._behind, job):
+            self._behind = change(self._behind)
+        else:
+            self._set(change(self._state))
+
+    def _leave(self, result: session.Result) -> None:
+        """Another side or page takes the result's place: a correction still being written is
+        stored and stops; the side shown next is written with it."""
+        self._stop_timer()
+        self._stop_job()
+        if result.pending is not None:
+            self._remember(result.song, result.pending.corrections)
+
+    def _go_back(self, state: session.State) -> None:
+        if isinstance(state, session.Result):
+            self._show_side(state, state.wanted)
+        else:
+            self._set(state)
+
+    def _show_side(self, side: session.Result, wanted: api.Corrections) -> None:
+        """Shows a side of the song with the `wanted` corrections: written again when its sheet
+        has others, or the drums another style than is set now. A sheet without notes only
+        takes them over."""
+        if side.pending is not None:
+            side = replace(side, pending=None)
+        other_style = side.style is not None and side.style != _style()
+        if side.notation.empty:
+            if side.corrections != wanted:
+                side = replace(side, corrections=wanted)
+            self._set(side)
+        elif side.corrections == wanted and not other_style:
+            self._set(side)
+        else:
+            self._set(session.correct(side, wanted))
+            self._write_correction()
+
+    def _piano_stem(self, song: Path) -> Path | None:
+        try:
+            return api.piano_stem(
+                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
+            )
+        except OSError:  # the song is gone
+            return None
+
+    def _piano_separator_missing(self) -> bool:
+        missing = api.mode_ready(api.PIANO, adapters_root=paths.adapters_root())
+        return api.PIANO_SEPARATOR in missing
 
     def _start_correction(self) -> None:
         with self._lock:
             if self._timer is not threading.current_thread():
                 return  # replaced by a newer change while it waited for the lock
             self._timer = None
-            result = self._state
-            if not isinstance(result, session.Result) or result.pending is None:
-                return
-            job, fix, song, info = (
-                result.pending.job,
-                result.pending.corrections,
-                result.song,
-                result.info,
-            )
-            self._stop_job()
-            self._token = token = api.CancelToken()
+            self._write_correction()
 
-            def done(finished: tuple[api.SongInfo, api.Notation]) -> None:
-                state = session.corrected(self._state, job, finished[1])
-                if state is not self._state:
-                    self._set(state)
-                    self._remember(song, fix)
+    def _write_correction(self) -> None:
+        """Writes the shown sheet with its pending corrections."""
+        result = self._state
+        if not isinstance(result, session.Result) or result.pending is None:
+            return
+        job, fix, song, info = (
+            result.pending.job,
+            result.pending.corrections,
+            result.song,
+            result.info,
+        )
+        piano = result.instrument == "piano"
+        style = None if piano else _style()
+        beside = session.heard_drums(result) if piano else None
+        self._stop_job()
+        self._token = token = api.CancelToken()
 
-            def failed(exc: BaseException) -> None:
-                state = session.correction_failed(self._state, job)
-                if state is not self._state:
-                    self._set(state)
-                    self._notice(_("The correction did not work: {reason}").format(reason=exc))
+        def done(finished: tuple[api.SongInfo, api.Notation]) -> None:
+            state = session.corrected(self._state, job, finished[1], style)
+            if state is not self._state:
+                self._set(state)
+                self._remember(song, fix)
 
-            self._run(
-                lambda: analysis.analyse(
-                    song,
-                    paths.score_path(song),
-                    lambda _step: None,
-                    token,
-                    corrections=fix,
-                    info=info,
-                ),
-                done,
-                failed,
-            )
+        def failed(exc: BaseException) -> None:
+            state = session.correction_failed(self._state, job)
+            if state is not self._state:
+                self._set(state)
+                self._notice(_("The correction did not work: {reason}").format(reason=exc))
+
+        self._run(
+            lambda: analysis.analyse(
+                song,
+                paths.score_path(song, instrument=result.instrument),
+                lambda _step: None,
+                token,
+                corrections=fix,
+                info=info,
+                style=style,
+                instrument=result.instrument,
+                beside=beside,
+            ),
+            done,
+            failed,
+        )
 
     def _remember(self, song: Path, fix: api.Corrections) -> None:
         try:
@@ -537,38 +778,65 @@ class Controller:
             self._notice(_("Recent songs could not be saved: {reason}").format(reason=exc.strerror))
         self._post(RecentChanged(tuple(songs)))
 
-    def _start_setup(self, missing: tuple[str, ...], song: Path | None) -> None:
+    def _start_setup(
+        self,
+        missing: tuple[str, ...],
+        song: Path | None,
+        drums: session.Result | None = None,
+        *,
+        behind: bool = False,
+    ) -> None:
+        """Downloads the missing models, then opens `song`; with `drums` the piano's, whose
+        analysis follows, shown or `behind` them."""
         if self._closed:
             return
         root = paths.adapters_root()
         registry = adapters.discover(root)
         ids = setup.step_ids(list(missing), lambda a: adapters.needs_weights(registry[a]))
-        self._stop_job()
-        self._token = token = api.CancelToken()
-        state = session.start_setup(ids, song, missing)
+        token = api.CancelToken()
+        if drums is None:
+            self._stop_job()
+            self._token = token
+        else:
+            self._stop_piano()
+            self._piano_token = token
+        state = session.start_setup(ids, song, missing, drums)
         job = state.job
-        self._set(state)
+        self._put(state, behind=behind)
 
         def step(reported: api.Step) -> None:
             with self._lock:
                 if reported.state == "started" and reported.adapter in registry:
                     folder = registry[reported.adapter].path
                     self._grown = setup.meter(reported.id, root, folder)
-                self._set(session.on_setup_step(self._state, job, reported))
+                self._change(job, lambda s: session.on_setup_step(s, job, reported))
 
         def run_setup() -> None:
             for adapter in missing:
                 api.setup_adapters(adapter, "cpu", root, progress=step, cancel=token)
 
         def done(_result: None) -> None:
+            if drums is not None:
+                if session.holds(self._state, job):
+                    self._write_piano(self._state.previous, set_up=True)
+                elif session.holds(self._behind, job):
+                    self._write_piano(self._state, behind=True, set_up=True)
+                return
             state = session.setup_done(self._state, job)
             if state is not self._state:
                 self._set(state)
                 if song is not None:
                     self.open(song)
 
+        def failed(exc: BaseException) -> None:
+            behind = session.holds(self._behind, job)
+            held = self._behind if behind else self._state
+            page = session.failed(held, job, exc)
+            if page is not held:
+                self._broke_off(page, behind=behind)
+
         self._sample(job)
-        self._run(run_setup, done, lambda exc: self._set(session.failed(self._state, job, exc)))
+        self._run(run_setup, done, failed)
 
     def _sample(self, job: int) -> None:
         """Measures the running download twice a second until its setup ends."""
@@ -578,10 +846,10 @@ class Controller:
         def sample() -> None:
             while not stop.wait(SAMPLE):
                 with self._lock:
-                    state = self._state
-                    if not (isinstance(state, session.SettingUp) and state.job == job):
+                    if not any(session.holds(s, job) for s in (self._state, self._behind)):
                         return
-                    self._set(session.setup_grew(state, job, self._grown()))
+                    grown = self._grown()
+                    self._change(job, lambda s, grown=grown: session.setup_grew(s, job, grown))
 
         threading.Thread(target=sample, name="stickler-meter", daemon=True).start()
 
@@ -604,13 +872,31 @@ class Controller:
             self._state = state
             self._post(Changed(state))
 
-    def _notice(self, text: str, opens: Path | None = None) -> None:
-        self._post(Notice(text, opens))
+    def _notice(self, text: str, opens: Path | None = None, shows: str | None = None) -> None:
+        self._post(Notice(text, opens, shows))
 
     def _stop_job(self) -> None:
+        """Stops the job of the shown state, not the piano's behind the drums."""
         if self._token is not None:
             self._token.cancel()  # the job ends the model's processes within a second
             self._token = None
+
+    def _stop_piano(self) -> None:
+        if self._piano_token is not None:
+            self._piano_token.cancel()
+            self._piano_token = None
+
+    def _stop_timer(self) -> None:
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+
+    def _stop_all(self) -> None:
+        """Nothing runs or waits any more, also not behind the drums."""
+        self._stop_timer()
+        self._stop_job()
+        self._stop_piano()
+        self._behind = None
 
     def _run(
         self,
@@ -644,6 +930,11 @@ class Controller:
         if job:
             self._threads.add(thread)
         thread.start()
+
+
+def _style() -> str:
+    """How the drums are written now (the app's setting)."""
+    return settings.load(settings.store_path()).notation_style
 
 
 def _box(check_updates: bool | None) -> dict[str, bool]:

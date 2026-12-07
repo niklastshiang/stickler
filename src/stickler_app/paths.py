@@ -50,11 +50,14 @@ def cache_home(env: Mapping[str, str] = os.environ) -> Path:
     return _home(env) / ".cache" / "stickler"
 
 
-def score_path(song: Path, env: Mapping[str, str] = os.environ) -> Path:
+def score_path(
+    song: Path, env: Mapping[str, str] = os.environ, *, instrument: str = "drums"
+) -> Path:
     """The MusicXML of a song inside the app's cache; the file name keeps songs with the same
-    name in different folders apart."""
+    name in different folders apart, and the piano's sheet from the drums'."""
     key = hashlib.sha1(str(song.absolute()).encode()).hexdigest()[:10]
-    return cache_home(env) / "scores" / f"{song.stem}-{key}.musicxml"
+    side = "" if instrument == "drums" else f"-{instrument}"
+    return cache_home(env) / "scores" / f"{song.stem}-{key}{side}.musicxml"
 
 
 def song_digest(song: Path) -> str:
@@ -68,9 +71,12 @@ def song_digest(song: Path) -> str:
         return ""
 
 
-def hits_path(song: Path, env: Mapping[str, str] = os.environ) -> Path:
-    """The detected hits of a song as clicks (api.render_hits), next to its score's name."""
-    return cache_home(env) / "hits" / f"{score_path(song, env).stem}.wav"
+def hits_path(
+    song: Path, env: Mapping[str, str] = os.environ, *, instrument: str = "drums"
+) -> Path:
+    """The detected hits of a song as clicks (api.render_hits), or the piano's notes as tones
+    (api.render_notes), next to its score's name."""
+    return cache_home(env) / "hits" / f"{score_path(song, env, instrument=instrument).stem}.wav"
 
 
 def playable_path(song: Path, env: Mapping[str, str] = os.environ) -> Path:

@@ -48,6 +48,29 @@
         }
       }
     },
+    "%1$@ (piano)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (Klavier)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (piano)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (piano)"
+          }
+        }
+      }
+    },
     "%1$@ GB" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -242,6 +265,237 @@
         }
       }
     },
+    "About %1$lld minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minuten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minutos"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About %1$lld minutes on this computer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minute auf diesem Computer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minuten auf diesem Computer"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minute on this computer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minutes on this computer"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minuto en esta computadora"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minutos en esta computadora"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minute sur cet ordinateur"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minutes sur cet ordinateur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About %1$lld minutes, longer on a slower computer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minute, auf einem langsameren Computer länger"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Etwa %1$lld Minuten, auf einem langsameren Computer länger"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minute, longer on a slower computer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "About %1$lld minutes, longer on a slower computer"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minuto, más en una computadora más lenta"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aproximadamente %1$lld minutos, más en una computadora más lenta"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minute, plus sur un ordinateur plus lent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Environ %1$lld minutes, plus sur un ordinateur plus lent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "About Stickler" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -285,6 +539,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille réelle"
+          }
+        }
+      }
+    },
+    "Already done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon erledigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà fait"
+          }
+        }
+      }
+    },
+    "Already known from the drums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon vom Schlagzeug bekannt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se conocen por la batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà connus grâce à la batterie"
           }
         }
       }
@@ -704,6 +1004,29 @@
         }
       }
     },
+    "Before that, BS-RoFormer is downloaded once (about %1$@)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorher wird BS-RoFormer einmalig heruntergeladen (etwa %1$@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes, BS-RoFormer se descarga una sola vez (aproximadamente %1$@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant cela, BS-RoFormer est téléchargé une seule fois (environ %1$@)."
+          }
+        }
+      }
+    },
     "Before that, Demucs is downloaded once (about %1$@ GB)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -747,6 +1070,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Behind Bars (Gould)"
+          }
+        }
+      }
+    },
+    "Being written" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geschrieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se está escribiendo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours d’écriture"
           }
         }
       }
@@ -1307,6 +1653,53 @@
         }
       }
     },
+    "Ctrl+1" : {
+      "comment" : "Translators: Windows app, View menu, the keys beside Drums and Piano",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strg+1"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+1"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+1"
+          }
+        }
+      }
+    },
+    "Ctrl+2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strg+2"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+2"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+2"
+          }
+        }
+      }
+    },
     "Ctrl+Minus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1446,6 +1839,29 @@
         }
       }
     },
+    "Detect the notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noten erkennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detectar las notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecter les notes"
+          }
+        }
+      }
+    },
     "Detected hits" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1465,6 +1881,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frappes détectées"
+          }
+        }
+      }
+    },
+    "Detected notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkannte Noten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas detectadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes détectées"
           }
         }
       }
@@ -1789,6 +2228,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Piste de batterie…"
+          }
+        }
+      }
+    },
+    "Drums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagzeug"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batterie"
+          }
+        }
+      }
+    },
+    "Drums (Ctrl+1)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagzeug (Strg+1)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batería (Ctrl+1)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batterie (Ctrl+1)"
           }
         }
       }
@@ -2327,6 +2812,29 @@
         }
       }
     },
+    "Instrument" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrument"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrumento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrument"
+          }
+        }
+      }
+    },
     "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2767,6 +3275,30 @@
         }
       }
     },
+    "No Piano Found" : {
+      "comment" : "Translators: shown in place of the sheet music when no piano was heard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Klavier gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun piano trouvé"
+          }
+        }
+      }
+    },
     "No Software app opens Stickler’s page here. To remove Stickler, run in a terminal (without --delete-data its models, settings and recent songs stay):" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2925,6 +3457,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notation"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
           }
         }
       }
@@ -3412,6 +3967,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Charleston au pied"
+          }
+        }
+      }
+    },
+    "Piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano"
+          }
+        }
+      }
+    },
+    "Piano (Ctrl+2)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier (Strg+2)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano (Ctrl+2)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piano (Ctrl+2)"
+          }
+        }
+      }
+    },
+    "Piano Track…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavierspur …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pista de piano…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piste de piano…"
+          }
+        }
+      }
+    },
+    "Pitch, length and pedal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonhöhe, Länge und Pedal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altura, duración y pedal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauteur, durée et pédale"
           }
         }
       }
@@ -4017,6 +4664,29 @@
         }
       }
     },
+    "Save the Piano Track?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavierspur speichern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar la pista de piano?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la piste de piano ?"
+          }
+        }
+      }
+    },
     "Saved “%1$@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4063,6 +4733,29 @@
         }
       }
     },
+    "Saving the Piano Track" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavierspur wird gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando la pista de piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement de la piste de piano"
+          }
+        }
+      }
+    },
     "Saving the drum track of “%1$@” did not work." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4086,6 +4779,29 @@
         }
       }
     },
+    "Saving the piano track of “%1$@” did not work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Speichern der Klavierspur von „%1$@“ hat nicht geklappt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la pista de piano de «%1$@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement de la piste de piano de « %1$@ » n’a pas fonctionné."
+          }
+        }
+      }
+    },
     "Separate the drums" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4105,6 +4821,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séparer la batterie"
+          }
+        }
+      }
+    },
+    "Separate the piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier heraustrennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar el piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer le piano"
           }
         }
       }
@@ -4186,6 +4925,83 @@
         }
       }
     },
+    "Separating the piano takes about %1$lld minutes on this computer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Heraustrennen des Klaviers dauert auf diesem Computer etwa %1$lld Minute."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Das Heraustrennen des Klaviers dauert auf diesem Computer etwa %1$lld Minuten."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Separating the piano takes about %1$lld minute on this computer."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Separating the piano takes about %1$lld minutes on this computer."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Separar el piano tarda aproximadamente %1$lld minuto en esta computadora."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Separar el piano tarda aproximadamente %1$lld minutos en esta computadora."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La séparation du piano prend environ %1$lld minute sur cet ordinateur."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La séparation du piano prend environ %1$lld minutes sur cet ordinateur."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Sheet Music (PDF)…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4229,6 +5045,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partition de %1$@"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
           }
         }
       }
@@ -4301,6 +5140,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans le dossier"
+          }
+        }
+      }
+    },
+    "Show the Drums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagzeug anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar la batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la batterie"
+          }
+        }
+      }
+    },
+    "Show the Piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le piano"
           }
         }
       }
@@ -4793,6 +5678,29 @@
         }
       }
     },
+    "Stickler heard a piano, but no steady beat to write it on, as in a free introduction or a song without a pulse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat ein Klavier gehört, aber keinen festen Beat, auf den es sich schreiben lässt, wie bei einer frei gespielten Einleitung oder einem Song ohne Puls."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler oyó un piano, pero ningún pulso regular sobre el que escribirlo, como en una introducción libre o una canción sin pulso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a entendu un piano, mais aucune pulsation régulière sur laquelle l’écrire, comme dans une introduction libre ou un morceau sans pulsation."
+          }
+        }
+      }
+    },
     "Stickler heard drums, but no steady beat to write them on, as in a test tone or a song without a pulse." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4835,6 +5743,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler n’a entendu aucune batterie dans ce morceau. Un morceau sans batterie, très faible ou un son de test ne donne aucune note."
+          }
+        }
+      }
+    },
+    "Stickler heard no piano in this song, or only a few notes that come from other instruments." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat in diesem Song kein Klavier gehört oder nur ein paar Töne, die von anderen Instrumenten stammen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler no oyó ningún piano en esta canción, o solo unas pocas notas que vienen de otros instrumentos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler n’a entendu aucun piano dans ce morceau, ou seulement quelques notes qui viennent d’autres instruments."
           }
         }
       }
@@ -5119,6 +6050,52 @@
         }
       }
     },
+    "The Piano Needs One More Model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Klavier braucht ein weiteres Modell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El piano necesita un modelo más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piano a besoin d’un modèle de plus"
+          }
+        }
+      }
+    },
+    "The Piano Needs Two More Models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Klavier braucht zwei weitere Modelle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El piano necesita dos modelos más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le piano a besoin de deux modèles de plus"
+          }
+        }
+      }
+    },
     "The Software app opens on Stickler’s page. Uninstall it there; it asks whether Stickler’s data goes too." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5280,6 +6257,29 @@
         }
       }
     },
+    "The licence of its trained model is not stated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lizenz seines trainierten Modells ist nicht angegeben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se indica la licencia de su modelo entrenado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La licence de son modèle entraîné n’est pas indiquée."
+          }
+        }
+      }
+    },
     "The models can be removed once the current work is done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5303,6 +6303,29 @@
         }
       }
     },
+    "The notes are plain tones, as loud and as long as they were played." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Noten sind einfache Töne, so laut und so lang wie gespielt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas son tonos simples, tan fuertes y tan largos como se tocaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes sont des sons simples, aussi forts et aussi longs qu’ils ont été joués."
+          }
+        }
+      }
+    },
     "The part of Stickler that listens to the songs has ended. A song it was writing has to be opened again; finished ones are kept." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5322,6 +6345,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La partie de Stickler qui écoute les morceaux s’est arrêtée. Un morceau en cours d’écriture doit être rouvert ; ceux qui sont terminés sont conservés."
+          }
+        }
+      }
+    },
+    "The piano part could not be written" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Klavierstimme konnte nicht geschrieben werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escribir la parte de piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La partie de piano n’a pas pu être écrite"
+          }
+        }
+      }
+    },
+    "The piano part is ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Klavierstimme ist fertig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La parte de piano está lista"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La partie de piano est prête"
           }
         }
       }
@@ -5727,6 +6796,52 @@
         }
       }
     },
+    "To write the piano part, Stickler needs one more trained model. It is downloaded once; after that, everything runs on this computer, offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um die Klavierstimme zu schreiben, braucht Stickler ein weiteres trainiertes Modell. Es wird einmal heruntergeladen; danach läuft alles auf diesem Computer, ohne Internet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para escribir la parte de piano, Stickler necesita un modelo entrenado más. Se descarga una sola vez; después, todo funciona en esta computadora, sin internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour écrire la partie de piano, Stickler a besoin d’un modèle entraîné de plus. Il est téléchargé une seule fois ; ensuite, tout fonctionne sur cet ordinateur, hors ligne."
+          }
+        }
+      }
+    },
+    "To write the piano part, Stickler needs two more trained models. They are downloaded once; after that, everything runs on this computer, offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um die Klavierstimme zu schreiben, braucht Stickler zwei weitere trainierte Modelle. Sie werden einmal heruntergeladen; danach läuft alles auf diesem Computer, ohne Internet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para escribir la parte de piano, Stickler necesita dos modelos entrenados más. Se descargan una sola vez; después, todo funciona en esta computadora, sin internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour écrire la partie de piano, Stickler a besoin de deux modèles entraînés de plus. Ils sont téléchargés une seule fois ; ensuite, tout fonctionne sur cet ordinateur, hors ligne."
+          }
+        }
+      }
+    },
     "Together, on disk" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5746,6 +6861,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Au total, sur le disque"
+          }
+        }
+      }
+    },
+    "Took %1$lld minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hat %1$lld Minute gedauert"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hat %1$lld Minuten gedauert"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Took %1$lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Took %1$lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tardó %1$lld minuto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tardó %1$lld minutos"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A pris %1$lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A pris %1$lld minutes"
+                }
+              }
+            }
           }
         }
       }
@@ -5792,6 +6984,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deux"
+          }
+        }
+      }
+    },
+    "Two staves, key, bars, repeats" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Notensysteme, Tonart, Takte, Wiederholungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos pentagramas, tonalidad, compases, repeticiones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux portées, tonalité, mesures, reprises"
           }
         }
       }
@@ -5981,6 +7196,29 @@
         }
       }
     },
+    "Write the Piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier schreiben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir el piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire le piano"
+          }
+        }
+      }
+    },
     "Write the notes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6046,6 +7284,98 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écriture de la partie de batterie"
+          }
+        }
+      }
+    },
+    "Writing the Piano Part" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavierstimme wird geschrieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribiendo la parte de piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écriture de la partie de piano"
+          }
+        }
+      }
+    },
+    "Writing the piano takes longer than the drums: about 10 minutes for a song of 4 minutes, more on a slower computer." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Klavier zu schreiben dauert länger als das Schlagzeug: etwa 10 Minuten für einen Song von 4 Minuten, auf einem langsameren Computer mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir el piano tarda más que la batería: unos 10 minutos para una canción de 4 minutos, más en una computadora más lenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrire le piano prend plus de temps que la batterie : environ 10 minutes pour un morceau de 4 minutes, plus sur un ordinateur plus lent."
+          }
+        }
+      }
+    },
+    "You can go on with the drums. If this is interrupted, Stickler picks up where it stopped the next time you switch to the piano." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst mit dem Schlagzeug weitermachen. Wird das unterbrochen, macht Stickler beim nächsten Wechsel zum Klavier dort weiter, wo es aufgehört hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes seguir con la batería. Si esto se interrumpe, Stickler continúa donde se quedó la próxima vez que cambies al piano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez continuer avec la batterie. Si cela est interrompu, Stickler reprendra là où il s’est arrêté la prochaine fois que vous passerez au piano."
+          }
+        }
+      }
+    },
+    "You can go on with the drums. Stickler tells you when the piano is ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst mit dem Schlagzeug weitermachen. Stickler sagt dir, wenn das Klavier fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes seguir con la batería. Stickler te avisa cuando el piano esté listo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez continuer avec la batterie. Stickler vous prévient quand le piano est prêt."
           }
         }
       }
@@ -6165,6 +7495,29 @@
         }
       }
     },
+    "detects the notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "erkennt die Noten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "detecta las notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "détecte les notes"
+          }
+        }
+      }
+    },
     "file not found" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6276,6 +7629,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ouvert hier"
+          }
+        }
+      }
+    },
+    "separates the piano from the song" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trennt das Klavier aus dem Song"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "separa el piano de la canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sépare le piano du morceau"
           }
         }
       }

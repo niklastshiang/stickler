@@ -10,11 +10,11 @@ import time
 from pathlib import Path
 
 import pytest
-from fakes import FakeApi, FakeSetup, groove_score, wait
+from fakes import FakeApi, FakePiano, FakeSetup, groove_score, wait
 
 import stickler
 from stickler import api
-from stickler_app import bridge, i18n, recent, session, steps
+from stickler_app import bridge, i18n, playback, recent, session, steps
 
 
 class Stdin:
@@ -125,10 +125,12 @@ def test_the_bridge_says_hello_then_sends_the_state_and_the_recent_songs(running
         "can_close": False,
         "can_export": False,
         "can_export_sheet": False,
+        "can_export_track": False,
         "can_agree": False,
         "can_not_now": False,
         "can_retry_setup": False,
         "can_remove_models": False,
+        "can_show_instrument": False,
     }
     assert songs == {"event": "recent", "seq": 2, "rows": []}
 
@@ -631,6 +633,7 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "update_shown": 0,
         "updates_asked": False,
         "notation_style": "compact",
+        "piano_agreed": False,
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1230,3 +1233,102 @@ def test_the_update_commands_check_their_arguments(running):
 def test_agree_and_not_now_check_the_box_argument(running):
     assert running.send("agree", check_updates="yes")["error"]["code"] == "bad_argument"
     assert running.send("not_now", check_updates=1)["error"]["code"] == "bad_argument"
+
+
+# --- the piano beside the drums (SPEC.md, module `piano-app`, scope 11) ---
+
+
+def test_the_piano_is_asked_for_downloaded_written_and_shown(monkeypatch, tmp_path, running):
+    models = FakeSetup(monkeypatch, missing=("roformer_piano", "transkun"))
+    FakePiano(monkeypatch, setup=models)
+    song = tmp_path / "eye.flac"
+    song.write_bytes(b"a song")
+    assert running.send("show_instrument", instrument="piano")["error"]["code"] == "not_now"
+    running.send("open", path=str(song))
+    drums = running.until("result")
+    assert drums["instrument"] == "drums" and drums["writing"] is None
+    assert drums["can_show_instrument"] and drums["can_export_track"]
+    for wrong in ({}, {"instrument": "bass"}, {"instrument": 1}):
+        assert running.send("show_instrument", **wrong)["error"]["code"] == "bad_argument"
+    assert running.send("show_instrument", instrument="piano")["ok"]
+    asked = running.until("consent")
+    over = {"title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "seconds": 246.0}
+    assert asked["instrument"] == "piano" and asked["open_song"] == over
+    assert [m["size"] for m in asked["models"]] == ["2.1 GB", "1.1 GB"]
+    assert asked["total_size"] == "3.2 GB"
+    running.send("agree")
+    assert wait(lambda: running.state().get("instrument") == "piano" and "sheet" in running.state())
+    piano = running.state()
+    assert piano["clicks"].endswith("-piano.wav") and piano["clicks"] != drums["clicks"]
+    pages = [s for s in running.states() if s.get("instrument") == "piano" and "sheet" not in s]
+    assert {s["kind"] for s in pages} == {"consent", "setting_up", "analysing"}
+    assert all(s["open_song"] == over and s["can_show_instrument"] for s in pages)
+    running.send("show_instrument", instrument="drums")
+    assert running.state() == drums
+
+
+def test_a_notice_says_that_the_piano_is_ready(monkeypatch, tmp_path, running):
+    fake = FakePiano(monkeypatch, hold=True)
+    running.send("open", path=str(tmp_path / "eye.flac"))
+    running.until("result")
+    running.send("show_instrument", instrument="piano")
+    running.until("analysing")
+    running.send("show_instrument", instrument="drums")
+    meanwhile = running.until("result")
+    assert meanwhile["writing"] == "piano" and not meanwhile["can_export_track"]
+    dest = str(tmp_path / "drums.flac")
+    assert running.send("export_drum_track", dest=dest)["error"]["code"] == "not_now"
+    fake.release.set()
+    assert wait(lambda: running.events("notice"))
+    notice = running.events("notice")[0]
+    assert (notice["text"], notice["opens"], notice["shows"]) == (
+        "The piano part is ready",
+        None,
+        "piano",
+    )
+    assert running.state()["writing"] is None
+
+
+def test_the_open_song_can_be_made_playable_on_the_pianos_pages(monkeypatch, tmp_path, running):
+    fake = FakePiano(monkeypatch, hold=True)
+    monkeypatch.setattr(playback, "playable", lambda song, dest: dest)
+    assert running.send("playable")["error"]["code"] == "not_now"
+    running.send("open", path=str(tmp_path / "eye.flac"))
+    running.until("result")
+    running.send("show_instrument", instrument="piano")
+    running.until("analysing")
+    assert running.send("playable")["path"].endswith(".flac")
+    fake.release.set()
+
+
+def test_the_piano_track_costs_nothing_while_it_is_there(monkeypatch, tmp_path, running):
+    FakePiano(monkeypatch)
+    stem = tmp_path / "piano.wav"
+    stem.write_bytes(b"the piano")
+    monkeypatch.setattr(api, "piano_stem", lambda song, **kw: stem)
+    running.send("open", path=str(tmp_path / "eye.flac"))
+    running.until("result")
+    assert running.send("piano_track_cost")["error"]["code"] == "not_now"  # the drums are shown
+    running.send("show_instrument", instrument="piano")
+    assert wait(lambda: running.state().get("instrument") == "piano" and "sheet" in running.state())
+    cost = running.send("piano_track_cost")
+    assert (cost["minutes"], cost["text"], cost["download"]) == (0, "", False)
+    dest = tmp_path / "Eye (piano).wav"
+    assert running.send("export_piano_track", dest=str(dest))["ok"]
+    assert wait(lambda: running.events("notice"))
+    assert dest.read_bytes() == b"the piano"
+
+
+def test_an_empty_piano_sheet_has_its_own_words(tmp_path):
+    song = tmp_path / "eye.flac"
+    info = api.SongInfo("Eye", "Survivor", 246.0)
+
+    def empty(reason, instrument):
+        silent = api.Notation(tmp_path / "s.musicxml", None, None, None, empty=reason)
+        state = session.Result(song, info, silent, instrument=instrument)
+        return bridge.encode(state)["empty"]
+
+    assert empty("no_piano", "piano")["title"] == "No Piano Found"
+    drums, piano = empty("no_beat", "drums"), empty("no_beat", "piano")
+    assert drums["title"] == piano["title"] == "No Beat Found"
+    assert "drums" in drums["description"] and "piano" in piano["description"]

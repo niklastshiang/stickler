@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from stickler import api
-from stickler_app.i18n import N_, _
+from stickler_app.i18n import N_, _, ngettext
 
 # step id → (label, what it does); the ids are api.Step.id
 LABELS = {
@@ -17,6 +17,14 @@ LABELS = {
     "pdf": (N_("Make the PDF"), N_("To print or to read on a tablet")),
 }
 FAST = ("transcribe", "beats", "engrave")  # what Fast runs with pdf=False
+# the piano's (SPEC.md, module `piano-app`, scope 3); the separation's line says how long it takes
+PIANO_LABELS = {
+    "separate": (N_("Separate the piano"), ""),
+    "transcribe": (N_("Detect the notes"), N_("Pitch, length and pedal")),
+    "beats": (N_("Find the beat and the bars"), N_("Already known from the drums")),
+    "engrave": (N_("Write the notes"), N_("Two staves, key, bars, repeats")),
+}
+PIANO = ("separate", "transcribe", "beats", "engrave")
 
 # adapter id → the model's own name, as its authors write it
 MODEL_NAMES = {
@@ -27,6 +35,8 @@ MODEL_NAMES = {
     "muscriptor_m": "MuScriptor",
     "muscriptor_s": "MuScriptor",
     "adt_str": "ADT_STR",
+    "roformer_piano": "BS-RoFormer",
+    "transkun": "Transkun",
 }
 
 
@@ -42,7 +52,7 @@ class StepRow:
     state: str = "waiting"  # "waiting", "running" or "done"
 
 
-def row(step_id: str, state: str = "waiting") -> StepRow:
+def row(step_id: str, state: str = "waiting", instrument: str = "drums") -> StepRow:
     kind, _sep, adapter = step_id.partition(":")
     if kind == "environment" and adapter:  # setup steps: environment:<adapter>
         label = _("Download the programs for {model}").format(model=model_name(adapter))
@@ -50,12 +60,57 @@ def row(step_id: str, state: str = "waiting") -> StepRow:
     if kind == "weights" and adapter:
         label = _("Download the {model} model").format(model=model_name(adapter))
         return StepRow(step_id, label, _("Once; later songs use it too"), state)
-    label, detail = LABELS.get(step_id, (step_id, ""))
+    labels = PIANO_LABELS if instrument == "piano" else LABELS
+    label, detail = labels.get(step_id, (step_id, ""))
     return StepRow(step_id, _(label) if label else "", _(detail) if detail else "", state)
 
 
-def planned(ids: tuple[str, ...]) -> tuple[StepRow, ...]:
-    return tuple(row(step_id) for step_id in ids)
+def planned(ids: tuple[str, ...], instrument: str = "drums") -> tuple[StepRow, ...]:
+    return tuple(row(step_id, instrument=instrument) for step_id in ids)
+
+
+def _minutes(seconds: float) -> int:
+    return max(1, round(seconds / 60))
+
+
+def estimate(song_seconds: float, pace: float | None) -> str:
+    """How long writing the piano will take: from `pace`, the seconds it takes per second of song
+    on this computer (api.piano_pace), or without one from the development laptop's figure."""
+    minutes = _minutes(song_seconds * (pace or api.PIANO_ANALYSIS))
+    if pace:
+        # Translators: under the step "Separate the piano", from this computer's earlier songs
+        text = ngettext(
+            "About {minutes} minute on this computer",
+            "About {minutes} minutes on this computer",
+            minutes,
+        )
+    else:
+        # Translators: under the step "Separate the piano", before this computer wrote a piano
+        text = ngettext(
+            "About {minutes} minute, longer on a slower computer",
+            "About {minutes} minutes, longer on a slower computer",
+            minutes,
+        )
+    return text.format(minutes=minutes)
+
+
+def about(minutes: int) -> str:
+    """Under a separation that runs alone, for the piano's track."""
+    return ngettext("About {minutes} minute", "About {minutes} minutes", minutes).format(
+        minutes=minutes
+    )
+
+
+def took(seconds: float) -> str:
+    """Under the finished separation, in place of the estimate."""
+    minutes = _minutes(seconds)
+    return ngettext("Took {minutes} minute", "Took {minutes} minutes", minutes).format(
+        minutes=minutes
+    )
+
+
+def with_detail(rows: tuple[StepRow, ...], step_id: str, detail: str) -> tuple[StepRow, ...]:
+    return tuple(replace(r, detail=detail) if r.id == step_id else r for r in rows)
 
 
 def report(rows: tuple[StepRow, ...], step: api.Step) -> tuple[StepRow, ...]:

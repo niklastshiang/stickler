@@ -23,6 +23,9 @@ def analyse(
     corrections: api.Corrections | None = None,
     info: api.SongInfo | None = None,
     style: str | None = None,
+    *,
+    instrument: str = "drums",
+    beside: api.SongTranscription | None = None,
 ) -> tuple[api.SongInfo, api.Notation]:
     """Fast mode without PDF, the MusicXML at `out`, the detected hits as clicks at `clicks`
     (for playback); raises Unreadable, api.SetupMissing, api.Cancelled or the analysis's own
@@ -30,9 +33,12 @@ def analyse(
     `corrections` fix the beat (SPEC.md, module `corrections`); the transcription is cached.
     `info`: the song's tags as read before, so a correction does not read the song again (a
     second of each correction on a Windows laptop, 2026-11-30). `style`: how the drums are
-    written; left out, the app's setting (SPEC.md "Notation after Gould")."""
-    if style is None:
-        style = settings.load(settings.store_path()).notation_style
+    written; left out, the app's setting (SPEC.md "Notation after Gould").
+    `instrument` "piano" (SPEC.md, module `piano-app`): its sheet, its notes as tones at
+    `clicks`, never the drums' style; `beside`: the drums of the same song (api.notate)."""
+    part = {"instrument": instrument, "beside": beside} if instrument == "piano" else {}
+    if instrument == "drums":
+        part["style"] = style or settings.load(settings.store_path()).notation_style
     if info is None:
         try:
             info = api.song_info(song)
@@ -47,11 +53,12 @@ def analyse(
         progress=progress,
         cancel=cancel,
         corrections=corrections,
-        style=style,
         adapters_root=paths.adapters_root(),
         cache_dir=paths.results_cache(),
+        **part,
     )
     if clicks is not None:
         with contextlib.suppress(OSError, RuntimeError):
-            api.render_hits(notation.transcription, clicks)
+            render = api.render_notes if instrument == "piano" else api.render_hits
+            render(notation.transcription, clicks)
     return info, notation

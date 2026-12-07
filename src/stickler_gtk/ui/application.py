@@ -39,6 +39,8 @@ ACCELS = {
     "win.next-bar": ["Right"],
     "win.to-start": ["Home"],
     "win.corrections": ["F9"],
+    "win.instrument::drums": ["<Control>1"],
+    "win.instrument::piano": ["<Control>2"],
 }
 
 

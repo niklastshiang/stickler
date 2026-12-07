@@ -26,17 +26,31 @@ TEXTS = {
             "a song without a pulse."
         ),
     ),
+    "no_piano": (
+        # Translators: shown in place of the sheet music when no piano was heard
+        N_("No Piano Found"),
+        N_(
+            "Stickler heard no piano in this song, or only a few notes that come from other "
+            "instruments."
+        ),
+    ),
 }
+PIANO_NO_BEAT = N_(
+    "Stickler heard a piano, but no steady beat to write it on, as in a free introduction or "
+    "a song without a pulse."
+)
 
 
 @dataclass(frozen=True)
 class Page:
-    reason: str  # "no_drums" or "no_beat"
+    reason: str  # "no_drums", "no_piano" or "no_beat"
     title: str
     description: str
 
 
-def page(reason: str) -> Page:
+def page(reason: str, instrument: str = "drums") -> Page:
     """The page for `reason`, in the reader's language."""
     title, description = TEXTS[reason]
+    if reason == "no_beat" and instrument == "piano":
+        description = PIANO_NO_BEAT
     return Page(reason, _(title), _(description))

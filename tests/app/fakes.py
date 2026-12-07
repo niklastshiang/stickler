@@ -105,3 +105,55 @@ class FakeSetup:
             progress(api.Step(step_id, i, len(ids), "done", False, self.adapter_of_step))
         self.done.append(adapter)
         return [adapter]
+
+
+class FakePiano(FakeApi):
+    """Both sides of a song: the drums as in FakeApi, the piano in four steps. `hold` holds the
+    piano alone; `missing` are its models not set up, downloaded by a FakeSetup."""
+
+    def __init__(self, monkeypatch, hold=False, setup=None):
+        super().__init__(monkeypatch)
+        self.hold_piano, self.setup = hold, setup
+        self.piano_runs: list[tuple[Path, api.Corrections]] = []
+        self.piano_options: list[dict] = []
+        self.piano_error: BaseException | None = None
+        self.no_piano: str | None = None  # why the piano's sheet holds no note
+        monkeypatch.setattr(api, "render_hits", lambda t, dest: _sound(dest, b"clicks"))
+        monkeypatch.setattr(api, "render_notes", lambda t, dest: _sound(dest, b"tones"))
+        monkeypatch.setattr(api, "piano_pace", lambda **kw: None)
+
+    def notate(self, song, out, *, progress, cancel, corrections=None, **kw):
+        if kw.get("instrument") != "piano":
+            assert "beside" not in kw
+            return super().notate(
+                song, out, progress=progress, cancel=cancel, corrections=corrections, **kw
+            )
+        fix = corrections or api.Corrections()
+        missing = [m for m in self.setup.missing if m not in self.setup.done] if self.setup else []
+        if missing:
+            raise api.SetupMissing(missing)
+        self.piano_runs.append((song, fix))
+        self.piano_options.append(kw)
+        for i, step_id in enumerate(("separate", "transcribe", "beats", "engrave"), 1):
+            progress(api.Step(step_id, i, 4, "started", False, None))
+            while i == 1 and self.hold_piano and not (self.release.is_set() or cancel.is_set()):
+                time.sleep(0.005)
+            if cancel.is_set():
+                self.cancelled.append(song)
+                raise api.Cancelled("cancelled")
+            if self.piano_error is not None:
+                raise self.piano_error
+            progress(api.Step(step_id, i, 4, "done", False, None))
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        engraved = groove_score()
+        Path(out).write_text(engraved.musicxml, encoding="utf-8")
+        t = api.PianoTranscription(song, Path("piano.wav"), Path("piano.mid"), [], [], [], [])
+        tempo = {"half": 54, "normal": 109, "double": 218}[fix.tempo]
+        bars = [] if self.no_piano else engraved.bars
+        return api.Notation(Path(out), None, None, t, bars, tempo, (4, 4), empty=self.no_piano)
+
+
+def _sound(dest: Path, content: bytes) -> Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(content)
+    return dest

@@ -11,16 +11,44 @@ from stickler_app.i18n import _, ngettext
 from stickler_app.steps import model_name
 
 
-def consent_page(missing: tuple[str, ...]) -> Gtk.Widget:
-    """What is downloaded, what each model does, its licence and size; "Not Now" and
-    "Download" (win.setup-later, win.setup-download)."""
-    intro = ngettext(
+def _intro(count: int) -> str:
+    return ngettext(
         "To hear the drums, Stickler needs a trained model. It is downloaded once; after "
         "that, everything runs on this computer, offline.",
         "To hear the drums, Stickler needs {count} trained models. They are downloaded once; "
         "after that, everything runs on this computer, offline.",
-        len(missing),
-    ).format(count=len(missing))
+        count,
+    ).format(count=count)
+
+
+def _piano_intro(count: int) -> tuple[str, str]:
+    """The piano's title and text: both models are missing, or after an interrupted download
+    perhaps one."""
+    if count == 1:
+        return _("The Piano Needs One More Model"), _(
+            "To write the piano part, Stickler needs one more trained model. It is downloaded "
+            "once; after that, everything runs on this computer, offline."
+        )
+    return _("The Piano Needs Two More Models"), _(
+        "To write the piano part, Stickler needs two more trained models. They are downloaded "
+        "once; after that, everything runs on this computer, offline."
+    )
+
+
+def _note(text: str) -> Gtk.Widget:
+    label = Gtk.Label(
+        label=text,
+        wrap=True,
+        justify=Gtk.Justification.CENTER,
+        css_classes=["caption", "dim-label"],
+    )
+    return Adw.Clamp(maximum_size=520, child=label)
+
+
+def consent_page(missing: tuple[str, ...], instrument: str = "drums") -> Gtk.Widget:
+    """What is downloaded, what each model does, its licence and size; "Not Now" and
+    "Download" (win.setup-later, win.setup-download). The piano's (design screen 15) says what
+    it is for and how long writing it takes."""
     models = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
     for adapter in missing:
         does, licence = setup.model_text(adapter)
@@ -39,26 +67,35 @@ def consent_page(missing: tuple[str, ...]) -> Gtk.Widget:
 
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
     box.append(Adw.Clamp(maximum_size=520, child=models))
-    if "adtof" in missing:
-        note = Gtk.Label(
-            label=_(
-                "By downloading, you accept that ADTOF’s model is used for non-commercial "
-                "purposes only."
-            ),
-            wrap=True,
-            justify=Gtk.Justification.CENTER,
-            css_classes=["caption", "dim-label"],
+    piano = instrument == "piano"
+    if piano:
+        box.append(
+            _note(
+                _(
+                    "Writing the piano takes longer than the drums: about 10 minutes for a song "
+                    "of 4 minutes, more on a slower computer."
+                )
+            )
         )
-        box.append(Adw.Clamp(maximum_size=520, child=note))
-    # SPEC.md "Check for updates": ticked until the user has chosen (the window sets its state)
-    box.append(
-        Gtk.CheckButton(
-            # wraps: French runs wider than the narrowest window (360 px)
-            child=Gtk.Label(label=_("Check for updates at every start"), wrap=True),
-            action_name="win.check-updates-at-start",
-            halign=Gtk.Align.CENTER,
+    elif "adtof" in missing:
+        box.append(
+            _note(
+                _(
+                    "By downloading, you accept that ADTOF’s model is used for non-commercial "
+                    "purposes only."
+                )
+            )
         )
-    )
+    if not piano:
+        # SPEC.md "Check for updates": ticked until the user has chosen (the window sets it)
+        box.append(
+            Gtk.CheckButton(
+                # wraps: French runs wider than the narrowest window (360 px)
+                child=Gtk.Label(label=_("Check for updates at every start"), wrap=True),
+                action_name="win.check-updates-at-start",
+                halign=Gtk.Align.CENTER,
+            )
+        )
     later = Gtk.Button(label=_("Not Now"), action_name="win.setup-later", css_classes=["pill"])
     download = Gtk.Button(
         label=_("Download {size}").format(size=setup.total_size(missing)),
@@ -69,12 +106,13 @@ def consent_page(missing: tuple[str, ...]) -> Gtk.Widget:
     buttons.append(later)
     buttons.append(download)
     box.append(buttons)
-    return Adw.StatusPage(
-        icon_name="ng.tshia.Stickler",
-        title=_("Welcome to Stickler"),
-        description=intro,
-        child=box,
-    )
+    if piano:
+        title, text = _piano_intro(len(missing))
+        icon = "ng.tshia.Stickler.piano-symbolic"
+    else:
+        title, text = _("Welcome to Stickler"), _intro(len(missing))
+        icon = "ng.tshia.Stickler"
+    return Adw.StatusPage(icon_name=icon, title=title, description=text, child=box)
 
 
 def error_page(steps, server: str, details: str) -> Gtk.Widget:

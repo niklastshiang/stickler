@@ -109,6 +109,9 @@ def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) 
         "packaging/icons/ng.tshia.Stickler-symbolic.svg": (
             "icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg"
         ),
+        "packaging/icons/ng.tshia.Stickler.piano-symbolic.svg": (
+            "icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg"
+        ),
         "packaging/ng.tshia.Stickler.desktop": "applications/ng.tshia.Stickler.desktop",
         "packaging/ng.tshia.Stickler.metainfo.xml": "metainfo/ng.tshia.Stickler.metainfo.xml",
         "LICENSE": "licenses/stickler/LICENSE",

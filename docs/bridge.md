@@ -70,7 +70,7 @@ After every change, the whole state: see [States](#states). The SVG pages are no
 (see `pages`).
 
 ```json
-{"event": "state", "seq": 1, "state": {"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}}
+{"event": "state", "seq": 1, "state": {"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}}
 ```
 
 ### `recent`
@@ -85,10 +85,12 @@ changes. `missing` means the file is gone, so the row can only be removed (`forg
 ### `notice`
 
 A short message the GTK app shows as a toast; the state stays as it is. `opens` names a file
-that was just saved, so the app can offer to open it; otherwise it is `null`.
+that was just saved, so the app can offer to open it; otherwise it is `null`. `shows` names the
+instrument the message is about ("The piano part is ready": `"piano"`), so the app can offer to
+show it (`show_instrument`); otherwise it is `null`.
 
 ```json
-{"event": "notice", "seq": 9, "text": "Saved “Eye of the Tiger.musicxml”", "opens": "/Users/me/Desktop/Eye of the Tiger.musicxml"}
+{"event": "notice", "seq": 9, "text": "Saved “Eye of the Tiger.musicxml”", "opens": "/Users/me/Desktop/Eye of the Tiger.musicxml", "shows": null}
 ```
 
 ### `update`
@@ -114,13 +116,24 @@ items from these alone.
 | `can_open` | Always: a new song cancels what runs. |
 | `can_cancel` | Something runs: `analysing`, `exporting`, `setting_up`. |
 | `can_retry` | A `failed` analysis can be tried again. |
-| `can_close` | A song is in the window: `analysing`, `result`, `exporting` or `failed` ("Close Song"). |
-| `can_export` | There is a `result` (the export menu; the drum track). |
+| `can_close` | A song is in the window: `analysing`, `result`, `exporting` or `failed` ("Close Song"), and every state of the piano. |
+| `can_export` | There is a `result` (the export menu). |
 | `can_export_sheet` | There is a `result` with notes: its PDF (`a4_pages`) and MusicXML. |
+| `can_export_track` | There is a `result` and the piano is not being written: the drum or piano track. |
 | `can_agree` | The `consent` asks. |
 | `can_not_now` | The `consent` asks, or a download failed. |
 | `can_retry_setup` | A download failed. |
 | `can_remove_models` | The app is installed and nothing runs (`remove_models`). |
+| `can_show_instrument` | The switch "Drums, Piano" works (`show_instrument`): a `result`, or a page in place of the piano's sheet. |
+
+**The two sides of a song** (SPEC.md, module `piano-app`). `instrument` says which side a state
+belongs to, `"drums"` or `"piano"`; `empty` has none. A song opens with its drums. The piano's
+`consent`, `setting_up`, `setup_failed`, `analysing` and `failed` (`reason` `analysis`) stand over
+the open song: `open_song` then has what the song's header and the playback bar need, its `title`,
+the `subtitle` of the drums' sheet and its length in `seconds`, e.g. `{"title": "Eye of the Tiger",
+"subtitle": "Survivor · ♩ = 109 · 4/4", "seconds": 246.0}`, and the song plays alone (no clicks,
+no bars). For the drums `open_song` is `null`. An app that does not know these fields shows the
+drums alone, as before.
 
 A step row has `id` (stable, not translated), `label`, `detail` and `state` (`waiting`,
 `running` or `done`). Paths are absolute strings. `song` is `null` when no song waits.
@@ -130,7 +143,7 @@ A step row has `id` (stable, not translated), `label`, `detail` and `state` (`wa
 The window to drop a song on.
 
 ```json
-{"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "empty", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `consent`
@@ -141,10 +154,10 @@ the PC lacks before anything can be downloaded (Windows: Microsoft's Visual C++
 Redistributable, which PyTorch needs): a text, a link and the link's words; `null` otherwise.
 `can_agree` is false while it is set. `check_updates` is how the box "Check for updates at
 every start" starts: ticked until the user has chosen (SPEC.md "Check for updates"); the app
-sends the box with `agree` or `not_now`.
+sends the box with `agree` or `not_now`. The piano's consent has its own words and no box.
 
 ```json
-{"kind": "consent", "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "consent", "instrument": "drums", "open_song": null, "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setting_up`
@@ -153,7 +166,7 @@ The models are being downloaded (design screen 2). About twice a second, the run
 `detail` says how much it has downloaded.
 
 ```json
-{"kind": "setting_up", "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 1.3 GB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 1.3 GB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setup_failed`
@@ -162,7 +175,7 @@ A download did not work (design screen 3). What finished stays done. `step` is t
 failed, `server` names who did not answer, and `details` holds the error's last lines.
 
 ```json
-{"kind": "setup_failed", "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running"}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false}
+{"kind": "setup_failed", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running"}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `analysing`
@@ -171,12 +184,15 @@ A song is being written as sheet music. `name` is the file's name, shown until t
 the title.
 
 ```json
-{"kind": "analysing", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running"}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "analysing", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running"}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `result`
 
 The sheet music. `subtitle` is the header's second line. The pages come from `pages`.
+
+`instrument` is the side shown. `writing` is `"piano"` while the piano is being written behind
+the drums (the switch marks it), otherwise `null`; a `notice` says when it is ready.
 
 For the corrections (SPEC.md "Mac corrections"): `corrections` are the wanted values, `null`
 where nothing is corrected, and `correcting` is true while a correction is being notated: the
@@ -187,8 +203,8 @@ as text, whether it can move `earlier` or `later`, and whether anything is `corr
 to Detected"). `sheet` changes with every new notation
 shown, not when a correction starts: fetch `pages` again when it changes.
 
-For playback (SPEC.md "Mac playback"): `clicks` is the file with the detected hits as clicks,
-as long as the song, or `null` when there is none (the song then plays alone). `bars` are the
+For playback (SPEC.md "Mac playback"): `clicks` is the file with the detected hits as clicks
+(the piano's: its notes as plain tones), as long as the song, or `null` when there is none (the song then plays alone). `bars` are the
 song's bars in played order, a repeated bar once per pass: when each starts and ends (seconds),
 the written bar it is engraved as (`bar`, the number in `pages`; the bars of a multi-measure
 rest share its first bar, a pickup bar is 0), and the text to show while it sounds. Before the
@@ -196,24 +212,24 @@ first bar the first one's text is shown, after the last the last one's. A correc
 bars with its state.
 
 A sheet without notes (SPEC.md "Say why a sheet is empty"): `empty` says why, with its
-`reason`, `"no_drums"` (no hit was heard) or `"no_beat"` (hits, but no beat grid to write them
-on), and the page's `title` and `description`, translated as a `failed` state's are; `null` for
+`reason`, `"no_drums"` (no hit was heard), `"no_piano"` (no note, or only a few from other
+instruments) or `"no_beat"` (hits or notes, but no beat grid to write them on), and the page's `title` and `description`, translated as a `failed` state's are; `null` for
 a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", "description":
 "Stickler heard no drums in this song. …"}`. Then `controls` is `null` and `bars` is empty, `can_export_sheet` is false, and
-`a4_pages`, `export_musicxml` and `correct` answer `not_now`; the song still plays and its drum
+`a4_pages`, `export_musicxml` and `correct` answer `not_now`; the song still plays and its
 track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
 
 ```json
-{"kind": "result", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "result", "instrument": "drums", "writing": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_export_track": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": true}
 ```
 
 ### `exporting`
 
-The drum track is being separated and saved. Cancelling goes back to the result. The header
+The drum or piano track is being separated and saved. Cancelling goes back to the result. The header
 keeps the result's `title` and `subtitle`.
 
 ```json
-{"kind": "exporting", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `failed`
@@ -222,7 +238,7 @@ Something went wrong with a song. `reason` is `unreadable` (not a sound file), `
 be tried again) or `export`. `details` holds the technical message, for "Technical Details".
 
 ```json
-{"kind": "failed", "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "reason": "analysis", "title": "The Analysis Failed", "description": "Something went wrong while listening to “Eye of the Tiger.flac”.", "details": "adtof (exit 1): out of memory", "can_open": true, "can_cancel": false, "can_retry": true, "can_close": true, "can_export": false, "can_export_sheet": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false}
+{"kind": "failed", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "reason": "analysis", "title": "The Analysis Failed", "description": "Something went wrong while listening to “Eye of the Tiger.flac”.", "details": "adtof (exit 1): out of memory", "can_open": true, "can_cancel": false, "can_retry": true, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ## Commands
@@ -253,7 +269,8 @@ updates at every start" (`check_updates`, optional: left out, the setting stays 
 
 ### `not_now`
 
-"Not Now" on `consent`, or "Later" on `setup_failed`: back to `empty`. On `consent` the box
+"Not Now" on `consent`, or "Later" on `setup_failed`: back to `empty`, or to the drums' `result`
+when they were the piano's. On `consent` the box
 `check_updates` is remembered as with `agree`; "Later" sends none.
 
 ```json
@@ -283,7 +300,8 @@ models lead to `consent`, and the song is opened after the download.
 ### `cancel`
 
 Stops what runs and goes back to where it started: an analysis to the previous state, an
-export to the result, a download to `empty`.
+export to the result, a download to `empty`; the piano's analysis and download to the drums'
+`result`.
 
 ```json
 {"id": 6, "cmd": "cancel"}
@@ -307,6 +325,21 @@ On a `failed` analysis: analyses the song again.
 ```json
 {"id": 8, "cmd": "close"}
 {"id": 8, "ok": true}
+```
+
+### `show_instrument`
+
+The switch "Drums, Piano": `instrument` is `"drums"` or `"piano"`; anything else is
+`bad_argument`. The first switch to the piano writes it (`analysing`), or asks for its models
+first (`consent`; agreed to before, their download goes on: `setting_up`). Back at the drums
+meanwhile, the piano's work goes on behind them (`writing`), and switching again shows its steps.
+Each side keeps its sheet: from then on a switch sends the other `result` at once. Corrections
+are one set per song, so a side shown after a change on the other comes with `correcting` true
+and its new sheet follows. The side shown already replies `ok` without a `state`.
+
+```json
+{"id": 33, "cmd": "show_instrument", "instrument": "piano"}
+{"id": 33, "ok": true}
 ```
 
 ### `pages`
@@ -354,11 +387,34 @@ is downloaded first.
 ### `export_drum_track`
 
 Separates the drums and saves them at `dest` (FLAC, WAV, OGG or MP3 by its suffix). It shows
-`exporting`, then goes back to the result with a `notice`.
+`exporting`, then goes back to the result with a `notice`. While the piano is being written it
+answers `not_now` (`can_export_track`).
 
 ```json
 {"id": 13, "cmd": "export_drum_track", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac"}
 {"id": 13, "ok": true}
+```
+
+### `piano_track_cost`
+
+What saving the piano track would cost, on the piano's `result`. Usually nothing: the analysis
+separated the piano already, `minutes` is 0 and `text` is empty, so there is nothing to ask. When
+the separated piano is gone (after a restored backup), as `drum_track_cost`; `download` is true
+when BS-RoFormer is downloaded first.
+
+```json
+{"id": 34, "cmd": "piano_track_cost"}
+{"id": 34, "ok": true, "minutes": 0, "text": "", "download": false}
+```
+
+### `export_piano_track`
+
+Saves the separated piano at `dest` (FLAC, WAV, OGG or MP3 by its suffix). With nothing to
+separate the state stays and a `notice` follows; otherwise as `export_drum_track`.
+
+```json
+{"id": 35, "cmd": "export_piano_track", "dest": "/Users/me/Desktop/Eye of the Tiger (piano).flac"}
+{"id": 35, "ok": true}
 ```
 
 ### `forget_recent`
@@ -376,7 +432,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "percent": "100%"}
 ```
 
 ### `set_zoom`
@@ -462,7 +518,7 @@ backup Stickler can read is refused with the code `not_a_backup` and the reason.
 ### `restore`
 
 Restores a backup: adds the results, recent songs and corrections this computer does not have
-yet and takes the settings, except the consent to download the models. Not while something
+yet and takes the settings, except the consents to download models. Not while something
 runs (`can_remove_models`, the same folders). A `notice` and a `recent` event follow.
 
 ```json
@@ -531,7 +587,7 @@ values; they are remembered for every song (`settings` sends them as `song_volum
 
 ### `playable`
 
-The result's song as a FLAC file, for a player that cannot read the song's own format. It is
+The open song as a FLAC file (also on the piano's pages), for a player that cannot read the song's own format. It is
 decoded once into the cache, so the first reply can take a moment. A song that cannot be
 decoded is refused with the code `not_playable`. The copy is named by the song's content, so
 another song saved at the same place gets its own.
@@ -552,7 +608,8 @@ three is compound time, SPEC.md "Compound time"), or `detected: true` ("Back to 
 in a `state` event before the reply, with `correcting` true; the new notation follows 250 ms
 after the changes pause, the newest winning, and the song keeps its corrections. A change that
 changes nothing sends no state, a step past an end too. While a correction is written, the
-exports (`export_musicxml`, `export_drum_track`, `a4_pages`) answer `not_now`. Only on a result;
+exports (`export_musicxml`, `export_drum_track`, `export_piano_track`, `a4_pages`) answer
+`not_now`. Only on a result;
 none or several changes are `bad_argument` named `change`. A notation that fails keeps the last
 sheet and sends a `notice`.
 
@@ -586,7 +643,8 @@ Turns the check at start on or off (`on`) and remembers it; off is the default.
 
 How drums are written, for every song (SPEC.md "Notation after Gould"): `style` is `"compact"`
 (Stickler's own, the default) or `"gould"` (Elaine Gould's *Behind Bars*). It is remembered,
-and an open song is written again from what was heard, as after a `correct`: a `state` event
+and an open song's drums are written again from what was heard, as after a `correct` (behind the
+piano once they are shown): a `state` event
 with `correcting` true comes before the reply, the new sheet after it. "Back to Detected"
 leaves the style as it is. The reply has the style now stored: the old one when it could not
 be saved, with a `notice` that says why. Another `style` is `bad_argument`.

@@ -66,6 +66,7 @@ def test_the_staged_tree_has_everything_the_app_needs_and_nothing_else(tmp_path)
         "usr/share/fonts/stickler/Leipzig.ttf",
         "usr/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg",
         "usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler-symbolic.svg",
+        "usr/share/icons/hicolor/symbolic/apps/ng.tshia.Stickler.piano-symbolic.svg",
         "usr/share/applications/ng.tshia.Stickler.desktop",
         "usr/share/metainfo/ng.tshia.Stickler.metainfo.xml",
         "usr/share/licenses/stickler/LICENSE",
@@ -184,7 +185,7 @@ def test_the_icons_begin_with_their_svg_element():
     """Ubuntu's appstream-compose 1.1.2 knows an SVG by an `<svg` near the file's start; a long
     comment before it made the release's Flatpak fail ("Unrecognized image file format",
     2026-12-05). Comments go inside the element."""
-    for name in ("ng.tshia.Stickler.svg", "ng.tshia.Stickler-symbolic.svg"):
-        head = (ROOT / "packaging" / "icons" / name).read_text(encoding="utf-8")[:200]
+    for path in sorted((ROOT / "packaging" / "icons").glob("*.svg")):
+        name, head = path.name, path.read_text(encoding="utf-8")[:200]
         assert "<svg " in head, name
         assert "<!--" not in head.split("<svg ", 1)[0], name

@@ -9,6 +9,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 import stickler
 from stickler_app import APP_ID, APP_NAME, settings
 from stickler_app.i18n import N_, _
+from stickler_gtk.ui import switch
 
 COLOR_SCHEMES = {
     "system": Adw.ColorScheme.DEFAULT,
@@ -104,6 +105,10 @@ def main_menu(zoom_label: Gtk.Label, *, removable: bool = False) -> Gtk.MenuButt
     items.append(_("Keyboard Shortcuts"), "app.shortcuts")
     items.append(_("About Stickler"), "app.about")
     items.append(_("Check for Updates…"), "app.check-updates")
+    sides = Gio.Menu()
+    for instrument, (name, _hint) in switch.NAMES.items():
+        sides.append(_(name), f"win.instrument::{instrument}")
+    menu.append_section(None, sides)
     menu.append_section(None, items)
     if removable:
         models = Gio.Menu()
@@ -128,6 +133,8 @@ SHORTCUTS = (
     ("Left", N_("Previous Bar")),
     ("Right", N_("Next Bar")),
     ("Home", N_("Go to the Start")),
+    ("<Control>1", N_("Show the Drums")),
+    ("<Control>2", N_("Show the Piano")),
     ("F9", N_("Corrections")),
     ("<Control>plus", N_("Zoom In")),
     ("<Control>minus", N_("Zoom Out")),

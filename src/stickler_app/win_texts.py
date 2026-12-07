@@ -48,6 +48,9 @@ TEXTS = (
     N_("Ctrl+Plus"),
     N_("Ctrl+Minus"),
     N_("Ctrl+0"),
+    # Translators: Windows app, View menu, the keys beside Drums and Piano
+    N_("Ctrl+1"),
+    N_("Ctrl+2"),
     # Translators: Windows installer, shown on Windows 10 or a PC with an ARM processor, where
     # it installs nothing (SPEC.md, module `win-package`)
     N_("Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64)."),

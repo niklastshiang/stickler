@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Three white and two black keys in a frame: the consent for the piano's models (design
+       screen 15), as filled outlines. -->
+  <path fill="#241f31" fill-rule="evenodd" d="M2.5 2H13.5A1.5 1.5 0 0 1 15 3.5V12.5A1.5 1.5 0 0 1 13.5 14H2.5A1.5 1.5 0 0 1 1 12.5V3.5A1.5 1.5 0 0 1 2.5 2ZM2 3.5V12.5A.5 .5 0 0 0 2.5 13H5V9H4V3H2.5A.5 .5 0 0 0 2 3.5ZM7 3V9H6V13H10V9H9V3ZM12 3V9H11V13H13.5A.5 .5 0 0 0 14 12.5V3.5A.5 .5 0 0 0 13.5 3Z"/>
+</svg>

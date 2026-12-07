@@ -79,6 +79,7 @@ DEFAULT_MODE = "fast"
 # V2 on it, and the beats. Not a drum mode: `mode_ready("piano")` and `transcribe_piano`.
 PIANO = "piano"
 PIANO_PIPELINE = "roformer_piano+transkun"
+PIANO_SEPARATOR = PIANO_PIPELINE.partition("+")[0]
 INSTRUMENTS = ("drums", PIANO)  # what `notate` writes
 DRUM_TRACK_SEPARATOR = "demucs"  # for --drums when the mode itself separates nothing
 
@@ -1370,6 +1371,21 @@ def transcribe_song(
     return _transcribe(audio_path, pipeline or mode, plan, registry, steps, device, cache_dir)
 
 
+def _planned_piano(audio_path: Path, registry: dict, device: str, cache_dir: Path) -> _Analysis:
+    """The piano's analysis to run. A song whose results are all there (a restored backup)
+    needs no model set up."""
+    plan = _analysis(PIANO_PIPELINE, PIANO, False, registry)
+    missing = _not_set_up(plan, registry, device)
+    if missing:
+        ((separator, transcriber),) = plan.pairs.values()
+        if _known_piano(registry[separator], registry[transcriber], audio_path, cache_dir) is None:
+            raise SetupMissing(missing)
+        # looked up, not run
+        if not runner.cached_or_run(registry["beat_this"], audio_path, cache_dir, device, False).ok:
+            raise SetupMissing(missing)
+    return plan
+
+
 def _step_runner(
     registry: dict, steps: _Steps, device: str, cache_dir: Path
 ) -> Callable[[str, Path], Path]:
@@ -1409,9 +1425,9 @@ def transcribe_piano(
 ) -> PianoTranscription:
     """The piano of a song: its stem, its notes and the song's beats (cached like
     transcribe_song, with the same steps, progress and cancellation). Raises SetupMissing
-    before anything runs if a model is not set up."""
+    before anything runs if a model is not set up and the results are not all there."""
     registry = adapters.discover(adapters_root)
-    plan = _planned(PIANO_PIPELINE, PIANO, False, registry, device)
+    plan = _planned_piano(audio_path, registry, device, cache_dir)
     steps = _Steps(plan.steps, progress, cancel)
     return _transcribe_piano(audio_path, plan, registry, steps, device, cache_dir)
 
@@ -1460,7 +1476,7 @@ def piano_stem(
 ) -> Path | None:
     """The song's separated piano if it is on the disk (it is after an analysis, not after a
     restored backup)."""
-    separator = adapters.discover(adapters_root)[PIANO_PIPELINE.split("+")[0]]
+    separator = adapters.discover(adapters_root)[PIANO_SEPARATOR]
     folder = runner.cache_dir_for(cache_dir, separator, audio_path)
     stem = folder / separator.expected_output
     return stem if stem.exists() and (folder / "meta.json").exists() else None
@@ -1479,16 +1495,15 @@ def separate_piano(
     there. A song's earlier transcription stays found, whatever the new stem's SHA-1 and also
     when the separation is cancelled (it removes the folder with the stem's record)."""
     registry = adapters.discover(adapters_root)
-    name = PIANO_PIPELINE.split("+")[0]
-    separator = registry[name]
+    separator = registry[PIANO_SEPARATOR]
     kept = piano_stem(audio_path, cache_dir=cache_dir, adapters_root=adapters_root)
     if kept is None and adapters.missing_setup(separator, device):
-        raise SetupMissing([name])
+        raise SetupMissing([PIANO_SEPARATOR])
     folder = runner.cache_dir_for(cache_dir, separator, audio_path)
     sha = runner.recorded_stem(folder)
-    steps = _Steps([("separate", name)], progress, cancel)
+    steps = _Steps([("separate", PIANO_SEPARATOR)], progress, cancel)
     try:
-        return _step_runner(registry, steps, device, cache_dir)(name, audio_path)
+        return _step_runner(registry, steps, device, cache_dir)(PIANO_SEPARATOR, audio_path)
     finally:
         if sha is not None and runner.recorded_stem(folder) is None:
             runner.record_stem(folder / separator.expected_output, sha)
@@ -1504,7 +1519,7 @@ def piano_pace(*, cache_dir: Path = CACHE_DIR) -> float | None:
     of its own separations (their meta.json and the stem's length), scaled to the whole
     analysis. None before the first one."""
     paces = []
-    for meta in (cache_dir / PIANO_PIPELINE.split("+")[0]).glob("*/meta.json"):
+    for meta in (cache_dir / PIANO_SEPARATOR).glob("*/meta.json"):
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError, EOFError, wave.Error):
             seconds = float(json.loads(meta.read_text(encoding="utf-8"))["seconds"])
             with wave.open(str(meta.with_name("piano.wav")), "rb") as stem:
@@ -1699,7 +1714,7 @@ def _notate_piano(
 ) -> Notation:
     """notate's piano: transcribe_piano's steps, then the grand staff and its PDF."""
     registry = adapters.discover(adapters_root)
-    plan = _planned(PIANO_PIPELINE, PIANO, False, registry, device)
+    plan = _planned_piano(audio_path, registry, device, cache_dir)
     planned = [*plan.steps, ("engrave", None), *([("pdf", None)] if pdf else [])]
     steps = _Steps(planned, progress, cancel)
     t = _transcribe_piano(audio_path, plan, registry, steps, device, cache_dir)

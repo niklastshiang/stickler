@@ -201,6 +201,19 @@ def test_without_the_stem_its_record_finds_the_transcription(models):
     ]
 
 
+def test_a_song_whose_results_are_all_there_needs_no_model_set_up(models, monkeypatch):
+    first = _transcribe(models)
+    monkeypatch.setattr(adapters, "missing_setup", lambda spec, device="auto": ["weights"])
+    assert _transcribe(models).notes == first.notes
+    assert len(models["ran"]) == 3
+    (beats,) = (models["cache"] / "beat_this").glob("*/beats.json")
+    beats.unlink()
+    with pytest.raises(api.SetupMissing) as err:
+        _transcribe(models)
+    assert err.value.adapters == ["roformer_piano", "transkun", "beat_this"]
+    assert len(models["ran"]) == 3  # nothing ran
+
+
 def test_a_record_without_a_transcription_runs_the_models_again(models):
     first = _transcribe(models)
     first.stem.unlink()

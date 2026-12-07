@@ -6727,7 +6727,9 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
    and Ctrl+1 and Ctrl+2 (⌘1, ⌘2). It shows whenever a song's result is open, also on "No Drums
    Found", which also has a button "Write the Piano" (decision 2). A song always opens with its drums. Each side keeps
    its sheet, so switching back and forth is immediate; the song goes on playing at its place. In a
-   narrow GTK window, where the header has no room, it gets a bar of its own under the header.
+   narrow GTK window, where the header has no room, it gets a bar of its own under the header; at a
+   middle width (up to 760) "Open" and "Export" become icons first, as the German labels beside the
+   switch need 720.
 2. **The first switch asks before it downloads.** With models missing, the consent page names
    BS-RoFormer (1.4 GB and 0.7 GB) and Transkun (1.1 GB), what each does and its licence ("The licence
    of its trained model is not stated."), 3.2 GB together. Its heading is not "Welcome to Stickler", and it
@@ -6768,8 +6770,8 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
     checking stays on. Its digest pair goes into `digests.yaml`, as no result changes.
 11. **The bridge:** `analysing`, `result`, `consent`, `setting_up`, `setup_failed`, `exporting` and
     `failed` name their `instrument`; `result` has what the switch shows (which side, which one is being
-    written); new commands `show_instrument` and `export_piano_track`. `docs/bridge.md` first, as
-    always. Fields are only added, so the protocol stays 1.
+    written); new commands `show_instrument`, `piano_track_cost` and `export_piano_track`.
+    `docs/bridge.md` first, as always. Fields are only added, so the protocol stays 1.
 12. **Texts** in English, German, Spanish and French: the pages' headings per instrument ("Writing the
     Piano Part"), everything above. The empty window's and the About text's words belong to
     `multi-instrument-look`, which comes with the same release.

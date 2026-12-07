@@ -18,6 +18,10 @@ SIZES = {
     "environment:adtof": 1_300_000_000,  # its programs, the model included
     "environment:beat_this": 800_000_000,
     "weights:beat_this": 78_000_000,
+    # the piano's two (SPEC.md, module `piano-app`, scope 2)
+    "environment:roformer_piano": 1_400_000_000,
+    "weights:roformer_piano": 700_000_000,
+    "environment:transkun": 1_100_000_000,  # its programs, the model included
 }
 MOST = 0.99  # a step is full only when it reports done
 DETAIL_LINES = 8
@@ -141,6 +145,14 @@ MODELS = {
     "beat_this": (
         N_("finds the beat and the bars"),
         N_("MIT licence. Its model comes from the JKU Linz server."),
+    ),
+    "roformer_piano": (
+        N_("separates the piano from the song"),
+        N_("The licence of its trained model is not stated."),
+    ),
+    "transkun": (
+        N_("detects the notes"),
+        N_("The licence of its trained model is not stated."),
     ),
 }
 

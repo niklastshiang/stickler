@@ -54,7 +54,9 @@ class PlayBar(Gtk.Box):
         for name, label in (("song", _("Song")), ("hits", _("Hits")), ("both", _("Both"))):
             self.hear.add(Adw.Toggle(name=name, label=label))
         self.hear.set_active_name("both")
-        self.hear.connect("notify::active-name", lambda *_a: self._apply_volumes())
+        self.chosen = "both"  # what the reader wants to hear, also while there are no notes
+        self.notes = True
+        self.hear.connect("notify::active-name", lambda *_a: self._hear_changed())
         stored = settings.load(settings.store_path())
         self.song_volume = self._slider(stored.song_volume)
         self.hits_volume = self._slider(stored.hits_volume)
@@ -101,15 +103,26 @@ class PlayBar(Gtk.Box):
         return slider
 
     def _volume_grid(self) -> Gtk.Grid:
-        """Design screen 6: one slider for the song, one for the detected hits."""
+        """Design screen 6: one slider for the song, one for the detected hits; for the piano
+        (screen 14) its notes, with a line on what they sound like."""
         grid = Gtk.Grid(column_spacing=12, row_spacing=6, margin_top=6, margin_bottom=6)
-        for row, (label, slider) in enumerate(
-            ((_("Song"), self.song_volume), (_("Detected hits"), self.hits_volume))
+        self.hits_name = Gtk.Label(label=_("Detected hits"), xalign=0)
+        song_name = Gtk.Label(label=_("Song"), xalign=0)
+        for row, (name, slider) in enumerate(
+            ((song_name, self.song_volume), (self.hits_name, self.hits_volume))
         ):
-            name = Gtk.Label(label=label, xalign=0)
-            slider.update_property([Gtk.AccessibleProperty.LABEL], [label])
+            slider.update_property([Gtk.AccessibleProperty.LABEL], [name.get_label()])
             grid.attach(name, 0, row, 1, 1)
             grid.attach(slider, 1, row, 1, 1)
+        self.about_notes = Gtk.Label(
+            label=_("The notes are plain tones, as loud and as long as they were played."),
+            wrap=True,
+            max_width_chars=32,
+            xalign=0,
+            visible=False,
+            css_classes=["caption", "dim-label"],
+        )
+        grid.attach(self.about_notes, 0, 2, 2, 1)
         return grid
 
     # what the window asks
@@ -127,6 +140,36 @@ class PlayBar(Gtk.Box):
         self.bars = list(bars)
         self._show(self.now())
 
+    def set_side(self, clicks: Path | None, *, instrument: str, notes: bool = True) -> None:
+        """Another side of the same song (SPEC.md, module `piano-app`): its notes are heard from
+        here on, the song goes on at its place. Without `notes` (the piano is not written yet,
+        or none was found) only the song can be heard."""
+        piano = instrument == "piano"
+        self.hear.get_toggle_by_name("hits").set_label(_("Notes") if piano else _("Hits"))
+        name = _("Detected notes") if piano else _("Detected hits")
+        self.hits_name.set_label(name)
+        self.hits_volume.update_property([Gtk.AccessibleProperty.LABEL], [name])
+        self.about_notes.set_visible(piano)
+        for toggle in ("hits", "both"):
+            self.hear.get_toggle_by_name(toggle).set_enabled(notes)
+        self.notes = notes
+        self.hear.set_active_name(self.chosen if notes else "song")
+        if clicks == self.clicks:
+            return
+        now, playing = self.now(), self.player.playing()
+        self.clicks = clicks
+        if self.loaded:
+            self._load(now)
+            if playing:
+                self.player.play()
+
+    def _load(self, seconds: float) -> None:
+        clicks = self.clicks if self.clicks is not None and self.clicks.exists() else None
+        self.player.load(self.song, clicks)
+        self.loaded = True
+        self._apply_volumes()
+        self.player.seek(seconds)
+
     def toggle(self) -> None:
         if self.song is None:
             return
@@ -135,11 +178,7 @@ class PlayBar(Gtk.Box):
             self._stopped_ticking()
             return
         if not self.loaded:
-            clicks = self.clicks if self.clicks is not None and self.clicks.exists() else None
-            self.player.load(self.song, clicks)
-            self.loaded = True
-            self._apply_volumes()
-            self.player.seek(self.position.get_value())
+            self._load(self.position.get_value())
         if self.at_end:
             self.at_end = False
             self.player.seek(0.0)
@@ -166,6 +205,11 @@ class PlayBar(Gtk.Box):
         self._stopped_ticking()
 
     # what GStreamer and the user tell it
+
+    def _hear_changed(self) -> None:
+        if self.notes:
+            self.chosen = self.hear.get_active_name() or "both"
+        self._apply_volumes()
 
     def _volume_changed(self) -> None:
         self._apply_volumes()
