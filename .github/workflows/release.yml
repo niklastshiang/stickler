@@ -341,7 +341,8 @@ jobs:
           foreach ($licence in 'leipzig\OFL.txt', 'python-libraries\LICENSE.openssl-3.txt', 'naudio\NAudio-LICENSE.txt') {
             Check "the licence $licence" (Test-Path "$core\licenses\$licence")
           }
-          $versions = (Get-Item $setup), (Get-Item "$app\Stickler.exe") | ForEach-Object { "$($_.VersionInfo.ProductName) $($_.VersionInfo.ProductVersion)".Trim() }
+          # Inno Setup pads its texts with spaces
+          $versions = (Get-Item $setup), (Get-Item "$app\Stickler.exe") | ForEach-Object { "$($_.VersionInfo.ProductName.Trim()) $($_.VersionInfo.ProductVersion.Trim())" }
           Check "one product and version in the installer and the app: $($versions -join ', ')" (
             $versions[0] -eq $versions[1] -and $versions[1] -eq "Stickler $version.0.0.0")
 
