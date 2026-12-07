@@ -12,6 +12,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import re
 import sys
 import threading
 import tomllib
@@ -251,7 +252,11 @@ def cache_dir_for(cache: Path, spec: adapters.AdapterSpec, audio: Path) -> Path:
     If there is no folder under the current key but one under an equivalent earlier digest
     (digests.yaml), that folder is renamed to the current key: results survive edits that do
     not change behaviour, in the benchmark and in the app, without a migration step."""
-    sha = _sha1_file(audio)
+    return _cache_dir(cache, spec, _sha1_file(audio))
+
+
+def _cache_dir(cache: Path, spec: adapters.AdapterSpec, sha: str) -> Path:
+    """cache_dir_for an input with the SHA-1 `sha`."""
     current = cache / spec.id / cache_key(spec, sha)
     if not current.exists():
         for digest in equivalent_digests(spec):
@@ -296,6 +301,38 @@ def cached_or_run(
     return adapters.run_adapter(
         spec, model_input, out_dir, device=device, timeout=limit, cancel=cancel
     )
+
+
+# Beside a separated stem: the stem's SHA-1, under which its transcription is cached (SPEC.md,
+# module `piano-app`, scope 9). A backup takes this file and leaves the stem out.
+STEM_RECORD = "stem.sha1"
+
+
+def recorded_stem(folder: Path) -> str | None:
+    """The SHA-1 of the stem a separation gave into `folder`, also when the stem is gone."""
+    with contextlib.suppress(OSError):
+        found = (folder / STEM_RECORD).read_text(encoding="ascii", errors="replace").strip()
+        return found if re.fullmatch(r"[0-9a-f]{40}", found) else None
+    return None
+
+
+def record_stem(stem: Path, sha: str | None = None) -> None:
+    """Notes the SHA-1 of `stem` beside it (`sha`: a known one, the stem is not read). Unwritten,
+    the stem is simply hashed again."""
+    with contextlib.suppress(OSError):
+        digest = sha or _sha1_file(stem)
+        stem.parent.mkdir(parents=True, exist_ok=True)
+        (stem.parent / STEM_RECORD).write_text(digest, encoding="ascii")
+
+
+def cached_for(spec: adapters.AdapterSpec, cache: Path, sha: str) -> adapters.AdapterResult | None:
+    """The adapter's cached result for an input with the SHA-1 `sha`; None without one."""
+    folder = _cache_dir(cache, spec, sha)
+    output, meta = folder / spec.expected_output, folder / "meta.json"
+    if not (output.exists() and meta.exists()):
+        return None
+    found = json.loads(meta.read_text(encoding="utf-8"))
+    return adapters.AdapterResult(True, output, found, None, cached=True)
 
 
 def isolated_stem(track: Track | PianoTrack) -> Path | None:

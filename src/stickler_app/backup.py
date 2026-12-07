@@ -2,7 +2,8 @@
 scope A). One zip keeps what a user would miss on a new computer: the settings, the recent
 songs, the corrections and the models' results (keyed by the song's content and the model's
 code, so they are found again wherever the song now lies). Not in it: the models and their
-programs (downloaded again), the separated drum tracks (made again by the next export), the
+programs (downloaded again), the separated drum and piano tracks (made again by the next
+export; the piano's SHA-1 is kept, its transcription is found by it), the
 engraved scores and clicks (made again from the results), the user's songs and exports."""
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 import stickler
+from stickler import runner
 from stickler_app import corrections, paths, recent, settings
 from stickler_app.i18n import _
 
@@ -64,16 +66,18 @@ def _stores(env: Mapping[str, str]) -> dict[str, Path]:
 
 
 def _results(env: Mapping[str, str]) -> list[tuple[str, Path]]:
-    """Every saved result file as (its name inside the zip, its path), without separators."""
+    """Every saved result file as (its name inside the zip, its path); of a separator only the
+    stem's record."""
     root = paths.results_cache(env)
     found = []
     if root.is_dir():
         for adapter in sorted(p for p in root.iterdir() if p.is_dir()):
-            # the separators' tracks, and the analysis's own folders (`_decoded`: a FLAC copy of
-            # an mp3 or m4a song, the song itself)
-            if adapter.name in SEPARATORS or adapter.name.startswith("_"):
+            # the analysis's own folders (`_decoded`: a FLAC copy of an mp3 or m4a song, the
+            # song itself) stay out, as do the separators' tracks
+            if adapter.name.startswith("_"):
                 continue
-            for path in sorted(adapter.rglob("*")):
+            kept = f"*/{runner.STEM_RECORD}" if adapter.name in SEPARATORS else "**/*"
+            for path in sorted(adapter.glob(kept)):
                 if path.is_file() and not path.is_symlink():
                     found.append((f"{RESULTS}/{path.relative_to(root).as_posix()}", path))
     return found
@@ -149,8 +153,8 @@ def read(src: Path) -> Summary:
 
 def restore(src: Path, env: Mapping[str, str] = os.environ) -> None:
     """Adds the backup's results, recent songs and corrections this computer does not have yet
-    (an entry here stays), and takes its settings, except the consent to download the models,
-    which stays this computer's."""
+    (an entry here stays), and takes its settings, except the two consents to download models,
+    which stay this computer's."""
     z, _meta = _checked(src)
     with z, tempfile.TemporaryDirectory() as tmp:
         unpacked = Path(tmp)
@@ -203,5 +207,6 @@ def _restore_corrections(source: Path, store: Path) -> None:
 def _restore_settings(source: Path, store: Path) -> None:
     if not source.is_file():
         return
-    chosen = settings.load(source)
-    settings.save(store, replace(chosen, setup_agreed=settings.load(store).setup_agreed))
+    here = settings.load(store)
+    agreed = {"setup_agreed": here.setup_agreed, "piano_agreed": here.piano_agreed}
+    settings.save(store, replace(settings.load(source), **agreed))

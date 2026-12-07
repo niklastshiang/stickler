@@ -113,6 +113,51 @@ def clicks(
     return out
 
 
+HARMONICS = (1.0, 0.5, 0.25, 0.12, 0.06)  # a plain tone: the fundamental and four overtones
+TONE_DECAY = 1.2  # per second at middle C; a higher string fades faster, twice per two octaves
+TONE_ATTACK, TONE_RELEASE = 0.003, 0.06  # seconds
+TONE_LONGEST = 12.0  # seconds, after which even the lowest string is hardly heard
+TONE_LEVEL = 0.25  # of the loudest key, so that a chord has room before the soft limit
+
+
+def _tone(pitch: int, seconds: float, sr: int) -> np.ndarray:
+    """A MIDI pitch struck and held: harmonics below half the sample rate that fade, the higher
+    the pitch and the overtone the faster."""
+    t = np.arange(int(seconds * sr)) / sr
+    base = 440.0 * 2 ** ((pitch - 69) / 12)
+    decay = TONE_DECAY * 2 ** ((pitch - 60) / 24)
+    out = np.zeros(len(t))
+    for number, strength in enumerate(HARMONICS, 1):
+        if number * base < sr / 2:
+            fading = np.exp(-t * decay * (1 + 0.4 * (number - 1)))
+            out += strength * fading * np.sin(2 * np.pi * number * base * t)
+    attack = max(1, int(TONE_ATTACK * sr))
+    out[:attack] *= np.arange(min(attack, len(out))) / attack
+    return TONE_LEVEL * out / sum(HARMONICS)
+
+
+def tones(notes: list[tuple[float, float, int, int]], length: int, sr: int) -> np.ndarray:
+    """`length` samples of silence with a tone per (start, end, MIDI pitch, velocity), start and
+    end in seconds: the louder the higher its velocity, faded out where it ends. Notes before
+    the start are dropped, a tone at the end is cut."""
+    out = np.zeros(length, dtype=np.float32)
+    longest: dict[int, float] = {}
+    for start, end, pitch, _velocity in notes:
+        longest[pitch] = max(longest.get(pitch, 0.0), min(end - start, TONE_LONGEST))
+    struck = {p: _tone(p, seconds + TONE_RELEASE, sr) for p, seconds in longest.items()}
+    release = int(TONE_RELEASE * sr)
+    for start, end, pitch, velocity in notes:
+        first = int(start * sr)
+        held = int(max(0.0, min(end - start, TONE_LONGEST)) * sr)
+        tone = struck[pitch][: held + release] * (velocity / 127) ** 1.5
+        fade = len(tone) - held
+        tone[held:] *= np.linspace(1.0, 0.0, fade)
+        last = min(length, first + len(tone))
+        if 0 <= first < last:
+            out[first:last] += tone[: last - first]
+    return out
+
+
 LEVEL_WINDOW = 0.05  # seconds after each hit that "the song at the hits" means
 SILENT_DB = -60.0  # quieter than this, a song has no level to follow
 

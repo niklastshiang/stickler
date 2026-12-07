@@ -510,13 +510,22 @@ def _pedal_share(pedal: Sequence[tuple[float, float]], beats: Sequence[float]) -
     return down / (last - first)
 
 
-def _grid(notes: Sequence[Note], beats: list[float], downbeats: list[float], divided_in):
-    """The song's beats, bars and whether it is in compound time, as for the drums."""
+def _grid(
+    notes: Sequence[Note],
+    beats: list[float],
+    downbeats: list[float],
+    divided_in: int | None,
+    in_three: bool | None = None,
+):
+    """The song's beats, bars and whether it is in compound time, as for the drums. `in_three`:
+    the drums' answer to whether the beats divide in three, instead of these notes'."""
     beats = fill_gaps(beats)
     layout = notation.bar_layout(beats, downbeats)
     beats_per_bar = layout.num
-    q = notation.quantize([(n.onset, n.pitch, n.velocity) for n in notes], beats)
-    compound = divided_in == 3 or (divided_in is None and notation.divided_in_three(q))
+    if in_three is None:
+        q = notation.quantize([(n.onset, n.pitch, n.velocity) for n in notes], beats)
+        in_three = notation.divided_in_three(q)
+    compound = divided_in == 3 or (divided_in is None and in_three)
     if divided_in is None and not compound and notation._counted_in_eighths(beats, layout):
         beats, downbeats = notation._dotted_grid(beats, layout)
         layout, compound = notation.bar_layout(beats, downbeats), True
@@ -554,15 +563,19 @@ def engrave_piano(
     simplify_bars: bool = False,
     repeats: bool = False,
     divided_in: int | None = None,
+    in_three: bool | None = None,
 ) -> notation.Engraving:
     """MusicXML (partwise 4.0) of the piano on a grand staff, and the bar map, as
     notation.engrave gives the drums'. For readability, `simplify_bars` gives similar bars their
     common pattern (see simplify) and `repeats` writes runs of equal bars or phrases once, between
     repeat signs. `divided_in` (2 or 3): the reader's word on what a beat divides in, instead of
-    the detection."""
+    the detection; `in_three`: what the drums of the same song say to it (SPEC.md, module
+    `piano-app`, scope 5: one answer per song), None to ask these notes."""
     if divided_in not in notation.DIVISIONS_IN:
         raise ValueError(f"divided_in must be one of {notation.DIVISIONS_IN}, not {divided_in!r}")
-    beats, layout, compound, beats_per_bar = _grid(notes, list(beats), list(downbeats), divided_in)
+    beats, layout, compound, beats_per_bar = _grid(
+        notes, list(beats), list(downbeats), divided_in, in_three
+    )
     beat = notation.COMPOUND_BEAT if compound else DIVISIONS
     grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
     placed = place(notes, beats, beat=beat, grids=grids)

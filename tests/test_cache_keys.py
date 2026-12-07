@@ -151,10 +151,10 @@ def _release6_digest(spec: adapters.AdapterSpec, tmp: Path) -> str:
 def test_a_chain_leads_from_each_listed_adapter_s_release_6_digest_to_today_s(tmp_path):
     """Each adapter listed by Task 87 was unchanged since release 6 (checked against b4ca4a5 when
     listed), so its digest of the old definition, on the files of that time, must be reachable.
-    drumsep_onset and sad came after release 6; they are listed since Task 96 for a later edit
-    only, so they have no release 6 digest to reach."""
+    drumsep_onset, sad and roformer_piano came after release 6; they are listed for a later edit
+    only (Task 96, Task 298), so they have no release 6 digest to reach."""
     registry = adapters.discover(ROOT / "adapters")
-    for spec_id in set(runner.load_equivalents()) - {"drumsep_onset", "sad"}:
+    for spec_id in set(runner.load_equivalents()) - {"drumsep_onset", "sad", "roformer_piano"}:
         spec = registry[spec_id]
         assert _release6_digest(spec, tmp_path) in runner.equivalent_digests(spec), spec_id
 

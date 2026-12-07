@@ -29,6 +29,7 @@ class Settings:
     updates_asked: bool = False  # the welcome page (or the Windows installer) offered the check
     # how drums are written: "compact" (Stickler's way) or "gould" (SPEC.md "Notation after Gould")
     notation_style: str = "compact"
+    piano_agreed: bool = False  # the piano's two models may be downloaded (module piano-app)
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -55,6 +56,7 @@ def load(store: Path) -> Settings:
         _release(raw.get("update_shown")),
         raw.get("updates_asked") is True,
         style if (style := raw.get("notation_style")) in notation.STYLES else "compact",
+        raw.get("piano_agreed") is True,
     )
 
 

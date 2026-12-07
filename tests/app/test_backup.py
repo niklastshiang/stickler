@@ -33,7 +33,8 @@ def _analysed(env, digest_folder: str, adapter: str = "adtof", size: int = 10) -
 
 
 def _filled(env) -> None:
-    settings.save(settings.store_path(env), settings.Settings(song_volume=0.5, setup_agreed=True))
+    agreed = settings.Settings(song_volume=0.5, setup_agreed=True, piano_agreed=True)
+    settings.save(settings.store_path(env), agreed)
     song = recent.Recent(Path("/music/eye.flac"), "Eye", "Survivor", date(2026, 11, 20), "abc")
     recent.save(recent.store_path(env), [song])
     corrections.remember(
@@ -84,7 +85,7 @@ def test_a_backup_restores_into_the_macs_folders_and_the_song_is_found_by_conten
     restored = settings.load(settings.store_path(mac))
     assert restored.song_volume == 0.5
     # the consent to download the models is this computer's, never the backup's
-    assert restored.setup_agreed is False
+    assert restored.setup_agreed is False and restored.piano_agreed is False
     assert [r.digest for r in recent.load(recent.store_path(mac))] == ["abc"]
     # on the Mac the song lies elsewhere: found by its content
     moved = Path("/Users/me/Music/eye.flac")

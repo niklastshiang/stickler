@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import dataclasses
 import json
@@ -9,6 +10,7 @@ import os
 import shutil
 import subprocess
 import threading
+import wave
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -969,6 +971,19 @@ def render_hits(transcription: SongTranscription, dest: Path) -> Path:
     return audio.write_wav(dest, np.tanh(raw * gain), CLICK_SR)
 
 
+def render_notes(transcription: PianoTranscription, dest: Path) -> Path:
+    """The detected piano notes as a mono WAV as long as the song: a plain, fading tone per
+    note, as loud as it was struck, held as long as the key or the pedal, set CLICK_OVER_SONG_DB
+    above the song where its notes are, as render_hits does, and limited softly."""
+    length = round(audio.duration(transcription.audio) * CLICK_SR)
+    raw = audio.tones(piano.sounding(transcription.notes, transcription.pedal), length, CLICK_SR)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    song = audio.load_mono(transcription.audio, CLICK_SR)
+    times = [n.onset for n in transcription.notes]
+    gain = audio.click_gain(song, raw, times, CLICK_SR, over_db=CLICK_OVER_SONG_DB)
+    return audio.write_wav(dest, np.tanh(raw * gain), CLICK_SR)
+
+
 def _align_song(song: own.Song, registry: dict, cache_dir: Path, device: str) -> AlignReport:
     if not song.score.exists():
         return AlignReport(
@@ -1258,7 +1273,7 @@ class Notation:
     first_downbeat: int = 1  # the beat (1-based, on the corrected beats) that is the first one
     # why the sheet holds no note (SPEC.md "Say why a sheet is empty"): "no_drums" (no hit was
     # heard) or "no_beat" (hits, but no beat grid to write them on), for the piano "no_piano"
-    # (no note was heard) or "no_beat"; None: a sheet with notes
+    # (no note was heard, or too few) or "no_beat"; None: a sheet with notes
     empty: str | None = None
     dotted: bool = False  # compound time: the written beat (of `tempo`) is a dotted quarter
     beats_per_bar: int = 4  # on the corrected beats, which the corrections count (not `meter`)
@@ -1375,7 +1390,7 @@ def _step_runner(
 @dataclass(frozen=True)
 class PianoTranscription:
     audio: Path
-    stem: Path  # the separated piano (piano.wav)
+    stem: Path  # the separated piano (piano.wav); not there after a restored backup
     midi: Path  # the transcription (piano.mid)
     notes: list[piano.Note]  # by onset, then pitch
     pedal: list[tuple[float, float]]  # the sustain pedal: (down, up) in seconds
@@ -1406,8 +1421,13 @@ def _transcribe_piano(
 ) -> PianoTranscription:
     ((separator, transcriber),) = plan.pairs.values()
     run = _step_runner(registry, steps, device, cache_dir)
-    stem = run(separator, audio_path)
-    midi = run(transcriber, stem)
+    known = _known_piano(registry[separator], registry[transcriber], audio_path, cache_dir)
+    if known is not None:  # also without the stem, which a backup leaves out
+        stem, midi = (steps.run(lambda path=path: (path, True)) for path in known)
+    else:
+        stem = run(separator, audio_path)
+        midi = run(transcriber, stem)
+        runner.record_stem(stem)
     beats = json.loads(run("beat_this", audio_path).read_text(encoding="utf-8"))
     part = piano.read_piano(midi)
     return PianoTranscription(
@@ -1419,6 +1439,79 @@ def _transcribe_piano(
         beats=list(beats["beats"]),
         downbeats=list(beats["downbeats"]),
     )
+
+
+def _known_piano(
+    separator: adapters.AdapterSpec,
+    transcriber: adapters.AdapterSpec,
+    audio_path: Path,
+    cache_dir: Path,
+) -> tuple[Path, Path] | None:
+    """(stem, transcription) of a song transcribed before, found through the stem's record
+    (runner.STEM_RECORD); None when there is no record or no transcription."""
+    folder = runner.cache_dir_for(cache_dir, separator, audio_path)
+    sha = runner.recorded_stem(folder)
+    found = runner.cached_for(transcriber, cache_dir, sha) if sha else None
+    return (folder / separator.expected_output, found.output) if found else None
+
+
+def piano_stem(
+    audio_path: Path, *, cache_dir: Path = CACHE_DIR, adapters_root: Path = ADAPTERS_ROOT
+) -> Path | None:
+    """The song's separated piano if it is on the disk (it is after an analysis, not after a
+    restored backup)."""
+    separator = adapters.discover(adapters_root)[PIANO_PIPELINE.split("+")[0]]
+    folder = runner.cache_dir_for(cache_dir, separator, audio_path)
+    stem = folder / separator.expected_output
+    return stem if stem.exists() and (folder / "meta.json").exists() else None
+
+
+def separate_piano(
+    audio_path: Path,
+    *,
+    device: str = "auto",
+    cache_dir: Path = CACHE_DIR,
+    adapters_root: Path = ADAPTERS_ROOT,
+    progress: Progress | None = None,
+    cancel: CancelToken | None = None,
+) -> Path:
+    """Only the piano's separation, for the export of its track: from the cache when it is
+    there. A song's earlier transcription stays found, whatever the new stem's SHA-1 and also
+    when the separation is cancelled (it removes the folder with the stem's record)."""
+    registry = adapters.discover(adapters_root)
+    name = PIANO_PIPELINE.split("+")[0]
+    separator = registry[name]
+    kept = piano_stem(audio_path, cache_dir=cache_dir, adapters_root=adapters_root)
+    if kept is None and adapters.missing_setup(separator, device):
+        raise SetupMissing([name])
+    folder = runner.cache_dir_for(cache_dir, separator, audio_path)
+    sha = runner.recorded_stem(folder)
+    steps = _Steps([("separate", name)], progress, cancel)
+    try:
+        return _step_runner(registry, steps, device, cache_dir)(name, audio_path)
+    finally:
+        if sha is not None and runner.recorded_stem(folder) is None:
+            runner.record_stem(folder / separator.expected_output, sha)
+
+
+# The development laptop's seconds per second of song (docs/piano/measure.md): the separation,
+# and the whole analysis with Transkun
+PIANO_SEPARATION, PIANO_ANALYSIS = 2.15, 2.48
+
+
+def piano_pace(*, cache_dir: Path = CACHE_DIR) -> float | None:
+    """How many seconds a piano analysis takes per second of song on this computer: the median
+    of its own separations (their meta.json and the stem's length), scaled to the whole
+    analysis. None before the first one."""
+    paces = []
+    for meta in (cache_dir / PIANO_PIPELINE.split("+")[0]).glob("*/meta.json"):
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError, EOFError, wave.Error):
+            seconds = float(json.loads(meta.read_text(encoding="utf-8"))["seconds"])
+            with wave.open(str(meta.with_name("piano.wav")), "rb") as stem:
+                length = stem.getnframes() / stem.getframerate()
+            if seconds > 0 and length > 0:
+                paces.append(seconds / length)
+    return float(np.median(paces)) * PIANO_ANALYSIS / PIANO_SEPARATION if paces else None
 
 
 def save_piano(transcription: PianoTranscription, folder: Path) -> list[Path]:
@@ -1489,12 +1582,15 @@ def notate(
     corrections: Corrections | None = None,
     style: str = "compact",
     instrument: str = "drums",
+    beside: SongTranscription | None = None,
 ) -> Notation:
     """Song → drum sheet music as MusicXML (default: next to the song, <song>.musicxml), plus a
     PDF next to it if MuseScore is installed. `instrument` "piano": the piano on a grand staff
     instead (default <song>.piano.musicxml; SPEC.md, module `piano-notation`), from
     transcribe_piano's models; the drums' options (`pipeline`, `mode`, `drums`, `style`) do not
-    apply to it. Title and artist default to the file's tags.
+    apply to it. `beside`: the drums of the same song, when they have a sheet: whether the beats
+    divide in three is then their answer (one per song).
+    Title and artist default to the file's tags.
     For readability, `simplify` gives similar bars their common pattern and `repeats` writes
     runs of equal bars once between repeat signs (notation.to_musicxml). `corrections` fix the
     beat grid (see Corrections) and, when given, take over `simplify` and `repeats`; on a
@@ -1530,6 +1626,7 @@ def notate(
             adapters_root,
             progress,
             cancel,
+            beside,
         )
     registry = adapters.discover(adapters_root)
     plan = _planned(pipeline, mode, drums, registry, device)
@@ -1573,6 +1670,19 @@ def notate(
     return Notation(target, pdf_path, pdf_error, t, *written)
 
 
+# Fewer notes per minute than this are bleed from other instruments, not a piano: the band
+# version of "Supernova" gave 11 in the whole song. Provisional until the benchmark's songs
+# without a piano (`no_piano`) have their figures (SPEC.md, module `piano-app`, decision 4).
+FEWEST_PIANO_NOTES = 5.0
+
+
+def too_few_notes(heard: PianoTranscription) -> bool:
+    """No note, or so few over the song (as far as its beats and notes reach; its file is not
+    read for it, which would slow each correction down) that no piano plays."""
+    ends = [1.0, *heard.beats[-1:], *(n.offset for n in heard.notes)]
+    return len(heard.notes) < FEWEST_PIANO_NOTES * max(ends) / 60
+
+
 def _notate_piano(
     audio_path: Path,
     out: Path | None,
@@ -1585,6 +1695,7 @@ def _notate_piano(
     adapters_root: Path,
     progress: Progress | None,
     cancel: CancelToken | None,
+    beside: SongTranscription | None,
 ) -> Notation:
     """notate's piano: transcribe_piano's steps, then the grand staff and its PDF."""
     registry = adapters.discover(adapters_root)
@@ -1604,6 +1715,9 @@ def _notate_piano(
             beats_per_bar=fix.beats_per_bar,
             first_downbeat=fix.first_downbeat,
         )
+        in_three = None
+        if beside is not None and fix.divided_in is None:
+            in_three = notation.divided_in_three(notation.quantize(beside.hits, beats))
         engraving = piano_notation.engrave_piano(
             t.notes,
             t.pedal,
@@ -1614,13 +1728,16 @@ def _notate_piano(
             simplify_bars=fix.simplify,
             repeats=fix.repeats,
             divided_in=fix.divided_in,
+            in_three=in_three,
         )
         target.write_text(engraving.musicxml, encoding="utf-8")
         first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
         return (engraving, first), False
 
     e, first = steps.run(engrave)
-    empty = None if e.notes else ("no_beat" if t.notes else "no_piano")
+    empty = None if e.notes else "no_beat"
+    if too_few_notes(t):
+        empty = "no_piano"
     bars = [] if empty else e.bars
     written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
     if not pdf:

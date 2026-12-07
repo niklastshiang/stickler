@@ -26,6 +26,21 @@ class PianoPart:
     pedal: list[tuple[float, float]] = field(default_factory=list)  # (down, up) in seconds
 
 
+def sounding(
+    notes: list[Note], pedal: list[tuple[float, float]]
+) -> list[tuple[float, float, int, int]]:
+    """(start, end, pitch, velocity) of each note as it is heard: until the key is let go or,
+    with the pedal down then, until the pedal comes up, but never past the key's next stroke."""
+    heard = []
+    following: dict[int, float] = {}  # pitch → the onset of its next note
+    for note in sorted(notes, key=lambda n: n.onset, reverse=True):
+        end = next((up for down, up in pedal if down <= note.offset < up), note.offset)
+        end = min(end, following.get(note.pitch, end))
+        following[note.pitch] = note.onset
+        heard.append((note.onset, max(end, note.onset), note.pitch, note.velocity))
+    return sorted(heard)
+
+
 def read_piano(path: Path) -> PianoPart:
     """The notes and the pedal of every channel. A key struck again while it sounds lets go in
     the order it was struck; a key or a pedal still down at the end is let go there."""
