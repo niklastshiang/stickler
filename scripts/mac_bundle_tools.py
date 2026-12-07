@@ -25,7 +25,13 @@ import struct
 import sys
 from pathlib import Path
 
-APP_ADAPTERS = ("transcribers/adtof", "beats/beat_this", "separators/demucs")
+APP_ADAPTERS = (
+    "transcribers/adtof",
+    "beats/beat_this",
+    "separators/demucs",
+    "separators/roformer_piano",
+    "transcribers/transkun",
+)
 ADAPTER_FILES = ("pyproject.toml", "uv.lock", "run.py")
 PROGRAMS = ("bin/uv", "bin/ffmpeg", "bin/ffprobe", "python/bin/python3")
 WINDOWS_PROGRAMS = ("bin/uv.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe", "python/python.exe")

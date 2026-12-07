@@ -23,9 +23,10 @@ finish-args:
   - --socket=pulseaudio # playback
   # the adapters' sources, copied into the app's data folder on start (packaging, Task 73)
   - --env=STICKLER_ADAPTER_SOURCES=/app/share/stickler/adapters
-  # the models run on the runtime's Python 3.14; uv never downloads one
-  - --env=UV_PYTHON_PREFERENCE=only-system
-  - --env=UV_PYTHON_DOWNLOADS=never
+  # the models run on the runtime's Python 3.14 where they can; for the piano's RoFormer, which
+  # needs 3.12, uv downloads one into the app's data folder (stickler_app.paths.packaged_env)
+  - --env=UV_PYTHON_PREFERENCE=system
+  - --env=UV_PYTHON_DOWNLOADS=automatic
 modules:
   # numpy, PyYAML, mido, packaging, verovio: wheels from uv.lock (scripts/flatpak_deps.py)
   - python-deps.json

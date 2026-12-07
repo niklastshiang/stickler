@@ -148,7 +148,8 @@ def results_cache(env: Mapping[str, str] = os.environ) -> Path:
 
 
 def packaged_env(env: Mapping[str, str] = os.environ) -> dict[str, str]:
-    """What an AppImage sets for itself (the Flatpak's manifest sets the same), a `.deb` or
+    """What an AppImage sets for itself (the Flatpak's manifest sets its own, all but the folder
+    for a Python the runtime does not have, which the piano's separator needs), a `.deb` or
     `.rpm` (module `linux-packages`), and the Mac app that brings its own core (module
     `mac-package`), and the Windows app (module `win-core`): where its adapters' sources are; that
     uv uses a Python of its own, never the AppImage's, whose path changes with every mount; and
@@ -156,7 +157,10 @@ def packaged_env(env: Mapping[str, str] = os.environ) -> dict[str, str]:
     certificates. The Python settings always apply (otherwise uv may take the AppImage's own);
     other values already set stay."""
     kind = packaged(env)
-    if kind not in ("appimage", "macos", "system", "windows"):
+    pythons = {"UV_PYTHON_INSTALL_DIR": str(data_home(env) / "python")}
+    if kind == "flatpak":
+        return {} if "UV_PYTHON_INSTALL_DIR" in env else pythons
+    if kind is None:
         return {}
     import stickler_app
 
@@ -170,7 +174,7 @@ def packaged_env(env: Mapping[str, str] = os.environ) -> dict[str, str]:
         # uv's downloads and Python in Stickler's own folders: removing the app's three folders
         # removes everything, and nothing of another uv user's is touched (owner, 2026-11-15)
         "UV_CACHE_DIR": str(cache_home(env) / "uv"),
-        "UV_PYTHON_INSTALL_DIR": str(data_home(env) / "python"),
+        **pythons,
         # the system's certificates, so a company network that inspects TLS does not stop the
         # setup (found on the owner's Windows PC, 2026-11-25); the same roots elsewhere
         "UV_SYSTEM_CERTS": "1",

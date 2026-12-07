@@ -176,8 +176,16 @@ def test_an_appimage_sets_where_its_files_are_and_keeps_uv_off_its_own_python():
     assert forced["UV_PYTHON_PREFERENCE"] == "only-managed"
     assert "UV_CACHE_DIR" not in forced  # where uv keeps its downloads is the user's to choose
     assert paths.packaged({"APPIMAGE": "/x/Other.AppImage"}) is None  # another AppImage's terminal
-    assert paths.packaged_env({"FLATPAK_ID": "ng.tshia.Stickler"}) == {}  # set by the manifest
     assert paths.packaged_env({}) == {}
+
+
+def test_the_flatpak_keeps_a_downloaded_python_where_it_is_removed():
+    """Its manifest sets the rest; the piano's separator needs a Python the runtime lacks, and
+    "Remove Downloaded Models…" removes the data folder's `python`."""
+    env = {"FLATPAK_ID": "ng.tshia.Stickler", "XDG_DATA_HOME": "/d"}
+    folder = paths.data_home(env) / "python"
+    assert paths.packaged_env(env) == {"UV_PYTHON_INSTALL_DIR": str(folder)}
+    assert paths.packaged_env({**env, "UV_PYTHON_INSTALL_DIR": "/mine"}) == {}
 
 
 def test_a_deb_or_rpm_keeps_uv_and_its_python_in_sticklers_folders():

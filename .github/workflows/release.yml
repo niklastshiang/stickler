@@ -36,7 +36,9 @@ jobs:
         run: |
           runtime=$(flatpak run --command=python3 org.gnome.Platform//51 -c \
             'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')
-          for pin in adapters/transcribers/adtof adapters/beats/beat_this adapters/separators/demucs; do
+          # the piano's RoFormer has none: it needs 3.12, which uv downloads (SPEC.md, `piano-app`)
+          for pin in adapters/transcribers/adtof adapters/beats/beat_this adapters/separators/demucs \
+              adapters/transcribers/transkun; do
             test "$(cat "$pin/.python-version")" = "$runtime" || {
               echo "$pin wants Python $(cat "$pin/.python-version"), the runtime has $runtime" >&2
               exit 1; }
@@ -304,7 +306,9 @@ jobs:
           Check "the installer's exit code 0 ($($p.ExitCode))" ($p.ExitCode -eq 0)
           foreach ($part in 'Stickler.exe', 'Stickler.ico', 'unins000.exe', 'core\bin\uv.exe', 'core\bin\ffmpeg.exe',
                    'core\bin\ffprobe.exe', 'core\python\python.exe', 'core\licenses\README.txt',
-                   'core\python\share\stickler\adapters\transcribers\adtof\run.py') {
+                   'core\python\share\stickler\adapters\transcribers\adtof\run.py',
+                   'core\python\share\stickler\adapters\separators\roformer_piano\run.py',
+                   'core\python\share\stickler\adapters\transcribers\transkun\run.py') {
             Check "installed: $part" (Test-Path (Join-Path $app $part))
           }
           Check 'the Start menu entry' (Test-Path $menu)

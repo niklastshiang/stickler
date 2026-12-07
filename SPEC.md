@@ -1376,6 +1376,9 @@ tests/gtk/test_setup.py
    download). A runtime with another Python would leave `uv` without a matching interpreter, so
    the release workflow checks that the runtime's Python equals the models' `.python-version`;
    moving to such a runtime means moving the models to its Python first (code review, 2026-11-15).
+   Since `piano-app` (2026-12-07) `uv` may download a Python in the Flatpak for a model the
+   runtime's cannot run: BS-RoFormer for the piano needs 3.12. The drums' models stay on the
+   runtime's.
    In the AppImage, `uv` downloads its own Python 3.14
    (its bundled Python moves with every mount); its downloads and that Python stay in Stickler's
    folders (`~/.cache/stickler/uv`, `~/.local/share/stickler/python`), so deleting Stickler's
@@ -6777,7 +6780,15 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
     `multi-instrument-look`, which comes with the same release.
 13. **The packages** already ship every adapter's sources; the bundle checks name the piano's two as
     needed. `docs/requirements.md`, the guides and the website's figures on download, memory (3.4 GB)
-    and time follow.
+    and time follow; what describes the released app (README, guides, website) is changed with the
+    release.
+    **The Flatpak's Python** (found 2026-12-07 while building): its settings allowed `uv` the
+    runtime's Python 3.14 alone, and `roformer_piano` needs 3.12, so the piano could never have
+    been set up there. The manifest now says `UV_PYTHON_PREFERENCE=system` and
+    `UV_PYTHON_DOWNLOADS=automatic`: the runtime's Python where it fits, a Python 3.12 of about
+    100 MB for the piano, downloaded after the piano's consent into Stickler's data folder
+    (`UV_PYTHON_INSTALL_DIR`), where "Remove Downloaded Models…" removes it. The sandbox's
+    permissions stay as they are. The other packages let `uv` bring its Pythons already.
 
 **Order of work.** The design canvases (the piano's sheet with the switch, its consent, its analysis,
 the drums while the piano is written, "No Piano Found", each for GTK, Mac and Windows, light and dark,

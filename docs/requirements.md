@@ -8,7 +8,9 @@ with Apple silicon and macOS 26; the installer on x64 Windows 11) needs none of 
 ffmpeg except in the `.deb` and `.rpm`, which take it, Python and GTK from the system (Ubuntu
 26.04 or newer, Fedora 44 or newer); the Mac app and the Windows app bring their own Python too, and on Windows the models need
 Microsoft's Visual C++ Redistributable, which the app links if it is missing. Its first start downloads the Fast models, ADTOF and Beat This! (about 2.2 GB on
-Linux); the first drum-track export adds Demucs (about 1.2 GB). The Flatpak takes the GNOME 51
+Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano, built but not released
+yet, asks for its own two models the first time it is wanted (about 3.2 GB), takes about 10 minutes
+for a 4-minute song on the laptop and up to 3.4 GB of memory. The Flatpak takes the GNOME 51
 runtime from Flathub. Installing on a Mac: [the guide](install-macos.md); on Windows: [the guide](install-windows.md).
 
 ## Software
@@ -16,7 +18,7 @@ runtime from Flathub. Installing on a Mac: [the guide](install-macos.md); on Win
 | What | Why | Install (Fedora / Debian) |
 |---|---|---|
 | Linux | the platform the benchmark runs on; the core and the app's three models are tested on macOS too (Apple silicon) | – |
-| [`uv`](https://docs.astral.sh/uv/) | Python environments; it fetches Python (3.14 for the app's three models, 3.12 for the benchmark-only ones) and PyTorch for each model itself | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| [`uv`](https://docs.astral.sh/uv/) | Python environments; it fetches Python (3.14 for the drums' three models in the app and for Transkun, 3.12 for the piano's BS-RoFormer and the benchmark-only ones) and PyTorch for each model itself | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | `ffmpeg` | decoding audio; converts formats the models cannot read (M4A/AAC, WMA, …) to FLAC | `sudo dnf install ffmpeg-free` / `sudo apt install ffmpeg` |
 | `git` | cloning; MDB Drums is downloaded with git | usually present |
 | MuseScore 4 (optional) | PDF sheet music | `flatpak install flathub org.musescore.MuseScore` |
@@ -34,7 +36,7 @@ Time for a 4-minute song on the laptop CPU; GPU figures in the table below.
 | **Fast** | ADTOF, Beat This! | ~15 s | ~1 GB | ~2.2 GB |
 | **Quality** | + Demucs, MuScriptor medium | ~14 min | ~4 GB | ~5.6 GB |
 | **Full benchmark** | all 7 models | several hours on the CPU (MDB: 23 songs, ~5 h) | ~4 GB | ~13 GB |
-| **Piano** (`stickler piano`, no sheet yet) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~3.5 GB | ~3.2 GB, plus Beat This! |
+| **Piano** (`stickler piano`; the apps' next side) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~3.5 GB | ~3.2 GB, plus Beat This! |
 
 Add a few GB for `uv`'s package cache and the result cache (`cache/`: stems and transcriptions,
 about 60 MB per song for the full matrix).

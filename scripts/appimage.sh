@@ -105,7 +105,9 @@ for po in po/*.po; do
 		"./AppDir/share/locale/$lang/LC_MESSAGES/stickler.mo"
 done
 # every file the app looks for under its prefix must be there
-for needed in share/stickler/adapters/_common/pyproject.toml share/fonts/stickler/Leipzig.ttf \
+for needed in share/stickler/adapters/_common/pyproject.toml \
+	share/stickler/adapters/separators/roformer_piano/run.py \
+	share/stickler/adapters/transcribers/transkun/run.py share/fonts/stickler/Leipzig.ttf \
 	share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg; do
 	[ -f "./AppDir/$needed" ] || { echo "missing in the AppImage: $needed" >&2; exit 1; }
 done

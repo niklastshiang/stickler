@@ -91,7 +91,9 @@ EOF
 
 echo "== the bundled uv and the adapters' sources"
 /usr/lib/stickler/bin/uv --version
-test -f /usr/share/stickler/adapters/_common/pyproject.toml
+for needed in _common/pyproject.toml separators/roformer_piano/run.py transcribers/transkun/run.py; do
+	test -f "/usr/share/stickler/adapters/$needed"
+done
 
 echo "== start the app as a user, until its window is there"
 useradd -m drummer
