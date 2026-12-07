@@ -253,8 +253,9 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     /// <summary>The core's new state: a new song starts stopped at 0; a correction of the same song
     /// goes on with its new bars, its other side with that side's notes, and a page of its piano
-    /// with the song alone; an export pauses; any other screen stops playback. The piano's dialogs
-    /// (its consent, a failed download) lie over the drums and change nothing.</summary>
+    /// with the song alone; an export pauses; any other screen stops playback. Under the piano's
+    /// dialogs (its consent, a failed download), which follow one of its pages, the app model
+    /// passes the drums again.</summary>
     internal void Show(Screen screen)
     {
         switch (screen)

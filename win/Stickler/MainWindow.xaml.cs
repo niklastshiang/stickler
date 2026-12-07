@@ -872,6 +872,9 @@ public sealed partial class MainWindow : Window
             _ => null,
         };
         NoticeTip.Target = Header.Visibility == Visibility.Visible ? ExportButton : null;
+        // below Export and towards the middle: to its right there is no room, and the tip would
+        // go beside the button, over the switch "Drums, Piano"
+        NoticeTip.PreferredPlacement = NoticeTip.Target is null ? TeachingTipPlacementMode.BottomRight : TeachingTipPlacementMode.BottomLeft;
         NoticeTip.IsOpen = true;
         noticeTimer.Stop();
         noticeTimer.Start();

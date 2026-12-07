@@ -244,7 +244,7 @@ public sealed class AppModel : INotifyPropertyChanged
                 Remember(e.State.Screen);
                 State = e.State;
                 Sheet.Show(e.State.Screen);
-                Playback.Show(e.State.Screen);
+                Playback.Show(Result ?? e.State.Screen); // under the piano's dialogs the drums
                 break;
             case RecentEvent e when Fresh(e.Seq):
                 Recent = e.Rows;

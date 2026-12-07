@@ -219,7 +219,7 @@ public final class AppModel {
             remember(next)
             state = next
             sheet.show(next)
-            playback.show(next)
+            playback.show(next, drums: drums)
         case .recent(let rows): recent = rows
         case .notice(let next): notice = next
         case .update(let atStart, let result): updated(result, atStart: atStart)

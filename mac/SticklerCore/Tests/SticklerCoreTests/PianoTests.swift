@@ -296,6 +296,24 @@ struct SideCase: Sendable {
             })
     }
 
+    @Test func underThePianosSheetsTheDrumsAreHeardAgain() async throws {
+        let player = FakePlayer()
+        let (harness, model) = try await started(player)
+        let playback = model.playback
+        // the core sends a page of the piano first, then finds that its models are missing
+        let pairs = [(pianoAnalysing, pianoConsent), (pianoDownload, pianoSetupFailed)]
+        for (index, (page, sheet)) in pairs.enumerated() {
+            try harness.core.show(2 * index + 2, page)
+            #expect(await settled { !playback.hasNotes })
+            try harness.core.show(2 * index + 3, sheet)
+            #expect(await settled { playback.hasNotes })
+            #expect(player.loads.last?.song == "/m/e.flac")
+            #expect(player.loads.last?.clicks == "/c/e.wav")
+            #expect(playback.playing && playback.canStep && playback.side == .drums)
+            #expect(playback.label == "Bar 1 of 1")
+        }
+    }
+
     @Test func theCoresCopyIsLoadedAgainAndAFailureStops() async throws {
         let player = FakePlayer()
         player.unreadable = ["/m/e.flac"]

@@ -354,6 +354,26 @@ public sealed class PianoTests
     }
 
     [TestMethod]
+    public async Task UnderThePianosDialogsTheDrumsAreHeardAgain()
+    {
+        var player = new FakePlayer();
+        var harness = await Playing(player);
+        var playback = harness.Playback;
+        var number = 1;
+        // the core sends a page of the piano first, then finds that its models are missing
+        foreach (var (page, dialog) in new[] { (Analysing, Consent), (SettingUp, SetupFailed) })
+        {
+            harness.Core.Emit(Event(++number, page));
+            Assert.IsTrue(await harness.Settled(() => !playback.HasNotes), page);
+            harness.Core.Emit(Event(++number, dialog));
+            Assert.IsTrue(await harness.Settled(() => playback.HasNotes), dialog);
+            Assert.AreEqual(("/m/e.flac", "/c/e.wav"), player.Loads[^1]);
+            Assert.IsTrue(harness.Read(() => playback.Playing && playback.CanStep && playback.Side == Instrument.Drums), dialog);
+            Assert.AreEqual("Bar 1 of 1", harness.Read(() => playback.Label));
+        }
+    }
+
+    [TestMethod]
     public async Task TheCoresCopyOfASongIsLoadedAgainAndAFailureStops()
     {
         var player = new FakePlayer();

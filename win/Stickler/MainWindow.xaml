@@ -225,7 +225,7 @@
         </Grid>
 
         <!-- W7: after saving, a note with "Show in Folder"; other notes the same way -->
-        <TeachingTip x:Name="NoticeTip" Grid.Row="2" PreferredPlacement="BottomRight" IsLightDismissEnabled="True"
+        <TeachingTip x:Name="NoticeTip" Grid.Row="2" IsLightDismissEnabled="True"
                      ActionButtonClick="OnShowInFolder" />
     </Grid>
 </Window>

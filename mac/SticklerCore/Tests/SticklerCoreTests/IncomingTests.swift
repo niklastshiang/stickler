@@ -15,8 +15,8 @@ import Testing
     #expect(state.can == Abilities(open: true))
     let encoded = try object(encoding: state)
     let disabled = [
-        "cancel", "retry", "close", "export", "export_sheet", "agree", "not_now", "retry_setup",
-        "remove_models"
+        "cancel", "retry", "close", "export", "export_sheet", "export_track", "agree", "not_now",
+        "retry_setup", "remove_models", "show_instrument"
     ].map { "\"can_\($0)\": false" }.joined(separator: ", ")
     #expect(encoded == (try object(#"{"kind": "listening", "can_open": true, "# + disabled + "}")))
 }

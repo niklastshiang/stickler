@@ -285,15 +285,17 @@ public final class PlaybackModel {
 extension PlaybackModel {
     /// The core's new state: a new song starts stopped at 0; a correction of the same song goes
     /// on with its new bars, its other side with that side's notes, and a page of its piano with
-    /// the song alone; an export pauses; any other screen stops playback. The piano's sheets
-    /// (its consent, a failed download) lie over the drums and change nothing.
-    func show(_ state: AppState) {
+    /// the song alone; an export pauses; any other screen stops playback. Under the piano's
+    /// sheets (its consent, a failed download), which follow one of its pages, `drums` is heard
+    /// again.
+    func show(_ state: AppState, drums: SongResult?) {
         switch (state.screen, state.openSong) {
         case (.result(let result), _):
-            let found = state.instrument == .drums || result.empty == nil
-            showSong(result.song, side: state.instrument, clicks: result.clicks, notes: found)
-            bars = result.bars
-            length = result.seconds
+            showResult(result, side: state.instrument)
+        case (.consent, _?), (.setupFailed, _?):
+            if let drums {
+                showResult(drums, side: .drums)
+            }
         case (.analysing(let page), let open?):
             showPage(page.song, open)
         case (.settingUp(let page), let open?):
@@ -310,6 +312,13 @@ extension PlaybackModel {
         default:
             forgetSong()
         }
+    }
+
+    private func showResult(_ result: SongResult, side shown: Instrument) {
+        let found = shown == .drums || result.empty == nil
+        showSong(result.song, side: shown, clicks: result.clicks, notes: found)
+        bars = result.bars
+        length = result.seconds
     }
 
     /// A page in place of the piano's sheet: the song plays alone, without bars.

@@ -311,6 +311,7 @@ function Save-Piano($look, $standIns) {
         Start-Sleep -Seconds 4
         Save-Window $process "W17-drums-meanwhile-$look"
         $show = Find-Named $process $Show 120
+        Start-Sleep -Seconds 2  # found before it is drawn
         Save-Window $process "W17-piano-ready-$look"
         Invoke-Element $show
         Start-Sleep -Seconds 8
