@@ -10,7 +10,7 @@ tempo; here Beat This!'s beats would measure the wrong band, not the notation.
 
 The references (`data/piano-measure/input/<song>.ref.mid`) keep the hands apart: the first track
 is the upper staff, the second the lower. The transcription and the beats come from
-`api.transcribe_piano` (cached); the scoring and the offset from `scripts/piano_measure.py`.
+`api.transcribe_piano` (cached); the scoring and the offset from `stickler.piano_score`.
 
     uv run python scripts/piano_notation_check.py
 """
@@ -24,6 +24,8 @@ from pathlib import Path
 
 import mido
 import numpy as np
+
+from stickler import piano_score
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("pm", ROOT / "scripts" / "piano_measure.py")
@@ -94,11 +96,11 @@ def written_f1(reference, notes: list, beats: list[float], shift: float) -> dict
     divisions = piano_notation.DIVISIONS
 
     def scored(pairs: list[tuple[float, float, int]]) -> float:
-        estimate = pm.Notes(
+        estimate = piano_score.Notes(
             np.array([[a, max(b, a + 0.01)] for a, b, _ in pairs]).reshape(-1, 2),
             np.array([p for _, _, p in pairs], dtype=int),
         )
-        return pm.scores(reference, estimate, shift)["f1"]
+        return piano_score.scores(reference, estimate, shift)["f1"]
 
     return {
         "heard": scored([(n.onset, n.offset, n.pitch) for n in notes]),
@@ -114,11 +116,11 @@ def written_f1(reference, notes: list, beats: list[float], shift: float) -> dict
 def figures(reference, hands_of_reference: dict, notes: list, hands, shift: float) -> dict:
     """The figures for one song. `notes`: the transcription (piano.Note); `hands`: what
     piano_notation.split_hands made of it (indices into `notes`)."""
-    estimate = pm.Notes(
+    estimate = piano_score.Notes(
         np.array([[n.onset, max(n.offset, n.onset + 0.01)] for n in notes]),
         np.array([n.pitch for n in notes], dtype=int),
     )
-    pairs = pm.matches(reference, estimate, shift)
+    pairs = piano_score.matches(reference, estimate, shift)
     staff = {p.index: "right" for p in hands.right} | {p.index: "left" for p in hands.left}
     judged = right = 0
     for r, e in pairs:
@@ -141,8 +143,9 @@ def main() -> int:
     for name in pm.EXACT:
         mix = pm.INPUT / f"{name}.mix.wav"
         song = api.transcribe_piano(mix, device="cpu")
-        reference = pm.read_midi(pm.INPUT / f"{name}.ref.mid")
-        shift = pm.offset(reference, pm.read_midi(pm.DATA / name / "clean.transkun.mid"))
+        reference = piano_score.read_midi(pm.INPUT / f"{name}.ref.mid")
+        clean = piano_score.read_midi(pm.DATA / name / "clean.transkun.mid")
+        shift = piano_score.offset(reference, clean)
         beats = piano_notation.fill_gaps(song.beats)
         hands = piano_notation.split_hands(piano_notation.place(song.notes, beats))
         labels = reference_hands(pm.INPUT / f"{name}.ref.mid")

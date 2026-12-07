@@ -8,6 +8,7 @@ import mido
 import pytest
 
 from stickler import piano_notation as pn
+from stickler import piano_score
 from stickler.piano import Note
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ def test_the_reference_s_tracks_are_the_hands(tmp_path):
 
 def test_the_figures_count_the_hands_of_the_detected_notes(tmp_path):
     path = _reference(tmp_path / "ref.mid")
-    reference = check.pm.read_midi(path)
+    reference = piano_score.read_midi(path)
     notes = [Note(0.0, 0.5, 72, 80), Note(0.5, 1.0, 48, 80), Note(1.0, 1.5, 90, 80)]
     hands = pn.Hands(right=[pn.Placed(0, 12, 72, 80, 0)], left=[pn.Placed(12, 24, 48, 80, 2)])
     figures = check.figures(reference, check.reference_hands(path), notes, hands, 0.0)
@@ -69,7 +70,7 @@ def test_a_tempo_change_moves_the_reference_s_beats(tmp_path):
 
 def test_notes_written_on_the_true_beats_score_as_they_were_heard(tmp_path):
     path = _reference(tmp_path / "ref.mid")
-    reference = check.pm.read_midi(path)
+    reference = piano_score.read_midi(path)
     notes = [Note(0.01, 0.5, 72, 80), Note(0.52, 1.0, 48, 80)]
     beats = [0.0, 0.5, 1.0, 1.5]
     assert check.written_f1(reference, notes, beats, 0.0) == {"heard": 1.0, "written": 1.0}
@@ -77,7 +78,7 @@ def test_notes_written_on_the_true_beats_score_as_they_were_heard(tmp_path):
 
 def test_beats_far_off_the_music_cost_the_written_notes(tmp_path):
     path = _reference(tmp_path / "ref.mid")
-    reference = check.pm.read_midi(path)
+    reference = piano_score.read_midi(path)
     notes = [Note(0.0, 0.5, 72, 80), Note(0.5, 1.0, 48, 80)]
     beats = [0.2, 0.7, 1.2]  # a beat between the notes: the grid moves them by about 0.2 s
     figures = check.written_f1(reference, notes, beats, 0.0)

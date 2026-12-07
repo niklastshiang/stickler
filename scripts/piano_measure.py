@@ -31,11 +31,11 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
-import mido
 import numpy as np
+
+from stickler.piano_score import low_share, offset, read_midi, scores
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / "scripts" / "piano_measure"
@@ -63,8 +63,6 @@ SEPARATORS = ("htdemucs_6s", "roformer")
 TRANSCRIBERS = ("transkun", "bytedance")
 BASELINE = ("roformer", "transkun")  # the spike's best, the yardstick for agreement
 
-ONSET_TOLERANCE = 0.05  # seconds: pitch and onset within 50 ms, no offsets
-LOW = 48  # C3: below it the spike lost half the notes
 FEW_MINUTES = 300.0  # seconds for the whole piano analysis of a 4-minute song
 F1_FLOOR = 0.85  # success criterion 1 of the module `piano`
 SEPARATOR_MARGIN = 0.03  # htdemucs_6s may be this much below RoFormer
@@ -82,113 +80,7 @@ ADDENDA = {
 }
 
 
-# ---------------------------------------------------------------- notes and figures
-
-
-@dataclass(frozen=True)
-class Notes:
-    """Notes as mir_eval takes them: onsets and offsets in seconds, MIDI pitches."""
-
-    intervals: np.ndarray  # (n, 2)
-    pitches: np.ndarray  # (n,)
-
-    def __len__(self) -> int:
-        return len(self.pitches)
-
-
-def notes_from_events(events: list[tuple[float, float, int]]) -> Notes:
-    """Notes from (onset, offset, pitch), sorted; the same key struck twice at one moment
-    (a reference written on two staves) is kept once, and every note lasts at least 10 ms."""
-    seen: set[tuple[float, int]] = set()
-    kept = []
-    for onset, offset, pitch in sorted(events):
-        key = (round(onset, 2), pitch)
-        if key not in seen:
-            seen.add(key)
-            kept.append((onset, max(offset, onset + 0.01), pitch))
-    if not kept:
-        return Notes(np.zeros((0, 2)), np.zeros(0, dtype=int))
-    array = np.array(kept)
-    return Notes(array[:, :2], array[:, 2].astype(int))
-
-
-def read_midi(path: Path) -> Notes:
-    """Every pitched note of a MIDI file (channel 10, the drums, left out), in seconds."""
-    events, sounding = [], {}
-    now = 0.0
-    for message in mido.MidiFile(path):
-        now += message.time
-        if message.type not in ("note_on", "note_off") or message.channel == 9:
-            continue
-        key = (message.channel, message.note)
-        if message.type == "note_on" and message.velocity > 0:
-            if key in sounding:  # struck again before it was let go
-                events.append((sounding.pop(key), now, message.note))
-            sounding[key] = now
-        elif key in sounding:
-            events.append((sounding.pop(key), now, message.note))
-    events += [(onset, now, note) for (_channel, note), onset in sounding.items()]
-    return notes_from_events(events)
-
-
-def _hz(pitches: np.ndarray) -> np.ndarray:
-    return 440.0 * 2.0 ** ((pitches - 69) / 12)
-
-
-def _shifted(notes: Notes, shift: float) -> np.ndarray:
-    intervals = np.maximum(notes.intervals + shift, 0.0)
-    intervals[:, 1] = np.maximum(intervals[:, 1], intervals[:, 0] + 0.01)
-    return intervals
-
-
-def matches(reference: Notes, estimate: Notes, shift: float = 0.0) -> list[tuple[int, int]]:
-    """Pairs (reference index, estimate index) of notes with the same pitch whose onsets lie
-    within 50 ms, the estimate moved by `shift` seconds (mir_eval's matching)."""
-    import mir_eval
-
-    if not len(reference) or not len(estimate):
-        return []
-    return mir_eval.transcription.match_notes(
-        reference.intervals,
-        _hz(reference.pitches),
-        _shifted(estimate, shift),
-        _hz(estimate.pitches),
-        onset_tolerance=ONSET_TOLERANCE,
-        offset_ratio=None,
-    )
-
-
-def scores(reference: Notes, estimate: Notes, shift: float = 0.0) -> dict[str, float]:
-    """Precision, recall and F1 of the estimate against the reference."""
-    found = len(matches(reference, estimate, shift))
-    precision = found / len(estimate) if len(estimate) else 0.0
-    recall = found / len(reference) if len(reference) else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    return {"precision": precision, "recall": recall, "f1": f1}
-
-
-def offset(reference: Notes, clean: Notes) -> float:
-    """The time offset between the reference MIDI and its audio, from the transcription of the
-    clean rendering: the shift with the best F1 (in 5 ms steps within ±0.5 s), then moved by
-    the median deviation of the matched notes, so it sits in the middle of the plateau of
-    equally good shifts and not at its edge (the spike's correction of 2026-12-03)."""
-    candidates = np.arange(-0.5, 0.5, 0.005)
-    best = max(candidates, key=lambda shift: scores(reference, clean, float(shift))["f1"])
-    pairs = matches(reference, clean, float(best))
-    if not pairs:
-        return float(best)
-    moved = _shifted(clean, float(best))
-    deviation = np.median([moved[j, 0] - reference.intervals[i, 0] for i, j in pairs])
-    return float(best - deviation)
-
-
-def low_share(reference: Notes, estimate: Notes, shift: float = 0.0, below: int = LOW) -> float:
-    """The share of the reference's notes below `below` (MIDI pitch) that the estimate finds."""
-    low = {i for i, pitch in enumerate(reference.pitches) if pitch < below}
-    if not low:
-        return float("nan")
-    found = {i for i, _ in matches(reference, estimate, shift)}
-    return len(low & found) / len(low)
+# ---------------------------------------------------------------- the time scale
 
 
 def per_four_minutes(seconds: float, duration: float) -> float:

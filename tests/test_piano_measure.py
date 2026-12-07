@@ -8,6 +8,8 @@ import mido
 import numpy as np
 import pytest
 
+from stickler.piano_score import Notes, notes_from_events
+
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
     "piano_measure", ROOT / "scripts" / "piano_measure.py"
@@ -17,8 +19,8 @@ pm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pm)
 
 
-def _notes(*events: tuple[float, int]) -> "pm.Notes":
-    return pm.notes_from_events([(onset, onset + 0.3, pitch) for onset, pitch in events])
+def _notes(*events: tuple[float, int]) -> Notes:
+    return notes_from_events([(onset, onset + 0.3, pitch) for onset, pitch in events])
 
 
 REFERENCE = _notes((0.0, 60), (0.5, 64), (1.0, 67), (1.5, 40), (2.0, 43))
@@ -43,7 +45,7 @@ def test_a_midi_file_is_read_in_seconds_without_the_drums(tmp_path):
 
 
 def test_the_same_key_struck_twice_at_once_counts_once():
-    notes = pm.notes_from_events([(1.0, 1.5, 60), (1.001, 1.4, 60), (1.0, 1.5, 64)])
+    notes = notes_from_events([(1.0, 1.5, 60), (1.001, 1.4, 60), (1.0, 1.5, 64)])
     assert sorted(notes.pitches.tolist()) == [60, 64]
 
 
