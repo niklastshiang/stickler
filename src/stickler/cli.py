@@ -110,6 +110,19 @@ def run_cmd(device: Device = None, config: ConfigOpt = None, only: Only = None) 
         typer.echo(f"  {r.dataset}/{r.track} {r.separator} → {r.transcriber}: {r.error}")
 
 
+def _print_piano(summary: list[dict]) -> None:
+    typer.echo(
+        f"{'Dataset':22} {'Separator':15} {'Transcriber':14} {'Scheme':9} Note-F1  "
+        "Mean of songs  Weakest song"
+    )
+    for s in sorted(summary, key=lambda s: (s["dataset"], s["scheme"], -s["micro_f1"])):
+        typer.echo(
+            f"{s['dataset']:22} {s['separator']:15} {s['transcriber']:14} {s['scheme']:9} "
+            f"{s['micro_f1']:7.3f}  {s['mean_f1']:13.3f}  {s['weakest_f1']:.3f} {s['weakest']}  "
+            f"({s['tracks']} tracks, {s['errors']} errors)"
+        )
+
+
 @app.command("eval")
 def eval_cmd(config: ConfigOpt = None, only: Only = None) -> None:
     """Score cached results → metrics.csv and summary.csv in results/ (or results/<config>/)."""
@@ -121,6 +134,9 @@ def eval_cmd(config: ConfigOpt = None, only: Only = None) -> None:
     except (ValueError, RuntimeError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from exc
+    if summary and "mean_f1" in summary[0]:
+        _print_piano(summary)
+        return
     typer.echo(f"{'Dataset':10} {'Separator':10} {'Transcriber':14} Scheme  Micro-F1  Macro-F1")
     for s in sorted(summary, key=lambda s: -s["macro_f1"]):
         typer.echo(

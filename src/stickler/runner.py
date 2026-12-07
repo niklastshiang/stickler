@@ -2,7 +2,7 @@
 
 Built-in separators:
 - `none`: the original mix goes straight into the transcriber
-- `oracle`: the dataset's isolated drum stem (upper bound for perfect separation)
+- `oracle`: the dataset's isolated stem of the instrument (upper bound for perfect separation)
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import logging
 import sys
 import threading
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -27,6 +27,7 @@ from stickler import adapters
 from stickler import audio as audio_mod
 from stickler.audio import duration as audio_duration
 from stickler.classes import Scheme, onsets_from_notes
+from stickler.datasets.piano import PianoTrack
 from stickler.evaluate import PRF, score
 from stickler.midi import read_drum_notes
 
@@ -83,8 +84,9 @@ class Record:
     separator_meta: dict | None
     transcriber_meta: dict | None
     error: str | None
-    # Notes already in memory (combined pipelines); otherwise they are read from `midi`
-    notes: tuple[tuple[float, int], ...] | None = None
+    # Notes already in memory (combined pipelines); otherwise they are read from `midi`.
+    # Drums: (time, GM pitch); piano: (onset, offset, pitch)
+    notes: tuple[tuple, ...] | None = None
 
     @property
     def ok(self) -> bool:
@@ -296,8 +298,13 @@ def cached_or_run(
     )
 
 
+def isolated_stem(track: Track | PianoTrack) -> Path | None:
+    """The dataset's own stem of the instrument the track is scored for."""
+    return track.piano if isinstance(track, PianoTrack) else track.drums
+
+
 def _separate(
-    track: Track,
+    track: Track | PianoTrack,
     separator: str,
     registry: dict[str, adapters.AdapterSpec],
     cache: Path,
@@ -308,9 +315,10 @@ def _separate(
     if separator == "none":
         return adapters.AdapterResult(True, track.mix, None, None)
     if separator == "oracle":
-        if track.drums is None or not track.drums.exists():
+        stem = isolated_stem(track)
+        if stem is None or not stem.exists():
             return adapters.AdapterResult(False, None, None, "oracle: dataset has no stem")
-        return adapters.AdapterResult(True, track.drums, None, None)
+        return adapters.AdapterResult(True, stem, None, None)
     return cached_or_run(registry[separator], track.mix, cache, device, execute, timeout)
 
 
@@ -380,7 +388,7 @@ def run_matrix(
     return records
 
 
-def _row(base: dict, scheme: str, cls: str, prf: PRF | None, f1: float | None = None) -> dict:
+def result_row(base: dict, scheme: str, cls: str, prf: PRF | None, f1: float | None = None) -> dict:
     counts = {"tp": prf.tp, "fp": prf.fp, "fn": prf.fn} if prf else {"tp": 0, "fp": 0, "fn": 0}
     return {
         **base,
@@ -406,17 +414,14 @@ def record_notes(
     return _outside(track.reference_notes(), track.excluded), _outside(notes, track.excluded)
 
 
-def score_records(
-    records: list[Record],
-    tracks: dict[str, list[Track]],
-    schemes: dict[str, Scheme],
-    read_notes: Callable[[Path], list[tuple[float, int]]] = read_drum_notes,
+def row_bases(
+    records: Sequence[Record],
+    tracks: Mapping[str, Sequence[Track | PianoTrack]],
     duration: Callable[[Path], float] = audio_duration,
-) -> list[dict]:
-    """One row per record × scheme × class (plus 'micro'/'macro'); errors as their own rows.
-    Notes in excluded regions of the track count neither as hits nor as errors.
-    `audio_seconds` is the mix duration (cached per track, 0.0 if unreadable); `peak_rss_mb`
-    is the larger peak RAM of the two stages (0.0 if the adapters reported none)."""
+) -> Iterator[tuple[Record, dict]]:
+    """Each record with the columns its result rows share. `audio_seconds` is the mix duration
+    (cached per track, 0.0 if unreadable); `peak_rss_mb` is the larger peak RAM of the two
+    stages (0.0 if the adapters reported none)."""
     by_id = {(ds, t.id): t for ds, ts in tracks.items() for t in ts}
     durations: dict[tuple[str, str], float] = {}
 
@@ -429,28 +434,44 @@ def score_records(
                 durations[key] = 0.0
         return durations[key]
 
-    rows: list[dict] = []
     for rec in records:
         metas = (rec.separator_meta or {}, rec.transcriber_meta or {})
-        base = {
-            "dataset": rec.dataset,
-            "track": rec.track,
-            "separator": rec.separator,
-            "transcriber": rec.transcriber,
-            "device": (rec.transcriber_meta or {}).get("device", ""),
-            "sep_seconds": (rec.separator_meta or {}).get("seconds", 0.0),
-            "trans_seconds": (rec.transcriber_meta or {}).get("seconds", 0.0),
-            "audio_seconds": audio_seconds((rec.dataset, rec.track)) if rec.ok else 0.0,
-            "peak_rss_mb": max(float(m.get("peak_rss_mb", 0.0)) for m in metas),
-            "error": rec.error or "",
-        }
+        yield (
+            rec,
+            {
+                "dataset": rec.dataset,
+                "track": rec.track,
+                "separator": rec.separator,
+                "transcriber": rec.transcriber,
+                "device": (rec.transcriber_meta or {}).get("device", ""),
+                "sep_seconds": (rec.separator_meta or {}).get("seconds", 0.0),
+                "trans_seconds": (rec.transcriber_meta or {}).get("seconds", 0.0),
+                "audio_seconds": audio_seconds((rec.dataset, rec.track)) if rec.ok else 0.0,
+                "peak_rss_mb": max(float(m.get("peak_rss_mb", 0.0)) for m in metas),
+                "error": rec.error or "",
+            },
+        )
+
+
+def score_records(
+    records: list[Record],
+    tracks: dict[str, list[Track]],
+    schemes: dict[str, Scheme],
+    read_notes: Callable[[Path], list[tuple[float, int]]] = read_drum_notes,
+    duration: Callable[[Path], float] = audio_duration,
+) -> list[dict]:
+    """One row per record × scheme × class (plus 'micro'/'macro'); errors as their own rows.
+    Notes in excluded regions of the track count neither as hits nor as errors."""
+    by_id = {(ds, t.id): t for ds, ts in tracks.items() for t in ts}
+    rows: list[dict] = []
+    for rec, base in row_bases(records, tracks, duration):
         if not rec.ok:
-            rows.extend(_row(base, name, "", None) for name in schemes)
+            rows.extend(result_row(base, name, "", None) for name in schemes)
             continue
         ref_notes, est_notes = record_notes(rec, by_id[(rec.dataset, rec.track)], read_notes)
         for name, scheme in schemes.items():
             s = score(onsets_from_notes(ref_notes, scheme), onsets_from_notes(est_notes, scheme))
             for cls, prf in [*s.per_class.items(), ("micro", s.micro)]:
-                rows.append(_row(base, name, cls, prf))
-            rows.append(_row(base, name, "macro", None, f1=s.macro_f1))
+                rows.append(result_row(base, name, cls, prf))
+            rows.append(result_row(base, name, "macro", None, f1=s.macro_f1))
     return rows

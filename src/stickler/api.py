@@ -35,7 +35,9 @@ from stickler import (
     notation,
     onsets,
     piano,
+    piano_bench,
     piano_notation,
+    piano_score,
     remote,
     report,
     rewards,
@@ -44,10 +46,12 @@ from stickler import (
 )
 from stickler.classes import load_schemes, onsets_from_notes
 from stickler.datasets import enst, mdb, own
+from stickler.datasets.piano import PianoTrack, grouped
 from stickler.midi import read_drum_hits
 from stickler.results import summarize, write_csv
 
 DATASETS = ("mdb", "enst", "own")
+PIANO_DATASETS: dict[str, Callable[[Path], list[PianoTrack]]] = {}
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ADAPTERS_ROOT = PROJECT_ROOT / "adapters"
 CONFIG = PROJECT_ROOT / "config" / "benchmark.yaml"
@@ -87,6 +91,7 @@ class BenchmarkConfig:
     consensus: grid.Consensus | None = None  # vote across repeated bars ("@rep")
     simplify: bool = False  # similar bars given their common pattern ("@simple")
     votes: dict = field(default_factory=dict)  # k of n pipelines must agree (stickler.vote)
+    instrument: str = "drums"  # what is scored, and how (the piano: stickler.piano_bench)
 
 
 def _parse_skip(raw: list) -> frozenset[tuple[str, str]]:
@@ -117,17 +122,42 @@ def _parse_timeout(raw: object) -> runner.Timeout:
     return float(raw)
 
 
+DRUMS_ONLY = ("combos", "fusions", "votes", "consensus", "simplify")  # built on drum classes
+
+
+def _check_instrument(path: Path, raw: dict) -> str:
+    """The config's instrument; ValueError for an unknown one and for what the piano cannot
+    use: the drums' datasets, schemes and combined pipelines."""
+    instrument = str(raw.get("instrument", INSTRUMENTS[0]))
+    if instrument not in INSTRUMENTS:
+        raise ValueError(
+            f"{path.name}: instrument {instrument!r} unknown (known: {', '.join(INSTRUMENTS)})"
+        )
+    if instrument == PIANO:
+        if given := [key for key in DRUMS_ONLY if raw.get(key)]:
+            raise ValueError(f"{path.name}: only for the drums: {', '.join(given)}")
+        known = piano_score.SCHEMES
+        if unknown := [str(s) for s in raw.get("schemes") or [] if s not in known]:
+            raise ValueError(
+                f"{path.name}: schemes unknown for the piano: {', '.join(unknown)} "
+                f"(known: {', '.join(known)})"
+            )
+    return instrument
+
+
 def load_benchmark_config(path: Path = CONFIG) -> BenchmarkConfig:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     missing = [k for k in ("datasets", "separators", "transcribers") if not raw.get(k)]
     if missing:
         raise ValueError(f"{path.name}: missing entries: {', '.join(missing)}")
+    instrument = _check_instrument(path, raw)
+    schemes = piano_bench.DEFAULT_SCHEMES if instrument == PIANO else ("5", "3")
     return BenchmarkConfig(
         datasets=list(raw["datasets"]),
         separators=list(raw["separators"]),
         transcribers=list(raw["transcribers"]),
         device=raw.get("device", "auto"),
-        schemes=[str(s) for s in raw.get("schemes", ["5", "3"])],
+        schemes=[str(s) for s in raw.get("schemes", schemes)],
         timeout=_parse_timeout(raw.get("timeout")),
         skip=_parse_skip(raw.get("skip") or []),
         combos=dict(raw.get("combos") or {}),
@@ -136,6 +166,7 @@ def load_benchmark_config(path: Path = CONFIG) -> BenchmarkConfig:
         grid=list(raw.get("grid") or []),
         consensus=grid.Consensus(**raw["consensus"]) if raw.get("consensus") else None,
         simplify=bool(raw.get("simplify", False)),
+        instrument=instrument,
     )
 
 
@@ -154,6 +185,17 @@ def load_tracks(name: str, data_dir: Path) -> list[runner.Track]:
     if not found:
         raise ValueError(f"Dataset {name} missing: run `stickler fetch {name}` first")
     return found
+
+
+def load_piano_tracks(name: str, data_dir: Path) -> dict[str, list[PianoTrack]]:
+    """A piano dataset's tracks by group (`<dataset>/<group>`), as they are scored and reported."""
+    if name not in PIANO_DATASETS:
+        known = ", ".join(PIANO_DATASETS)
+        raise ValueError(f"Dataset {name!r} unknown for the piano (available: {known})")
+    found = PIANO_DATASETS[name](data_dir)
+    if not found:
+        raise ValueError(f"Dataset {name} missing: run `stickler fetch {name}` first")
+    return grouped(name, found)
 
 
 def fetch_dataset(name: str, data_dir: Path) -> int:
@@ -219,8 +261,14 @@ def run_benchmark(
     """Computes the matrix from the configuration; results end up in the cache.
     `only`: track ids to restrict the run to (e.g. what a rented GPU still has to compute)."""
     cfg = load_benchmark_config(config_path)
-    tracks = _tracks(cfg, data_dir, only)
     registry = adapters.discover(adapters_root)
+    for adapter in (*cfg.separators, *cfg.transcribers):
+        if adapter in registry and registry[adapter].instrument != cfg.instrument:
+            raise ValueError(
+                f"{config_path.name} scores the {cfg.instrument}, "
+                f"{adapter} is for the {registry[adapter].instrument}"
+            )
+    tracks = _tracks(cfg, data_dir, only)
     records = runner.run_matrix(
         tracks,
         cfg.separators,
@@ -256,10 +304,11 @@ def _track_beats(
 
 
 def _tracks(cfg: BenchmarkConfig, data_dir: Path, only: set[str] | None) -> dict:
-    return {
-        name: [t for t in load_tracks(name, data_dir) if only is None or t.id in only]
-        for name in cfg.datasets
-    }
+    if cfg.instrument == PIANO:
+        loaded = {k: v for n in cfg.datasets for k, v in load_piano_tracks(n, data_dir).items()}
+    else:
+        loaded = {name: load_tracks(name, data_dir) for name in cfg.datasets}
+    return {name: [t for t in ts if only is None or t.id in only] for name, ts in loaded.items()}
 
 
 def missing_tracks(
@@ -309,10 +358,14 @@ def evaluate_benchmark(
         adapters_root=adapters_root,
         only=only,
     )
-    all_schemes = load_schemes(CLASSES)
-    schemes = {name: all_schemes[name] for name in cfg.schemes}
-    rows = runner.score_records(records, tracks, schemes)
-    summary = summarize(rows)
+    if cfg.instrument == PIANO:
+        rows = piano_bench.score_records(records, tracks, cfg.schemes)
+        summary = piano_bench.summarize_songs(rows)
+    else:
+        all_schemes = load_schemes(CLASSES)
+        schemes = {name: all_schemes[name] for name in cfg.schemes}
+        rows = runner.score_records(records, tracks, schemes)
+        summary = summarize(rows)
     write_csv(results_dir / "metrics.csv", rows)
     write_csv(results_dir / "summary.csv", summary)
     if cfg.datasets == ["own"]:  # the listening sample is drawn from the own songs
@@ -348,6 +401,8 @@ def _all_records(
         execute=False,
         only=only,
     )
+    if cfg.instrument == PIANO:
+        return cfg, tracks, records
     all_schemes = load_schemes(CLASSES)
     # Fusions and combos name classes of the 5-class scheme; scored in every configured scheme.
     # Fusions first, so that combos can use them ("fusion+<name>").
@@ -383,7 +438,7 @@ def error_breakdowns(
 ) -> dict[tuple[str, str, str], errors.Breakdown]:
     """(dataset, track, pipeline) → the categorised errors in the 5-class scheme, from the same
     records `evaluate_benchmark` scores (computes nothing)."""
-    _, tracks, records = _all_records(
+    cfg, tracks, records = _all_records(
         config_path,
         device=None,
         data_dir=data_dir,
@@ -391,6 +446,8 @@ def error_breakdowns(
         adapters_root=adapters_root,
         only=only,
     )
+    if cfg.instrument == PIANO:
+        raise ValueError(f"{config_path.name}: the errors are broken down for the drums only")
     five = load_schemes(CLASSES)["5"]
     by_id = {(ds, t.id): t for ds, ts in tracks.items() for t in ts}
     found, out = set(), {}
@@ -777,6 +834,8 @@ def tune_fusion(
     samples = []
     for path in config_paths:
         cfg = load_benchmark_config(path)
+        if cfg.instrument == PIANO:
+            raise ValueError(f"{path.name}: only the drums' thresholds can be tuned")
         tracks = {name: load_tracks(name, data_dir) for name in cfg.datasets}
         records = run_benchmark(
             path, data_dir=data_dir, cache_dir=cache_dir, adapters_root=adapters_root, execute=False
@@ -1657,6 +1716,11 @@ def run_remote(
     are uploaded and computed; with none, nothing is uploaded and the pod is only stopped.
     Secrets come from the environment: HF_TOKEN (or the file from `hf auth login`) and, to
     stop the pod afterwards, the RunPod key (`runpod_api_key`)."""
+    if load_benchmark_config(config_path).instrument == PIANO:
+        raise ValueError(
+            f"{config_path.name}: the piano's benchmark runs on this computer only "
+            "(SPEC.md, module `piano-benchmark`)"
+        )
     api_key = runpod_api_key()
     if pod_id and not api_key:
         raise ValueError(f"--pod-id needs the RunPod API key (RUNPOD_API_KEY or {RUNPOD_KEY_FILE})")
