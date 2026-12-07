@@ -44,6 +44,11 @@ struct ContentView: View {
             .navigationTitle(model.title)
             .navigationSubtitle(model.subtitle)
             .toolbar {
+                if model.showsSwitch {
+                    ToolbarItem(placement: .principal) {
+                        SideSwitch(model: model)
+                    }
+                }
                 // a correction's notes being written (owner, 2026-11-25: before Open and
                 // Export, as the system puts its own items only before the title)
                 if CorrectionsMenu.correcting(model) {
@@ -106,7 +111,7 @@ struct ContentView: View {
     /// The first start's sheet the core's state calls for; only its next state closes it.
     private var setupSheet: Binding<SetupSheet?> {
         Binding(
-            get: { model.phase == .running ? SetupSheet(model.state.screen) : nil },
+            get: { model.phase == .running ? SetupSheet(model.state) : nil },
             set: { _ in })
     }
 
@@ -140,28 +145,43 @@ struct ContentView: View {
         case .stopped(let end):
             StoppedPage(model: model, end: end)
         case .running:
-            switch model.state.screen {
-            case .analysing(let analysing):
-                StepsPage(
-                    title: "Writing the Drum Part", subtitle: "Takes about 15 seconds",
-                    steps: analysing.steps, canCancel: model.state.can.cancel,
-                    cancel: model.cancel)
-            case .exporting(let exporting):
-                StepsPage(
-                    title: "Saving the Drum Track", subtitle: nil, steps: exporting.steps,
-                    canCancel: model.state.can.cancel, cancel: model.cancel)
-            case .failed(let failure):
-                FailurePage(model: model, failure: failure)
-            case .result(let result):
+            // the drums stay under the piano's sheets (M15), so this comes first
+            if let result = model.result {
                 if let empty = result.empty {
                     EmptySheetPage(model: model, empty: empty)
                 } else {
                     SheetView(model: model)
                 }
-            default:
-                EmptyWindowView(model: model)
+            } else if model.state.openSong != nil {
+                PageOverSong(model: model) { working }
+            } else {
+                working
             }
         }
+    }
+
+    /// The pages without a result: what runs, what failed, or the empty window.
+    @ViewBuilder private var working: some View {
+        switch model.state.screen {
+        case .analysing(let analysing):
+            steps(StepsWords.analysing(model.side), analysing.steps)
+        case .settingUp(let settingUp) where model.state.openSong != nil:
+            // the piano's download: the reader can go on with the drums, so no sheet holds them
+            steps(StepsWords.pianoDownload, settingUp.steps)
+        case .exporting(let exporting):
+            steps(StepsWords.exporting(model.side), exporting.steps)
+        case .failed(let failure):
+            FailurePage(model: model, failure: failure)
+        default:
+            EmptyWindowView(model: model)
+        }
+    }
+
+    private func steps(_ words: StepsWords, _ steps: [Step]) -> some View {
+        StepsPage(
+            title: LocalizedStringKey(words.title),
+            subtitle: words.text.map { LocalizedStringKey($0) },
+            steps: steps, canCancel: model.state.can.cancel, cancel: model.cancel)
     }
 }
 

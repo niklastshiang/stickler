@@ -28,7 +28,10 @@ final class FakeAsking: Asking {
 
     func application() -> URL? { program }
 
-    func drumTrack(cost: String) -> Bool {
+    private(set) var headings: [String] = []
+
+    func track(_ question: String, cost: String) -> Bool {
+        headings.append(question)
         costs.append(cost)
         return goOn
     }

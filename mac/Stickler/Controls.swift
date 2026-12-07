@@ -40,10 +40,21 @@ enum ControlsMenu {
         ]
     }
 
-    /// What to hear, in the menu's order, with each one's text.
-    static let hearing: [(hear: Hear, title: String)] = [
-        (.song, "Song"), (.hits, "Hits"), (.both, "Both")
-    ]
+    /// What to hear, in the menu's order, with each one's text: the drums' hits, the piano's
+    /// notes.
+    static func hearing(_ playback: PlaybackModel) -> [(hear: Hear, title: String)] {
+        [(.song, "Song"), (.hits, playback.side == .piano ? "Notes" : "Hits"), (.both, "Both")]
+    }
+
+    /// Only the song can be heard while the piano is written, and when none was found.
+    static func enabled(_ hear: Hear, _ playback: PlaybackModel) -> Bool {
+        hear == .song || playback.hasNotes
+    }
+
+    /// What the volume's second slider sets.
+    static func volumeTitle(_ playback: PlaybackModel) -> String {
+        playback.side == .piano ? "Detected notes" : "Detected hits"
+    }
 
     /// Only a shown result plays.
     static func enabled(_ model: AppModel) -> Bool {
@@ -81,17 +92,27 @@ struct ControlsItems: View {
                 .disabled(!ControlsMenu.enabled(item, model))
         }
         Divider()
+        HearPicker(playback: model.playback)
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .disabled(!enabled)
+    }
+}
+
+/// Song · Hits · Both (the piano's: Song · Notes · Both), in the menu and in the controls.
+struct HearPicker: View {
+    let playback: PlaybackModel
+
+    var body: some View {
         Picker(
             "What to Hear",
-            selection: Binding(
-                get: { model.playback.hear }, set: { model.playback.setHear($0) })
+            selection: Binding(get: { playback.hear }, set: { playback.setHear($0) })
         ) {
-            ForEach(ControlsMenu.hearing, id: \.hear) { choice in
-                Text(LocalizedStringKey(choice.title)).tag(choice.hear)
+            ForEach(ControlsMenu.hearing(playback), id: \.hear) { choice in
+                Text(LocalizedStringKey(choice.title))
+                    .tag(choice.hear)
+                    .selectionDisabled(!ControlsMenu.enabled(choice.hear, playback))
             }
         }
-        .pickerStyle(.inline)
-        .labelsHidden()
-        .disabled(!enabled)
     }
 }

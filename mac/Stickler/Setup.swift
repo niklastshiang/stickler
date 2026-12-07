@@ -9,8 +9,8 @@ func localized(_ key: String, _ arguments: any CVarArg...) -> String {
     return String(format: format, locale: Locale.current, arguments: arguments)
 }
 
-/// The first start's sheets over the empty window (design screens M1–M3), as the core's state
-/// says; only the core's next state closes them.
+/// The first start's sheets over the empty window (design screens M1–M3) and the piano's over
+/// the drums (M15), as the core's state says; only the core's next state closes them.
 enum SetupSheet: String, Identifiable {
     case consent, download, failed
 
@@ -18,10 +18,11 @@ enum SetupSheet: String, Identifiable {
     /// failure instead of closing and opening again; its content follows the state.
     var id: String { "setup" }
 
-    init?(_ screen: Screen) {
-        switch screen {
+    /// The piano's download is a page of the window: the drums stay in reach meanwhile.
+    init?(_ state: AppState) {
+        switch state.screen {
         case .consent: self = .consent
-        case .settingUp: self = .download
+        case .settingUp where state.openSong == nil: self = .download
         case .setupFailed: self = .failed
         default: return nil
         }
@@ -35,7 +36,8 @@ struct SetupSheetView: View {
         Group {
             switch model.state.screen {
             case .consent(let consent):
-                ConsentSheet(model: model, consent: consent)
+                ConsentSheet(
+                    model: model, consent: consent, instrument: model.state.instrument)
             case .settingUp(let settingUp):
                 StepsPage(
                     title: "Downloading the Models",
@@ -55,27 +57,64 @@ struct SetupSheetView: View {
     }
 }
 
-/// M1: what is downloaded, what each model does, its licence and size; "Not Now" and the
-/// download.
+/// The consent's own words: the first start's welcome (M1), or what the piano needs and how
+/// long it takes (M15).
+struct ConsentWords: Equatable {
+    let title: String
+    let intro: String
+    let note: String?
+
+    init(_ instrument: Instrument, models count: Int) {
+        guard instrument == .piano else {
+            title = localized("Welcome to Stickler")
+            intro = localized(
+                "To hear the drums, Stickler needs %1$lld trained models. They are downloaded "
+                    + "once; after that, everything runs on this computer, offline.",
+                count)
+            note = nil
+            return
+        }
+        title = localized(
+            count == 1 ? "The Piano Needs One More Model" : "The Piano Needs Two More Models")
+        intro = localized(
+            count == 1
+                ? "To write the piano part, Stickler needs one more trained model. It is "
+                    + "downloaded once; after that, everything runs on this computer, offline."
+                : "To write the piano part, Stickler needs two more trained models. They are "
+                    + "downloaded once; after that, everything runs on this computer, offline.")
+        note = localized(
+            "Writing the piano takes longer than the drums: about 10 minutes for a song of "
+                + "4 minutes, more on a slower computer.")
+    }
+}
+
+/// M1 and M15: what is downloaded, what each model does, its licence and size; "Not Now" and
+/// the download. The box for updates belongs to the first start only.
 struct ConsentSheet: View {
     let model: AppModel
     let consent: Consent
+    let instrument: Instrument
     @State private var checksUpdates: Bool
 
-    init(model: AppModel, consent: Consent) {
+    init(model: AppModel, consent: Consent, instrument: Instrument) {
         self.model = model
         self.consent = consent
+        self.instrument = instrument
         _checksUpdates = State(initialValue: consent.checkUpdates)  // the core's starting value
     }
 
+    /// What the box says; the piano's consent has none, and the setting stays as it is.
+    private var box: Bool? { instrument == .piano ? nil : checksUpdates }
+
     var body: some View {
+        let words = ConsentWords(instrument, models: consent.models.count)
         VStack(spacing: 18) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .frame(width: 64, height: 64)
-            Text("Welcome to Stickler")
+            Text(verbatim: words.title)
                 .font(.title2.bold())
-            Text(verbatim: intro)
+            Text(verbatim: words.intro)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             GroupBox {
@@ -115,27 +154,28 @@ struct ConsentSheet: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            Toggle("Check for updates at every start", isOn: $checksUpdates)
+            if let note = words.note {
+                Text(verbatim: note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            if box != nil {
+                Toggle("Check for updates at every start", isOn: $checksUpdates)
+            }
             HStack {
                 Spacer()
-                Button("Not Now") { model.notNow(checkUpdates: checksUpdates) }
+                Button("Not Now") { model.notNow(checkUpdates: box) }
                     .keyboardShortcut(.cancelAction)
                     .disabled(!model.state.can.notNow)
                 Button(localized("Download %1$@", consent.totalSize)) {
-                    model.agree(checkUpdates: checksUpdates)
+                    model.agree(checkUpdates: box)
                 }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.state.can.agree)
             }
         }
         .padding(24)
-    }
-
-    private var intro: String {
-        localized(
-            "To hear the drums, Stickler needs %1$lld trained models. They are downloaded once; "
-                + "after that, everything runs on this computer, offline.",
-            consent.models.count)
     }
 }
 

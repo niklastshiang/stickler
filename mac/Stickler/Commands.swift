@@ -3,7 +3,8 @@ import SticklerCore
 import SwiftUI
 
 /// The menu bar (design screen M8): File with Open, Open Recent, Export and Close Song; View
-/// with the note size; Help with the guide and the licences of what the app ships.
+/// with the note size and the song's side (M14); Help with the guide and the licences of what
+/// the app ships.
 /// The app menu, Edit, the rest of View (Full Screen) and Window are the system's.
 struct SticklerCommands: Commands {
     let model: AppModel
@@ -59,6 +60,8 @@ struct SticklerCommands: Commands {
         }
         CommandGroup(before: .toolbar) {
             ZoomItems(model: model)
+            Divider()
+            SideItems(model: model)
             Divider()
             CorrectionsItem(model: model)
             Divider()

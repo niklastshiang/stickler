@@ -3,19 +3,30 @@
 public struct AppState: Codable, Equatable, Sendable {
     public var screen: Screen
     public var can: Abilities
+    /// The side of the song it belongs to; the drums in a line from before `piano-app`.
+    public var instrument: Instrument
+    /// The song under the pages and the sheets of its piano; nil for the drums' own.
+    public var openSong: OpenSong?
 
-    public init(screen: Screen, can: Abilities) {
+    public init(
+        screen: Screen, can: Abilities, instrument: Instrument = .drums, openSong: OpenSong? = nil
+    ) {
         self.screen = screen
         self.can = can
+        self.instrument = instrument
+        self.openSong = openSong
     }
 
     public static let empty = AppState(screen: .empty, can: Abilities(open: true))
 
-    private enum Keys: String, CodingKey { case kind }
+    private enum Keys: String, CodingKey { case kind, instrument, openSong }
 
     public init(from decoder: any Decoder) throws {
-        let kind = try decoder.container(keyedBy: Keys.self).decode(String.self, forKey: .kind)
+        let container = try decoder.container(keyedBy: Keys.self)
+        let kind = try container.decode(String.self, forKey: .kind)
         can = try Abilities(from: decoder)
+        instrument = try container.decodeIfPresent(Instrument.self, forKey: .instrument) ?? .drums
+        openSong = try container.decodeIfPresent(OpenSong.self, forKey: .openSong)
         switch kind {
         case "empty": screen = .empty
         case "consent": screen = .consent(try Consent(from: decoder))
@@ -33,6 +44,7 @@ public struct AppState: Codable, Equatable, Sendable {
         var container = encoder.container(keyedBy: Keys.self)
         try container.encode(screen.kind, forKey: .kind)
         try can.encode(to: encoder)
+        try encodeSide(into: &container)
         switch screen {
         case .empty, .unknown: break
         case .consent(let fields): try fields.encode(to: encoder)
@@ -43,6 +55,17 @@ public struct AppState: Codable, Equatable, Sendable {
         case .exporting(let fields): try fields.encode(to: encoder)
         case .failed(let fields): try fields.encode(to: encoder)
         }
+    }
+
+    /// The side as the core sends it: the empty window has none, and a result and an export
+    /// need no open song, they have their own title.
+    private func encodeSide(into container: inout KeyedEncodingContainer<Keys>) throws {
+        switch screen {
+        case .empty, .unknown: return
+        case .result, .exporting: break
+        default: try container.encode(openSong, forKey: .openSong)  // null for the drums
+        }
+        try container.encode(instrument, forKey: .instrument)
     }
 }
 
@@ -71,61 +94,6 @@ public enum Screen: Equatable, Sendable {
         case .failed: "failed"
         case .unknown(let kind): kind
         }
-    }
-}
-
-/// The `can_*` fields: which buttons and menu items are enabled.
-public struct Abilities: Codable, Equatable, Sendable {
-    public var open = false
-    public var cancel = false
-    public var retry = false
-    public var close = false
-    public var export = false
-    /// The sheet's own exports, its PDF and MusicXML: not for a sheet without notes.
-    public var exportSheet = false
-    public var agree = false
-    public var notNow = false
-    public var retrySetup = false
-    public var removeModels = false
-
-    public init(
-        open: Bool = false, cancel: Bool = false, retry: Bool = false, close: Bool = false,
-        export: Bool = false, exportSheet: Bool? = nil, agree: Bool = false,
-        notNow: Bool = false, retrySetup: Bool = false, removeModels: Bool = false
-    ) {
-        self.open = open
-        self.cancel = cancel
-        self.retry = retry
-        self.close = close
-        self.export = export
-        self.exportSheet = exportSheet ?? export
-        self.agree = agree
-        self.notNow = notNow
-        self.retrySetup = retrySetup
-        self.removeModels = removeModels
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case open = "canOpen", cancel = "canCancel", retry = "canRetry", close = "canClose"
-        case export = "canExport", exportSheet = "canExportSheet", agree = "canAgree"
-        case notNow = "canNotNow"
-        case retrySetup = "canRetrySetup", removeModels = "canRemoveModels"
-    }
-
-    /// A field the core does not send means "not allowed": a button stays disabled rather
-    /// than offer a command the core may refuse. Only `can_export_sheet`, which came with
-    /// `empty-sheet`, follows `can_export` when missing: an older core's sheets have notes.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        func flag(_ key: CodingKeys) throws -> Bool {
-            try container.decodeIfPresent(Bool.self, forKey: key) ?? false
-        }
-        self.init(
-            open: try flag(.open), cancel: try flag(.cancel), retry: try flag(.retry),
-            close: try flag(.close), export: try flag(.export),
-            exportSheet: try container.decodeIfPresent(Bool.self, forKey: .exportSheet),
-            agree: try flag(.agree), notNow: try flag(.notNow), retrySetup: try flag(.retrySetup),
-            removeModels: try flag(.removeModels))
     }
 }
 
@@ -308,12 +276,14 @@ public struct SongResult: Codable, Equatable, Sendable {
     public var empty: EmptySheet?
     /// Compound time: `tempo` counts dotted quarters; false in a line from an older core.
     public var dotted = false
+    /// The piano while it is being written behind the drums; nil otherwise.
+    public var writing: Instrument?
 }
 
 extension SongResult {
     private enum Keys: String, CodingKey {
         case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
-        case correcting, clicks, bars, controls, sheet, empty, dotted
+        case correcting, clicks, bars, controls, sheet, empty, dotted, writing
     }
 
     /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
@@ -337,10 +307,11 @@ extension SongResult {
         sheet = try container.decodeIfPresent(Int.self, forKey: .sheet) ?? 0
         empty = try container.decodeIfPresent(EmptySheet.self, forKey: .empty)
         dotted = try container.decodeIfPresent(Bool.self, forKey: .dotted) ?? false
+        writing = try container.decodeIfPresent(Instrument.self, forKey: .writing)
     }
 
-    /// `clicks`, `controls` and `empty` are sent as `null` when there are none, as the core
-    /// does.
+    /// `clicks`, `controls`, `empty` and `writing` are sent as `null` when there are none, as
+    /// the core does.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: Keys.self)
         try container.encode(song, forKey: .song)
@@ -359,6 +330,7 @@ extension SongResult {
         try container.encode(sheet, forKey: .sheet)
         try container.encode(empty, forKey: .empty)
         try container.encode(dotted, forKey: .dotted)
+        try container.encode(writing, forKey: .writing)
     }
 }
 

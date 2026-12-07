@@ -44,8 +44,8 @@ final class ControlsMenuTests: XCTestCase {
             items.map(\.title), ["Play", "Previous Bar", "Next Bar", "Go to the Start"])
         XCTAssertEqual(items.map(\.key), [.space, .leftArrow, .rightArrow, .leftArrow])
         XCTAssertEqual(items.map(\.modifiers), [[], [], [], .option])
-        XCTAssertEqual(ControlsMenu.hearing.map(\.title), ["Song", "Hits", "Both"])
-        XCTAssertEqual(ControlsMenu.hearing.map(\.hear), [.song, .hits, .both])
+        XCTAssertEqual(ControlsMenu.hearing(model.playback).map(\.title), ["Song", "Hits", "Both"])
+        XCTAssertEqual(ControlsMenu.hearing(model.playback).map(\.hear), [.song, .hits, .both])
     }
 
     func testTheFirstItemSaysWhatSpaceDoesNow() async throws {

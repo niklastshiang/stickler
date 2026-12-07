@@ -14,8 +14,8 @@ protocol Asking {
     func song() -> URL?
     /// A program to open the MusicXML with; nil when cancelled.
     func application() -> URL?
-    /// Whether to go on after reading the drum track's cost.
-    func drumTrack(cost: String) -> Bool
+    /// Whether to go on after reading what saving a track costs; `question` is the heading.
+    func track(_ question: String, cost: String) -> Bool
     /// nil: keep everything; false: remove the models; true: remove everything else too.
     func removal(_ sizes: RemovalSizes) -> Bool?
     /// nil: keep Stickler; false: uninstall, keeping the settings; true: uninstall everything.
@@ -97,9 +97,9 @@ struct SystemAsking: Asking {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    func drumTrack(cost: String) -> Bool {
+    func track(_ question: String, cost: String) -> Bool {
         let alert = NSAlert()
-        alert.messageText = localized("Save the Drum Track?")
+        alert.messageText = question
         alert.informativeText = cost
         alert.addButton(withTitle: localized("Choose Where to Save…"))
         alert.addButton(withTitle: localized("Cancel"))

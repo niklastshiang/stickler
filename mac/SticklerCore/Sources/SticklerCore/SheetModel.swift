@@ -67,11 +67,12 @@ public final class SheetModel {
         }
     }
 
-    /// The core's new state: a new result asks for its pages, an export keeps them, any other
-    /// screen empties the sheet, as does a result without notes (its page says why; the core
-    /// engraves no pages for it).
-    func show(_ screen: Screen) {
-        switch screen {
+    /// The core's new state: a new result asks for its pages; an export and the pages of the
+    /// song's piano keep them (back at the drums they are there at once); any other screen
+    /// empties the sheet, as does a result without notes (its page says why; the core engraves
+    /// no pages for it).
+    func show(_ state: AppState) {
+        switch state.screen {
         case .result(let result) where result.empty == nil:
             let next = Music(
                 song: result.song, musicxml: result.musicxml, sheet: result.sheet)
@@ -80,6 +81,8 @@ public final class SheetModel {
             music = next
             askForPages()
         case .exporting:
+            onScreen = false
+        case _ where state.openSong != nil:
             onScreen = false
         default:
             music = nil

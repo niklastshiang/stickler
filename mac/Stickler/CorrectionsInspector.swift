@@ -4,7 +4,8 @@ import SwiftUI
 /// Design screens M11 and M13: the corrections in an inspector at the window's trailing edge.
 /// Beat: Tempo, Beats per bar, the first "one", what a beat divides in; Easier to Read:
 /// Simplify, Repeat signs and the Notation, which is no correction but a setting for every song
-/// (SPEC.md "Notation after Gould"), so Back to Detected under them leaves it. It draws the
+/// (SPEC.md "Notation after Gould"), so Back to Detected under them leaves it; the piano has
+/// one notation and no such row. It draws the
 /// core's `controls` and sends one change per action; the steppers send steps, which the core
 /// counts from its newest values.
 struct CorrectionsInspector: View {
@@ -80,12 +81,14 @@ struct CorrectionsInspector: View {
                     Text("Repeat signs")
                     Text("Equal bars are written once")
                 }
-                Picker(selection: notation) {
-                    Text("Compact").tag("compact")
-                    Text("Behind Bars (Gould)").tag("gould")
-                } label: {
-                    Text("Notation")
-                    Text("For every song")
+                if CorrectionsMenu.showsNotation(model) {
+                    Picker(selection: notation) {
+                        Text("Compact").tag("compact")
+                        Text("Behind Bars (Gould)").tag("gould")
+                    } label: {
+                        Text("Notation")
+                        Text("For every song")
+                    }
                 }
             } header: {
                 Text("Easier to Read")

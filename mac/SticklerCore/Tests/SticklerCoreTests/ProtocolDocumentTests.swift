@@ -125,6 +125,8 @@ let sampleCommands: [Command] = [
     .cancel, .retry, .close, .pages(width: 800, zoom: 1.25), .a4Pages,
     .exportMusicXML(dest: "/Users/me/Desktop/Eye of the Tiger.musicxml"), .drumTrackCost,
     .exportDrumTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac"),
+    .showInstrument(.piano), .pianoTrackCost,
+    .exportPianoTrack(dest: "/Users/me/Desktop/Eye of the Tiger (piano).flac"),
     .forgetRecent(path: "/Users/me/Music/Gone.flac"), .settings, .setZoom(1.5), .zoomIn,
     .zoomOut, .actualSize, .removalSizes, .removeModels(everything: false),
     .backUp(dest: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"),
@@ -163,7 +165,8 @@ let sampleCommands: [Command] = [
 let payloads: [String: @Sendable (Reply) throws -> NSDictionary] = [
     "pages": { try object(encoding: $0.payload(Pages.self)) },
     "a4_pages": { try object(encoding: $0.payload(A4Pages.self)) },
-    "drum_track_cost": { try object(encoding: $0.payload(DrumTrackCost.self)) },
+    "drum_track_cost": { try object(encoding: $0.payload(TrackCost.self)) },
+    "piano_track_cost": { try object(encoding: $0.payload(TrackCost.self)) },
     "settings": { try object(encoding: $0.payload(Settings.self)) },
     "set_zoom": { try object(encoding: $0.payload(Zoom.self)) },
     "zoom_in": { try object(encoding: $0.payload(Zoom.self)) },

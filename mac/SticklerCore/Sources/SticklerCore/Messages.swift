@@ -104,25 +104,30 @@ public struct RecentRow: Codable, Equatable, Sendable {
 }
 
 /// A short message (a toast in GTK, the bar at the bottom here); `opens` a file just saved;
-/// `details` the update the notice tells of (the app's own, never the core's), which its
-/// "Details" button shows.
+/// `shows` the side of the song it is about ("The piano part is ready"); `details` the update
+/// the notice tells of (the app's own, never the core's), which its "Details" button shows.
 public struct Notice: Codable, Equatable, Sendable {
     public var text: String
     public var opens: String?
+    public var shows: Instrument?
     public var details: UpdateResult?
 
-    public init(text: String, opens: String?, details: UpdateResult? = nil) {
+    public init(
+        text: String, opens: String?, shows: Instrument? = nil, details: UpdateResult? = nil
+    ) {
         self.text = text
         self.opens = opens
+        self.shows = shows
         self.details = details
     }
 
-    private enum CodingKeys: String, CodingKey { case text, opens }
+    private enum CodingKeys: String, CodingKey { case text, opens, shows }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(text, forKey: .text)
         try container.encode(opens, forKey: .opens)  // null, as the core sends it
+        try container.encode(shows, forKey: .shows)
     }
 }
 
@@ -143,7 +148,7 @@ public struct Reply: Equatable, Sendable {
         self.line = line
     }
 
-    /// The reply's fields as `T` (`Pages`, `DrumTrackCost`, …).
+    /// The reply's fields as `T` (`Pages`, `TrackCost`, …).
     public func payload<T: Decodable>(_ type: T.Type) throws -> T {
         try LineCoding.decoder().decode(type, from: line)
     }

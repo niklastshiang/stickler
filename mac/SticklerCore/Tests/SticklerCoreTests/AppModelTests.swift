@@ -292,7 +292,7 @@ func refusal(_ message: String) -> String {
             with: #""ok": true, "models": 2, "everything": 3, "models_text": "2 B", "#
                 + #""everything_text": "3 B""#)
         let cost = await model.drumTrackCost()
-        #expect(cost == DrumTrackCost(minutes: 8, text: "8 min", download: true))
+        #expect(cost == TrackCost(minutes: 8, text: "8 min", download: true))
         #expect(await model.a4Pages() == A4Pages(title: "A", pages: []))
         #expect(await model.removalSizes()?.everythingText == "3 B")
         harness.core.answer(

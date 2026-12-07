@@ -39,8 +39,9 @@ public struct A4Pages: Codable, Equatable, Sendable {
     public var pages: [Page]
 }
 
-/// `drum_track_cost`: what saving the drum track costs, said before it starts.
-public struct DrumTrackCost: Codable, Equatable, Sendable {
+/// `drum_track_cost`, `piano_track_cost`: what saving the track costs, said before it starts.
+/// The piano's is usually 0 minutes: the analysis separated it already.
+public struct TrackCost: Codable, Equatable, Sendable {
     public var minutes: Int
     public var text: String
     public var download: Bool
@@ -58,6 +59,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public var updatesAsked: Bool
     /// How drums are written: "compact" or "gould"; nil from an older core.
     public var notationStyle: String?
+    /// Whether the piano's models may be downloaded; nil from an older core.
+    public var pianoAgreed: Bool?
     public var percent: String
 }
 

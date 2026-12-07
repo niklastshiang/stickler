@@ -212,20 +212,20 @@ final class ScreenshotTests: XCTestCase {
 
     func testTheFirstStartAsksBeforeItDownloads() async throws {
         let model = try await model([Self.empty, Self.consent])
-        XCTAssertEqual(SetupSheet(model.state.screen), .consent)
+        XCTAssertEqual(SetupSheet(model.state), .consent)
         try await shoot(model, "M1-window")  // the empty window under the sheet
         try shootSheet(model, "M1-consent")
     }
 
     func testTheDownloadShowsItsSteps() async throws {
         let model = try await model([Self.empty, Self.settingUp])
-        XCTAssertEqual(SetupSheet(model.state.screen), .download)
+        XCTAssertEqual(SetupSheet(model.state), .download)
         try shootSheet(model, "M2-download")
     }
 
     func testAServerThatDoesNotAnswerIsNamed() async throws {
         let model = try await model([Self.empty, Self.setupFailed])
-        XCTAssertEqual(SetupSheet(model.state.screen), .failed)
+        XCTAssertEqual(SetupSheet(model.state), .failed)
         try shootSheet(model, "M3-server")
     }
 

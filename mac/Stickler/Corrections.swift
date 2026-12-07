@@ -15,10 +15,12 @@ enum CorrectionsMenu {
     /// The shown result's controls; nil while there is nothing to correct: no result, an
     /// export's steps (the core would refuse), or a core from before `mac-corrections`.
     static func controls(_ model: AppModel) -> CorrectionControls? {
-        guard model.phase == .running, case .result(let result) = model.state.screen else {
-            return nil
-        }
-        return result.controls
+        model.result?.controls
+    }
+
+    /// The row "Notation" (M13): only the drums are written in two ways.
+    static func showsNotation(_ model: AppModel) -> Bool {
+        model.side == .drums
     }
 
     static func enabled(_ model: AppModel) -> Bool {

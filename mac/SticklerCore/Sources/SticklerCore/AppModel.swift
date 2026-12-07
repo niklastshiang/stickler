@@ -57,7 +57,8 @@ public final class AppModel {
 
     /// The window's title, as the GTK window's header: the song once it has one, else the app.
     public var title: String {
-        switch state.screen {
+        if let song = state.openSong { return song.title }
+        return switch state.screen {
         case .result(let result): result.title
         case .exporting(let exporting): exporting.title
         case .analysing(let analysing): analysing.name
@@ -68,7 +69,8 @@ public final class AppModel {
 
     /// The line under the title: artist, tempo and time signature of a result.
     public var subtitle: String {
-        switch state.screen {
+        if let song = state.openSong { return song.subtitle }
+        return switch state.screen {
         case .result(let result): result.subtitle
         case .exporting(let exporting): exporting.subtitle
         default: ""
@@ -82,6 +84,10 @@ public final class AppModel {
     private var listener: Task<Void, Never>?
     private var outbox: AsyncStream<Command>.Continuation?  // commands, in the reader's order
     private var lastSeq = 0
+    /// The open song's drums, also while a page of its piano is shown.
+    private(set) var drums: SongResult?
+    /// The song whose piano has been shown: there is nothing to write.
+    private(set) var pianoOf: String?
 
     /// `settle`: how long the sheet's width must hold before its pages are asked for.
     /// `makeCore` builds a core for the reader's languages: the app's own (`CoreClient.app`).
@@ -153,6 +159,8 @@ public final class AppModel {
         }
         core = next
         state = .empty
+        drums = nil
+        pianoOf = nil
         lastSeq = 0
         notice = nil
         update = nil
@@ -208,13 +216,32 @@ public final class AppModel {
     private func apply(_ event: Event) {
         switch event {
         case .state(let next):
+            remember(next)
             state = next
-            sheet.show(next.screen)
-            playback.show(next.screen)
+            sheet.show(next)
+            playback.show(next)
         case .recent(let rows): recent = rows
         case .notice(let next): notice = next
         case .update(let atStart, let result): updated(result, atStart: atStart)
         case .unknown: break
+        }
+    }
+
+    /// The open song's drums and whether its piano was shown; forgotten with the song.
+    private func remember(_ next: AppState) {
+        switch next.screen {
+        case .result(let result):
+            if next.instrument == .piano {
+                pianoOf = result.song
+            } else {
+                drums = result
+            }
+        case .exporting:
+            break
+        default:
+            guard next.openSong == nil else { return }
+            drums = nil
+            pianoOf = nil
         }
     }
 
@@ -236,14 +263,22 @@ public final class AppModel {
     public func cancel() { send(.cancel) }
     public func retry() { send(.retry) }
     public func close() { send(.close) }
-    /// "Download" on the welcome page, with the box "Check for updates at every start".
-    public func agree(checkUpdates: Bool) { send(.agree(checkUpdates: checkUpdates)) }
+    /// "Download" on the welcome page, with the box "Check for updates at every start"; the
+    /// piano's consent has no box.
+    public func agree(checkUpdates: Bool?) { send(.agree(checkUpdates: checkUpdates)) }
     /// "Not Now" on the welcome page (with the box), or "Later" after a failed download (none).
     public func notNow(checkUpdates: Bool? = nil) { send(.notNow(checkUpdates: checkUpdates)) }
     public func retrySetup() { send(.retrySetup) }
     public func forget(_ path: String) { send(.forgetRecent(path: path)) }
     public func exportMusicXML(to path: String) { send(.exportMusicXML(dest: path)) }
     public func exportDrumTrack(to path: String) { send(.exportDrumTrack(dest: path)) }
+    public func exportPianoTrack(to path: String) { send(.exportPianoTrack(dest: path)) }
+    /// The switch "Drums, Piano": the core shows the side, writes it or asks for its models.
+    /// Nothing for the side shown already.
+    public func show(_ wanted: Instrument) {
+        guard wanted != side else { return }
+        send(.showInstrument(wanted))
+    }
     public func removeModels(everything: Bool) { send(.removeModels(everything: everything)) }
     public func backUp(to path: String) { send(.backUp(dest: path)) }
     public func restore(from path: String) { send(.restore(src: path)) }
@@ -267,9 +302,39 @@ public final class AppModel {
         notice = nil
     }
 
+    private func send(_ command: Command) {
+        outbox?.yield(command)
+    }
+
+    private func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
+        guard let core else { return nil }
+        do {
+            return try await core.send(command).payload(type)
+        } catch {
+            refused(error)
+            return nil
+        }
+    }
+
+    /// A refused command says why (translated by the core); a stopped core shows its page.
+    private func refused(_ error: any Error) {
+        if case CoreClientError.refused(let reason) = error {
+            notice = Notice(text: reason.message, opens: nil)
+        }
+    }
+}
+
+// the questions that wait for their answer
+
+extension AppModel {
     /// What saving the drum track costs, for the alert before it starts.
-    public func drumTrackCost() async -> DrumTrackCost? {
-        await ask(.drumTrackCost, DrumTrackCost.self)
+    public func drumTrackCost() async -> TrackCost? {
+        await ask(.drumTrackCost, TrackCost.self)
+    }
+
+    /// What saving the piano track costs: usually nothing.
+    public func pianoTrackCost() async -> TrackCost? {
+        await ask(.pianoTrackCost, TrackCost.self)
     }
 
     /// The PDF's pages and title.
@@ -298,9 +363,11 @@ public final class AppModel {
     public func removalSizes() async -> RemovalSizes? {
         await ask(.removalSizes, RemovalSizes.self)
     }
+}
 
-    // Check for Updates…
+// Check for Updates…
 
+extension AppModel {
     /// Stickler › "Check for Updates…": the dialog opens at once and the core asks GitHub; its
     /// result arrives as an event. Also "Try Again".
     public func checkForUpdates() async {
@@ -329,26 +396,5 @@ public final class AppModel {
     public func setCheckUpdates(_ enabled: Bool) {
         checkUpdates = enabled
         send(.setCheckUpdates(enabled))
-    }
-
-    private func send(_ command: Command) {
-        outbox?.yield(command)
-    }
-
-    private func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
-        guard let core else { return nil }
-        do {
-            return try await core.send(command).payload(type)
-        } catch {
-            refused(error)
-            return nil
-        }
-    }
-
-    /// A refused command says why (translated by the core); a stopped core shows its page.
-    private func refused(_ error: any Error) {
-        if case CoreClientError.refused(let reason) = error {
-            notice = Notice(text: reason.message, opens: nil)
-        }
     }
 }

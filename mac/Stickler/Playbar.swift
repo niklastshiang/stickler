@@ -133,16 +133,9 @@ struct Playbar: View {
     /// the Volume button (owner, 2026-11-25).
     @ViewBuilder
     private func hear(segmented: Bool) -> some View {
-        let picker = Picker(
-            "What to Hear",
-            selection: Binding(get: { playback.hear }, set: { playback.setHear($0) })
-        ) {
-            Text("Song").tag(Hear.song)
-            Text("Hits").tag(Hear.hits)
-            Text("Both").tag(Hear.both)
-        }
-        .labelsHidden()
-        .fixedSize()
+        let picker = HearPicker(playback: playback)
+            .labelsHidden()
+            .fixedSize()
         if segmented {
             picker.pickerStyle(.segmented)
         } else {
@@ -169,7 +162,7 @@ struct PlaybackOverlay: View {
 }
 
 /// The volume popover (M10): the song's and the detected hits' slider, remembered by the core
-/// for every song.
+/// for every song. The piano's (M14) says what its notes sound like.
 struct VolumeSliders: View {
     let playback: PlaybackModel
 
@@ -185,13 +178,20 @@ struct VolumeSliders: View {
                 .accessibilityLabel(Text("Song"))
             }
             GridRow {
-                Text("Detected hits")
+                Text(LocalizedStringKey(ControlsMenu.volumeTitle(playback)))
                 Slider(
                     value: Binding(
                         get: { playback.hitsVolume }, set: { playback.setHitsVolume($0) }),
                     in: 0...1
                 )
-                .accessibilityLabel(Text("Detected hits"))
+                .accessibilityLabel(Text(LocalizedStringKey(ControlsMenu.volumeTitle(playback))))
+            }
+            if playback.side == .piano {
+                Text("The notes are plain tones, as loud and as long as they were played.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .gridCellColumns(2)
             }
         }
         .frame(width: 264)

@@ -106,7 +106,7 @@ final class LogicTests: XCTestCase {
         XCTAssertNil(Exports.result(model))
         Exports.musicXML(model)
         Exports.openWith(model)
-        await Exports.drumTrack(model)
+        await Exports.track(model)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(asking.offered.isEmpty && asking.opened.isEmpty)
         XCTAssertFalse(core.sent.contains { $0.name.hasPrefix("export") })
@@ -120,7 +120,8 @@ final class LogicTests: XCTestCase {
         let dest = temporary("drums.flac")
         asking.save = dest
         asking.goOn = true
-        await Exports.drumTrack(model)
+        await Exports.track(model)
+        XCTAssertEqual(asking.headings, ["Save the Drum Track?"])
         XCTAssertEqual(asking.costs, ["Takes about 8 minutes."])
         XCTAssertEqual(asking.offered, ["Eye of the Tiger (drums).flac"])
         XCTAssertEqual(asking.endings, [["flac", "wav"]], "what the app's ffmpeg writes")
@@ -131,7 +132,7 @@ final class LogicTests: XCTestCase {
         let (model, core) = try await model(replies: ["drum_track_cost": Self.cost])
         asking.save = temporary("drums.flac")
         asking.goOn = false
-        await Exports.drumTrack(model)
+        await Exports.track(model)
         XCTAssertTrue(asking.offered.isEmpty)
         XCTAssertFalse(core.sent.contains { $0.name == "export_drum_track" })
     }
@@ -387,7 +388,7 @@ extension LogicTests {
         await Exports.pdf(model)
         XCTAssertTrue(asking.offered.isEmpty && asking.opened.isEmpty)
         asking.goOn = true
-        await Exports.drumTrack(model)
+        await Exports.track(model)
         XCTAssertEqual(asking.offered, ["Silence (drums).flac"])
         try await until { core.sent.contains { $0.name == "export_drum_track" } }
         XCTAssertFalse(

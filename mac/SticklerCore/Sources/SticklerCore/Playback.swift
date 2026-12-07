@@ -1,41 +1,6 @@
 import Foundation
 import Observation
 
-/// Why the player paused by itself.
-public enum PlayerPause: Sendable {
-    /// The song played to its end.
-    case ended
-    /// The sound output changed (headphones unplugged, another device): paused, not lost.
-    case interrupted
-}
-
-/// What the player cannot do; its message is shown as the window's notice.
-public enum PlayerError: Error, Equatable {
-    /// The system cannot read the file's format: the core decodes a copy of a song
-    /// (`playable`); the message is shown when the copy cannot be read either.
-    case unreadable(message: String)
-    /// Anything else (no sound device, a broken file), said in words for the reader.
-    case failed(message: String)
-}
-
-/// What plays the sound (the app's AVAudioEngine, `ui/player.py` in GTK; a fake in tests):
-/// the song and the clicks together on one clock.
-@MainActor
-public protocol Playing: AnyObject {
-    /// Loads the song and, when there is one, the clicks; stopped at 0. Throws `PlayerError`.
-    func load(song: URL, clicks: URL?) throws
-    func play() throws
-    func pause()
-    func seek(to seconds: Double)
-    /// Where it is now, in seconds of the song.
-    var position: Double { get }
-    func setGains(_ gains: Gains)
-    /// Lets go of everything: nothing plays or holds the sound device any more.
-    func stop()
-    /// Told when it paused by itself.
-    var paused: (@MainActor (PlayerPause) -> Void)? { get set }
-}
-
 /// Playback (SPEC.md "Mac playback", scope 2; GTK's `ui/playbar.py`): the controls' state and
 /// what each control does. The core decides where a click or an arrow goes and how loud each
 /// source plays; this model asks it and drives the player.
@@ -52,7 +17,13 @@ public final class PlaybackModel {
     public private(set) var bars: [SongBar] = [] {
         didSet { follow() }
     }
-    public private(set) var hear = Hear.both
+    /// What is heard: the reader's choice, or the song alone while there are no notes.
+    public var hear: Hear { hasNotes ? chosen : .song }
+    /// The side of the song whose notes are heard (SPEC.md, module `piano-app`).
+    public private(set) var side = Instrument.drums
+    /// There is something to hear beside the song: not while the piano is being written, and
+    /// not when none was found.
+    public private(set) var hasNotes = true
     /// The volume sliders, 0 to 1 (remembered by the core for every song).
     public private(set) var songVolume = 0.7
     public private(set) var hitsVolume = 1.0
@@ -72,23 +43,26 @@ public final class PlaybackModel {
     /// bar does, so the sheet is not drawn again at every tick.
     public private(set) var marked: Int?
 
-    private let player: (any Playing)?
+    // not private: PlaybackCore.swift asks the core with them
+    let player: (any Playing)?
     private let tick: Duration
-    private let tell: @MainActor (Notice) -> Void
-    private var core: (any Core)?
-    private var song: String? {
+    let tell: @MainActor (Notice) -> Void
+    private(set) var core: (any Core)?
+    private(set) var song: String? {
         didSet { follow() }
     }
     private var clicks: String?
+    private var file: URL?  // what the player holds: the song, or the core's copy of it
+    private var chosen = Hear.both
     private var onScreen = false  // the result is shown, not an export's steps
-    private var loaded = false  // the player holds this song
+    private(set) var loaded = false  // the player holds this song
     private var atEnd = false  // played to the end: play starts again at 0
     private var starting = false  // a play waits for the core (a copy, the gains)
     private var called = false  // a second press called off a play that still waits
-    private var moves: Task<Void, Never>?  // the last `step` or `jump`, sent in order
-    private var gains: Gains?  // the core's newest answer
-    private var volumeRequest = 0  // older answers are dropped
-    private var volumes: Task<Void, Never>?  // the last `volumes` command, sent in order
+    var moves: Task<Void, Never>?  // the last `step` or `jump`, sent in order
+    var gains: Gains?  // the core's newest answer
+    var volumeRequest = 0  // older answers are dropped
+    var volumes: Task<Void, Never>?  // the last `volumes` command, sent in order
     private var ticking: Task<Void, Never>?
 
     /// `tick`: how often the position is read while playing (GTK: 50 ms). `tell` shows a
@@ -105,8 +79,8 @@ public final class PlaybackModel {
     /// A new core (or none): nothing plays; the stored volumes are read.
     func attach(_ next: (any Core)?) {
         core = next
-        forgetSong()
         gains = nil
+        forgetSong()
         guard let next else { return }
         let asked = volumeRequest
         Task {
@@ -119,29 +93,6 @@ public final class PlaybackModel {
             } catch {
                 refused(error)
             }
-        }
-    }
-
-    /// The core's new state: a new song starts stopped at 0; a correction of the same song
-    /// goes on with its new bars; an export pauses; any other screen stops playback.
-    func show(_ screen: Screen) {
-        switch screen {
-        case .result(let result):
-            if result.song != song {
-                forgetSong()
-                song = result.song
-                clicks = result.clicks
-            }
-            onScreen = true
-            bars = result.bars
-            length = result.seconds
-        case .exporting:
-            onScreen = false
-            if playing {
-                pause()
-            }
-        default:
-            forgetSong()
         }
     }
 
@@ -189,7 +140,8 @@ public final class PlaybackModel {
     }
 
     public func setHear(_ next: Hear) {
-        hear = next
+        guard hasNotes else { return }  // only the song can be heard
+        chosen = next
         changeVolumes(song: nil, hits: nil)
     }
 
@@ -205,7 +157,7 @@ public final class PlaybackModel {
 
     // the player
 
-    private var now: Double { loaded ? (player?.position ?? position) : position }
+    var now: Double { loaded ? (player?.position ?? position) : position }
 
     private func start() async {
         guard let player, let song, !starting else { return }
@@ -238,15 +190,16 @@ public final class PlaybackModel {
     /// Loads the song, or the core's copy when the system cannot read it; false when neither
     /// plays (the reader is told why).
     private func load(_ song: String, into player: any Playing) async -> Bool {
-        let clicks = self.clicks.map { URL(fileURLWithPath: $0) }
+        var held = URL(fileURLWithPath: song)
         do {
-            try player.load(song: URL(fileURLWithPath: song), clicks: clicks)
+            try player.load(song: held, clicks: notes)
         } catch PlayerError.unreadable {
             guard let core else { return false }
             do {
                 let copy = try await core.send(.playable).payload(Playable.self)
                 guard song == self.song else { return false }
-                try player.load(song: URL(fileURLWithPath: copy.path), clicks: clicks)
+                held = URL(fileURLWithPath: copy.path)
+                try player.load(song: held, clicks: notes)  // the other side's, if it changed
             } catch {
                 failed(error)
                 return false
@@ -256,11 +209,15 @@ public final class PlaybackModel {
             return false
         }
         loaded = true
+        file = held
         if let gains {
             player.setGains(gains)
         }
         return true
     }
+
+    /// The shown side's notes as sound: the drums' clicks, the piano's tones.
+    private var notes: URL? { clicks.map { URL(fileURLWithPath: $0) } }
 
     private func pause() {
         player?.pause()
@@ -289,6 +246,9 @@ public final class PlaybackModel {
         atEnd = false
         song = nil
         clicks = nil
+        file = nil
+        side = .drums
+        setNotes(true)
         onScreen = false
         position = 0
         length = 0
@@ -320,76 +280,90 @@ public final class PlaybackModel {
     }
 }
 
-// the core
+// what is shown
 
 extension PlaybackModel {
-    private func step(by count: Int) {
-        guard canStep else { return }
-        ask { .step(from: $0, count: count) }
-    }
-
-    /// Asks the core where to go from the position and goes there, unless the song changed
-    /// meanwhile. The questions go out one after another, each from where the one before
-    /// went, so two quick presses of → go two bars on.
-    private func ask(_ question: @escaping @MainActor (Double) -> Command) {
-        guard let core, let asked = song else { return }
-        let before = moves
-        moves = Task {
-            await before?.value
-            guard asked == song else { return }
-            do {
-                let reply = try await core.send(question(now)).payload(Seconds.self)
-                guard asked == song, let seconds = reply.seconds else { return }
-                seek(to: seconds)
-            } catch {
-                refused(error)
+    /// The core's new state: a new song starts stopped at 0; a correction of the same song goes
+    /// on with its new bars, its other side with that side's notes, and a page of its piano with
+    /// the song alone; an export pauses; any other screen stops playback. The piano's sheets
+    /// (its consent, a failed download) lie over the drums and change nothing.
+    func show(_ state: AppState) {
+        switch (state.screen, state.openSong) {
+        case (.result(let result), _):
+            let found = state.instrument == .drums || result.empty == nil
+            showSong(result.song, side: state.instrument, clicks: result.clicks, notes: found)
+            bars = result.bars
+            length = result.seconds
+        case (.analysing(let page), let open?):
+            showPage(page.song, open)
+        case (.settingUp(let page), let open?):
+            showPage(page.song ?? song, open)
+        case (.failed(let page), let open?):
+            showPage(page.song, open)
+        case (_, _?):
+            break
+        case (.exporting, nil):
+            onScreen = false
+            if playing {
+                pause()
             }
-        }
-    }
-
-    /// Remembers the volumes given and plays at the gains the core answers. The commands go
-    /// out one after another in the reader's order, so the core keeps the newest slider value;
-    /// an answer that a newer change overtook is dropped.
-    @discardableResult
-    private func changeVolumes(song: Double?, hits: Double?) -> Task<Void, Never> {
-        volumeRequest += 1
-        let mine = volumeRequest
-        let before = volumes
-        let next = Task {
-            await before?.value
-            await applyVolumes(song: song, hits: hits, request: mine)
-        }
-        volumes = next
-        return next
-    }
-
-    private func applyVolumes(song: Double?, hits: Double?, request mine: Int) async {
-        guard let core else { return }
-        do {
-            let reply = try await core.send(.volumes(hear: hear, song: song, hits: hits))
-                .payload(Gains.self)
-            guard mine == volumeRequest, core === self.core else { return }
-            gains = reply
-            if loaded {
-                player?.setGains(reply)
-            }
-        } catch {
-            refused(error)
-        }
-    }
-
-    private func refused(_ error: any Error) {
-        if case CoreClientError.refused(let reason) = error {
-            tell(Notice(text: reason.message, opens: nil))
-        }
-    }
-
-    private func failed(_ error: any Error) {
-        switch error {
-        case PlayerError.failed(let message), PlayerError.unreadable(let message):
-            tell(Notice(text: message, opens: nil))
         default:
-            refused(error)
+            forgetSong()
+        }
+    }
+
+    /// A page in place of the piano's sheet: the song plays alone, without bars.
+    private func showPage(_ path: String?, _ open: OpenSong) {
+        guard let path else { return }
+        showSong(path, side: .piano, clicks: nil, notes: false)
+        bars = []
+        length = open.seconds
+    }
+
+    private func showSong(
+        _ path: String, side shown: Instrument, clicks next: String?, notes: Bool
+    ) {
+        if path != song {
+            forgetSong()
+            song = path
+        }
+        onScreen = true
+        side = shown
+        setNotes(notes)
+        if next != clicks {
+            clicks = next
+            loadAgain()
+        }
+    }
+
+    private func setNotes(_ found: Bool) {
+        let before = hear
+        hasNotes = found
+        if hear != before, gains != nil {
+            changeVolumes(song: nil, hits: nil)
+        }
+    }
+
+    /// Other notes for the song the player holds: it goes on where it was.
+    private func loadAgain() {
+        guard loaded, let player, let file else { return }  // the next play loads them
+        let place = now
+        do {
+            try player.load(song: file, clicks: notes)
+            if let gains {
+                player.setGains(gains)
+            }
+            player.seek(to: place)
+            if playing {
+                try player.play()
+            }
+            position = now
+        } catch {
+            loaded = false  // the next play tries again
+            playing = false
+            stopTicking()
+            position = place
+            failed(error)
         }
     }
 }

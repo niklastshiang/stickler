@@ -1,7 +1,33 @@
 import SticklerCore
 import SwiftUI
 
-/// Design screen M5: what runs, step by step, with Cancel (an analysis, a drum track).
+/// What stands over the steps, as keys of the String Catalog: the drums' (M5) or the piano's
+/// (M16), which says that the drums stay in reach.
+struct StepsWords: Equatable {
+    let title: String
+    let text: String?
+
+    static func analysing(_ side: Instrument) -> StepsWords {
+        side == .piano
+            ? StepsWords(
+                title: "Writing the Piano Part",
+                text: "You can go on with the drums. Stickler tells you when the piano is ready.")
+            : StepsWords(title: "Writing the Drum Part", text: "Takes about 15 seconds")
+    }
+
+    static let pianoDownload = StepsWords(
+        title: "Downloading the Models",
+        text: "You can go on with the drums. If this is interrupted, Stickler picks up where it "
+            + "stopped the next time you switch to the piano.")
+
+    static func exporting(_ side: Instrument) -> StepsWords {
+        StepsWords(
+            title: side == .piano ? "Saving the Piano Track" : "Saving the Drum Track", text: nil)
+    }
+}
+
+/// Design screens M5 and M16: what runs, step by step, with Cancel (an analysis, a download, a
+/// drum or piano track).
 struct StepsPage: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey?
@@ -17,6 +43,8 @@ struct StepsPage: View {
                 if let subtitle {
                     Text(subtitle)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 460)
                 }
             }
             GroupBox {
@@ -111,6 +139,7 @@ struct FailurePage: View {
 
 /// Design screen M12: a sheet without notes says why in its place (SPEC.md "Say why a sheet is
 /// empty"), with the core's texts; the song still plays under it. Centred above the controls.
+/// A song without drums offers its piano (M18).
 struct EmptySheetPage: View {
     let model: AppModel
     let empty: EmptySheet
@@ -125,9 +154,16 @@ struct EmptySheetPage: View {
         } description: {
             Text(verbatim: empty.description)
         } actions: {
-            Button("Open Another Song…") { Panels.openSong(model) }
-                .controlSize(.large)
-                .disabled(!model.state.can.open)
+            HStack(spacing: 12) {
+                Button("Open Another Song…") { Panels.openSong(model) }
+                    .controlSize(.large)
+                    .disabled(!model.state.can.open)
+                if model.offersPiano {
+                    Button("Write the Piano") { model.show(.piano) }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                }
+            }
         }
         .padding(.bottom, model.playback.canPlay ? Playbar.room : 0)
     }

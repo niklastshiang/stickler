@@ -15,6 +15,9 @@ public enum Command: Equatable, Sendable {
     case exportMusicXML(dest: String)
     case drumTrackCost
     case exportDrumTrack(dest: String)
+    case showInstrument(Instrument)
+    case pianoTrackCost
+    case exportPianoTrack(dest: String)
     case forgetRecent(path: String)
     case settings
     case setZoom(Double)
@@ -55,6 +58,9 @@ public enum Command: Equatable, Sendable {
         case .exportMusicXML: "export_musicxml"
         case .drumTrackCost: "drum_track_cost"
         case .exportDrumTrack: "export_drum_track"
+        case .showInstrument: "show_instrument"
+        case .pianoTrackCost: "piano_track_cost"
+        case .exportPianoTrack: "export_piano_track"
         case .forgetRecent: "forget_recent"
         case .settings: "settings"
         case .setZoom: "set_zoom"
@@ -114,7 +120,7 @@ private struct CommandWire: Encodable {
         case beatsPerBar = "beats_per_bar", beatsPerBarBy = "beats_per_bar_by"
         case firstOne = "first_one", firstOneBy = "first_one_by"
         case dividedIn = "divided_in"
-        case style
+        case style, instrument
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -124,7 +130,8 @@ private struct CommandWire: Encodable {
         switch command {
         case .open(let path), .forgetRecent(let path):
             try container.encode(path, forKey: .path)
-        case .exportMusicXML(let dest), .exportDrumTrack(let dest), .backUp(let dest):
+        case .exportMusicXML(let dest), .exportDrumTrack(let dest), .exportPianoTrack(let dest),
+            .backUp(let dest):
             try container.encode(dest, forKey: .dest)
         case .pages(let width, let zoom):
             try container.encode(width, forKey: .width)
@@ -137,8 +144,8 @@ private struct CommandWire: Encodable {
             try container.encode(src, forKey: .src)
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
-        case .agree, .notNow, .setCheckUpdates, .setNotationStyle, .jump, .step, .volumes,
-            .correct:
+        case .agree, .notNow, .setCheckUpdates, .setNotationStyle, .showInstrument, .jump, .step,
+            .volumes, .correct:
             try encodeChoices(command, into: &container)
         default:
             break
@@ -156,6 +163,8 @@ private struct CommandWire: Encodable {
             try box.encode(enabled, forKey: .enabled)
         case .setNotationStyle(let style):
             try box.encode(style, forKey: .style)
+        case .showInstrument(let side):
+            try box.encode(side, forKey: .instrument)
         case .jump(let bar, let from):
             try box.encode(bar, forKey: .bar)
             try box.encode(from, forKey: .from)
