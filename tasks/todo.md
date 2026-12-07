@@ -2140,7 +2140,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [ ] **Owner: a rendering of "Unfaithful" from MuseScore** (audio export of the reference MIDI, as for the other two), for task 294; without it the set has two songs.
 - [x] **Task 295: `rwc_piano`** (S): first whether the eight songs' MIDI keeps the piano in its own track; `fetch` (archive with MD5, MIDI at a pinned commit), `onset` at 50 and 100 ms, `config/piano_rwc.yaml` (2026-12-07: all eight songs have one; `fetch` run for real).
 - [x] **Task 296: the notes as written, and the report** (M): `@grid` for the piano on Beat This!'s beats (`fill_gaps`, `place`); the report's piano sections (note F1, registers, the mean and the weakest song, RWC apart) (2026-12-07; figures come with task 297).
-- [ ] **Task 297: the runs and the figures** (S): one night on the Bluefin laptop; `docs/piano/benchmark.md`, the result and the decision rule's answer in SPEC.md.
+- [ ] **Task 297: the runs and the figures** (S): one night on the Bluefin laptop; `docs/piano/benchmark.md`, the result and the decision rule's answer in SPEC.md. A trial of three songs (2026-12-07, Windows PC in WSL, the models Transkun and Beat This! only, to see that everything runs, not a result): on the clean piano a note F1 of 0.977 (Track01878 and Track01925, acoustic) and 0.850 (Track01880, electric), as written 0.974 and 0.841, time offset 2 ms. `roformer_piano` has not run in the benchmark yet.
 
 ## Phase 46: Mutation and property testing of the core (owner, 2026-12-04/05; ADR 0009)
 

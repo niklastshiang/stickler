@@ -50,14 +50,57 @@
       }
     },
     "2026-12-01": {
-      "active_minutes": 59,
+      "active_minutes": 60,
       "models": {
         "claude-opus-5-5": {
-          "responses": 86,
-          "input": 190,
-          "output": 47239,
-          "cache_read": 12067662,
-          "cache_write": 434495
+          "responses": 87,
+          "input": 192,
+          "output": 48073,
+          "cache_read": 12270412,
+          "cache_write": 436861
+        }
+      }
+    },
+    "2026-12-02": {
+      "active_minutes": 2,
+      "models": {
+        "claude-opus-5-5": {
+          "responses": 7,
+          "input": 16,
+          "output": 2514,
+          "cache_read": 481401,
+          "cache_write": 30009
+        }
+      }
+    },
+    "2026-12-03": {
+      "active_minutes": 8,
+      "models": {
+        "claude-opus-5-5": {
+          "responses": 19,
+          "input": 40,
+          "output": 7738,
+          "cache_read": 1691540,
+          "cache_write": 56308
+        }
+      }
+    },
+    "2026-12-07": {
+      "active_minutes": 172,
+      "models": {
+        "claude-haiku-5-5": {
+          "responses": 15,
+          "input": 34,
+          "output": 22086,
+          "cache_read": 454902,
+          "cache_write": 214745
+        },
+        "claude-opus-5-5": {
+          "responses": 108,
+          "input": 236,
+          "output": 210751,
+          "cache_read": 23498359,
+          "cache_write": 786404
         }
       }
     }
