@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/overview.gif" width="800" alt="Animation: Stickler opens a song, works through detecting the hits, finding the beat and writing the notes, then shows the drum sheet music with the sounding bar marked in blue as the song plays" />
+  <img src="docs/screenshots/overview.gif" width="800" alt="Animation: Stickler opens a song, works through detecting the hits, finding the beat and writing the notes, then shows the drum sheet music with the sounding bar marked in blue as the song plays, switches to the piano and follows its sheet too" />
 </p>
 
 <p align="center">
@@ -69,14 +69,15 @@ Stickler only uses open-source models from actively maintained projects.
 ## `> THE APP`
 
 <p align="center">
-  <img src="docs/screenshots/sheet.png" width="270" alt="The sheet music, the sounding bar marked during playback" />
-  <img src="docs/screenshots/corrections.png" width="270" alt="The corrections sidebar: tempo half or double, beats per bar, the first beat, simplify, repeat signs" />
-  <img src="docs/screenshots/dark.png" width="270" alt="The sheet music in the dark style" />
+  <img src="docs/screenshots/sheet.png" width="400" alt="The drum sheet music, the sounding bar marked during playback" />
+  <img src="docs/screenshots/piano.png" width="400" alt="The piano part of the same song on two staves" />
+  <img src="docs/screenshots/corrections.png" width="400" alt="The corrections sidebar: tempo half or double, beats per bar, the first beat, simplify, repeat signs" />
+  <img src="docs/screenshots/dark.png" width="400" alt="The sheet music in the dark style" />
 </p>
 
-<p align="center"><sub><b>Play along</b>: the bar that sounds is marked &nbsp;·&nbsp; <b>Correct</b>: tempo, meter and the first beat, without analysing again &nbsp;·&nbsp; <b>Dark</b>: follows the system</sub></p>
+<p align="center"><sub><b>Play along</b>: the bar that sounds is marked &nbsp;·&nbsp; <b>Switch</b>: the piano of the same song &nbsp;·&nbsp; <b>Correct</b>: tempo, meter and the first beat, without analysing again &nbsp;·&nbsp; <b>Dark</b>: follows the system</sub></p>
 
-<p align="center"><sub>The song is "Eyesplit" by Shane Ivers (<a href="https://www.silvermansound.com">silvermansound.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the notes are Stickler's transcription of its drums.</sub></p>
+<p align="center"><sub>The song is "Reach The Top" by Shane Ivers (<a href="https://www.silvermansound.com">silvermansound.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the notes are Stickler's transcription of its drums and its piano. The animation leaves out the piano's wait, about 10 minutes.</sub></p>
 
 **How it goes**
 

@@ -3186,8 +3186,12 @@ later needs no new layout.
 8. **Plain words** (owner, 2026-12-08): the texts must not sound like an AI's. No slogans, no lists of three
    for their sound, no "X, not Y"; the owner's own texts stay as they are.
 
-**Open:** the video and the app's screenshots still show "Eyesplit" and only drums. New ones need the
-app with the switch "Drums | Piano" on each system.
+9. **The video and the Linux app's pictures** show "Reach The Top", first its drums, then its piano
+   (owner, 2026-12-08: "passt"), with a picture of the piano's sheet. `scripts/demo.py` takes the piano's
+   results from the cache, so its 10 minutes are not seen; the caption says that the waits are shortened.
+
+**Open:** the Mac's and Windows' pictures still show "Eyesplit" and only drums. New ones need the app with
+the switch "Drums | Piano" on these systems.
 
 ## Release 9: `.deb` and `.rpm`
 

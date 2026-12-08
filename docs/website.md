@@ -26,20 +26,23 @@ own page instead of `404.html`. GitHub Pages does both.
   the setup texts (`src/stickler_app/setup.py`), times from `docs/requirements.md`.
 - **No script but `site/site.js`**, nothing from other servers, no inline styles: the Content
   Security Policy in every page allows only the site itself. The tests check it.
-- **Pictures and video** come from the app, recorded with "Eyesplit" by Shane Ivers (CC BY 4.0,
-  the free MP3 from [silvermansound.com](https://www.silvermansound.com/free-music/eyesplit), in
-  `data/own/eyesplit/`, not in git), once light and once dark. The light run also writes the
-  README's `docs/screenshots/overview.gif`:
+- **Pictures and video** come from the app, recorded with "Reach The Top" by Shane Ivers (CC BY 4.0,
+  the free MP3 from [silvermansound.com](https://www.silvermansound.com/free-music/reach-the-top), in
+  `data/own/reach-the-top/`, not in git), once light and once dark: the drums, then the piano. The
+  piano's results are made first (about 10 minutes), so the recording shows no wait for them. The
+  light run also writes the README's `docs/screenshots/overview.gif`:
 
   ```bash
-  scripts/gtk.sh demo data/own/eyesplit/Eyesplit.mp3 --video site/images --stills site/images
-  scripts/gtk.sh demo data/own/eyesplit/Eyesplit.mp3 --dark --no-gif --video site/images --stills site/images
+  song="data/own/reach-the-top/Reach The Top.mp3"
+  uv run stickler piano "$song" --out data/own/reach-the-top
+  scripts/gtk.sh demo "$song" --video site/images --stills site/images --piano cache --start 35.3
+  scripts/gtk.sh demo "$song" --dark --no-gif --video site/images --stills site/images --piano cache --start 35.3
   ```
 
   The README's and AppStream's stills and the share picture are taken from those:
 
   ```bash
-  cp site/images/sheet.png site/images/corrections.png docs/screenshots/
+  cp site/images/sheet.png site/images/piano.png site/images/corrections.png docs/screenshots/
   cp site/images/sheet-dark.png docs/screenshots/dark.png
   magick site/images/sheet.png -resize 1200x -crop 1200x630+0+0 +repage -strip site/images/share.png
   ```

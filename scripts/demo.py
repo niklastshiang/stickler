@@ -9,6 +9,11 @@ plays faster than it ran. Playback is shown by stepping the position, not by pla
 For the website (SPEC.md "Website"): `--dark` records the app's dark style, `--video DIR` writes
 the overview as a muted MP4, `--stills DIR` the sheet with a marked bar and the corrections
 sidebar as PNG and WebP, `--no-gif` leaves the README's GIF alone. Dark files end in `-dark`.
+
+`--piano CACHE` switches to the piano after the drums and follows its sheet too. Its separation
+takes about ten minutes, so its results come from that cache (`stickler piano` fills the
+checkout's) and the recording shows no wait. `--start` is the second of the song from which the
+sheets are followed.
 """
 
 from __future__ import annotations
@@ -36,6 +41,8 @@ class Options(NamedTuple):
     dark: bool
     video: Path | None
     stills: Path | None
+    piano: Path | None
+    start: float
 
 
 class Names(NamedTuple):
@@ -45,6 +52,7 @@ class Names(NamedTuple):
     empty: str
     analysing: str
     narrow: str
+    piano: str
 
 
 def parse(argv: list[str]) -> Options:
@@ -55,6 +63,8 @@ def parse(argv: list[str]) -> Options:
     parser.add_argument("--dark", action="store_true", help="the app's dark style")
     parser.add_argument("--video", type=Path, help="write the overview as MP4 into this folder")
     parser.add_argument("--stills", type=Path, help="write the sheet and corrections here")
+    parser.add_argument("--piano", type=Path, help="then the piano, its results from this cache")
+    parser.add_argument("--start", type=float, default=0.0, help="follow the song from here (s)")
     args = parser.parse_args(argv)
     return Options(
         song=args.song.resolve(),
@@ -62,6 +72,8 @@ def parse(argv: list[str]) -> Options:
         dark=args.dark,
         video=args.video,
         stills=args.stills,
+        piano=args.piano,
+        start=args.start,
     )
 
 
@@ -150,11 +162,44 @@ class Recorder:
             self.frame()
 
 
+def take_along(files: list[Path], cache: Path, private: Path) -> None:
+    """Copies the results these files belong to from `cache` into the recording's own."""
+    for file in files:
+        shutil.copytree(file.parent, private / file.parent.relative_to(cache))
+
+
+def _follow(window, rec: Recorder, start: float) -> None:
+    for k in range(round(6 * FPS)):  # 12 s of the song in 6 s
+        window.playbar.seek(start + k * 2 / FPS)
+        _pump(1 / FPS)
+        rec.frame()
+    rec.hold(1.0)
+
+
+def _show_piano(window, rec: Recorder) -> None:
+    from stickler_app import session
+
+    window.show_instrument("piano")
+    started = time.monotonic()
+    while not (isinstance(window.state, session.Result) and window.state.instrument == "piano"):
+        if time.monotonic() - started > 120:
+            sys.exit(f"no piano after 2 minutes (state: {type(window.state).__name__})")
+        _pump(1 / FPS)
+        rec.frame()
+    rec.hold(1.5)
+
+
 def record(options: Options) -> None:
-    from stickler_app import i18n, session
+    from stickler import api
+    from stickler_app import i18n, paths, session
     from stickler_gtk.ui import menu
     from stickler_gtk.ui.window import Window
 
+    if options.piano is not None:
+        heard = api.transcribe_piano(
+            options.song, cache_dir=options.piano, adapters_root=paths.adapters_root()
+        )
+        take_along([heard.stem, heard.midi], options.piano, paths.results_cache())
     i18n.setup()  # the language gtk.sh sets: English, or STICKLER_DEMO_LANGUAGE
     menu.apply_appearance("dark" if options.dark else "light")
     window = Window()
@@ -182,11 +227,10 @@ def record(options: Options) -> None:
                 analysing = True
             rec.frame()
         rec.hold(1.5)  # the sheet music
-        for k in range(round(6 * FPS)):  # 12 s of the song in 6 s
-            window.playbar.seek(k * 2 / FPS)
-            _pump(1 / FPS)
-            rec.frame()
-        rec.hold(1.0)
+        _follow(window, rec, options.start)
+        if options.piano is not None:
+            _show_piano(window, rec)
+            _follow(window, rec, options.start)
         if options.gif is not None:
             _gif(Path(tmp), options.gif)
         if options.video is not None:
@@ -194,7 +238,11 @@ def record(options: Options) -> None:
             for kind in ("webm", "mp4"):
                 _run(video_command(Path(tmp), options.video / f"{named.overview}.{kind}"))
         if stills is not None:
-            window.playbar.seek(STILL_AT)  # marks the bar under it
+            window.playbar.seek(options.start + STILL_AT)  # marks the bar under it
+            if options.piano is not None:
+                _pump(0.5)
+                rec.still(stills / f"{named.piano}.png")
+                window.show_instrument("drums")
             _pump(0.5)
             rec.still(stills / f"{named.sheet}.png")
             window.set_corrections_open(True)
@@ -218,8 +266,11 @@ def _gif(frames: Path, out: Path) -> None:
         sys.exit("ffmpeg is needed to make the GIF")
     out.parent.mkdir(parents=True, exist_ok=True)
     graph = (
-        f"scale={WIDTH}:-1:flags=lanczos,split[a][b];"
-        "[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4"
+        # the window's clear corners on white: with clear pixels every frame is stored whole
+        "split[w][c];[w]drawbox=color=white:t=fill:replace=1[w];[w][c]overlay=format=rgb,"
+        f"format=rgb24,scale={WIDTH}:-1:flags=lanczos,split[a][b];"
+        "[a]palettegen=max_colors=64:stats_mode=diff[p];"
+        "[b][p]paletteuse=dither=none:diff_mode=rectangle"
     )
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS)]

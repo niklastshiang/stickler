@@ -30,7 +30,7 @@ def test_the_website_takes_the_dark_style_a_video_and_stills_without_a_gif(tmp_p
 
 
 def test_each_scheme_has_its_own_file_names(tmp_path):
-    light = ("overview", "sheet", "corrections", "empty", "analysing", "narrow")
+    light = ("overview", "sheet", "corrections", "empty", "analysing", "narrow", "piano")
     assert demo.names(dark=False) == demo.Names(*light)
     assert demo.names(dark=True) == demo.Names(*(name + "-dark" for name in light))
 
@@ -56,3 +56,24 @@ def test_the_video_is_also_av1_for_browsers_without_h264(tmp_path):
     for part in ("-c:v libsvtav1", "-pix_fmt yuv420p", "-an"):
         assert part in joined
     assert joined.endswith("overview.webm")
+
+
+def test_the_piano_follows_when_its_results_are_given(tmp_path):
+    assert demo.parse(["song.mp3"]).piano is None  # its separation alone takes ten minutes
+    assert demo.parse(["song.mp3"]).start == 0.0
+    options = demo.parse(["song.mp3", "--piano", str(tmp_path), "--start", "35.3"])
+    assert options.piano == tmp_path and options.start == 35.3
+
+
+def test_only_the_pianos_results_are_taken_along(tmp_path):
+    """The drums and the beat are analysed in the recording, so theirs stay behind."""
+    cache, private = tmp_path / "cache", tmp_path / "private"
+    files = [cache / "roformer_piano" / "a1" / "piano.wav", cache / "transkun" / "b2" / "notes.mid"]
+    for file in [*files, cache / "adtof" / "c3" / "hits.mid"]:
+        file.parent.mkdir(parents=True)
+        file.write_text(file.name)
+        (file.parent / "meta.json").write_text("{}")
+    demo.take_along(files, cache, private)
+    assert sorted(p.name for p in private.iterdir()) == ["roformer_piano", "transkun"]
+    assert (private / "transkun" / "b2" / "notes.mid").read_text() == "notes.mid"
+    assert (private / "roformer_piano" / "a1" / "meta.json").exists()
