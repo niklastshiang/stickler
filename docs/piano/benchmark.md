@@ -101,6 +101,28 @@ In "Everlong", "Highway to Hell" and "Back in Black", 12 minutes together, the a
 note (`config/piano_none.yaml`). Other songs give more: "Believer" 24 notes, nearly all shorter than
 0.1 s. Below 10 notes per minute the apps therefore say "No Piano Found".
 
+## Real recordings: agreement with a transcription
+
+Eight songs of RWC Popular with a piano played live (`config/piano_rwc.yaml`, run on 8 December 2026).
+Their MIDI is itself a transcription, aligned to the recording, so these figures say **how far two
+transcriptions agree, not how accurate the piano is**. The alignment's accuracy is not known, so the
+start may lie within 50 or 100 ms. There are no stems, so there is no figure for the piano alone.
+
+| Pipeline | Songs | Within 50 ms | Within 100 ms | Weakest song (50 ms) |
+|---|---:|---:|---:|---|
+| with drums: **the app** | 3 | 0.691 | 0.706 | 0.504 RWC_P070 |
+| with drums: the whole mix + Transkun | 3 | 0.556 | 0.567 | 0.396 RWC_P070 |
+| without drums: **the app** | 5 | 0.668 | 0.719 | 0.617 RWC_P075 |
+| without drums: the whole mix + Transkun | 5 | 0.642 | 0.685 | 0.613 RWC_P075 |
+
+The app's songs, within 50 ms: P051 0.655, P066 0.965, P070 0.504, P071 0.675, P072 0.671, P073 0.678,
+P075 0.617, P077 0.682.
+
+- **The separation helps on real recordings too**, most where drums play (0.556 to 0.691).
+- **One song agrees almost completely** (P066, 0.965), so the app can write a real band recording well.
+  In the other seven about a third of the notes or more differ. Whether the app or the reference is
+  wrong there, these figures cannot tell.
+
 ## As written on the sheet
 
 The sheet puts each note on a grid made of the song's beats, which Beat This! finds in the mix. Scored
@@ -144,13 +166,11 @@ step took was 4.1 GB. A newer laptop is faster: there it is about 10 minutes
 
 ## What the figures do not say
 
-- **They are no figures for real recordings.** Slakh is synthesized and mono, and its instruments
+- **They are no accuracy on real recordings**; for those there is only the agreement above. Slakh is synthesized and mono, and its instruments
   have a similar loudness; a real mix has a stereo image and a mixer's hand.
 - What BS-RoFormer's checkpoint was trained on is unknown (ADR 0004), so it may have seen Slakh.
 - The apps' sheet is simplified by default, which the figure "as written" leaves out; that costs up to
   another 0.02, measured on the references.
-- **Not measured yet**, although specified: how far eight real recordings agree with their
-  transcriptions (`rwc_piano`).
 
 ## Song by song
 
