@@ -7,8 +7,11 @@ V2 or ByteDance for the notes. On two mixes with an exact reference (a rendered 
 song without piano) they give note F1; on three own songs with a real piano, the time and how
 far the pipelines agree. Every stage runs alone on the CPU, one after another, and is timed.
 
-The separators run in the drum adapters' environments (`adapters/separators/*/.venv`), the
-transcribers in `scripts/piano_measure/{transkun,bytedance}/.venv` (`uv sync` there first).
+The separators run in the drum adapters' environments (`adapters/separators/*/.venv`), Transkun
+in its adapter's (`stickler setup --adapter transkun`), ByteDance in
+`scripts/piano_measure/bytedance/.venv` (`uv sync` there first). The figures of 2026-12-05 came
+from Transkun's own command in an environment of its own, removed on 2026-12-08: it needed
+setuptools < 81, which has open advisories. The adapter does the same as that command.
 Input lies in `data/piano-measure/input/` (not in the repository):
 
     <name>.mix.wav, <name>.ref.mid, <name>.clean.mp3   for an exact mix
@@ -214,8 +217,12 @@ def separate(separator: str, audio: Path, out: Path, overlap: int | None = None)
 
 def transcribe(transcriber: str, audio: Path, out: Path) -> float:
     if transcriber == "transkun":
-        transkun = HERE / "transkun" / ".venv" / "bin" / "transkun"
-        return _timed([str(transkun), str(audio), str(out), "--device", "cpu"])
+        home = ROOT / "adapters" / "transcribers" / "transkun"
+        with tempfile.TemporaryDirectory() as tmp:
+            command = [_python(home), str(home / "run.py"), "--in", str(audio), "--out", tmp]
+            took = _timed([*command, "--device", "cpu"])
+            shutil.move(Path(tmp) / "piano.mid", out)
+        return took
     checkpoint = CACHE / "bytedance" / "note_F1=0.9677_pedal_F1=0.9186.pth"
     script = HERE / "bytedance" / "transcribe.py"
     command = [_python(HERE / "bytedance"), str(script), str(checkpoint), str(audio), str(out)]
