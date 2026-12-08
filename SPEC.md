@@ -3191,7 +3191,7 @@ later needs no new layout.
    results from the cache, so its 10 minutes are not seen; the caption says that the waits are shortened.
 
 10. **The Mac app's pictures** show the same song and the same moment (0:43) as the Linux app's, the drums'
-    sheet and, as a fourth picture, the piano's. The `mac` workflow draws them as before ("Change
+    sheet and, as a fourth picture, the piano's (owner, 2026-12-08: "Bilder passen"). The `mac` workflow draws them as before ("Change
     2026-11-25", point 3) from one pair of fixtures per side, `site_<side>_pages.json` and
     `site_<side>_result.json`; the recent songs are the website's.
 

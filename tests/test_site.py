@@ -501,7 +501,7 @@ def test_a_look_around_shows_one_row_of_pictures_per_system(folder, tmp_path):
     assert [r.get("data-system") for r in rows] == ["mac", "linux", "windows"]
     assert all(r.get("role") == "region" and r.get("aria-label") for r in rows)
     expected = {
-        "mac": ["mac-empty", "mac-analysing", "mac-sheet"],
+        "mac": ["mac-empty", "mac-analysing", "mac-sheet", "mac-piano"],
         "windows": ["win-empty", "win-analysing", "win-sheet", "win-corrections"],
     }
     for system, names in expected.items():
