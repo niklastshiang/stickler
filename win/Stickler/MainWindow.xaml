@@ -160,14 +160,17 @@
 
             <!-- W5: the steps of an analysis or a track; W16: the piano's, with what goes on meanwhile -->
             <ScrollViewer x:Name="StepsPage" Visibility="Collapsed">
-                <StackPanel MaxWidth="560" Margin="24,48,24,24" Spacing="16" VerticalAlignment="Top">
-                    <StackPanel x:Name="StepsIntro" Spacing="4" Visibility="Collapsed">
-                        <TextBlock x:Name="StepsTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="StepsText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <!-- the Grid fills the view: a ScrollViewer does not centre what has a MaxWidth -->
+                <Grid>
+                    <StackPanel MaxWidth="560" Margin="24,48,24,24" Spacing="16" VerticalAlignment="Top">
+                        <StackPanel x:Name="StepsIntro" Spacing="4" Visibility="Collapsed">
+                            <TextBlock x:Name="StepsTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="StepsText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel x:Name="StepRows" Spacing="12" />
+                        <Button x:Name="CancelButton" Click="OnCancel" HorizontalAlignment="Right" />
                     </StackPanel>
-                    <StackPanel x:Name="StepRows" Spacing="12" />
-                    <Button x:Name="CancelButton" Click="OnCancel" HorizontalAlignment="Right" />
-                </StackPanel>
+                </Grid>
             </ScrollViewer>
 
             <!-- what went wrong with a song -->
