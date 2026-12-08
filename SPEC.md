@@ -2721,7 +2721,8 @@ the Mac App Store, Quality, the GPU.
 > the older "GitHub Pages site" idea (a generator-built site from `docs/`), which is dropped.
 
 ### Objective
-- **User:** a drummer who is not technical and has never seen GitHub.
+- **User:** a musician who is not technical and has never seen GitHub (a drummer until the piano
+  came, see "Change 2026-12-08" below).
 - **What:** one static page that shows what Stickler does and gets it installed: English at
   `/`, German at `/de/`, plus an about page, a privacy page and a legal notice (imprint) in
   both languages. The order
@@ -3152,6 +3153,32 @@ remembering the chosen system; choosing it by the visitor's system (needs script
 
 Not in this change: the corrections in the Mac row (scope 2 of the change of 2026-11-25 names
 them; the `mac` workflow has no such picture yet).
+
+### Change 2026-12-08: every instrument alike
+
+> Status: **built** on the piano's release branch, online with that release. Asked for by the owner
+> on 2026-12-08: the drums should no longer stand in front; the site is for both instruments,
+> "oder zukünftig für mehrere". The owner has not seen the result yet.
+
+**Objective.** A pianist feels as much at home on the page as a drummer, and a third instrument
+later needs no new layout.
+
+1. **The first view** names no instrument before the others: title, badge, lead, facts and the video's
+   caption speak of sheet music and "your instrument", or name all of them.
+2. **"Your instrument"** (`#instruments`), new, right below the first view: one card per instrument, all
+   alike (icon, name, what is written, the time, what there is to practise with).
+3. **How it works** speaks of "your instrument". Its pictures stay the drums of "Eyesplit" for now and say so.
+4. **How accurate is it?** has one card per instrument with its own number, what it is good at and
+   what it misses, and says that the numbers cannot be compared. Each links to its part of
+   `accuracy.html`, which explains the common way first and then each instrument alike.
+5. **The models** are grouped: for every instrument, then per instrument.
+6. **Another instrument** is one more element with `data-instrument` in `#instruments`, `#good` and
+   `#needs` and one more section on `accuracy.html`; `tests/test_site_instruments.py` names the
+   instruments and fails when one of them is missing somewhere or built differently.
+
+**Open (the owner's choice):** the example, the story's pictures, the video and the screenshots show
+only drums, because "Eyesplit" was chosen for them. A song with drums and a piano, free to use, would show
+both from one song. A second song is "ask first" ("Change 2026-11-22").
 
 ## Release 9: `.deb` and `.rpm`
 

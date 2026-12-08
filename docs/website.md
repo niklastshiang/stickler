@@ -18,6 +18,10 @@ own page instead of `404.html`. GitHub Pages does both.
 - **Both languages together.** Every page exists as `site/<page>.html` and
   `site/de/<page>.html`; `tests/test_site.py` fails when the two differ in sections (ids),
   pictures, downloads or outside links.
+- **Every instrument alike** (SPEC.md "Change 2026-12-08"): a new one gets a card in
+  `#instruments` and `#good`, a group in `#needs` and a section on `accuracy.html`, in both
+  languages; first add it to `INSTRUMENTS` in `tests/test_site_instruments.py`, which then names
+  what is missing.
 - **Facts from the repository**, not from memory: numbers from the README's results, sizes from
   the setup texts (`src/stickler_app/setup.py`), times from `docs/requirements.md`.
 - **No script but `site/site.js`**, nothing from other servers, no inline styles: the Content

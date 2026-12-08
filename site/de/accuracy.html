@@ -19,7 +19,7 @@
   <meta property="og:image" content="https://stickler.tshia.ng/images/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Stickler zeigt Schlagzeugnoten">
+  <meta property="og:image:alt" content="Stickler zeigt Noten">
   <meta property="og:locale" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
@@ -48,21 +48,26 @@
     <div class="wrap prose">
       <h1>Wie genau ist Stickler?</h1>
       <p class="lead">Gut genug, um einen Song damit zu lernen, aber nicht perfekt. Hier steht, wie
-        es funktioniert, wie gemessen wurde, und jede Zahl, in einfachen Worten.</p>
+        es funktioniert, und für jedes Instrument, wie gemessen wurde, und jede Zahl, in einfachen
+        Worten.</p>
 
       <section aria-labelledby="works">
         <h2 id="works">So funktioniert es</h2>
-        <svg class="diagram" viewBox="0 0 360 500" role="img" aria-labelledby="diagram-title diagram-desc" width="360" height="500"><title id="diagram-title">Wie Stickler aus einem Song Schlagzeugnoten macht</title><desc id="diagram-desc">Ein Song geht an zwei Modelle: ADTOF hört die Schläge, Beat This! findet Schlag und Takt. Daraus werden Noten, gesetzt mit Verovio, die du am Bildschirm liest oder als PDF oder MusicXML speicherst. Nur zum Speichern der Schlagzeugspur trennt Demucs sie vom Song.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"></path></marker></defs><g><rect x="110" y="10" width="140" height="50" rx="10"></rect><text x="180.0" y="32.0" class="main">Song</text><text x="180.0" y="49.0" class="sub">MP3 · FLAC · WAV</text></g><path d="M150 60 L92 104" class="flow" marker-end="url(#arrow)"></path><path d="M210 60 L268 104" class="flow" marker-end="url(#arrow)"></path><g class="accent"><rect x="10" y="106" width="165" height="60" rx="10"></rect><text x="92.5" y="133.0" class="main">ADTOF</text><text x="92.5" y="150.0" class="sub">hört die Schläge</text></g><g class="accent"><rect x="185" y="106" width="165" height="60" rx="10"></rect><text x="267.5" y="133.0" class="main">Beat This!</text><text x="267.5" y="150.0" class="sub">findet Schlag und Takt</text></g><path d="M92 166 L150 206" class="flow" marker-end="url(#arrow)"></path><path d="M268 166 L210 206" class="flow" marker-end="url(#arrow)"></path><g><rect x="50" y="208" width="260" height="56" rx="10"></rect><text x="180.0" y="233.0" class="main">Noten schreiben</text><text x="180.0" y="250.0" class="sub">Takte · Wiederholungen · Balken</text></g><path d="M120 264 L64 302" class="flow" marker-end="url(#arrow)"></path><path d="M180 264 L180 302" class="flow" marker-end="url(#arrow)"></path><path d="M240 264 L296 302" class="flow" marker-end="url(#arrow)"></path><g><rect x="10" y="304" width="108" height="56" rx="10"></rect><text x="64.0" y="329.0" class="main">Am Bildschirm</text><text x="64.0" y="346.0" class="sub">zum Mitspielen</text></g><g><rect x="126" y="304" width="108" height="56" rx="10"></rect><text x="180.0" y="329.0" class="main">PDF</text><text x="180.0" y="346.0" class="sub">zum Drucken</text></g><g><rect x="242" y="304" width="108" height="56" rx="10"></rect><text x="296.0" y="329.0" class="main">MusicXML</text><text x="296.0" y="346.0" class="sub">für MuseScore</text></g><line x1="10" y1="392" x2="350" y2="392" class="divider"></line><text x="10" y="416" class="note">Nur zum Speichern der Schlagzeugspur:</text><g><rect x="10" y="430" width="96" height="56" rx="10"></rect><text x="58.0" y="455.0" class="main">Song</text><text x="58.0" y="472.0" class="sub">MP3 …</text></g><path d="M106 458 L130 458" class="flow" marker-end="url(#arrow)"></path><g class="accent"><rect x="132" y="430" width="96" height="56" rx="10"></rect><text x="180.0" y="455.0" class="main">Demucs</text><text x="180.0" y="472.0" class="sub">trennt die Spur</text></g><path d="M228 458 L252 458" class="flow" marker-end="url(#arrow)"></path><g><rect x="254" y="430" width="96" height="56" rx="10"></rect><text x="302.0" y="455.0" class="main">Schlagzeugspur</text><text x="302.0" y="472.0" class="sub">FLAC · WAV</text></g></svg>
-        <p>Zwei offene Modelle hören sich den Song an. <strong>ADTOF</strong> hört jeden Schlag und
-          welche Trommel es ist. <strong>Beat This!</strong> findet den Schlag, die Takte und die Eins
-          jedes Takts. Stickler legt die Schläge auf das Taktraster, schreibt gleiche Takte
-          einmal mit Wiederholungszeichen und setzt die Noten mit Verovio. Das alles läuft auf deinem
-          Computer, etwa 15 Sekunden für einen 4-Minuten-Song. <strong>Demucs</strong> läuft nur, wenn
-          du die Schlagzeugspur einzeln speicherst.</p>
+        <svg class="diagram" viewBox="0 0 360 370" role="img" aria-labelledby="diagram-title diagram-desc" width="360" height="370"><title id="diagram-title">Wie Stickler aus einem Song Noten macht</title><desc id="diagram-desc">Ein Song geht an die Modelle des Instruments, die die Töne hören, und an Beat This!, das Schlag und Takt findet. Daraus werden Noten, gesetzt mit Verovio, die du am Bildschirm liest oder als PDF oder MusicXML speicherst.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"></path></marker></defs><g><rect x="110" y="10" width="140" height="50" rx="10"></rect><text x="180.0" y="32.0" class="main">Song</text><text x="180.0" y="49.0" class="sub">MP3 · FLAC · WAV</text></g><path d="M150 60 L92 104" class="flow" marker-end="url(#arrow)"></path><path d="M210 60 L268 104" class="flow" marker-end="url(#arrow)"></path><g class="accent"><rect x="10" y="106" width="165" height="60" rx="10"></rect><text x="92.5" y="133.0" class="main">Dein Instrument</text><text x="92.5" y="150.0" class="sub">seine Modelle hören zu</text></g><g class="accent"><rect x="185" y="106" width="165" height="60" rx="10"></rect><text x="267.5" y="133.0" class="main">Beat This!</text><text x="267.5" y="150.0" class="sub">findet Schlag und Takt</text></g><path d="M92 166 L150 206" class="flow" marker-end="url(#arrow)"></path><path d="M268 166 L210 206" class="flow" marker-end="url(#arrow)"></path><g><rect x="50" y="208" width="260" height="56" rx="10"></rect><text x="180.0" y="233.0" class="main">Noten schreiben</text><text x="180.0" y="250.0" class="sub">Takte · Wiederholungen · Balken</text></g><path d="M120 264 L64 302" class="flow" marker-end="url(#arrow)"></path><path d="M180 264 L180 302" class="flow" marker-end="url(#arrow)"></path><path d="M240 264 L296 302" class="flow" marker-end="url(#arrow)"></path><g><rect x="10" y="304" width="108" height="56" rx="10"></rect><text x="64.0" y="329.0" class="main">Am Bildschirm</text><text x="64.0" y="346.0" class="sub">zum Mitspielen</text></g><g><rect x="126" y="304" width="108" height="56" rx="10"></rect><text x="180.0" y="329.0" class="main">PDF</text><text x="180.0" y="346.0" class="sub">zum Drucken</text></g><g><rect x="242" y="304" width="108" height="56" rx="10"></rect><text x="296.0" y="329.0" class="main">MusicXML</text><text x="296.0" y="346.0" class="sub">für MuseScore</text></g></svg>
+        <p>Jedes Instrument hat eigene Modelle, die hören, was es spielt; sie stehen weiter unten.
+          Ein Modell arbeitet für alle: <strong>Beat This!</strong> findet den Schlag, die Takte und
+          die Eins jedes Takts. Stickler legt die Töne auf das Taktraster und setzt die Noten mit
+          Verovio. Das alles läuft auf deinem Computer.</p>
       </section>
 
-      <section aria-labelledby="measured">
-        <h2 id="measured">Wie gemessen wurde</h2>
+      <section aria-labelledby="drums">
+        <h2 id="drums">Schlagzeug</h2>
+        <p><strong>ADTOF</strong> hört sich den ganzen Song an und erkennt jeden Schlag und welche
+          Trommel es ist. Gleiche Takte stehen nur einmal da, mit Wiederholungszeichen. Das dauert
+          etwa 15 Sekunden für einen 4-Minuten-Song. <strong>Demucs</strong> läuft nur, wenn du die
+          Schlagzeugspur einzeln speicherst.</p>
+
+        <h3 id="measured">Wie das Schlagzeug gemessen wurde</h3>
         <p>Die Noten von Stickler wurden Schlag für Schlag mit Noten verglichen, die Menschen
           geschrieben haben. Ein Schlag gilt als gefunden, wenn dieselbe Trommel höchstens 50
           Millisekunden neben der Vorlage liegt. Daraus ergibt sich der <strong>F1-Wert</strong>: 1
@@ -79,10 +84,8 @@
         <p>Auch die Noten der Menschen haben Fehler. 100 Stellen, an denen Stickler und die Vorlage
           sich widersprachen, wurden nach Gehör beurteilt, ohne zu wissen, was was war: Etwa die
           Hälfte waren Fehler der Vorlage. Herausgerechnet steigt der Wert der eigenen Songs.</p>
-      </section>
 
-      <section aria-labelledby="results">
-        <h2 id="results">Die Zahlen</h2>
+        <h3 id="results">Die Zahlen zum Schlagzeug</h3>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Ergebnisse">
           <table class="numbers">
             <caption>Macro-F1, 1 ist perfekt. Zeit für einen 4-Minuten-Song auf einer Laptop-CPU (AMD
@@ -113,15 +116,19 @@
       </section>
 
       <section aria-labelledby="piano">
-        <h2 id="piano">Das Klavier</h2>
-        <p>Fürs Klavier arbeiten zwei andere Modelle nacheinander: <strong>BS-RoFormer</strong> trennt
+        <h2 id="piano">Klavier</h2>
+        <p>Zwei Modelle arbeiten nacheinander: <strong>BS-RoFormer</strong> trennt
           das Klavier aus dem Song heraus, dann hört <strong>Transkun</strong>, welche Tasten wann und
-          wie lange gespielt werden. Schlag und Takte sind dieselben wie beim Schlagzeug. Das dauert
+          wie lange gespielt werden. Das dauert
           auf einem Laptop etwa 10 Minuten für einen 4-Minuten-Song, auf einem langsameren Computer
           länger.</p>
+
+        <h3 id="piano-measured">Wie das Klavier gemessen wurde</h3>
         <p>Gemessen wurde an 20 Band-Songs aus dem Forschungsdatensatz Slakh2100. Ein Computer spielt
           sie, deshalb ist jede Note bekannt. Eine Note gilt als gefunden, wenn die Taste stimmt und
           sie höchstens 50 Millisekunden daneben beginnt.</p>
+
+        <h3 id="piano-results">Die Zahlen zum Klavier</h3>
         <ul>
           <li><strong>0,91 von 1</strong> über alle 26.183 Noten. Ohne das Klavier vorher
             herauszutrennen, wären es 0,59.</li>
