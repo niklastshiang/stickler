@@ -51,7 +51,7 @@ def main(verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False) -> N
 
 @app.command()
 def fetch(name: str, data_dir: DataDir = Path("data")) -> None:
-    """Download a dataset: mdb, enst, slakh_piano or rwc_piano."""
+    """Download a dataset (mdb, enst, slakh_piano, rwc_piano) or build one (piano_mix)."""
     try:
         count = api.fetch_dataset(name, data_dir)
     except (ValueError, RuntimeError) as exc:
