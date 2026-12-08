@@ -6495,8 +6495,15 @@ itself always has Leipzig (scripts/gtk.sh, every package).
 ### Module `piano-benchmark` (approved 2026-12-07)
 
 > Status: **approved** by the owner on 2026-12-07 ("Ja, alles freigeben", the four answers at the
-> end); being built (tasks 291–297). Proposed by Claude the same day. Built on `piano-adapter`
+> end); built (tasks 291–297). Proposed by Claude the same day. Built on `piano-adapter`
 > (`roformer_piano+transkun`) and `piano-notation` (the notes on the beat grid).
+>
+> **Result (2026-12-08, `docs/piano/benchmark.md`): the rule is met.** On `slakh_piano`'s 20 acoustic
+> songs, without errors, the app's pipeline reaches a note F1 of **0.913** (limit 0.75); the
+> song's own piano 0.977, the whole mix 0.590, the notes as written 0.904. The electric songs are
+> incomplete: 0.797 on 4 of 10, as the owner stopped the run there ("Reicht die Messung nicht
+> mittlerweile?"). `piano_mix`, `no_piano` and `rwc_piano` have not been run, so success
+> criteria 1 and 2 hold for `slakh_piano` only.
 
 **Objective.** Know how good the piano is before the apps show it. Today's figures rest on two
 mixes, one level and a piano that belongs to another song than the band around it. This module
@@ -6692,7 +6699,7 @@ tests/test_piano_score.py, test_slakh_piano.py, test_piano_mix.py, test_rwc_pian
 > to W18 in `docs/design/`).
 > **Built before the benchmark's figures** (owner, 2026-12-07: "Und bau mit der App jetzt, so weit
 > du kommst"): the rule below no longer holds back the building. It still holds back the release:
-> below 0.75 the figures go to the owner before the piano ships.
+> below 0.75 the figures go to the owner before the piano ships. **Met on 2026-12-08 with 0.913.**
 > Proposed by Claude the same day, after the owner's "Kannst du schon piano-app anfangen?", before
 > `piano-benchmark`'s figures: the design canvases come first, and no app is touched until its
 > decision rule has given its answer (a note F1 of at least 0.75 on `slakh_piano`'s acoustic
