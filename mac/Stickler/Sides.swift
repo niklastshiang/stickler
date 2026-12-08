@@ -74,12 +74,15 @@ struct PageOverSong<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            content
-                .frame(maxWidth: .infinity)
+        // at least as high as the room there is, which centres it: with the scroll view's own
+        // anchor for that, macOS drew the toolbar's line above the page's first words
+        GeometryReader { room in
+            ScrollView {
+                content
+                    .frame(maxWidth: .infinity, minHeight: room.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
         .padding(.bottom, model.playback.canPlay ? Playbar.room : 0)
     }
 }

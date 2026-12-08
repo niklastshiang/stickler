@@ -178,11 +178,27 @@ extension ScreenshotTests {
             XCTAssertFalse(CorrectionsMenu.enabled(model))
             XCTAssertEqual(model.subtitle, "Survivor · ♩ = 109 · 4/4")
             try await shoot(model, name)
+            try assertNoLineBesideThePage(name)
         }
         XCTAssertEqual(StepsWords.analysing(.piano).title, "Writing the Piano Part")
         XCTAssertEqual(StepsWords.analysing(.drums).text, "Takes about 15 seconds")
         XCTAssertEqual(StepsWords.exporting(.piano).title, "Saving the Piano Track")
         XCTAssertEqual(StepsWords.exporting(.drums).title, "Saving the Drum Track")
+    }
+
+    /// Between the toolbar and the controls the window's left edge has one colour: centred by the
+    /// scroll view's anchor, the page had the toolbar's line above its first words (2026-12-08).
+    private func assertNoLineBesideThePage(_ name: String) throws {
+        for look in ["light", "dark"] {
+            let file = Self.folder.appendingPathComponent("\(name)-\(look).png")
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: file)))
+            let scale = bitmap.pixelsWide / 900
+            let edge = (60 * scale..<560 * scale).compactMap {
+                bitmap.colorAt(x: 10 * scale, y: $0)?.description
+            }
+            XCTAssertEqual(edge.count, 500 * scale)
+            XCTAssertEqual(Set(edge).count, 1, "\(name) \(look) has a line across the page")
+        }
     }
 
     func testTheDrumsMeanwhileAndTheNoticeThatThePianoIsReady() async throws {
