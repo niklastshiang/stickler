@@ -169,7 +169,7 @@ def score(ref: Onsets, est: Onsets, window: float = 0.05) -> dict[str, PRF]:
 - Unit tests without models or network: `classes`, `evaluate`, `align`, `notation`, dataset loaders (with mini fixtures in `tests/fixtures/`).
 - Adapter smoke tests (`pytest -m adapters`, not in the default run): 10 s test audio; checks for valid MIDI and `meta.json`.
 - Coverage ≥ 85% for `src/stickler/` except `cli.py` (95% until 2026-12-05; lowered by the owner, CONSTRAINTS.md).
-- Mutation testing (mutmut) of the core's new code before every release: the tests catch ≥ 85 % of the mutants of the functions changed since the newest release tag (owner, 2026-12-06; ADR 0009). Hypothesis properties where the code has a real invariant.
+- Mutation testing (mutmut) of the core's new code only when the owner asks for it, not before a release (owner, 2026-12-08: "Keine Mutationtest vor Releases"; ADR 0009). A run then aims for ≥ 85 % of the mutants of the functions changed since the newest release tag. Hypothesis properties where the code has a real invariant.
 
 ## Boundaries
 - **Always:** number releases sequentially (1, 2, 3 …, tag `vN`, ADR 0006); tests before every commit; one commit per task; the source (official README/paper, version/commit hash) in the adapter README; document the license of every model.

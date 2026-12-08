@@ -1,6 +1,6 @@
 # ADR 0009: Mutation testing of the core's new code before a release
 
-- Status: accepted
+- Status: accepted; no longer a step before a release since 2026-12-08 (update below)
 - Date: 2026-12-06
 - Decided by: owner
 
@@ -62,6 +62,14 @@ Put to the owner on 2026-12-06:
   deselected there, because the copy is no repository; they still run in the suite.
 - No minimum for the whole core: older code keeps the survivors listed above. The number of a
   full run is recorded here and in CONSTRAINTS.md as a measurement.
+
+## Update 2026-12-08: not before a release
+
+The owner took the check out of the release steps, from release 16 on: "Keine Mutationtest vor Releases". Mutation
+testing runs only when the owner asks for it. `scripts/mutation_gate.py`, its 85 % and the tests
+written from the survivors stay. What this gives up: the core's code new since `v15` (the piano,
+the beat level) is released with line coverage and reviews, but without a check that its tests
+notice a changed line.
 
 ## Sources
 

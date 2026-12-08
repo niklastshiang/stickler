@@ -2171,6 +2171,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [x] **A bug found by the properties:** `notation.corrected_grid` with half tempo put the beat added before a song of three beats or fewer after its second beat; fixed, with an exact test and the property "a corrected grid still rises".
 - [x] **The second run** (2026-12-06): 475 survivors, 95.9 % caught (11,935 of 12,449); each survivor rerun on its own to rule out stale results. Those left behave like the original, shift a limit no rule fixes, or differ only on a tie.
 - [x] **The owner's decision** (2026-12-06): "lauf nur vor Releases und nur von neuem Code", 85 % like coverage. `scripts/mutation_gate.py` (`run`, `gate`, `list`) with its tests; ADR 0009, ADR 0006's release steps, CONSTRAINTS.md "Mutation", SPEC.md "Testing Strategy". First gate against `v15` (only `corrected_grid` new): 101 of 107 mutants (94.4 %), after two sharper tests of the fix; the six left behave like the original.
+- [x] **No mutation check before a release any more** (owner, 2026-12-08: "Keine Mutationtest vor Releases"), from release 16 on; ADR 0009 and 0006, CONSTRAINTS.md, SPEC.md, CLAUDE.md.
 
 ## Phase 47: The tempo mark (SPEC.md "The tempo mark")
 

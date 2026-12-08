@@ -72,7 +72,7 @@ omit = ["src/stickler/cli.py", "src/stickler_gtk/main.py", "src/stickler_gtk/ui/
 [tool.coverage.report]
 show_missing = true
 
-# Mutation testing of the core (ADR 0009): before a release `scripts/mutation_gate.py run` and
+# Mutation testing of the core (ADR 0009), only when the owner asks: `scripts/mutation_gate.py run` and
 # `gate` on the functions new since the last one; the whole core is `mutmut run "stickler.*"`
 # (about 90 minutes with 4 workers, mind the memory limit). mutmut works on a copy in mutants/, which needs the files the tests read; the
 # app packages are copied so that their tests run against the mutated core, but are not mutated.

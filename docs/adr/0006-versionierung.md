@@ -48,3 +48,7 @@ From release 8 on the Mac app carries the same number: step 1 also raises `MARKE
 Before step 1, `uv run python scripts/mutation_gate.py run` and then `... gate` (ADR 0009): the
 tests catch at least 85 % of the mutants of the core's functions changed since the last release.
 Below that, tests come first, as for any red check; the release waits for them.
+
+## Update 2026-12-08: no mutation check
+
+The step above is dropped (owner, ADR 0009): a release no longer waits for a mutation run.

@@ -1,4 +1,4 @@
-"""The mutation check of the core's new code before a release (CONSTRAINTS.md, "Mutation").
+"""The mutation check of the core's new code, run when the owner asks (CONSTRAINTS.md, "Mutation").
 
 New code is every function of `src/stickler` that changed since the newest release tag; the
 command line (`cli.py`) and whatever else `[tool.mutmut] do_not_mutate` names do not count. The
