@@ -397,7 +397,7 @@ def test_a_narrow_window_keeps_icon_buttons_in_the_header():
 def test_every_page_fits_the_narrowest_window(monkeypatch, language):
     """No page needs more than the minimum width, so nothing scrolls sideways (SPEC
     app-shell, criterion 7); German texts are longer, so both languages are measured. The
-    playback bar's one-row layout must fit where the narrow breakpoint (550 sp) ends."""
+    playback bar's one-row layout must fit where the narrow breakpoint (560 sp) ends."""
     from gi.repository import Gtk
 
     from stickler_app import i18n, session, steps
@@ -408,7 +408,7 @@ def test_every_page_fits_the_narrowest_window(monkeypatch, language):
     try:
         window = Window()
         wide = window.pages.get_child_by_name("result").measure(Gtk.Orientation.HORIZONTAL, -1)[0]
-        window.playbar.set_narrow(True)  # as the breakpoint does below 550 sp
+        window.playbar.set_narrow(True)  # as the breakpoint does below 560 sp
         widths = {}
         for name in ("empty", "analysing", "result", "error"):
             page = window.pages.get_child_by_name(name)
@@ -423,7 +423,7 @@ def test_every_page_fits_the_narrowest_window(monkeypatch, language):
         monkeypatch.setenv("LANGUAGE", "en")
         i18n.setup()
     assert all(w <= MINIMUM_SIZE[0] for w in widths.values()), widths
-    assert wide <= 550, wide
+    assert wide <= 560, wide
 
 
 def test_the_app_environment_finds_the_leipzig_font():

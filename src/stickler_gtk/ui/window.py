@@ -42,7 +42,9 @@ from stickler_gtk.ui.switch import InstrumentSwitch
 
 DEFAULT_SIZE = (1000, 700)
 MINIMUM_SIZE = (360, 294)  # GNOME HIG: the smallest a window should get
-NARROW = "max-width: 550sp"  # below this the window has its narrow layout (design screens 11, 19)
+# below this the window has its narrow layout (design screens 11, 19); above it the header with
+# icons and the switch needs up to 551 (German, with Fedora's fonts)
+NARROW = "max-width: 560sp"
 # below this the header keeps icon buttons only: with the switch "Drums | Piano" beside them, the
 # labelled ones need up to 720 (German)
 ICONS = "max-width: 760sp"
