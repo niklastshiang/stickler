@@ -44,19 +44,25 @@ own page instead of `404.html`. GitHub Pages does both.
   magick site/images/sheet.png -resize 1200x -crop 1200x630+0+0 +repage -strip site/images/share.png
   ```
 
-  The example clip (the first 20 seconds with a click on every detected hit, as the app's
-  "Both") and the pictures of "How it works" (`scripts/site_story.py`):
+- **The examples**, one song per instrument, both by Shane Ivers (CC BY 4.0, free MP3s from
+  [silvermansound.com](https://www.silvermansound.com), in `data/own/`, not in git): "Saline" from its
+  beginning for the drums, "Reach The Top" from 35.27 s for the piano. `scripts/site_clip.py` writes 20
+  seconds with a click on every hit or a tone on every note, as the app's "Both";
+  `scripts/site_story.py` the sheet music beside them and the pictures of "How it works". The shared
+  cache saves the piano's separation (about 10 minutes on a laptop) the second time:
 
   ```bash
-  uv run python scripts/site_clip.py data/own/eyesplit/Eyesplit.mp3 site/media
-  uv run python scripts/site_story.py analyse data/own/eyesplit/Eyesplit.mp3
+  export STICKLER_RESULTS_CACHE=$PWD/cache
+  uv run python scripts/site_clip.py drums data/own/saline/Saline.mp3 site/media
+  uv run python scripts/site_story.py analyse drums data/own/saline/Saline.mp3
+  uv run python scripts/site_clip.py piano "data/own/reach-the-top/Reach The Top.mp3" site/media 35.27
+  uv run python scripts/site_story.py analyse piano "data/own/reach-the-top/Reach The Top.mp3" 35.27
   uv run python scripts/site_story.py draw
   ```
 
-  After a new song, the pages' file card, clip names, credit and the sheet's alt text (its
-  marked bar) change by hand, and the `<img>` of `story/notes.svg` takes the SVG's height.
-
-  The Mac app's pictures in "A look around" (`site/images/mac-*`) are drawn by the `mac`
+  After a new song, the pages' file card, clip names, credit and alt texts change by hand, and the
+  `<img>` of each `story/*.svg` takes the SVG's height (the tests name what is missing).
+- **The Mac app's pictures** in "A look around" (`site/images/mac-*`) are drawn by the `mac`
   workflow (`WebsiteScreenshotTests`) from the song's real sheet music, which is recorded here
   once as a fixture; then a run's pictures are fetched with `gh`:
 

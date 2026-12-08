@@ -3167,7 +3167,8 @@ later needs no new layout.
    caption speak of sheet music and "your instrument", or name all of them.
 2. **"Your instrument"** (`#instruments`), new, right below the first view: one card per instrument, all
    alike (icon, name, what is written, the time, what there is to practise with).
-3. **How it works** speaks of "your instrument". Its pictures stay the drums of "Eyesplit" for now and say so.
+3. **How it works** speaks of "your instrument". Its pictures show one song per instrument: what was
+   heard (the drums' hits, the piano's notes) and the first systems of each sheet.
 4. **How accurate is it?** has one card per instrument with its own number, what it is good at and
    what it misses, and says that the numbers cannot be compared. Each links to its part of
    `accuracy.html`, which explains the common way first and then each instrument alike.
@@ -3175,10 +3176,18 @@ later needs no new layout.
 6. **Another instrument** is one more element with `data-instrument` in `#instruments`, `#good` and
    `#needs` and one more section on `accuracy.html`; `tests/test_site_instruments.py` names the
    instruments and fails when one of them is missing somewhere or built differently.
+7. **One song per instrument** (owner, 2026-12-08), both by Shane Ivers, CC BY 4.0: "Saline" from its
+   beginning for the drums, "Reach The Top" from 0:35, where the whole band plays, for the piano.
+   `#example` has one part per instrument: 20 seconds to hear, with a click on every hit or a tone on
+   every note, beside the engraved sheet music of those seconds (an SVG, not a screenshot).
+   `scripts/site_clip.py` and `scripts/site_story.py` take the instrument, the song and the start; a song
+   with a start is cut there and the cut analysed, so sound and sheet music begin together. This
+   replaces "Eyesplit" in content 4 and in the story of 2026-11-22. `tests/test_site_examples.py`.
+8. **Plain words** (owner, 2026-12-08): the texts must not sound like an AI's. No slogans, no lists of three
+   for their sound, no "X, not Y"; the owner's own texts stay as they are.
 
-**Open (the owner's choice):** the example, the story's pictures, the video and the screenshots show
-only drums, because "Eyesplit" was chosen for them. A song with drums and a piano, free to use, would show
-both from one song. A second song is "ask first" ("Change 2026-11-22").
+**Open:** the video and the app's screenshots still show "Eyesplit" and only drums. New ones need the
+app with the switch "Drums | Piano" on each system.
 
 ## Release 9: `.deb` and `.rpm`
 

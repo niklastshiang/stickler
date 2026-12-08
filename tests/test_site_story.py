@@ -1,5 +1,5 @@
 """The pictures of the website's "How it works" story (SPEC.md "Website", "Change 2026-11-22"):
-made from the stored analysis of the example song by scripts/site_story.py."""
+made from the stored analysis of the example songs by scripts/site_story.py."""
 
 import importlib.util
 import json
@@ -95,6 +95,7 @@ def test_each_hit_is_a_dot_in_its_lane():
 def test_no_picture_carries_a_style_attribute_the_sites_policy_would_block():
     """The site's Content-Security-Policy allows styles from its own files only."""
     data = {
+        "instrument": "drums",
         "seconds": 20,
         "loudness": [0.5, 1.0],
         "hits": [[0.0, "kick"]],
@@ -104,7 +105,8 @@ def test_no_picture_carries_a_style_attribute_the_sites_policy_would_block():
 
 
 def test_each_hit_appears_in_its_own_part_of_the_scroll_from_left_to_right():
-    data = {"seconds": 20, "hits": [[0.0, "kick"], [10.0, "cymbals"]], "bars": {}}
+    hits = [[0.0, "kick"], [10.0, "cymbals"]]
+    data = {"instrument": "drums", "seconds": 20, "hits": hits, "bars": {}}
     css = site_story.ranges(data)
     assert ".story-hit:nth-of-type(1) { animation-range: cover 20% cover 24%; }" in css
     assert ".story-hit:nth-of-type(2) { animation-range: cover 45% cover 49%; }" in css
@@ -112,6 +114,7 @@ def test_each_hit_appears_in_its_own_part_of_the_scroll_from_left_to_right():
 
 def test_the_bar_marks_light_one_after_the_other_and_the_last_stays():
     data = {
+        "instrument": "drums",
         "hits": [],
         "bars": {"1": [0.1, 0.1, 0.2, 0.2], "2": [0.3, 0.1, 0.2, 0.2], "3": [0.1, 0.6, 0.4, 0.2]},
     }
@@ -135,28 +138,28 @@ def test_filling_twice_gives_the_same_page():
 
 
 def test_the_stored_data_is_the_example_songs_first_seconds():
-    data = json.loads(site_story.DATA.read_text(encoding="utf-8"))
-    assert data["song"] == "Eyesplit.mp3" and data["seconds"] == 20
+    data = json.loads(site_story.data_file("drums").read_text(encoding="utf-8"))
+    assert data["song"] == "Saline.mp3" and data["seconds"] == 20
     assert len(data["loudness"]) == site_story.COLUMNS and max(data["loudness"]) == 1.0
     times = [t for t, _group in data["hits"]]
     assert times == sorted(times) and times[0] >= 0 and times[-1] < 20
     assert {group for _t, group in data["hits"]} == set(site_story.GROUPS)
     assert list(data["bars"]) == [str(n) for n in range(1, len(data["bars"]) + 1)]
-    assert site_story.NOTES.read_text(encoding="utf-8").lstrip().startswith("<svg")
+    assert site_story.notes_file("drums").read_text(encoding="utf-8").lstrip().startswith("<svg")
 
 
 @pytest.mark.parametrize("page", site_story.PAGES, ids=["en", "de"])
 def test_the_pages_hold_what_the_stored_data_draws(page):
     """Changing the data or the script without `site_story.py draw` fails here."""
     html = page.read_text(encoding="utf-8")
-    drawn = site_story.pictures(json.loads(site_story.DATA.read_text(encoding="utf-8")))
-    assert site_story.fill(html, drawn) == html
+    for data in site_story.load():
+        assert site_story.fill(html, site_story.pictures(data)) == html
 
 
 def test_the_stored_ranges_are_what_the_stored_data_gives():
     """Changing the data or the script without `site_story.py draw` fails here."""
-    data = json.loads(site_story.DATA.read_text(encoding="utf-8"))
-    assert site_story.RANGES.read_text(encoding="utf-8") == site_story.ranges(data)
+    stored = site_story.stylesheet(site_story.load())
+    assert site_story.RANGES.read_text(encoding="utf-8") == stored
 
 
 def test_the_last_hit_keeps_its_whole_dot_inside_the_picture():
@@ -185,7 +188,11 @@ def test_sheet_music_without_bars_is_refused_with_a_reason():
 def test_a_failing_page_leaves_every_file_as_it_was(tmp_path, monkeypatch):
     good, bad = tmp_path / "good.html", tmp_path / "bad.html"
     good.write_text(
-        "<!-- story:wave --><!-- /story:wave --><!-- story:marks --><!-- /story:marks -->",
+        "".join(
+            f"<!-- story:{name}-{part} --><!-- /story:{name}-{part} -->"
+            for name in site_story.INSTRUMENTS
+            for part in ("wave", "marks")
+        ),
         encoding="utf-8",
     )
     bad.write_text("<p>no places</p>", encoding="utf-8")
@@ -197,10 +204,11 @@ def test_a_failing_page_leaves_every_file_as_it_was(tmp_path, monkeypatch):
     assert not ranges.exists() and "<svg" not in good.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("instrument", site_story.INSTRUMENTS)
 @pytest.mark.parametrize("page", site_story.PAGES, ids=["en", "de"])
-def test_the_sheet_musics_reserved_size_is_the_svgs(page):
+def test_the_sheet_musics_reserved_size_is_the_svgs(page, instrument):
     """The <img> keeps its space before it loads only if its width and height are the file's."""
-    svg = site_story.NOTES.read_text(encoding="utf-8")
+    svg = site_story.notes_file(instrument).read_text(encoding="utf-8")
     width, height = re.search(r'<svg[^>]*width="(\d+)px" height="(\d+)px"', svg).groups()
     html = page.read_text(encoding="utf-8")
-    assert f'story/notes.svg" alt="" width="{width}" height="{height}"' in html
+    assert f'story/{instrument}.svg" alt="" width="{width}" height="{height}"' in html

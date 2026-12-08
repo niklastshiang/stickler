@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """The pictures of the website's "How it works" story (SPEC.md "Website", "Change 2026-11-22"):
-drawn from Stickler's real output for the example song, not from screenshots.
+drawn from Stickler's real output for the example songs, one per instrument, not from screenshots.
 
-    uv run python scripts/site_story.py analyse <song>   # once, needs the checkout's models
+    # once per instrument, needs the checkout's models; <start> in seconds
+    uv run python scripts/site_story.py analyse <drums|piano> <song> [<start>]
     uv run python scripts/site_story.py draw             # the pictures from the stored data
 
-`analyse` runs the app's Fast analysis of the song in private caches (as scripts/site_clip.py)
-and keeps what the pictures need in `site/story/`: `story.json` (the first seconds' loudness and
-hits) and `notes.svg` (the first two systems of the engraved sheet music, with the bars' places
-in `story.json`). `draw` turns that data into the inline pictures of both index pages, between
-`<!-- story:NAME -->` and `<!-- /story:NAME -->`, and each hit's and bar's part of the scroll
-into `site/story/story.css` (the site's Content-Security-Policy allows no style attributes); it
-needs no models, and a test checks that the pages and the CSS hold what it draws.
+`analyse` runs the app's Fast analysis of the song in private caches, from the same start as
+scripts/site_clip.py, and keeps what the pictures need in `site/story/`: `<instrument>.json` (the
+first seconds' loudness and hits or notes, the bars' places), `<instrument>.svg` (the first
+systems of the engraved sheet music) and `<instrument>-example.svg` (the systems the clip plays,
+for the section `#example`). `draw` turns that data into the inline pictures of both index pages,
+between `<!-- story:NAME -->` and `<!-- /story:NAME -->`, and each hit's and bar's part of the
+scroll into `site/story/story.css` (the site's Content-Security-Policy allows no style
+attributes); it needs no models, and a test checks that the pages and the CSS hold what it draws.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 import tempfile
@@ -26,8 +27,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 STORY = SITE / "story"
-DATA = STORY / "story.json"
-NOTES = STORY / "notes.svg"
 RANGES = STORY / "story.css"  # each hit's and bar's part of the scroll
 PAGES = (SITE / "index.html", SITE / "de" / "index.html")
 
@@ -35,14 +34,29 @@ SECONDS = 20  # as the example clip (scripts/site_clip.py)
 COLUMNS = 160  # loudness values over those seconds
 GROUPS = ("kick", "snare", "cymbals")  # stickler.align._group: 0 kick, 1 snare and toms, 2 metals
 NOTES_WIDTH = 900  # pixels the sheet music is engraved at
-SYSTEMS = 2
+INSTRUMENTS = ("drums", "piano")  # in the order of the app's switch
+SYSTEMS = {"drums": 2, "piano": 1}  # in the story; a piano's system is two staves high
 
 # the waveform picture's own coordinates
 WIDTH, WAVE_HEIGHT, LANE = 1000, 160, 26
 DOT = 7  # a hit's radius
+ROLL = 96  # the height of the piano's notes, highest to lowest
+NOTE = 6  # a piano note's height
 
 
-# ---------- analyse: the song → story.json and notes.svg ----------
+def data_file(instrument: str) -> Path:
+    return STORY / f"{instrument}.json"
+
+
+def notes_file(instrument: str) -> Path:
+    return STORY / f"{instrument}.svg"
+
+
+def sheet_file(instrument: str) -> Path:
+    return STORY / f"{instrument}-example.svg"
+
+
+# ---------- analyse: the song → its data and sheet music ----------
 
 
 def envelope(samples, rate: int, seconds: float = SECONDS, columns: int = COLUMNS) -> list[float]:
@@ -62,10 +76,26 @@ def first_hits(hits: list[tuple[float, int, int]], seconds: float = SECONDS) -> 
     return [[round(t, 3), GROUPS[align._group(pitch)]] for t, pitch, _ in hits if t < seconds]
 
 
+def first_notes(notes: list, seconds: float = SECONDS) -> list[list]:
+    """The piano notes of the first `seconds` as [start, end, pitch]."""
+    return [
+        [round(n.onset, 3), round(min(n.offset, seconds), 3), n.pitch]
+        for n in notes
+        if n.onset < seconds
+    ]
+
+
+def systems_until(boxes: dict[int, tuple], downbeats: list[float], seconds: float = SECONDS) -> int:
+    """How many systems hold the bars that begin in the first `seconds`."""
+    last = sum(t < seconds for t in downbeats)
+    return len({round(box[1]) for bar, box in boxes.items() if bar <= last})
+
+
 def _drop_systems(svg: str, keep: int) -> str:
     """The SVG without the systems after the first `keep` (Verovio's `<g class="system">`),
     without the tempo mark (its note is the one glyph set in the music font Leipzig) and without
-    the font itself, embedded as a `<style>` (58 kB): the kept notes are drawn as paths."""
+    the font itself, embedded as a `<style>` (58 kB): the kept notes are drawn as paths.
+    Verovio's other `<style>` stays: it gives the staff lines and stems their colour."""
     import xml.etree.ElementTree as ET
 
     ET.register_namespace("", "http://www.w3.org/2000/svg")
@@ -78,11 +108,12 @@ def _drop_systems(svg: str, keep: int) -> str:
         for tempo in [child for child in parent if child.get("class") == "tempo"]:
             parent.remove(tempo)
         for style in [child for child in parent if child.tag.endswith("}style")]:
-            parent.remove(style)
+            if "@font-face" in (style.text or ""):
+                parent.remove(style)
     return ET.tostring(root, encoding="unicode")
 
 
-def first_systems(svg: str, boxes: dict[int, tuple], systems: int = SYSTEMS) -> tuple[str, dict]:
+def first_systems(svg: str, boxes: dict[int, tuple], systems: int) -> tuple[str, dict]:
     """The page cut below its `systems`-th system: the SVG with its new height and the bars of
     those systems as [left, top, width, height] fractions of the cut picture."""
     if not boxes:
@@ -115,42 +146,87 @@ def first_systems(svg: str, boxes: dict[int, tuple], systems: int = SYSTEMS) -> 
     return svg, bars
 
 
-def analyse(song: Path) -> None:
+def analyse(instrument: str, song: Path, start: float = 0.0) -> None:
+    import site_clip  # beside this script
+
     with tempfile.TemporaryDirectory() as tmp:
-        # private settings and caches, as scripts/site_clip.py: the user's are never touched
-        for var in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
-            os.environ[var] = str(Path(tmp) / var.lower())
-        os.environ["STICKLER_RESULTS_CACHE"] = str(Path(tmp) / "results")
+        site_clip.private_caches(Path(tmp))
         from stickler import api, audio
         from stickler_app import analysis, engraving
 
+        part = site_clip.example(song, start, Path(tmp))
         score = Path(tmp) / "score.musicxml"
-        _info, notation = analysis.analyse(song, score, lambda _step: None, api.CancelToken())
+        _info, notation = analysis.analyse(
+            part, score, lambda _step: None, api.CancelToken(), instrument=instrument
+        )
         rate = 8000
-        loudness = envelope(audio.load_mono(song, rate), rate)
+        loudness = envelope(audio.load_mono(part, rate), rate)
         (page, *_rest) = engraving.engrave(score.read_text(encoding="utf-8"), NOTES_WIDTH)
         boxes = {bar: (b.x, b.y, b.width, b.height) for bar, b in page.bars.items()}
-        svg, bars = first_systems(page.svg, boxes)
+        svg, bars = first_systems(page.svg, boxes, SYSTEMS[instrument])
+        heard = notation.transcription
+        sheet, _bars = first_systems(page.svg, boxes, systems_until(boxes, heard.downbeats))
     STORY.mkdir(parents=True, exist_ok=True)
-    NOTES.write_text(svg, encoding="utf-8")
+    notes_file(instrument).write_text(svg, encoding="utf-8")
+    sheet_file(instrument).write_text(sheet, encoding="utf-8")
+    played = (
+        {"notes": first_notes(heard.notes)}
+        if instrument == "piano"
+        else {"hits": first_hits(heard.hits)}
+    )
     data = {
+        "instrument": instrument,
         "song": song.name,
+        "start": start,
         "seconds": SECONDS,
         "loudness": loudness,
-        "hits": first_hits(notation.transcription.hits),
+        **played,
         "bars": bars,
     }
-    DATA.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-    print(f"site-story: {len(data['hits'])} hits, {len(bars)} bars in {DATA.relative_to(ROOT)}")
+    stored = data_file(instrument)
+    stored.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    print(f"site-story: {len(_played(data))} played, {len(bars)} bars in {stored.name}")
 
 
-# ---------- draw: story.json → the inline pictures ----------
+# ---------- draw: the data → the inline pictures ----------
+
+
+def _played(data: dict) -> list[list]:
+    """The drums' hits or the piano's notes; each begins with its time."""
+    return data["notes"] if "notes" in data else data["hits"]
+
+
+def _lanes(data: dict, top: float) -> tuple[str, float]:
+    """The hits as dots in three lanes (kick, snare and toms, cymbals), and their height."""
+    dots = []
+    for t, group in data["hits"]:
+        x = DOT + t / data["seconds"] * (WIDTH - 2 * DOT)  # the first and last dots stay whole
+        y = top + LANE * GROUPS.index(group) + LANE / 2
+        dots.append(f'<circle class="story-hit {group}" cx="{x:.1f}" cy="{y:.1f}" r="{DOT}"/>')
+    lines = "".join(
+        f'<path class="story-lane" d="M0 {top + LANE * k + LANE / 2:.1f}H{WIDTH}"/>'
+        for k in range(len(GROUPS))
+    )
+    return lines + "".join(dots), LANE * len(GROUPS)
+
+
+def _roll(data: dict, top: float) -> tuple[str, float]:
+    """The piano's notes as bars, as long as the key is held and as high as their pitch."""
+    pitches = [pitch for _start, _end, pitch in data["notes"]]
+    high, span = max(pitches), max(max(pitches) - min(pitches), 1)
+    scale = WIDTH / data["seconds"]
+    notes = "".join(
+        f'<rect class="story-hit note" x="{start * scale:.1f}" '
+        f'y="{top + (high - pitch) / span * (ROLL - NOTE):.1f}" '
+        f'width="{max((end - start) * scale, NOTE):.1f}" height="{NOTE}" rx="2"/>'
+        for start, end, pitch in data["notes"]
+    )
+    return notes, ROLL
 
 
 def waveform(data: dict) -> str:
-    """The loudness as mirrored bars and the hits as dots in three lanes (kick, snare and toms,
-    cymbals)."""
-    loudness, seconds = data["loudness"], data["seconds"]
+    """The loudness as mirrored bars, and below it what the instrument plays."""
+    loudness = data["loudness"]
     step = WIDTH / len(loudness)
     middle = WAVE_HEIGHT / 2
     bars = "".join(
@@ -158,21 +234,12 @@ def waveform(data: dict) -> str:
         f"V{middle + max(v, 0.02) * middle * 0.9:.1f}"
         for i, v in enumerate(loudness)
     )
-    lanes_top = WAVE_HEIGHT + 18
-    height = lanes_top + LANE * len(GROUPS)
-    dots = []
-    for t, group in data["hits"]:
-        x = DOT + t / seconds * (WIDTH - 2 * DOT)  # the first and last dots stay whole
-        y = lanes_top + LANE * GROUPS.index(group) + LANE / 2
-        dots.append(f'<circle class="story-hit {group}" cx="{x:.1f}" cy="{y:.1f}" r="{DOT}"/>')
-    lines = "".join(
-        f'<path class="story-lane" d="M0 {lanes_top + LANE * k + LANE / 2:.1f}H{WIDTH}"/>'
-        for k in range(len(GROUPS))
-    )
+    top = WAVE_HEIGHT + 18
+    played, height = (_roll if "notes" in data else _lanes)(data, top)
     return (
-        f'<svg class="story-wave" viewBox="0 0 {WIDTH} {height:.0f}" aria-hidden="true">'
+        f'<svg class="story-wave" viewBox="0 0 {WIDTH} {top + height:.0f}" aria-hidden="true">'
         f'<path class="story-loudness" d="{bars}" stroke-width="{step * 0.55:.1f}"/>'
-        f"{lines}{''.join(dots)}</svg>"
+        f"{played}</svg>"
     )
 
 
@@ -187,17 +254,18 @@ def bar_marks(data: dict) -> str:
 
 
 def ranges(data: dict) -> str:
-    """Each picture part's share of its step's view timeline: the hits appear from 20 % to 74 %
-    in the order of their times, the bar marks light one after the other from 20 % and the last
-    one stays to the end."""
+    """Each picture part's share of its step's view timeline: the hits or notes appear
+    from 20 % to 74 % in the order of their times, the bar marks light one after the other from
+    20 % and the last one stays to the end."""
 
     def rule(part: str, k: int, start: float, end: float) -> str:
         return (
-            f".{part}:nth-of-type({k}) {{ animation-range: cover {start:.0f}% cover {end:.0f}%; }}"
+            f".story-{data['instrument']} .{part}:nth-of-type({k}) "
+            f"{{ animation-range: cover {start:.0f}% cover {end:.0f}%; }}"
         )
 
-    lines = ["/* written by scripts/site_story.py draw from site/story/story.json */"]
-    for k, (t, _group) in enumerate(data["hits"], start=1):
+    lines = []
+    for k, (t, *_what) in enumerate(_played(data), start=1):
         start = 20 + t / data["seconds"] * 50
         lines.append(rule("story-hit", k, start, start + 4))
     bars = len(data["bars"])
@@ -207,8 +275,14 @@ def ranges(data: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def stylesheet(stored: list[dict]) -> str:
+    head = "/* written by scripts/site_story.py draw from site/story/*.json */\n"
+    return head + "".join(ranges(data) for data in stored)
+
+
 def pictures(data: dict) -> dict[str, str]:
-    return {"wave": waveform(data), "marks": bar_marks(data)}
+    name = data["instrument"]
+    return {f"{name}-wave": waveform(data), f"{name}-marks": bar_marks(data)}
 
 
 def fill(html: str, drawn: dict[str, str]) -> str:
@@ -221,20 +295,24 @@ def fill(html: str, drawn: dict[str, str]) -> str:
     return html
 
 
+def load() -> list[dict]:
+    return [json.loads(data_file(name).read_text(encoding="utf-8")) for name in INSTRUMENTS]
+
+
 def draw() -> None:
-    data = json.loads(DATA.read_text(encoding="utf-8"))
-    drawn = pictures(data)
+    stored = load()
+    drawn = {name: picture for data in stored for name, picture in pictures(data).items()}
     # everything is made before anything is written: a page without its places changes nothing
     pages = {page: fill(page.read_text(encoding="utf-8"), drawn) for page in PAGES}
-    RANGES.write_text(ranges(data), encoding="utf-8")
+    RANGES.write_text(stylesheet(stored), encoding="utf-8")
     for page, html in pages.items():
         page.write_text(html, encoding="utf-8")
     print(f"site-story: {', '.join(drawn)} drawn into {len(PAGES)} pages, {RANGES.name} written")
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["analyse"] and len(argv) == 2:
-        analyse(Path(argv[1]).resolve())
+    if argv[:1] == ["analyse"] and len(argv) in (3, 4) and argv[1] in INSTRUMENTS:
+        analyse(argv[1], Path(argv[2]).resolve(), float(argv[3]) if len(argv) == 4 else 0.0)
         return 0
     if argv == ["draw"]:
         draw()

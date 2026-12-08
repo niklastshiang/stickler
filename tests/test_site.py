@@ -351,7 +351,7 @@ def test_how_it_works_is_four_steps_each_with_its_picture_hidden_from_screen_rea
     assert section.count('<div class="story-picture" aria-hidden="true">') == 4
     # the list numbers the steps for a screen reader; the big number is for the eye
     assert section.count('<span class="step-number" aria-hidden="true">') == 4
-    assert "story-hit" in section and "story-bar" in section and "story/notes.svg" in section
+    assert "story-hit" in section and "story-bar" in section and "story/drums.svg" in section
     assert 'class="card"' not in section and "step-icon" not in section
     assert 'story/story.css">' in html  # each hit's and bar's part of the scroll
 

@@ -47,22 +47,24 @@
   <main id="content" class="band">
     <div class="wrap prose">
       <h1>How accurate is Stickler?</h1>
-      <p class="lead">Good enough to learn a song from, not perfect. Here is how it works and, for
-        each instrument, how it was measured and every number, in plain words.</p>
+      <p class="lead">You can learn a song from it, but expect mistakes. This page explains how it
+        works and how each instrument was measured, with all the numbers.</p>
 
       <section aria-labelledby="works">
         <h2 id="works">How it works</h2>
         <svg class="diagram" viewBox="0 0 360 370" role="img" aria-labelledby="diagram-title diagram-desc" width="360" height="370"><title id="diagram-title">How Stickler turns a song into sheet music</title><desc id="diagram-desc">A song goes to the instrument’s own models, which hear the notes, and to Beat This!, which finds the beat and the bars. Together they become sheet music, set with Verovio, which you read on screen or save as PDF or MusicXML.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"></path></marker></defs><g><rect x="110" y="10" width="140" height="50" rx="10"></rect><text x="180.0" y="32.0" class="main">Song</text><text x="180.0" y="49.0" class="sub">MP3 · FLAC · WAV</text></g><path d="M150 60 L92 104" class="flow" marker-end="url(#arrow)"></path><path d="M210 60 L268 104" class="flow" marker-end="url(#arrow)"></path><g class="accent"><rect x="10" y="106" width="165" height="60" rx="10"></rect><text x="92.5" y="133.0" class="main">Your instrument</text><text x="92.5" y="150.0" class="sub">its models hear the notes</text></g><g class="accent"><rect x="185" y="106" width="165" height="60" rx="10"></rect><text x="267.5" y="133.0" class="main">Beat This!</text><text x="267.5" y="150.0" class="sub">finds beat and bars</text></g><path d="M92 166 L150 206" class="flow" marker-end="url(#arrow)"></path><path d="M268 166 L210 206" class="flow" marker-end="url(#arrow)"></path><g><rect x="50" y="208" width="260" height="56" rx="10"></rect><text x="180.0" y="233.0" class="main">Writing the notes</text><text x="180.0" y="250.0" class="sub">bars · repeats · beams</text></g><path d="M120 264 L64 302" class="flow" marker-end="url(#arrow)"></path><path d="M180 264 L180 302" class="flow" marker-end="url(#arrow)"></path><path d="M240 264 L296 302" class="flow" marker-end="url(#arrow)"></path><g><rect x="10" y="304" width="108" height="56" rx="10"></rect><text x="64.0" y="329.0" class="main">On screen</text><text x="64.0" y="346.0" class="sub">to play along</text></g><g><rect x="126" y="304" width="108" height="56" rx="10"></rect><text x="180.0" y="329.0" class="main">PDF</text><text x="180.0" y="346.0" class="sub">to print</text></g><g><rect x="242" y="304" width="108" height="56" rx="10"></rect><text x="296.0" y="329.0" class="main">MusicXML</text><text x="296.0" y="346.0" class="sub">for MuseScore</text></g></svg>
-        <p>Every instrument has models of its own that hear what it plays; they are named below. One
-          model works for all of them: <strong>Beat This!</strong> finds the beat, the bars and the
-          first beat of each bar. Stickler puts the notes on the beat grid and sets the sheet music
+        <p>Each instrument has its own models, described below. One model is used for all of them:
+          <strong>Beat This!</strong> finds the beat, the bars and the
+          first beat of each bar. Stickler then sorts the notes into the bars and sets the sheet
+          music
           with Verovio. All of this runs on your computer.</p>
       </section>
 
       <section aria-labelledby="drums">
         <h2 id="drums">Drums</h2>
         <p><strong>ADTOF</strong> listens to the whole song and hears each hit and which drum it is.
-          Equal bars are written once with repeat signs. That takes about 15 seconds for a 4-minute
+          Bars that repeat are written once, with repeat signs. That takes about 15 seconds for a
+          4-minute
           song. <strong>Demucs</strong> only runs when you save the drum track on its own.</p>
 
         <h3 id="measured">How the drums were measured</h3>
@@ -79,9 +81,10 @@
           <li><strong>ENST-Drums:</strong> drummer 3, the part of this data set no model was trained
             on.</li>
         </ul>
-        <p>The people's sheet music has mistakes too. 100 spots where Stickler and the reference
-          disagreed were judged by ear, without knowing which was which: about half were mistakes of
-          the reference. Taken out, the score of the own songs rises.</p>
+        <p>The sheet music used for the comparison has mistakes too. 100 spots where it disagreed
+          with Stickler were judged by ear, without knowing which version was whose. In about half
+          of them the reference was wrong. Without those mistakes the score for the own songs is
+          higher.</p>
 
         <h3 id="results">The drums’ numbers</h3>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Results">
@@ -98,8 +101,8 @@
           </table>
         </div>
         <ul>
-          <li><strong>Fast gets about 87 of 100 hits right</strong> on real music, once the mistakes in
-            the people's sheet music are taken out (between 84 and 90 with 95 % certainty).</li>
+          <li><strong>Fast gets about 87 of 100 hits right</strong> on real music, once the
+            mistakes in the reference are taken out (between 84 and 90 with 95 % certainty).</li>
           <li><strong>Quality</strong> separates the drums first and uses a second model. Against the
             references it is slightly better, after correcting them Fast is ahead, and it takes about
             56 times as long.</li>
