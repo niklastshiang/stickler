@@ -746,13 +746,16 @@ public sealed partial class MainWindow : Window
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel();
             words.Children.Add(new TextBlock { Text = $"{item.Name} · {item.Does}", TextWrapping = TextWrapping.Wrap });
-            words.Children.Add(new TextBlock
+            if (item.Licence.Length > 0) // the piano's models have no line
             {
-                Text = item.Licence,
-                TextWrapping = TextWrapping.Wrap,
-                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
-            });
+                words.Children.Add(new TextBlock
+                {
+                    Text = item.Licence,
+                    TextWrapping = TextWrapping.Wrap,
+                    Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+                    Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+                });
+            }
             var size = new TextBlock { Text = item.Size };
             Grid.SetColumn(size, 1);
             line.Children.Add(words);

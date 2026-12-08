@@ -264,7 +264,6 @@
   "The correction could not be saved: {reason}": "Die Korrektur ließ sich nicht speichern: {reason}",
   "The correction did not work: {reason}": "Die Korrektur hat nicht geklappt: {reason}",
   "The downloaded models are removed": "Die heruntergeladenen Modelle sind entfernt",
-  "The licence of its trained model is not stated.": "Die Lizenz seines trainierten Modells ist nicht angegeben.",
   "The models can be removed once the current work is done": "Die Modelle lassen sich entfernen, sobald die laufende Arbeit fertig ist",
   "The notes are plain tones, as loud and as long as they were played.": "Die Noten sind einfache Töne, so laut und so lang wie gespielt.",
   "The part of Stickler that listens to the songs has ended. A song it was writing has to be opened again; finished ones are kept.": "Der Teil von Stickler, der die Songs anhört, wurde beendet. Ein Song, an dem er gerade schrieb, muss neu geöffnet werden; fertige bleiben erhalten.",

@@ -6280,29 +6280,6 @@
         }
       }
     },
-    "The licence of its trained model is not stated." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Lizenz seines trainierten Modells ist nicht angegeben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se indica la licencia de su modelo entrenado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La licence de son modèle entraîné n’est pas indiquée."
-          }
-        }
-      }
-    },
     "The models can be removed once the current work is done" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -84,10 +84,10 @@ extension ScreenshotTests {
         4,
         #""kind": "consent", \#(openSong)"models": [{"id": "roformer_piano", "#
             + #""name": "BS-RoFormer", "does": "separates the piano from the song", "#
-            + #""licence": "The licence of its trained model is not stated.", "#
+            + #""licence": "", "#
             + #""size": "2.1 GB"}, {"id": "transkun", "name": "Transkun", "#
             + #""does": "detects the notes", "#
-            + #""licence": "The licence of its trained model is not stated.", "#
+            + #""licence": "", "#
             + #""size": "1.1 GB"}], "total_size": "3.2 GB", "check_updates": true, "#
             + #""can_agree": true, "can_not_now": true"#)
 

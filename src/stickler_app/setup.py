@@ -136,7 +136,7 @@ def meter(step_id: str, root: Path, adapter_dir: Path) -> Callable[[], int]:
     return lambda: before - free_space(root)
 
 
-# design screen 1: what each model does and its licence
+# design screens 1 and 15: what each model does and its licence, "" for no line on it
 MODELS = {
     "adtof": (
         N_("detects the hits"),
@@ -148,11 +148,11 @@ MODELS = {
     ),
     "roformer_piano": (
         N_("separates the piano from the song"),
-        N_("The licence of its trained model is not stated."),
+        "",
     ),
     "transkun": (
         N_("detects the notes"),
-        N_("The licence of its trained model is not stated."),
+        "",
     ),
 }
 

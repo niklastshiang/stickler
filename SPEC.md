@@ -6895,8 +6895,9 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
    middle width (up to 760) "Open" and "Export" become icons first, as the German labels beside the
    switch need 720.
 2. **The first switch asks before it downloads.** With models missing, the consent page names
-   BS-RoFormer (1.4 GB and 0.7 GB) and Transkun (1.1 GB), what each does and its licence ("The licence
-   of its trained model is not stated."), 3.2 GB together. Its heading is not "Welcome to Stickler", and it
+   BS-RoFormer (1.4 GB and 0.7 GB) and Transkun (1.1 GB) and what each does, 3.2 GB together. It has no
+   line on their licences (owner, 2026-12-08, trying the app; before, each said "The licence of its
+   trained model is not stated."); the drums' models keep theirs. Its heading is not "Welcome to Stickler", and it
    has no box for updates. "Not Now" and "Cancel" lead back to the drums' sheet; after the download the
    piano's analysis starts by itself. The consent of the first start does not count for it, and an
    interrupted piano download does not go on at the next start but at the next switch.

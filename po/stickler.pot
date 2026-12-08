@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-08 08:48+0100\n"
+"POT-Creation-Date: 2026-12-08 08:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -522,10 +522,6 @@ msgstr ""
 
 #: src/stickler_app/setup.py:150
 msgid "separates the piano from the song"
-msgstr ""
-
-#: src/stickler_app/setup.py:151 src/stickler_app/setup.py:155
-msgid "The licence of its trained model is not stated."
 msgstr ""
 
 #: src/stickler_app/setup.py:154

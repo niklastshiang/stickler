@@ -265,7 +265,6 @@
   "The correction could not be saved: {reason}": "La correction n’a pas pu être enregistrée : {reason}",
   "The correction did not work: {reason}": "La correction n’a pas fonctionné : {reason}",
   "The downloaded models are removed": "Les modèles téléchargés ont été supprimés",
-  "The licence of its trained model is not stated.": "La licence de son modèle entraîné n’est pas indiquée.",
   "The models can be removed once the current work is done": "Les modèles pourront être supprimés une fois le travail en cours terminé",
   "The notes are plain tones, as loud and as long as they were played.": "Les notes sont des sons simples, aussi forts et aussi longs qu’ils ont été joués.",
   "The part of Stickler that listens to the songs has ended. A song it was writing has to be opened again; finished ones are kept.": "La partie de Stickler qui écoute les morceaux s’est arrêtée. Un morceau en cours d’écriture doit être rouvert ; ceux qui sont terminés sont conservés.",
