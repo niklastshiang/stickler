@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Wie genau ist Stickler? – Stickler</title>
-  <meta name="description" content="Wie Stickler aus einem Song Schlagzeugnoten macht, wie seine Genauigkeit gemessen wurde, und jede Zahl, in einfachen Worten.">
+  <meta name="description" content="Wie Stickler aus einem Song Noten macht, wie seine Genauigkeit gemessen wurde, und jede Zahl, in einfachen Worten.">
   <link rel="canonical" href="https://stickler.tshia.ng/de/accuracy.html">
   <link rel="alternate" hreflang="en" href="https://stickler.tshia.ng/accuracy.html">
   <link rel="alternate" hreflang="de" href="https://stickler.tshia.ng/de/accuracy.html">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://stickler.tshia.ng/de/accuracy.html">
   <meta property="og:title" content="Wie genau ist Stickler? – Stickler">
-  <meta property="og:description" content="Wie Stickler aus einem Song Schlagzeugnoten macht, wie seine Genauigkeit gemessen wurde, und jede Zahl, in einfachen Worten.">
+  <meta property="og:description" content="Wie Stickler aus einem Song Noten macht, wie seine Genauigkeit gemessen wurde, und jede Zahl, in einfachen Worten.">
   <meta property="og:image" content="https://stickler.tshia.ng/images/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -110,6 +110,28 @@
         </ul>
         <p><a href="https://github.com/niklastshiang/stickler/blob/main/docs/report.md">Der vollständige
           Bericht mit jeder Tabelle und Entscheidung (Englisch)</a></p>
+      </section>
+
+      <section aria-labelledby="piano">
+        <h2 id="piano">Das Klavier</h2>
+        <p>Fürs Klavier arbeiten zwei andere Modelle nacheinander: <strong>BS-RoFormer</strong> trennt
+          das Klavier aus dem Song heraus, dann hört <strong>Transkun</strong>, welche Tasten wann und
+          wie lange gespielt werden. Schlag und Takte sind dieselben wie beim Schlagzeug. Das dauert
+          auf einem Laptop etwa 10 Minuten für einen 4-Minuten-Song, auf einem langsameren Computer
+          länger.</p>
+        <p>Gemessen wurde an 20 Band-Songs aus dem Forschungsdatensatz Slakh2100. Ein Computer spielt
+          sie, deshalb ist jede Note bekannt. Eine Note gilt als gefunden, wenn die Taste stimmt und
+          sie höchstens 50 Millisekunden daneben beginnt.</p>
+        <ul>
+          <li><strong>0,91 von 1</strong> über alle 26.183 Noten. Ohne das Klavier vorher
+            herauszutrennen, wären es 0,59.</li>
+          <li><strong>Am besten in der Mitte der Tastatur</strong> (0,93 bis 0,94 vom kleinen c bis zum
+            h’), schwächer darunter (0,80) und darüber (0,78).</li>
+          <li><strong>Echte Aufnahmen sind schwerer</strong> als diese Songs. Nimm die Klavierstimme als
+            ersten Entwurf.</li>
+        </ul>
+        <p><a href="https://github.com/niklastshiang/stickler/blob/main/docs/piano/benchmark.md">Der
+          Bericht zum Klavier mit jeder Tabelle</a></p>
       </section>
     </div>
   </main>

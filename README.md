@@ -7,11 +7,11 @@
 </p>
 
 <h1 align="center">
-  <code>STICKLER://DRUMS</code>
+  <code>STICKLER://DRUMS+PIANO</code>
 </h1>
 
 <p align="center">
-  <strong>Song in, sheet music out. Local, with open-source models.</strong><br/>
+  <strong>Sheet music from your songs. Local, with open-source models.</strong><br/>
   <em>Stickler: a pedant. And someone who holds the sticks.</em>
 </p>
 
@@ -42,12 +42,14 @@
 
 ## `> WHAT IS THIS`
 
-**Stickler** turns a song into drum sheet music: give it an MP3, FLAC, Opus, M4A or any other audio
+**Stickler** turns a song into sheet music for the drums and the piano: give it an MP3, FLAC, Opus, M4A or any other audio
 file, get the notes as MusicXML or PDF, and only correct them in MuseScore. Everything runs locally, with open-source models.
 
 On real rock, metal and pop recordings about three in four hits match third-party
 transcriptions, and judged by ear about 87 % are right (see [`> RESULTS`](#-results)): the notes
-are a good first draft to finish in MuseScore, not a finished score.
+are a good first draft to finish in MuseScore, not a finished score. The piano, new in the app,
+gets about nine in ten notes right on synthesized band songs with an acoustic piano; real
+recordings are harder.
 
 It started as a test bench, because one question cannot be settled by reading papers: which
 combination of drum separation and transcription model produces the best notes? Every model
@@ -55,8 +57,8 @@ lives in its own adapter with its own Python environment and competes against th
 references (kick, snare, toms, hi-hat and cymbals, every hit accurate to ±50 ms), on benchmark
 data and, above all, on real music. The results are below, in [`> RESULTS`](#-results).
 
-The desktop app writes the drums of a song as sheet music for drummers who never open a
-terminal: drop a song in, play along with the detected hits, export a PDF. It comes for Linux as a Flatpak,
+The desktop app writes the drums of a song as sheet music, and its piano on two staves, for
+musicians who never open a terminal: drop a song in, play along with the detected notes, export a PDF. It comes for Linux as a Flatpak,
 an AppImage, a `.deb` for Ubuntu and an `.rpm` for Fedora, and as a native app for the Mac, see
 [`> INSTALL THE APP`](#-install-the-app).
 
@@ -83,7 +85,10 @@ Stickler only uses open-source models from actively maintained projects.
 3. Play along: the bar that sounds is marked. Wrong tempo, meter or first beat, or a song in
    6/8? Fix it in the corrections sidebar, without analysing again. There, too: "Compact"
    notation or Elaine Gould's *Behind Bars*.
-4. Export the sheet music as PDF or MusicXML, or the separated drum track as FLAC or WAV.
+4. Switch to **Piano** in the header for the piano part. The first time, Stickler asks to
+   download two more models; then the piano takes about 10 minutes, more on a slower computer.
+   You can go on with the drums meanwhile.
+5. Export the sheet music as PDF or MusicXML, or the separated drum or piano track as FLAC or WAV.
 
 ---
 
@@ -99,7 +104,8 @@ before the download; some are for non-commercial use only (see [`> LICENSE`](#-l
 | System | Linux on x86_64 (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
 | Download on first start | about 2.2 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
 | First drum-track export | about 1.2 GB more (Demucs) |
-| Memory | about 1 GB while a song is analysed |
+| The piano, when you first switch to it | about 3.2 GB more (BS-RoFormer and Transkun) |
+| Memory | about 1 GB while the drums are analysed, up to about 4 GB for the piano |
 | Also needed | no Python, `uv` or ffmpeg to install; on Windows Microsoft's Visual C++ Redistributable, if the PC lacks it (the app says so and links it); the Flatpak takes the GNOME 51 runtime from Flathub, the `.deb` and `.rpm` take Python, GTK and ffmpeg from the system |
 
 More on disk, memory and time: [requirements](docs/requirements.md).
@@ -243,6 +249,10 @@ ENST-Drums parts during training, so the own songs are the fairest test.
   mix. **Quality** is only slightly better against the references (better on 16, worse on 2 of
   25 songs, mostly the snare), at about 56 times the computing time; corrected for reference
   errors, Fast is ahead. Try Quality when Fast misses things in a particular song.
+- **The piano** (BS-RoFormer separates it, Transkun hears the notes) reaches a note F1 of 0.91 on
+  20 synthesized band songs with an acoustic piano (Slakh2100, pitch right and start within
+  50 ms); without the separation it is 0.59. The lowest and the highest notes are missed most.
+  More: [the piano's benchmark](docs/piano/benchmark.md).
 - **The references are the weak spot:** about half of the disagreements judged by ear were errors
   of the transcriptions. Fast gets about 87 % of the hits right on real music, not 77 %.
 <details>
@@ -304,6 +314,8 @@ On the laptop's Radeon 840M every model was slower on the GPU than on the CPU
 | Transcription | `drumsep_onset` | [MDX23C DrumSep](https://github.com/nomadkaraoke/python-audio-separator) (aufr33/jarredou) with onsets per drum stem (release 7) | MIT / weights unclear |
 | Transcription | `sad` | [Separate-and-Detect](https://github.com/ddman1101/Separate-and-detect) (Hsu et al., 2026; release 7) | MIT |
 | ~~Transcription~~ | ~~`yourmt3`~~ | YourMT3+, removed 2026-11-13: last on the own songs, outdated dependencies with known vulnerabilities; results stay in the [report](docs/report.md) | – |
+| Separation (piano) | `roformer_piano` | [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator), BS-Roformer-SW, its piano stem | MIT / weights unclear |
+| Transcription (piano) | `transkun` | [Transkun V2](https://github.com/Yujia-Yan/Transkun) (Yan and Duan, 2024) | MIT / weights not stated |
 | Beats | `beat_this` | [Beat This!](https://github.com/CPJKU/beat_this) (CPJKU, 2024) | MIT |
 
 Every model decision that was not obvious is recorded as an ADR in [`docs/adr/`](docs/adr/).

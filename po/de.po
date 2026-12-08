@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-07 19:48+0100\n"
+"POT-Creation-Date: 2026-12-08 08:48+0100\n"
 "PO-Revision-Date: 2026-11-14 16:03+0100\n"
 "Last-Translator: Stickler maintainers\n"
 "Language-Team: none\n"
@@ -1133,10 +1133,8 @@ msgid "Quit"
 msgstr "Beenden"
 
 #: src/stickler_gtk/ui/menu.py:183
-msgid "Writes the drums of a song as sheet music, so you can play along."
-msgstr ""
-"Schreibt das Schlagzeug eines Songs als Noten auf, damit du mitspielen "
-"kannst."
+msgid "Sheet music from your songs"
+msgstr "Noten aus deinen Songs"
 
 #: src/stickler_gtk/ui/playbar.py:42 src/stickler_gtk/ui/playbar.py:254
 msgid "Play"
@@ -1358,11 +1356,13 @@ msgstr "Song hier ablegen"
 
 #: src/stickler_gtk/ui/window.py:66
 msgid ""
-"Stickler listens to the drums and writes them as sheet music. MP3, M4A, "
-"FLAC, WAV or OGG; a song takes about 15 seconds."
+"Stickler listens to a song and writes its drums as sheet music, and its "
+"piano if you like. MP3, M4A, FLAC, WAV or OGG; the drums take about 15 "
+"seconds."
 msgstr ""
-"Stickler hört auf das Schlagzeug und schreibt es als Noten. MP3, M4A, FLAC, "
-"WAV oder OGG; ein Song dauert etwa 15 Sekunden."
+"Stickler hört sich einen Song an und schreibt sein Schlagzeug als Noten auf, "
+"auf Wunsch auch das Klavier. MP3, M4A, FLAC, WAV oder OGG; das Schlagzeug "
+"dauert etwa 15 Sekunden."
 
 #: src/stickler_gtk/ui/window.py:86
 msgid "Done"

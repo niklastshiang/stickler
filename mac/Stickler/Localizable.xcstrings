@@ -5025,6 +5025,29 @@
         }
       }
     },
+    "Sheet music from your songs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noten aus deinen Songs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partituras de tus canciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos morceaux en partitions"
+          }
+        }
+      }
+    },
     "Sheet music of %1$@" : {
       "comment" : "Translators: Mac app, what VoiceOver reads for the sheet music, which is one picture to it; the page count follows (\"Sheet music of Eye of the Tiger, 3 pages\")",
       "extractionState" : "manual",
@@ -5770,25 +5793,25 @@
         }
       }
     },
-    "Stickler listens to the drums and writes them as sheet music. MP3, M4A, FLAC, WAV or OGG; a song takes about 15 seconds." : {
+    "Stickler listens to a song and writes its drums as sheet music, and its piano if you like. MP3, M4A, FLAC, WAV or OGG; the drums take about 15 seconds." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler hört auf das Schlagzeug und schreibt es als Noten. MP3, M4A, FLAC, WAV oder OGG; ein Song dauert etwa 15 Sekunden."
+            "value" : "Stickler hört sich einen Song an und schreibt sein Schlagzeug als Noten auf, auf Wunsch auch das Klavier. MP3, M4A, FLAC, WAV oder OGG; das Schlagzeug dauert etwa 15 Sekunden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler escucha la batería y la escribe como partitura. MP3, M4A, FLAC, WAV u OGG; una canción tarda unos 15 segundos."
+            "value" : "Stickler escucha una canción y escribe su batería como partitura y, si quieres, también su piano. MP3, M4A, FLAC, WAV u OGG; la batería tarda unos 15 segundos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler écoute la batterie et la transcrit en partition. MP3, M4A, FLAC, WAV ou OGG ; l’analyse d’un morceau prend environ 15 secondes."
+            "value" : "Stickler écoute un morceau et transcrit sa batterie en partition, et son piano si vous le souhaitez. MP3, M4A, FLAC, WAV ou OGG ; la batterie prend environ 15 secondes."
           }
         }
       }
@@ -7238,29 +7261,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrire les notes"
-          }
-        }
-      }
-    },
-    "Writes the drums of a song as sheet music, so you can play along." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schreibt das Schlagzeug eines Songs als Noten auf, damit du mitspielen kannst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe la batería de una canción como partitura, para que puedas tocar junto a ella."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcrit la batterie d’un morceau en partition, pour que vous puissiez jouer dessus."
           }
         }
       }

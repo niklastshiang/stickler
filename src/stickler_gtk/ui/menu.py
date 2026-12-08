@@ -180,7 +180,7 @@ def _about() -> Adw.AboutDialog:
         application_icon=APP_ID,
         version=stickler.__version__,
         developer_name="Niklas Tshiang Tshiananga",
-        comments=_("Writes the drums of a song as sheet music, so you can play along."),
+        comments=_("Sheet music from your songs"),
         license_type=Gtk.License.GPL_3_0,
         website=WEBSITE,
         issue_url=f"{WEBSITE}/issues",

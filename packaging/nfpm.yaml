@@ -10,10 +10,11 @@ section: sound
 priority: optional
 maintainer: Niklas Tshiang Tshiananga <62063364+niklastshiang@users.noreply.github.com>
 description: |-
-  Write the drums of a song as sheet music.
-  Stickler separates the drums from a song, transcribes them with open-source models that run
-  on your computer, and shows them as sheet music to play along with and export as PDF or
-  MusicXML. The models are downloaded once, on first start.
+  Sheet music from your songs.
+  Stickler transcribes the drums and the piano of a song with open-source models that run on
+  your computer, and shows them as sheet music to play along with and export as PDF or
+  MusicXML. The models are downloaded once, the drums' on first start, the piano's when it is
+  first wanted.
 vendor: Stickler
 homepage: https://stickler.tshia.ng/
 license: GPL-3.0-or-later
@@ -87,5 +88,5 @@ overrides:
       - /usr/bin/ffprobe
 
 rpm:
-  summary: Write the drums of a song as sheet music
+  summary: Sheet music from your songs
   group: Applications/Multimedia

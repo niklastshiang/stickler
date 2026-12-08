@@ -5910,7 +5910,7 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 6. **Where (owner, 2026-12-05):** in the corrections panel beside "Repeat signs", not in the
    menus beside the note size (draft 1 on the canvases), and for every song, not per song.
 
-## More than one instrument: name, subtitle and icon (decided 2026-12-03, not built)
+## More than one instrument: name, subtitle and icon (decided 2026-12-03; the icon in release 15, the subtitle with the piano)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see
 `tasks/todo.md`). What that means for the name and the look, decided before any second
@@ -5954,8 +5954,13 @@ instrument exists:
    drums only, and the package descriptions must not promise more.
 
 The website, the MetaInfo's branding and the macOS tile are night blue since 2026-12-05
-("Website", "Change 2026-12-05: night blue"). Open: the subtitle's wording in German, Spanish and French; the macOS and
-Windows icons, the symbolic icon and the website's pictures from the chosen draft.
+("Website", "Change 2026-12-05: night blue"). The subtitle and everything that
+describes the released app (README, website, package texts, the empty window and About) are
+written on the branch `claude/piano-release` (2026-12-08), merged with the release. Its wording,
+for the owner to confirm: "Noten aus deinen Songs", "Partituras de tus canciones", "Vos morceaux
+en partitions"; the desktop file and the MetaInfo are in English only, as before. The Mac's About
+window has no such text. Open: new pictures and the video with the switch "Drums | Piano" for the
+website and the README (`docs/website.md`; they need the Linux laptop and the Windows VM).
 
 ## Piano (module `piano`, approved 2026-12-05)
 

@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>How accurate is Stickler? – Stickler</title>
-  <meta name="description" content="How Stickler turns a song into drum sheet music, how its accuracy was measured, and every number, in plain words.">
+  <meta name="description" content="How Stickler turns a song into sheet music, how its accuracy was measured, and every number, in plain words.">
   <link rel="canonical" href="https://stickler.tshia.ng/accuracy.html">
   <link rel="alternate" hreflang="en" href="https://stickler.tshia.ng/accuracy.html">
   <link rel="alternate" hreflang="de" href="https://stickler.tshia.ng/de/accuracy.html">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://stickler.tshia.ng/accuracy.html">
   <meta property="og:title" content="How accurate is Stickler? – Stickler">
-  <meta property="og:description" content="How Stickler turns a song into drum sheet music, how its accuracy was measured, and every number, in plain words.">
+  <meta property="og:description" content="How Stickler turns a song into sheet music, how its accuracy was measured, and every number, in plain words.">
   <meta property="og:image" content="https://stickler.tshia.ng/images/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -108,6 +108,27 @@
         </ul>
         <p><a href="https://github.com/niklastshiang/stickler/blob/main/docs/report.md">The full report
           with every table and decision</a></p>
+      </section>
+
+      <section aria-labelledby="piano">
+        <h2 id="piano">The piano</h2>
+        <p>For the piano two other models work one after the other: <strong>BS-RoFormer</strong>
+          separates the piano from the song, then <strong>Transkun</strong> hears which keys are
+          played, when and for how long. The beat and the bars are the same as for the drums. That
+          takes about 10 minutes for a 4-minute song on a laptop, longer on a slower computer.</p>
+        <p>It was measured on 20 band songs from the research data set Slakh2100. A computer plays
+          them, so every note is known. A note counts as found when its key is right and it starts
+          within 50 milliseconds.</p>
+        <ul>
+          <li><strong>0.91 out of 1</strong> over all 26,183 notes. Without separating the piano first
+            it would be 0.59.</li>
+          <li><strong>Best in the middle of the keyboard</strong> (0.93 to 0.94 from C3 to B4), weaker
+            below (0.80) and above (0.78).</li>
+          <li><strong>Real recordings are harder</strong> than these songs. Take the piano part as a
+            first draft.</li>
+        </ul>
+        <p><a href="https://github.com/niklastshiang/stickler/blob/main/docs/piano/benchmark.md">The
+          piano’s report with every table</a></p>
       </section>
     </div>
   </main>

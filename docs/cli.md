@@ -1,6 +1,7 @@
 # Stickler command line guide
 
-`stickler` turns songs into drum sheet music and benchmarks the models behind it. This guide
+`stickler` turns songs into sheet music for the drums or the piano and benchmarks the models
+behind it. This guide
 covers every command; what you need on your machine is listed in the
 [requirements](requirements.md), the results in the [report](report.md). For the desktop app
 (no terminal needed), see the README's [install section](../README.md#-install-the-app).

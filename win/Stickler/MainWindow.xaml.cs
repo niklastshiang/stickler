@@ -998,7 +998,7 @@ public sealed partial class MainWindow : Window
         {
             panel.Children.Add(new TextBlock { Text = version.ToString(CultureInfo.CurrentCulture) });
         }
-        panel.Children.Add(new TextBlock { Text = strings.Text("Writes the drums of a song as sheet music, so you can play along."), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = strings.Text("Sheet music from your songs"), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = "GPL-3.0-or-later" });
         panel.Children.Add(new HyperlinkButton { Content = "stickler.tshia.ng", NavigateUri = new Uri("https://stickler.tshia.ng") });
         var about = new ContentDialog

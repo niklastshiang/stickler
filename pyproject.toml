@@ -3,7 +3,7 @@ name = "stickler"
 version = "15"  # sequential: +1 with every release (ADR 0006)
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-description = "Benchmark für automatische Schlagzeug-Transkription mit Open-Source-Modellen"
+description = "Sheet music from your songs, with a benchmark of open-source models"
 readme = "README.md"
 requires-python = ">=3.12,<3.16"  # CI tests 3.12 and 3.15 (Fedora 45); the app's models run on 3.14
 dependencies = [

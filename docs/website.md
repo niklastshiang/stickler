@@ -1,7 +1,7 @@
 # The website
 
 `site/` is Stickler's website (SPEC.md "Website"): plain HTML and CSS in English (`site/`) and
-German (`site/de/`), for drummers who are not technical. It goes online at
+German (`site/de/`), for drummers and pianists who are not technical. It goes online at
 **https://stickler.tshia.ng** with release 8, the release with the Mac app.
 
 ## Look at it locally

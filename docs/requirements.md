@@ -8,9 +8,9 @@ with Apple silicon and macOS 26; the installer on x64 Windows 11) needs none of 
 ffmpeg except in the `.deb` and `.rpm`, which take it, Python and GTK from the system (Ubuntu
 26.04 or newer, Fedora 44 or newer); the Mac app and the Windows app bring their own Python too, and on Windows the models need
 Microsoft's Visual C++ Redistributable, which the app links if it is missing. Its first start downloads the Fast models, ADTOF and Beat This! (about 2.2 GB on
-Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano, built but not released
-yet, asks for its own two models the first time it is wanted (about 3.2 GB), takes about 10 minutes
-for a 4-minute song on the laptop and up to 3.4 GB of memory. The Flatpak takes the GNOME 51
+Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano
+asks for its own two models the first time it is wanted (about 3.2 GB), takes about 10 minutes
+for a 4-minute song on the laptop (20 to 25 on a PC with 8 threads) and up to about 4 GB of memory. The Flatpak takes the GNOME 51
 runtime from Flathub. Installing on a Mac: [the guide](install-macos.md); on Windows: [the guide](install-windows.md).
 
 ## Software
@@ -36,7 +36,7 @@ Time for a 4-minute song on the laptop CPU; GPU figures in the table below.
 | **Fast** | ADTOF, Beat This! | ~15 s | ~1 GB | ~2.2 GB |
 | **Quality** | + Demucs, MuScriptor medium | ~14 min | ~4 GB | ~5.6 GB |
 | **Full benchmark** | all 7 models | several hours on the CPU (MDB: 23 songs, ~5 h) | ~4 GB | ~13 GB |
-| **Piano** (`stickler piano`; the apps' next side) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~3.5 GB | ~3.2 GB, plus Beat This! |
+| **Piano** (`stickler piano`; the apps' second side) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~4 GB | ~3.2 GB, plus Beat This! |
 
 Add a few GB for `uv`'s package cache and the result cache (`cache/`: stems and transcriptions,
 about 60 MB per song for the full matrix).
@@ -52,7 +52,7 @@ about 60 MB per song for the full matrix).
 | MuScriptor medium | 0.9 GB | 1.2 GB | ~2.6 GB | 1.65 | 0.14 |
 | ADT_STR | 1.0 GB | 277 MB | ~0.7 GB (max 3.7) | 0.59 | 0.07 |
 | MuScriptor small (not in the default matrix) | 0.9 GB | 393 MB | ~1.0 GB | – | – |
-| BS-RoFormer for the piano (`roformer_piano`, one window) | 1.4 GB | 668 MB (none if the drums' BS-RoFormer is set up: the same file is copied) | ~3.2 GB (max 3.4) | 2.15 | – |
+| BS-RoFormer for the piano (`roformer_piano`, one window) | 1.4 GB | 668 MB (none if the drums' BS-RoFormer is set up: the same file is copied) | ~3.2 GB (max 4.1) | 2.15 | – |
 | Transkun V2 (`transkun`, the piano) | 1.1 GB | 56 MB, in the package | ~1.5 GB | 0.33 | – |
 
 RTF (real-time factor) = processing time ÷ song length: 0.5 means a 4-minute song takes 2 minutes.
@@ -62,7 +62,8 @@ GPU: RTX 4090 (5-min song) or RTX 3090 (ENST, incl. model loading). A GPU enviro
 Peak RAM is per model; models run one after another, so the largest one counts.
 
 The piano's figures (2026-12-05/06, `docs/piano/measure.md` and `piano-adapter`'s check): RTF on
-two band songs of about 3.5 minutes, peak RAM of a whole song. On GitHub's runners, a 10 s clip
+two band songs of about 3.5 minutes, peak RAM of a whole song; the highest over the 20 acoustic
+songs of `docs/piano/benchmark.md` was 4.1 GB. On GitHub's runners, a 10 s clip
 took BS-RoFormer for the piano 122 s (macOS, arm64) and 82 s (Windows), Transkun 37 s and 27 s:
 on a short clip most of it is loading the model and a single 13 s window.
 

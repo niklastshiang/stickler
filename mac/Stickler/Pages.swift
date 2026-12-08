@@ -25,8 +25,9 @@ struct EmptyWindowView: View {
             } description: {
                 Text(
                     LocalizedStringKey(
-                        "Stickler listens to the drums and writes them as sheet music. "
-                            + "MP3, M4A, FLAC, WAV or OGG; a song takes about 15 seconds."))
+                        "Stickler listens to a song and writes its drums as sheet music, and "
+                            + "its piano if you like. MP3, M4A, FLAC, WAV or OGG; the drums take "
+                            + "about 15 seconds."))
             } actions: {
                 Button("Open a Song…") { Panels.openSong(model) }
                     .buttonStyle(.borderedProminent)

@@ -4,7 +4,7 @@ message: >-
   the models it builds on, please also cite those works (listed under references); citing
   ENST-Drums is required by its licence.
 type: software
-title: "Stickler: drum sheet music from songs, with a benchmark of open-source models"
+title: "Stickler: sheet music from your songs, with a benchmark of open-source models"
 authors:
   - given-names: Niklas
     family-names: Tshiang Tshiananga
@@ -14,6 +14,7 @@ version: "15"
 date-released: "2026-12-05"
 keywords:
   - automatic drum transcription
+  - automatic piano transcription
   - music source separation
   - music information retrieval
   - sheet music
