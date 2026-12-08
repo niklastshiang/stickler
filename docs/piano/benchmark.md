@@ -73,6 +73,34 @@ On the 4 songs the separation costs about 0.11 (the mean of the songs: 0.911 on 
 | the same, as written on the beats | 0.936 | 0.842 | 0.763 | 0.716 |
 | the whole mix + Transkun | 0.182 | 0.309 | 0.393 | 0.405 |
 
+## How loud the piano is
+
+Two rendered pianos ("Don't Stop Me Now", "What I've Done") under rock songs that have none, the piano 5,
+10.4 and 16 dB below the whole mix (`config/piano_mix.yaml`, run on 8 December 2026). At 10.4 dB
+"Piano" asks for at least 0.85, fixed before the run: it is met, with **0.891**. A third song is
+planned and not there yet.
+
+| Pipeline | 5 dB | 10.4 dB | 16 dB |
+|---|---:|---:|---:|
+| the piano alone + Transkun | 0.986 | 0.986 | 0.986 |
+| **BS-RoFormer + Transkun (the app)** | 0.958 | 0.891 | 0.732 |
+| the whole mix + Transkun | 0.728 | 0.413 | 0.187 |
+
+A quiet piano loses notes rather than gaining wrong ones: from 5 to 16 dB the app's recall falls
+from 0.937 to 0.620, its precision only from 0.980 to 0.894. The lowest notes go first:
+
+| The app at | below C3 | C3–B3 | C4–B4 | C5 and above |
+|---|---:|---:|---:|---:|
+| 5 dB | 0.932 | 0.956 | 0.975 | 0.944 |
+| 10.4 dB | 0.653 | 0.884 | 0.956 | 0.937 |
+| 16 dB | 0.322 | 0.691 | 0.844 | 0.801 |
+
+## Where no piano plays
+
+In "Everlong", "Highway to Hell" and "Back in Black", 12 minutes together, the app's pipeline writes one
+note (`config/piano_none.yaml`). Other songs give more: "Believer" 24 notes, nearly all shorter than
+0.1 s. Below 10 notes per minute the apps therefore say "No Piano Found".
+
 ## As written on the sheet
 
 The sheet puts each note on a grid made of the song's beats, which Beat This! finds in the mix. Scored
@@ -121,10 +149,8 @@ step took was 4.1 GB. A newer laptop is faster: there it is about 10 minutes
 - What BS-RoFormer's checkpoint was trained on is unknown (ADR 0004), so it may have seen Slakh.
 - The apps' sheet is simplified by default, which the figure "as written" leaves out; that costs up to
   another 0.02, measured on the references.
-- **Not measured yet**, although specified: how the piano's level in the mix counts (`piano_mix` at
-  5, 10.4 and 16 dB), what is written where no piano plays (`no_piano`), and how far eight real
-  recordings agree with their transcriptions (`rwc_piano`). For the level there are two mixes so far, in
-  [measure.md](measure.md).
+- **Not measured yet**, although specified: how far eight real recordings agree with their
+  transcriptions (`rwc_piano`).
 
 ## Song by song
 

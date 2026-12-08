@@ -6651,8 +6651,10 @@ itself always has Leipzig (scripts/gtk.sh, every package).
 > songs, without errors, the app's pipeline reaches a note F1 of **0.913** (limit 0.75); the
 > song's own piano 0.977, the whole mix 0.590, the notes as written 0.904. The electric songs are
 > incomplete: 0.797 on 4 of 10, as the owner stopped the run there ("Reicht die Messung nicht
-> mittlerweile?"). `piano_mix`, `no_piano` and `rwc_piano` have not been run, so success
-> criteria 1 and 2 hold for `slakh_piano` only.
+> mittlerweile?"). On `piano_mix` (two songs, the same day, on the Bluefin laptop) the app's
+> pipeline reaches 0.958, **0.891** and 0.732 at 5, 10.4 and 16 dB: "Piano", success criterion 1
+> (0.85 at 10.4 dB) holds. On `no_piano` it writes one note in 12 minutes. `rwc_piano` is still
+> running, so success criteria 1 and 2 hold without it.
 
 **Objective.** Know how good the piano is before the apps show it. Today's figures rest on two
 mixes, one level and a piano that belongs to another song than the band around it. This module
