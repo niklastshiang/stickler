@@ -215,13 +215,13 @@ def test_nothing_is_downloaded_while_the_pc_lacks_something(monkeypatch, host, s
     assert not ctl.agree() and not models.attempts
 
 
-def test_the_pianos_models_have_sizes_and_names_but_no_line_on_their_licences():
+def test_the_pianos_models_have_sizes_names_and_licences():
     assert [setup.model_size(m) for m in MODELS] == ["2.1 GB", "1.1 GB"]
     assert setup.total_size(MODELS) == "3.2 GB"
     assert [steps.model_name(m) for m in MODELS] == ["BS-RoFormer", "Transkun"]
     for model in MODELS:
         does, licence = setup.model_text(model)
-        assert does and licence == ""  # no line on it (owner, 2026-12-08)
+        assert does and licence == "Licence unknown"
 
 
 # --- the drums meanwhile (scope 3 and 4) ---

@@ -123,12 +123,10 @@ struct ConsentSheet: View {
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: "\(item.name) · \(item.does)")
-                                if !item.licence.isEmpty {  // the piano's models have no line
-                                    Text(verbatim: item.licence)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
+                                Text(verbatim: item.licence)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer()
                             Text(verbatim: item.size)

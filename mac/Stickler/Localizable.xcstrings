@@ -2996,6 +2996,29 @@
         }
       }
     },
+    "Licence unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lizenz unbekannt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licencia desconocida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence inconnue"
+          }
+        }
+      }
+    },
     "Licences" : {
       "comment" : "Translators: Mac app, Help menu: opens the folder with the licences of the programs that come inside the app (Python, uv, ffmpeg and others)",
       "extractionState" : "manual",
