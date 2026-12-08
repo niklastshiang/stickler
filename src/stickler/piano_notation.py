@@ -545,8 +545,7 @@ def as_written(
     beat. Notes the grid has no place for are missing, as they are on the sheet."""
     if len(beats) < 2:
         return []
-    beats = one_level(beats, downbeats)
-    beats, _, compound, _, _ = _grid(notes, beats, list(downbeats), None)
+    beats, _, compound, _, _ = _grid(notes, *one_level(beats, downbeats), None)
     beat = notation.COMPOUND_BEAT if compound else DIVISIONS
     grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
     index = np.arange(len(beats)) * beat

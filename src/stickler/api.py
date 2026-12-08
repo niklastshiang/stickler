@@ -1088,8 +1088,8 @@ def _bar_lines_song(song: own.Song, registry: dict, cache_dir: Path) -> BarLineR
     times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
     result = align.align(score, np.array(beats), times, flux, song.exclude)
     ref = barlines.reference(score, result)
-    beats = one_level(beats, downbeats)  # as the sheet has them
-    lines, other = barlines.sheet_lines(beats, downbeats)
+    beats, ones = one_level(beats, downbeats)  # as the sheet has them
+    lines, other = barlines.sheet_lines(beats, ones)
     known = {
         "meters": tuple(f"{n}/{d}" for n, d in dict.fromkeys(score.meters)),
         "bars": len(ref),
@@ -1659,8 +1659,7 @@ def notate(
         target.parent.mkdir(parents=True, exist_ok=True)
         found = audio.tags(audio_path) if title is None or artist is None else {}
         beats, downbeats = notation.corrected_grid(
-            one_level(t.beats, t.downbeats),
-            t.downbeats,
+            *one_level(t.beats, t.downbeats),
             tempo=fix.tempo,
             beats_per_bar=fix.beats_per_bar,
             first_downbeat=fix.first_downbeat,
@@ -1729,8 +1728,7 @@ def _notate_piano(
         target.parent.mkdir(parents=True, exist_ok=True)
         found = audio.tags(audio_path) if title is None or artist is None else {}
         beats, downbeats = notation.corrected_grid(
-            one_level(t.beats, t.downbeats),
-            t.downbeats,
+            *one_level(t.beats, t.downbeats),
             tempo=fix.tempo,
             beats_per_bar=fix.beats_per_bar,
             first_downbeat=fix.first_downbeat,

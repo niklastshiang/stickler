@@ -5979,11 +5979,17 @@ sheets said 119 (drums) and 122 (piano).
 > noch rein"). Proposed by Claude and approved by the owner the same day, for the drums and the piano
 > ("ja, freigegeben, bau es für beide"). "Saline" on the Windows PC is still to be looked at.
 >
-> **Result.** `stickler bar-lines` gives the table's figures; "Bat Country" is now counted, as its
-> sheet has the score's beat: 23 of 28 songs, mean F1 0.92, median 0.99, none below 0.5. On music the
-> rule was not made on, it changes 4 of ENST's 64 tracks and 1 of MDB's 23. Where the drums' notes lie
-> in time hardly moves (macro F1 of `@grid`, 5 classes: own ±0.000, MDB ±0.000, ENST −0.002 at most):
-> the rule changes how a part is written, not when its notes are.
+> **Changed after a review the same day** (a fresh subagent; the rule's idea is the approved one): the
+> downbeats are thinned with the beats, as a long part at double tempo turned a whole song into
+> 2/4; the level is found also where both have as many beats; a pause does not count towards the 8
+> beats; slowing down to half the tempo stays. "Duality" therefore keeps its beats. The table has the
+> figures of the built rule.
+>
+> **Result.** `stickler bar-lines` now counts "Bat Country" too, as its sheet has the score's beat: 23
+> of 28 songs, mean F1 0.92, median 0.99, none below 0.5. On music the rule was not made on, it
+> changes 4 of ENST's 64 tracks and 1 of MDB's 23. Where the drums' notes lie in time hardly moves
+> (macro F1 of `@grid`, 5 classes: own and MDB ±0.000, ENST −0.002 at most): the rule changes how a
+> part is written, not when its notes are.
 
 **Objective.** A song's bars have one length in time from start to end, unless the music changes.
 Beat This! sometimes counts a part of a song at half or double tempo. That part then has half or
@@ -5998,28 +6004,30 @@ in "Bars follow the downbeats":
 
 | Song | Parts changed | F1 today | F1 with the rule |
 |---|---:|---:|---:|
-| Bat Country | 6 | 0.59 | 0.83 |
+| Bat Country | 6 | 0.59 | 0.81 |
 | Down with the Sickness | 3 | 0.81 | 0.90 |
 | Scream Aim Fire | 3 | 0.82 | 0.90 |
 | Chop Suey | 1 | 0.89 | 0.92 |
-| Duality | 1 | 0.72 | 0.73 |
+| Duality | 0 | 0.72 | 0.72 |
 | No One Knows | 1 | 0.99 | 0.99 |
 | Nothing Else Matters (counted in eighths, not comparable) | 2 | 0.01 | 0.01 |
 
-The other 21 songs keep every beat. None gets worse. The mean over the 25 songs whose alignment
-passed rises from 0.858 to 0.876. The rule was found on these songs, so they are no independent
+The other songs keep every beat. None gets worse. The mean over the 25 songs whose alignment
+passed rises from 0.858 to 0.875. The rule was found on these songs, so they are no independent
 test; but the limits hardly matter (parts of at least 4, 8 or 16 beats, a tolerance from 7 to 19 %,
-a window of 3, 5 or 7: mean 0.874 to 0.877, no song worse). A first version that followed the
+a window of 3, 5 or 7: mean 0.874 to 0.876, no song worse). A first version that followed the
 running tempo was dropped: it got caught on the wrong level ("Zombie" 0.87 to 0.75).
 
 **The rule** (on the tracked beats, before the reader's corrections).
 1. **The song's level** is the interval between beats that covers the most time, not the most
    beats: in "Bat Country" most beats are at 250, most of the time at 125, as in the score.
-2. **A part at another level** lasts at least 8 of the song's beats, and its intervals are half or
-   twice the song's (the median within about 11 %; single beats are smoothed over 5 intervals).
+2. **A part at another level** lasts at least 8 of the song's beats, its pauses aside, its intervals
+   are half or twice the song's (the median within about 11 %; single beats are smoothed over 5
+   intervals), and it begins at once, not by slowing down or speeding up.
 3. **At half tempo** each interval gets a beat in its middle. **At double tempo** every second beat
    goes, counted on from the beat before the part; at the start of the song, the beats that more
-   downbeats fall on stay.
+   downbeats fall on stay. Its downbeats are then half a bar apart, so those inside a bar go too; a
+   bar is as long as in the parts at the song's level.
 4. **Everything else stays:** a lost or a stray beat, a pause, and a real change of tempo that is not
    2 to 1 ("Happier Than Ever" gets about 1.5 to 1.8 times faster).
 
@@ -6031,7 +6039,10 @@ running tempo was dropped: it got caught on the wrong level ("Zombie" 0.87 to 0.
 - The figures "as written" (`@grid`, drums and piano) follow the sheet and are computed again from
   the cache. No model runs again and no cache key changes.
 
-**What it cannot do.** A real change to exactly half or double the tempo would be written at one
+**What it cannot do.** Where every second beat goes, the grid is half as fine: sixteenths of the fast
+count are thirty-seconds of the song and fall together ("Bat Country" 2657 notes instead of 2694, the
+other songs none). A beat lost inside such a part moves the ones after it by half a beat until the
+part ends. A real change to exactly half or double the tempo would be written at one
 level, with longer or shorter notes; none of the scores has one. If the tracker is wrong for most of
 a song's time, the whole sheet is at that level, and "Half" or "Double" corrects it, as today.
 

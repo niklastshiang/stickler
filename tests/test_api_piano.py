@@ -177,7 +177,7 @@ def test_the_reader_s_corrections_hold_for_the_piano(fake, tmp_path):
 def test_a_part_tracked_at_double_tempo_gets_the_piano_bars_of_the_rest(fake, tmp_path):
     """SPEC.md "One beat level per song": 12 s at 120, 8 s tracked at 240, 12 s at 120."""
     beats = [k * 0.25 for k in range(129) if k % 2 == 0 or 48 < k < 80]
-    tracked = {"beats": beats, "downbeats": [k * 2.0 for k in range(16)]}
+    tracked = {"beats": beats, "downbeats": beats[::4]}  # half a bar apart at 240
     (tmp_path / "beats.json").write_text(json.dumps(tracked), "utf-8")
     midi = mido.MidiFile(ticks_per_beat=480)
     struck = [("note_on", 80), ("note_off", 0)] * 64
