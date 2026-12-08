@@ -26,6 +26,27 @@ def _notes(*events: tuple[float, int]) -> Notes:
 REFERENCE = _notes((0.0, 60), (0.5, 64), (1.0, 67), (1.5, 40), (2.0, 43))
 
 
+def test_transkun_runs_in_its_adapter_and_its_notes_get_the_stages_name(tmp_path, monkeypatch):
+    """Its own environment here needed setuptools < 81, which has open advisories (2026-12-08)."""
+    ran: list[list[str]] = []
+
+    def adapter(command: list[str]) -> float:
+        ran.append(command)
+        (Path(command[command.index("--out") + 1]) / "piano.mid").write_bytes(b"notes")
+        return 7.0
+
+    monkeypatch.setattr(pm, "_timed", adapter)
+    out = tmp_path / "song" / "clean.transkun.mid"
+    out.parent.mkdir()
+    assert pm.transcribe("transkun", tmp_path / "clean.wav", out) == 7.0
+    assert out.read_bytes() == b"notes"
+    home = ROOT / "adapters" / "transcribers" / "transkun"
+    (command,) = ran
+    assert command[:2] == [pm._python(home), str(home / "run.py")]
+    assert command[command.index("--in") + 1] == str(tmp_path / "clean.wav")
+    assert command[command.index("--device") + 1] == "cpu"
+
+
 def test_a_midi_file_is_read_in_seconds_without_the_drums(tmp_path):
     midi = mido.MidiFile(ticks_per_beat=480)
     track = mido.MidiTrack()
