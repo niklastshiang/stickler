@@ -3190,8 +3190,13 @@ later needs no new layout.
    (owner, 2026-12-08: "passt"), with a picture of the piano's sheet. `scripts/demo.py` takes the piano's
    results from the cache, so its 10 minutes are not seen; the caption says that the waits are shortened.
 
-**Open:** the Mac's and Windows' pictures still show "Eyesplit" and only drums. New ones need the app with
-the switch "Drums | Piano" on these systems.
+10. **The Mac app's pictures** show the same song and the same moment (0:43) as the Linux app's, the drums'
+    sheet and, as a fourth picture, the piano's. The `mac` workflow draws them as before ("Change
+    2026-11-25", point 3) from one pair of fixtures per side, `site_<side>_pages.json` and
+    `site_<side>_result.json`; the recent songs are the website's.
+
+**Open:** Windows' pictures still show "Eyesplit" and only drums. New ones need the app with the switch
+"Drums | Piano" on a Windows computer.
 
 ## Release 9: `.deb` and `.rpm`
 

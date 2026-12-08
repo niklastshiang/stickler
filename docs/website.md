@@ -66,11 +66,12 @@ own page instead of `404.html`. GitHub Pages does both.
   After a new song, the pages' file card, clip names, credit and alt texts change by hand, and the
   `<img>` of each `story/*.svg` takes the SVG's height (the tests name what is missing).
 - **The Mac app's pictures** in "A look around" (`site/images/mac-*`) are drawn by the `mac`
-  workflow (`WebsiteScreenshotTests`) from the song's real sheet music, which is recorded here
-  once as a fixture; then a run's pictures are fetched with `gh`:
+  workflow (`WebsiteScreenshotTests`) from the real sheet music of the song's drums and piano, which is
+  recorded here once as fixtures; then a run's pictures are fetched with `gh`:
 
   ```bash
-  uv run python scripts/site_mac.py fixture data/own/eyesplit/Eyesplit.mp3
+  # both sides of the song; `cache` has the piano after `stickler piano` and saves its 10 minutes
+  uv run python scripts/site_mac.py fixture "data/own/reach-the-top/Reach The Top.mp3" cache
   # push to a claude/mac-* branch, wait for the mac workflow, then with its run number:
   uv run python scripts/site_mac.py fetch <run>
   ```

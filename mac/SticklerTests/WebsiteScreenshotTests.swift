@@ -6,25 +6,25 @@ import XCTest
 @testable import Stickler
 
 /// The website's pictures of the Mac app (SPEC.md "Website", "Change 2026-11-25"): the window
-/// at 1000 × 700 points, as the GTK stills, with "Eyesplit" and Stickler's real transcription
-/// of it (recorded by scripts/site_mac.py). The window server's own picture of the window is
-/// taken, so the toolbar's glass and the floating controls come out as on screen; a window
-/// drawn off screen leaves them blank. Saved as `site-<name>-light.png` and `-dark.png`;
-/// `scripts/site_mac.py fetch` takes them into the site.
+/// at 1000 × 700 points, as the GTK stills, with "Reach The Top" and Stickler's real
+/// transcription of its drums and its piano (recorded by scripts/site_mac.py). The window
+/// server's own picture of the window is taken, so the toolbar's glass and the floating controls
+/// come out as on screen; a window drawn off screen leaves them blank. Saved as
+/// `site-<name>-light.png` and `-dark.png`; `scripts/site_mac.py fetch` takes them into the site.
 extension ScreenshotTests {
     static let siteSize = NSSize(width: 1000, height: 700)
 
-    /// Only openly licensed songs: the example song and the two others heard on 2026-11-24.
+    /// Only openly licensed songs: the ones of the website.
     static let siteRecent = #"{"event": "recent", "seq": 2, "rows": ["#
-        + #"{"path": "/Users/me/Music/Eyesplit.mp3", "title": "Eyesplit", "#
+        + #"{"path": "/Users/me/Music/Reach The Top.mp3", "title": "Reach The Top", "#
         + #""detail": "Shane Ivers · opened today", "missing": false}, "#
-        + #"{"path": "/Users/me/Music/Hard Sell Hotel.mp3", "title": "Hard Sell Hotel", "#
+        + #"{"path": "/Users/me/Music/Saline.mp3", "title": "Saline", "#
         + #""detail": "Shane Ivers · opened yesterday", "missing": false}, "#
-        + #"{"path": "/Users/me/Music/Chaos ID.mp3", "title": "Chaos ID", "#
-        + #""detail": "Soularflair · 24 November", "missing": false}]}"#
+        + #"{"path": "/Users/me/Music/Eyesplit.mp3", "title": "Eyesplit", "#
+        + #""detail": "Shane Ivers · 24 November", "missing": false}]}"#
 
     static let siteAnalysing = #"{"event": "state", "seq": 3, "state": {"kind": "analysing", "#
-        + #""song": "/Users/me/Music/Eyesplit.mp3", "name": "Eyesplit", "#
+        + #""song": "/Users/me/Music/Reach The Top.mp3", "name": "Reach The Top", "#
         + #""steps": [{"id": "transcribe", "label": "Detect the hits", "#
         + #""detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, "#
         + #"{"id": "beats", "label": "Find the beat and the bars", "#
@@ -40,9 +40,9 @@ extension ScreenshotTests {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The core's `pages` reply for Eyesplit at 976 pixels: its fields after the id.
-    static func sitePages() throws -> String {
-        let line = try fixture("eyesplit_pages")
+    /// The core's `pages` reply for the song's `side` at 976 pixels: its fields after the id.
+    static func sitePages(_ side: String) throws -> String {
+        let line = try fixture("site_\(side)_pages")
         let start = #"{"id": 0, "#
         guard line.hasPrefix(start), line.hasSuffix("}") else {
             throw CocoaError(.fileReadCorruptFile)
@@ -50,17 +50,17 @@ extension ScreenshotTests {
         return String(line.dropFirst(start.count).dropLast())
     }
 
-    /// The core's `result` state for Eyesplit, as it sends it after the analysis.
-    static func siteResult() throws -> String {
-        let state = try fixture("eyesplit_result")
+    /// The core's `result` state for the song's `side`, as it sends it after the analysis.
+    static func siteResult(_ side: String) throws -> String {
+        let state = try fixture("site_\(side)_result")
         return #"{"event": "state", "seq": 3, "state": "# + state + "}"
     }
 
-    func siteCore(_ lines: [String]) throws -> ScriptedCore {
+    func siteCore(_ lines: [String], side: String = "drums") throws -> ScriptedCore {
         ScriptedCore(
             lines: lines,
             replies: [
-                "pages": try Self.sitePages(), "settings": Self.settings,
+                "pages": try Self.sitePages(side), "settings": Self.settings,
                 "volumes": #""ok": true, "song": 0.7, "hits": 1.0"#
             ])
     }
@@ -75,21 +75,33 @@ extension ScreenshotTests {
     func testTheWebsiteShowsTheAnalysis() async throws {
         let lines = [Self.empty, Self.siteRecent, Self.siteAnalysing]
         let model = try await model(lines, core: try siteCore(lines))
-        XCTAssertEqual(model.title, "Eyesplit")
+        XCTAssertEqual(model.title, "Reach The Top")
         try await siteShoot(model, "analysing")
     }
 
     func testTheWebsiteShowsTheSheetFollowingTheSong() async throws {
-        let lines = [Self.empty, Self.siteRecent, try Self.siteResult()]
-        let core = try siteCore(lines)
+        try await siteSheet("drums", marked: 23, as: "sheet")
+    }
+
+    func testTheWebsiteShowsThePianoOfTheSameSong() async throws {
+        try await siteSheet("piano", marked: 21, as: "piano")
+    }
+
+    /// The sheet of `side` at 0:43, as the GTK stills show it: the song's bar 25, which is the
+    /// written bar `marked` (repeats are written once).
+    func siteSheet(_ side: String, marked: Int, as name: String) async throws {
+        let lines = [Self.empty, Self.siteRecent, try Self.siteResult(side)]
+        let core = try siteCore(lines, side: side)
         let model = try await model(lines, core: core, player: QuietPlayer())
         try await wait(2) { model.playback.canPlay }
-        model.playback.seek(to: 11.5)  // in bar 8, as the GTK still shows it
-        XCTAssertEqual(model.title, "Eyesplit")
-        XCTAssertEqual(model.subtitle, "Shane Ivers · ♩ = 154 · 4/4")
-        XCTAssertEqual(model.playback.label, "Bar 8 of 97")
-        XCTAssertEqual(model.playback.marked, 8)
-        try await siteShoot(model, "sheet", sheet: true)
+        model.playback.seek(to: 43.3)
+        XCTAssertEqual(model.title, "Reach The Top")
+        XCTAssertEqual(model.subtitle, "Shane Ivers · ♩ = 136 · 4/4")
+        XCTAssertEqual(model.side.rawValue, side)
+        XCTAssertTrue(model.showsSwitch)
+        XCTAssertEqual(model.playback.label, "Bar 25 of 101")
+        XCTAssertEqual(model.playback.marked, marked)
+        try await siteShoot(model, name, sheet: true)
         // the window is 1000 points wide, the desk takes 12 on each side
         XCTAssertEqual(core.sent.last { $0.name == "pages" }, .pages(width: 976, zoom: nil))
     }

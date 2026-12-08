@@ -14,44 +14,58 @@ assert _spec and _spec.loader
 site_mac = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(site_mac)
 
-PAGES = json.loads(site_mac.PAGES.read_text(encoding="utf-8"))
-RESULT = json.loads(site_mac.RESULT.read_text(encoding="utf-8"))
+SIDES = ("drums", "piano")
 
 
-def test_the_sheet_is_the_cores_pages_reply_at_the_windows_width():
-    known = json.loads((site_mac.FIXTURES / "pages.json").read_text(encoding="utf-8"))
-    assert PAGES.keys() == known.keys()
-    assert PAGES["ok"] is True
+def _read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_the_sheet_is_the_cores_pages_reply_at_the_windows_width(side):
+    known, pages = _read(site_mac.FIXTURES / "pages.json"), _read(site_mac.pages_file(side))
+    assert pages.keys() == known.keys()
+    assert pages["ok"] is True
     assert site_mac.SHEET_WIDTH == 976  # 1000 points less the desk's 12 on each side
-    for page in PAGES["pages"]:
+    for page in pages["pages"]:
         assert page.keys() == known["pages"][0].keys()
         assert float(page["width"]) == site_mac.SHEET_WIDTH
         assert page["svg"].startswith("<svg")
 
 
-def test_every_played_bar_is_written_on_the_sheet():
-    written = {bar["bar"] for page in PAGES["pages"] for bar in page["bars"]}
+@pytest.mark.parametrize("side", SIDES)
+def test_every_played_bar_is_written_on_the_sheet(side):
+    pages = _read(site_mac.pages_file(side))["pages"]
+    written = {bar["bar"] for page in pages for bar in page["bars"]}
     assert min(written) == 1  # numbers may skip: a rest of several bars is one written bar
-    played = RESULT["bars"]
+    played = _read(site_mac.result_file(side))["bars"]
     assert {bar["bar"] for bar in played} <= written
     assert played[-1]["label"] == f"Bar {len(played)} of {len(played)}"
     assert all(a["end"] <= b["start"] + 1e-6 for a, b in zip(played, played[1:], strict=False))
 
 
-def test_the_result_is_the_example_song_in_a_mac_users_folder():
-    assert RESULT["kind"] == "result"
-    assert RESULT["title"] == "Eyesplit"
-    assert RESULT["artist"] == "Shane Ivers"
-    assert RESULT["subtitle"] == f"Shane Ivers · ♩ = {RESULT['tempo']} · 4/4"
-    assert RESULT["song"] == "/Users/me/Music/Eyesplit.mp3"
-    assert RESULT["can_export"] and RESULT["clicks"]
+@pytest.mark.parametrize("side", SIDES)
+def test_the_result_is_the_example_song_in_a_mac_users_folder(side):
+    result = _read(site_mac.result_file(side))
+    assert result["kind"] == "result" and result["instrument"] == side
+    assert result["title"] == "Reach The Top"
+    assert result["artist"] == "Shane Ivers"
+    assert result["subtitle"] == f"Shane Ivers · ♩ = {result['tempo']} · 4/4"
+    assert result["song"] == "/Users/me/Music/Reach The Top.mp3"
+    assert result["can_export"] and result["clicks"]
+    assert result["can_show_instrument"]  # the switch "Drums | Piano"
 
 
-def test_the_fixtures_name_no_folder_of_the_computer_they_were_made_on():
-    for path in (site_mac.PAGES, site_mac.RESULT):
+@pytest.mark.parametrize("side", SIDES)
+def test_the_fixtures_name_no_folder_of_the_computer_they_were_made_on(side):
+    for path in (site_mac.pages_file(side), site_mac.result_file(side)):
         text = path.read_text(encoding="utf-8")
         for local in ("/home/", "/var/", "/tmp/", str(Path.home())):
             assert local not in text, f"{path.name} names {local}"
+
+
+def test_the_sites_pictures_show_both_sides():
+    assert site_mac.SHOTS == ("empty", "analysing", "sheet", "piano")
 
 
 def _png(path: Path, width: int, height: int) -> None:

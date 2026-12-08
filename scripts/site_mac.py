@@ -3,14 +3,17 @@
 "Change 2026-11-25"): drawn by the `mac` workflow from Stickler's real transcription of the
 example song, not taken by hand.
 
-    uv run python scripts/site_mac.py fixture <song>   # once, needs the checkout's models
+    # once, needs the checkout's models
+    uv run python scripts/site_mac.py fixture <song> [<results cache>]
     uv run python scripts/site_mac.py fetch <run>      # the pictures of a `mac` workflow run
 
-`fixture` runs the app's Fast analysis of the song in private caches (as scripts/site_story.py)
-and stores what the Mac test needs to draw its window: the core's `pages` reply for the
-website window's width in `mac/SticklerTests/Fixtures/eyesplit_pages.json` (the shape of
-`pages.json`), and the core's `result` state for the song in `eyesplit_result.json`, with the
-paths of a Mac user's folder instead of this computer's.
+`fixture` writes the song's drums and its piano as the app does, with private settings (as
+scripts/site_story.py), and stores what the Mac test needs to draw its window: for each side the
+core's `pages` reply for the website window's width in
+`mac/SticklerTests/Fixtures/site_<side>_pages.json` (the shape of `pages.json`), and the core's
+`result` state in `site_<side>_result.json`, with the paths of a Mac user's folder instead of this
+computer's. A results cache that has the piano (`cache` after `stickler piano`) saves its ten
+minutes.
 
 `fetch` downloads a `mac` workflow run's `screenshots` artifact with `gh` and puts the
 website's pictures (`site-<name>-light.png`, `-dark.png`, drawn by `WebsiteScreenshotTests`)
@@ -31,16 +34,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "mac" / "SticklerTests" / "Fixtures"
-PAGES = FIXTURES / "eyesplit_pages.json"
-RESULT = FIXTURES / "eyesplit_result.json"
+SIDES = ("drums", "piano")
 MAC_SONG = Path("/Users/me/Music")  # where the pictures say the song is
 
 IMAGES = ROOT / "site" / "images"
-SHOTS = ("empty", "analysing", "sheet")  # WebsiteScreenshotTests' pictures, in the site's order
+SHOTS = (
+    "empty",
+    "analysing",
+    "sheet",
+    "piano",
+)  # WebsiteScreenshotTests' pictures, in the site's order
 
 WINDOW_WIDTH = 1000  # points, as the GTK stills (site/images/*.png)
 DESK = 12  # the margin around the sheet on each side (ContentView)
 SHEET_WIDTH = WINDOW_WIDTH - 2 * DESK
+
+
+def pages_file(side: str) -> Path:
+    return FIXTURES / f"site_{side}_pages.json"
+
+
+def result_file(side: str) -> Path:
+    return FIXTURES / f"site_{side}_result.json"
 
 
 def pages_reply(pages: list, zoom: float = 1.0) -> dict:
@@ -50,37 +65,46 @@ def pages_reply(pages: list, zoom: float = 1.0) -> dict:
     return {"id": 0, "ok": True, "zoom": zoom, "pages": [encode_page(p) for p in pages]}
 
 
-def result_state(song: Path, info, notation) -> dict:
+def result_state(song: Path, info, notation, side: str) -> dict:
     """The core's `result` state for the song, as the bridge encodes it, with Mac paths."""
     import dataclasses
 
     from stickler_app import bridge, session
 
     shown = dataclasses.replace(notation, musicxml=Path("/c/e.musicxml"), pdf=None)
-    state = bridge.encode(session.Result(song=MAC_SONG / song.name, info=info, notation=shown))
+    state = bridge.encode(
+        session.Result(song=MAC_SONG / song.name, info=info, notation=shown, instrument=side)
+    )
     state["clicks"] = "/c/e.wav"  # so the window offers the hits, as after a real analysis
     return state
 
 
-def fixture(song: Path) -> None:
+def fixture(song: Path, cache: Path | None = None) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         # private settings and caches, as scripts/site_story.py: the user's are never touched
         for var in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
             os.environ[var] = str(Path(tmp) / var.lower())
-        os.environ["STICKLER_RESULTS_CACHE"] = str(Path(tmp) / "results")
-        from stickler import api
-        from stickler_app import analysis, engraving
+        os.environ["STICKLER_RESULTS_CACHE"] = str(cache or Path(tmp) / "results")
+        for side in SIDES:
+            _fixture(song, side, Path(tmp) / f"{side}.musicxml")
 
-        score = Path(tmp) / "score.musicxml"
-        info, notation = analysis.analyse(song, score, lambda _step: None, api.CancelToken())
-        pages = engraving.engrave(score.read_text(encoding="utf-8"), SHEET_WIDTH)
-        state = result_state(song, info, notation)
+
+def _fixture(song: Path, side: str, score: Path) -> None:
+    from stickler import api
+    from stickler_app import analysis, engraving
+
+    info, notation = analysis.analyse(
+        song, score, lambda _step: None, api.CancelToken(), instrument=side
+    )
+    pages = engraving.engrave(score.read_text(encoding="utf-8"), SHEET_WIDTH)
+    state = result_state(song, info, notation, side)
     bars = sum(len(page.bars) for page in pages)
     FIXTURES.mkdir(parents=True, exist_ok=True)
-    PAGES.write_text(json.dumps(pages_reply(pages)) + "\n", encoding="utf-8")
-    RESULT.write_text(json.dumps(state, ensure_ascii=False) + "\n", encoding="utf-8")
+    pages_file(side).write_text(json.dumps(pages_reply(pages)) + "\n", encoding="utf-8")
+    text = json.dumps(state, ensure_ascii=False)
+    result_file(side).write_text(text + "\n", encoding="utf-8")
     print(
-        f"site-mac: {len(pages)} page(s), {bars} written bars at {SHEET_WIDTH} px; "
+        f"site-mac: {side}: {len(pages)} page(s), {bars} written bars at {SHEET_WIDTH} px; "
         f"{state['title']}, {state['subtitle']}, {len(state['bars'])} played bars"
     )
 
@@ -141,8 +165,8 @@ def fetch(run: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["fixture"] and len(argv) == 2:
-        fixture(Path(argv[1]).resolve())
+    if argv[:1] == ["fixture"] and len(argv) in (2, 3):
+        fixture(*(Path(arg).resolve() for arg in argv[1:]))
         return 0
     if argv[:1] == ["fetch"] and len(argv) == 2 and argv[1].isdigit():
         fetch(argv[1])
