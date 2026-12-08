@@ -3195,8 +3195,9 @@ later needs no new layout.
     2026-11-25", point 3) from one pair of fixtures per side, `site_<side>_pages.json` and
     `site_<side>_result.json`; the recent songs are the website's.
 
-**Open:** Windows' pictures still show "Eyesplit" and only drums. New ones need the app with the switch
-"Drums | Piano" on a Windows computer.
+11. **The Windows app's pictures** show the same song and moment, with a picture of the piano's sheet:
+    ten instead of eight, taken in the Windows test VM on 2026-12-08 (`docs/website.md`). The owner has
+    not seen them yet.
 
 ## Release 9: `.deb` and `.rpm`
 

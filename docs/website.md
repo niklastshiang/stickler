@@ -82,16 +82,20 @@ own page instead of `404.html`. GitHub Pages does both.
   The Windows app's pictures (`site/images/win-*`) are taken in the Windows 11 test VM
   (`docs/win-development.md`, "Testing in a Windows VM"), because the `win` workflow's runner
   has stand-in models and no sound device: install the release, put en-US first in the user's
-  language list (`Set-WinUserLanguageList en-US,de-DE -Force`), analyse "Fluffing a Duck" and
-  then "Eyesplit", and capture the window's visible frame (`DwmGetWindowAttribute`,
-  `DWMWA_EXTENDED_FRAME_BOUNDS`; `PrintWindow` with flag 2) at 100 % scaling as `win-empty`,
-  `win-analysing` (the first step done, the second running), `win-sheet` (playing, the marker
-  in the first line) and `win-corrections`, each also as `-dark` (`AppsUseLightTheme` 0, the
-  app restarted). The frame is sized 1002 × 701 and the outermost pixel at the left, right and
-  bottom, which `PrintWindow` leaves black, is cut off: 1000 × 700. Then:
+  language list (`Set-WinUserLanguageList en-US,de-DE -Force`), write "Eyesplit", "Saline" and
+  "Reach The Top" (the piano too) and take the window at 100 % scaling as `win-empty`,
+  `win-analysing` (the first step done, the second running; move the song's results out of
+  `cache\results\adtof` and `beat_this` before), `win-sheet` and `win-piano` ("Reach The Top"
+  playing at 0:43, as in the other apps' pictures) and `win-corrections`, each also as `-dark`
+  (`AppsUseLightTheme` 0, the app restarted). The window's visible frame (`DwmGetWindowAttribute`,
+  `DWMWA_EXTENDED_FRAME_BOUNDS`) is sized 1002 × 701 and cut out of the VM's own screen picture
+  (`screenshot.sh`) without the outermost pixel at the left, right and bottom: 1000 × 700. The top
+  line is the frame's edge, through which the desktop shows; it gets the colours of the line below.
+  (`PrintWindow` from a script works as well, but the script takes the focus, and the title bar
+  turns grey.) Then:
 
   ```bash
-  uv run python scripts/site_win.py take <folder with the eight win-*.png>
+  uv run python scripts/site_win.py take <folder with the ten win-*.png>
   ```
 
   Close Stickler first. The recording runs the app on an invisible screen with private

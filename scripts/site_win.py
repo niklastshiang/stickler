@@ -1,5 +1,5 @@
 """The Windows app's pictures for the website's "A look around" (SPEC.md "Website", "Change
-2026-11-27"): checks the eight pictures taken in the Windows test VM and puts them into
+2026-11-27"): checks the ten pictures taken in the Windows test VM and puts them into
 site/images/ as win-*.png with their WebP, as scripts/site_mac.py does for the Mac's.
 
     uv run python scripts/site_win.py take <folder with win-*.png>
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import site_mac
 
-SHOTS = ("empty", "analysing", "sheet", "corrections")
+SHOTS = ("empty", "analysing", "sheet", "piano", "corrections")
 SIZE = (1000, 700)
 
 

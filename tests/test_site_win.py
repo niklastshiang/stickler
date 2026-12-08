@@ -27,7 +27,7 @@ def _png(path: Path, width: int, height: int) -> None:
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IEND", b""))
 
 
-def test_the_eight_pictures_are_named_for_the_site():
+def test_the_ten_pictures_are_named_for_the_site():
     assert site_win.names() == [
         "win-empty.png",
         "win-empty-dark.png",
@@ -35,6 +35,8 @@ def test_the_eight_pictures_are_named_for_the_site():
         "win-analysing-dark.png",
         "win-sheet.png",
         "win-sheet-dark.png",
+        "win-piano.png",
+        "win-piano-dark.png",
         "win-corrections.png",
         "win-corrections-dark.png",
     ]
