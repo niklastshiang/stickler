@@ -5969,14 +5969,21 @@ sheets said 119 (drums) and 122 (piano).
 3. **Corrections and compound time** as before: "Half" and "Double" halve and double the mark;
    in compound time it counts dotted quarters, and the playback tempo is one and a half times
    that.
-4. **Not changed:** the beats and bars. A part tracked at half tempo is still written with half
-   the bars (`tasks/todo.md`), and if most of a song's intervals are at the wrong level, so is
-   the mark; "Half" or "Double" corrects it.
+4. **Not changed:** the beats and bars; parts tracked at half or double tempo have a rule of their
+   own ("One beat level per song"), which runs before the mark is counted. If most of a song's time
+   is at the wrong level, so is the mark; "Half" or "Double" corrects it.
 
-## One beat level per song (module `one-beat-level`, proposed 2026-12-08)
+## One beat level per song (module `one-beat-level`, approved 2026-12-08)
 
-> Status: **proposed** by Claude; nothing is built. The owner wants it in the piano's release
-> (2026-12-08: "soll noch rein"). It changes the drums' sheets too.
+> Status: **built** (2026-12-08, `stickler/beat_level.py`), for the piano's release (owner: "soll
+> noch rein"). Proposed by Claude and approved by the owner the same day, for the drums and the piano
+> ("ja, freigegeben, bau es für beide"). "Saline" on the Windows PC is still to be looked at.
+>
+> **Result.** `stickler bar-lines` gives the table's figures; "Bat Country" is now counted, as its
+> sheet has the score's beat: 23 of 28 songs, mean F1 0.92, median 0.99, none below 0.5. On music the
+> rule was not made on, it changes 4 of ENST's 64 tracks and 1 of MDB's 23. Where the drums' notes lie
+> in time hardly moves (macro F1 of `@grid`, 5 classes: own ±0.000, MDB ±0.000, ENST −0.002 at most):
+> the rule changes how a part is written, not when its notes are.
 
 **Objective.** A song's bars have one length in time from start to end, unless the music changes.
 Beat This! sometimes counts a part of a song at half or double tempo. That part then has half or
@@ -6035,8 +6042,6 @@ drums' snapshots stay as they are. "Saline", where it was found (90 of 545 inter
 tempo), is looked at on the Windows PC, where its results are.
 
 **Not in scope:** a correction by the reader for one part of a song; metre changes.
-
-**Question for the owner:** the rule as above, for the drums and the piano?
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03; the icon in release 15, the subtitle with the piano)
 

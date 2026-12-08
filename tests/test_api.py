@@ -833,6 +833,19 @@ def test_a_song_in_three_is_notated_in_compound_time_and_the_reader_can_overrule
     assert wide.meter == (12, 8) and wide.beats_per_bar == 4
 
 
+def test_a_part_tracked_at_half_tempo_gets_the_bars_of_the_rest(tmp_path, monkeypatch):
+    """SPEC.md "One beat level per song": 12 s at 120, 8 s tracked at 60, 12 s at 120."""
+    beats = [k * 0.5 for k in range(65) if not (24 < k < 40 and k % 2)]
+    hits = [(k * 0.5, 38, 100) for k in range(64)]
+    sheet = _notate_with(tmp_path, monkeypatch, hits, beats, [k * 2.0 for k in range(16)])
+    assert sheet.tempo == 120 and sheet.meter == (4, 4)
+    assert [(b.start, b.end) for b in sheet.bars] == [(2.0 * k, 2.0 * k + 2) for k in range(16)]
+    fix = api.Corrections(tempo="half")  # the reader's word comes after it, for the whole song
+    audio, out = sheet.transcription.audio, tmp_path / "half.musicxml"
+    half = api.notate(audio, out, pdf=False, cache_dir=tmp_path, corrections=fix)
+    assert half.tempo == 60
+
+
 def test_notate_writes_after_gould_when_asked(tmp_path, monkeypatch):
     audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
     target = tmp_path / "o.musicxml"

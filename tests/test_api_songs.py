@@ -315,6 +315,26 @@ def test_bar_lines_asks_the_cache_only_and_gives_the_aligner_the_excluded_region
     assert rates == [SR] and excludes == [((0.0, 1.0),)] and quarters == [1.0]
 
 
+def test_bar_lines_are_those_of_the_sheet_on_one_beat_level(tmp_path, monkeypatch):
+    """Most beats tracked at double tempo, most of the time at the score's (as "Bat Country")."""
+    folders = _own_synth(tmp_path, monkeypatch)
+    tracked = [2.0 + k * 0.25 for k in range(513) if k % 2 == 0 or k < 240]
+    grid = tmp_path / "levels.json"
+    downbeats = [2.0 + 2.0 * k for k in range(64)]
+    grid.write_text(json.dumps({"beats": tracked, "downbeats": downbeats}), encoding="utf-8")
+    inner = runner.cached_or_run
+
+    def cached(spec, *args, **kwargs):
+        if spec.stage == "beats":
+            return ad.AdapterResult(True, grid, {}, None)
+        return inner(spec, *args, **kwargs)
+
+    monkeypatch.setattr(runner, "cached_or_run", cached)
+    (report,) = api.bar_lines(**folders)
+    assert report.usable, report.reason
+    assert report.fit.f1 == 1.0 and report.other_lengths == 0
+
+
 def test_a_song_left_out_of_the_bar_lines_still_names_itself(tmp_path, monkeypatch):
     folders = _own_synth(tmp_path, monkeypatch, cached=False)
     (report,) = api.bar_lines(**folders)

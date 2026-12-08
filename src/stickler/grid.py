@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from stickler.beat_level import one_level
 from stickler.notation import QNote, bar_layout, quantize, simplify
 from stickler.runner import Record
 
@@ -96,6 +97,7 @@ def grid_records(
             error = "beats missing: run `stickler run` for this config"
         if error is None:
             source = r.notes if r.notes is not None else read_notes(r.midi)
+            bg = BeatGrid(one_level(bg.beats, bg.downbeats), bg.downbeats)
             q = quantize([(t, p, VELOCITY) for t, p in source], bg.beats)
             snapped = tuple(sorted(to_times(q, bg.beats)))
             if simplify_bars:

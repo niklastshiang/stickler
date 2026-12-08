@@ -52,6 +52,23 @@ def test_grid_records_for_the_configured_pipelines():
     assert out[0].transcriber_meta["seconds"] == 2.0
 
 
+def test_a_part_at_half_tempo_is_snapped_to_the_sheet_s_beats():
+    """SPEC.md "One beat level per song": on the tracked beats, 1 s apart from 12 s to 20 s, a
+    sixteenth of the song (0.125 s) would have no place."""
+    beats = [k * 0.5 for k in range(65) if not (24 < k < 40 and k % 2)]
+    tracked = {("own", "a"): grid.BeatGrid(beats, [k * 2.0 for k in range(16)])}
+    notes = [(14.13, 42), (15.0, 36)]
+    out = grid.grid_records(
+        [_record("a")],
+        [("none", "adtof")],
+        tracked,
+        read_notes=lambda p: notes,
+        consensus_params=grid.Consensus(0.8, 0.7, 0.0),
+        simplify_bars=True,
+    )
+    assert [list(r.notes) for r in out] == [[(14.125, 42), (15.0, 36)]] * 3
+
+
 def test_parse_grid_pipelines():
     assert grid.parse_pipelines(["none+adtof", "combo+quality"]) == [
         ("none", "adtof"),

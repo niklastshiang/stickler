@@ -303,6 +303,15 @@ def test_notes_as_written_lie_where_the_sheet_has_them_across_missing_beats():
     assert [round(a, 3) for a, _, _ in written] == [k * 0.125 for k in range(60)]
 
 
+def test_notes_as_written_lie_on_one_beat_level():
+    """24 s tracked at half tempo, too long for fill_gaps: a sixteenth there keeps its place
+    (SPEC.md "One beat level per song")."""
+    beats = [k * 0.5 for k in range(129) if not (24 < k < 72 and k % 2)]
+    notes = [Note(24.13, 24.25, 60, 80), Note(25.0, 25.5, 62, 80)]
+    written = pn.as_written(notes, beats, [k * 2.0 for k in range(32)])
+    assert [(a, p) for a, _, p in written] == [(24.125, 60), (25.0, 62)]
+
+
 def test_notes_as_written_lie_where_the_sheet_has_them_in_compound_time():
     """6/8 with sixteenths among the eighths, which only a compound beat's grid has room for."""
     beats = [k * 0.6 for k in range(17)]

@@ -23,6 +23,7 @@ from statistics import median
 import numpy as np
 
 from stickler import notation, spelling
+from stickler.beat_level import one_level
 from stickler.piano import Note
 
 DIVISIONS = notation.DIVISIONS  # per quarter note
@@ -544,7 +545,8 @@ def as_written(
     beat. Notes the grid has no place for are missing, as they are on the sheet."""
     if len(beats) < 2:
         return []
-    beats, _, compound, _, _ = _grid(notes, list(beats), list(downbeats), None)
+    beats = one_level(beats, downbeats)
+    beats, _, compound, _, _ = _grid(notes, beats, list(downbeats), None)
     beat = notation.COMPOUND_BEAT if compound else DIVISIONS
     grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
     index = np.arange(len(beats)) * beat

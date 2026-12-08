@@ -174,6 +174,25 @@ def test_the_reader_s_corrections_hold_for_the_piano(fake, tmp_path):
     assert result.tempo == 240
 
 
+def test_a_part_tracked_at_double_tempo_gets_the_piano_bars_of_the_rest(fake, tmp_path):
+    """SPEC.md "One beat level per song": 12 s at 120, 8 s tracked at 240, 12 s at 120."""
+    beats = [k * 0.25 for k in range(129) if k % 2 == 0 or 48 < k < 80]
+    tracked = {"beats": beats, "downbeats": [k * 2.0 for k in range(16)]}
+    (tmp_path / "beats.json").write_text(json.dumps(tracked), "utf-8")
+    midi = mido.MidiFile(ticks_per_beat=480)
+    struck = [("note_on", 80), ("note_off", 0)] * 64
+    midi.tracks.append(
+        mido.MidiTrack(
+            mido.Message(kind, note=60, velocity=v, time=480 if kind == "note_off" else 0)
+            for kind, v in struck
+        )
+    )
+    midi.save(fake["midi"])
+    sheet = api.notate(fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path)
+    assert sheet.tempo == 120 and sheet.meter == (4, 4)
+    assert [(b.start, b.end) for b in sheet.bars] == [(2.0 * k, 2.0 * k + 2) for k in range(16)]
+
+
 @pytest.mark.parametrize(
     "options",
     [{"drums": True}, {"style": "gould"}, {"pipeline": "demucs+adtof"}, {"mode": "quality"}],

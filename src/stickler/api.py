@@ -46,6 +46,7 @@ from stickler import (
     runner,
     vote,
 )
+from stickler.beat_level import one_level
 from stickler.classes import load_schemes, onsets_from_notes
 from stickler.datasets import enst, mdb, own, piano_mix, rwc_piano, slakh_piano
 from stickler.datasets.piano import PianoTrack, grouped
@@ -1087,6 +1088,7 @@ def _bar_lines_song(song: own.Song, registry: dict, cache_dir: Path) -> BarLineR
     times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
     result = align.align(score, np.array(beats), times, flux, song.exclude)
     ref = barlines.reference(score, result)
+    beats = one_level(beats, downbeats)  # as the sheet has them
     lines, other = barlines.sheet_lines(beats, downbeats)
     known = {
         "meters": tuple(f"{n}/{d}" for n, d in dict.fromkeys(score.meters)),
@@ -1657,7 +1659,7 @@ def notate(
         target.parent.mkdir(parents=True, exist_ok=True)
         found = audio.tags(audio_path) if title is None or artist is None else {}
         beats, downbeats = notation.corrected_grid(
-            t.beats,
+            one_level(t.beats, t.downbeats),
             t.downbeats,
             tempo=fix.tempo,
             beats_per_bar=fix.beats_per_bar,
@@ -1727,7 +1729,7 @@ def _notate_piano(
         target.parent.mkdir(parents=True, exist_ok=True)
         found = audio.tags(audio_path) if title is None or artist is None else {}
         beats, downbeats = notation.corrected_grid(
-            t.beats,
+            one_level(t.beats, t.downbeats),
             t.downbeats,
             tempo=fix.tempo,
             beats_per_bar=fix.beats_per_bar,
