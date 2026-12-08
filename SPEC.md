@@ -5973,6 +5973,71 @@ sheets said 119 (drums) and 122 (piano).
    the bars (`tasks/todo.md`), and if most of a song's intervals are at the wrong level, so is
    the mark; "Half" or "Double" corrects it.
 
+## One beat level per song (module `one-beat-level`, proposed 2026-12-08)
+
+> Status: **proposed** by Claude; nothing is built. The owner wants it in the piano's release
+> (2026-12-08: "soll noch rein"). It changes the drums' sheets too.
+
+**Objective.** A song's bars have one length in time from start to end, unless the music changes.
+Beat This! sometimes counts a part of a song at half or double tempo. That part then has half or
+twice as many bars, with every note written at half or twice its length, and the reader cannot
+correct it, as "Half" and "Double" act on the whole song.
+
+**Measured (2026-12-08, the 28 own songs from the cache, a script outside the repository).** In 7
+songs the tracker changes its level for 8 beats or more. In the six of them whose notes could be
+laid onto the recording (the seventh is "Happier Than Ever"), the score never does: "Bat Country" is
+written at 125 throughout, the tracker jumps between 125 and 250. Bar lines against the scores, as
+in "Bars follow the downbeats":
+
+| Song | Parts changed | F1 today | F1 with the rule |
+|---|---:|---:|---:|
+| Bat Country | 6 | 0.59 | 0.83 |
+| Down with the Sickness | 3 | 0.81 | 0.90 |
+| Scream Aim Fire | 3 | 0.82 | 0.90 |
+| Chop Suey | 1 | 0.89 | 0.92 |
+| Duality | 1 | 0.72 | 0.73 |
+| No One Knows | 1 | 0.99 | 0.99 |
+| Nothing Else Matters (counted in eighths, not comparable) | 2 | 0.01 | 0.01 |
+
+The other 21 songs keep every beat. None gets worse. The mean over the 25 songs whose alignment
+passed rises from 0.858 to 0.876. The rule was found on these songs, so they are no independent
+test; but the limits hardly matter (parts of at least 4, 8 or 16 beats, a tolerance from 7 to 19 %,
+a window of 3, 5 or 7: mean 0.874 to 0.877, no song worse). A first version that followed the
+running tempo was dropped: it got caught on the wrong level ("Zombie" 0.87 to 0.75).
+
+**The rule** (on the tracked beats, before the reader's corrections).
+1. **The song's level** is the interval between beats that covers the most time, not the most
+   beats: in "Bat Country" most beats are at 250, most of the time at 125, as in the score.
+2. **A part at another level** lasts at least 8 of the song's beats, and its intervals are half or
+   twice the song's (the median within about 11 %; single beats are smoothed over 5 intervals).
+3. **At half tempo** each interval gets a beat in its middle. **At double tempo** every second beat
+   goes, counted on from the beat before the part; at the start of the song, the beats that more
+   downbeats fall on stay.
+4. **Everything else stays:** a lost or a stray beat, a pause, and a real change of tempo that is not
+   2 to 1 ("Happier Than Ever" gets about 1.5 to 1.8 times faster).
+
+**What it changes besides the bars.**
+- The tempo mark follows the new beats: "Bat Country" shows about 125 instead of about 250.
+- Drums and piano get the same beats; the piano fills its gaps afterwards, as today.
+- "Half" and "Double" still act on the whole song, after the rule. A stored "first one" can point to
+  another beat if the song's first part changes; the reader then sets it again.
+- The figures "as written" (`@grid`, drums and piano) follow the sheet and are computed again from
+  the cache. No model runs again and no cache key changes.
+
+**What it cannot do.** A real change to exactly half or double the tempo would be written at one
+level, with longer or shorter notes; none of the scores has one. If the tracker is wrong for most of
+a song's time, the whole sheet is at that level, and "Half" or "Double" corrects it, as today.
+
+**Testing.** Scripted beats: a half-tempo and a double-tempo part at the start, in the middle and at
+the end; a part that is too short; a change by 1.5; a lost beat, a stray one and a pause; a drifting
+tempo; steady beats come back unchanged. Then `stickler bar-lines`: no song worse than today. The
+drums' snapshots stay as they are. "Saline", where it was found (90 of 545 intervals at half
+tempo), is looked at on the Windows PC, where its results are.
+
+**Not in scope:** a correction by the reader for one part of a song; metre changes.
+
+**Question for the owner:** the rule as above, for the drums and the piano?
+
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03; the icon in release 15, the subtitle with the piano)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see
