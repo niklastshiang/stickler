@@ -37,6 +37,9 @@ COMPOUND_MIN_BEATS = 8  # and at least this many of them: one triplet fill is no
 # 12/8 that are tracked by the eighth have six at 158 and 188).
 EIGHTH_BEATS_PER_BAR = 6
 EIGHTH_BEAT_TEMPO = 140
+# The tempo mark averages the intervals this close to the median one, as a share of it: half and
+# double tempo and lost beats are outside, the tracker's 20 ms steps and a band's drift inside.
+SAME_TEMPO = 0.25
 DIVISIONS_IN = (None, 2, 3)  # the reader's "beat divided in": detected, two, three
 
 
@@ -738,8 +741,16 @@ def _beat_time(b: np.ndarray, i: int) -> float:
 
 
 def _tempo(b: np.ndarray) -> float:
-    """Beats per minute."""
-    return 60.0 * (len(b) - 1) / float(b[-1] - b[0]) if len(b) > 1 else 120.0
+    """Beats per minute at the level the song is mostly counted at (SPEC.md "The tempo mark"):
+    the average beat without the parts tracked at half or double tempo and without gaps. The
+    median is one of the intervals, the shorter of the middle two: their mean can be near none.
+    The others are taken off the whole, so steady beats give exactly their average."""
+    if len(b) < 2:
+        return 120.0
+    intervals = np.diff(b)
+    median = np.sort(intervals)[(len(intervals) - 1) // 2]
+    others = intervals[np.abs(intervals - median) > SAME_TEMPO * median]
+    return 60.0 * (len(intervals) - len(others)) / float(b[-1] - b[0] - others.sum())
 
 
 def _counted_in_eighths(beats: list[float], layout: BarLayout) -> bool:
@@ -815,7 +826,6 @@ def engrave(
     by_voice: dict[tuple[int, int], list[QNote]] = {}
     for n in q:
         by_voice.setdefault((voice_of(n.pitch, style), n.beat), []).append(n)
-    # average beat over the song: Beat This! rounds single beats to its 20 ms frame grid
     tempo = round(_tempo(b))
     sounding = round(1.5 * _tempo(b)) if compound else tempo  # in quarter notes per minute
     used = sorted({n.pitch for n in q})
