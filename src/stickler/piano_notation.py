@@ -517,8 +517,11 @@ def _grid(
     divided_in: int | None,
     in_three: bool | None = None,
 ):
-    """The song's beats, bars and whether it is in compound time, as for the drums. `in_three`:
-    the drums' answer to whether the beats divide in three, instead of these notes'."""
+    """The song's beats, bars and whether it is in compound time, as for the drums, the beats
+    per bar as tracked, and the beats the tempo mark counts: the tracked ones, without those
+    filled in, so that it is the drums' number. `in_three`: the drums' answer to whether the
+    beats divide in three, instead of these notes'."""
+    counted = beats
     beats = fill_gaps(beats)
     layout = notation.bar_layout(beats, downbeats)
     beats_per_bar = layout.num
@@ -529,7 +532,8 @@ def _grid(
     if divided_in is None and not compound and notation._counted_in_eighths(beats, layout):
         beats, downbeats = notation._dotted_grid(beats, layout)
         layout, compound = notation.bar_layout(beats, downbeats), True
-    return beats, layout, compound, beats_per_bar
+        counted = beats
+    return beats, layout, compound, beats_per_bar, counted
 
 
 def as_written(
@@ -540,7 +544,7 @@ def as_written(
     beat. Notes the grid has no place for are missing, as they are on the sheet."""
     if len(beats) < 2:
         return []
-    beats, _, compound, _ = _grid(notes, list(beats), list(downbeats), None)
+    beats, _, compound, _, _ = _grid(notes, list(beats), list(downbeats), None)
     beat = notation.COMPOUND_BEAT if compound else DIVISIONS
     grids = notation.COMPOUND_GRIDS if compound else notation.GRIDS
     index = np.arange(len(beats)) * beat
@@ -573,7 +577,7 @@ def engrave_piano(
     `piano-app`, scope 5: one answer per song), None to ask these notes."""
     if divided_in not in notation.DIVISIONS_IN:
         raise ValueError(f"divided_in must be one of {notation.DIVISIONS_IN}, not {divided_in!r}")
-    beats, layout, compound, beats_per_bar = _grid(
+    beats, layout, compound, beats_per_bar, counted = _grid(
         notes, list(beats), list(downbeats), divided_in, in_three
     )
     beat = notation.COMPOUND_BEAT if compound else DIVISIONS
@@ -609,8 +613,9 @@ def engrave_piano(
             ]
         shown |= _accidentals(entries, spans, signs)
     b = np.asarray(beats, dtype=float)
-    tempo = round(notation._tempo(b))
-    sounding = round(1.5 * notation._tempo(b)) if compound else tempo
+    pace = notation._tempo(np.asarray(counted, dtype=float))
+    tempo = round(pace)
+    sounding = round(1.5 * pace) if compound else tempo
     num, den = layout.num, layout.den
 
     def time_xml(length: int) -> str:

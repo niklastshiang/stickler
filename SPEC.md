@@ -5946,6 +5946,33 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 6. **Where (owner, 2026-12-05):** in the corrections panel beside "Repeat signs", not in the
    menus beside the note size (draft 1 on the canvases), and for every song, not per song.
 
+## The tempo mark (fixed 2026-12-08)
+
+The number above bar 1 (also in the apps' header, and the playback tempo in the MusicXML) is the
+tempo the song is mostly counted at, not the number of beats divided by the song's length. Beat
+This! sometimes counts a part at half tempo, loses beats or reports stray ones; the plain
+average, written until release 15, is then a tempo nobody plays. "Saline" (Shane Ivers) is
+played at 140: 453 of its 545 intervals are 0.40 to 0.46 s long, most others twice that, and the
+sheets said 119 (drums) and 122 (piano).
+
+1. **The rule** (`notation._tempo`): the average of the intervals between beats that are within a
+   quarter of the median interval. Half and double tempo, a lost beat and a longer gap are
+   outside it; the 20 ms steps of Beat This!'s times and a band that drifts are inside, so a
+   song with steady beats keeps the plain average. A stray beat splits an interval in two; close
+   to a real beat the longer piece still counts, so many of them make the mark a little fast
+   (one in ten beats: 122 instead of 120, with the plain average 131). Not the median itself: at
+   140 it can only be 0.42 or 0.44 s, 143 or 136. With as many intervals at one level as at
+   another, the faster one counts.
+2. **Drums and piano** count the tracked beats, before the piano's grid fills its gaps, so both
+   sheets of a song show one number. Only in a song counted in eighths (6/8, "Compound time",
+   case B) does the piano count its own dotted quarters, which can differ where beats are lost.
+3. **Corrections and compound time** as before: "Half" and "Double" halve and double the mark;
+   in compound time it counts dotted quarters, and the playback tempo is one and a half times
+   that.
+4. **Not changed:** the beats and bars. A part tracked at half tempo is still written with half
+   the bars (`tasks/todo.md`), and if most of a song's intervals are at the wrong level, so is
+   the mark; "Half" or "Double" corrects it.
+
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03; the icon in release 15, the subtitle with the piano)
 
 The owner wants Stickler to write more than one instrument in time (piano first, see
