@@ -118,12 +118,7 @@ extension ScreenshotTests {
             window.appearance = NSAppearance(named: appearance)
             window.contentViewController = NSHostingController(rootView: ContentView(model: model))
             window.setFrame(NSRect(origin: .zero, size: Self.siteSize), display: true)
-            // the active window, as a visitor would see it: coloured buttons, a dark title
-            NSApp.setActivationPolicy(.regular)
-            NSRunningApplication.current.activate(options: [.activateAllWindows])
-            NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
-            try await wait(3) { NSApp.isActive && window.isKeyWindow }
+            try await bringForward(window)
             try await Task.sleep(for: .milliseconds(500))
             if sheet {
                 let frame = try XCTUnwrap(window.contentView?.superview, "the frame view")
@@ -135,6 +130,8 @@ extension ScreenshotTests {
                 try await fontsLoaded(in: web)
             }
             try await Task.sleep(for: .milliseconds(700))
+            try await bringForward(window)  // the runner may have taken the focus meanwhile
+            XCTAssertTrue(NSApp.isActive && window.isKeyWindow, "\(name) \(look) is not active")
             let file = Self.folder.appendingPathComponent("site-\(name)-\(look).png")
             try capture(window, to: file)
             let scale = window.backingScaleFactor
@@ -144,6 +141,19 @@ extension ScreenshotTests {
             XCTAssertEqual(bitmap.pixelsWide, Int(Self.siteSize.width * scale), "\(name) \(look)")
             XCTAssertEqual(bitmap.pixelsHigh, Int(Self.siteSize.height * scale), "\(name) \(look)")
             XCTAssertGreaterThan(colours(in: bitmap), 2, "\(name) \(look) is blank")
+        }
+    }
+
+    /// Makes `window` the active one, as a visitor would see it: coloured buttons, a dark title.
+    /// Asked again up to ten times: one picture was once taken of an inactive window.
+    func bringForward(_ window: NSWindow) async throws {
+        for _ in 0..<10 where !(NSApp.isActive && window.isKeyWindow) {
+            NSApp.setActivationPolicy(.regular)
+            NSRunningApplication.current.activate(options: [.activateAllWindows])
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            try await wait(1) { NSApp.isActive && window.isKeyWindow }
+            try await Task.sleep(for: .milliseconds(300))  // the title bar's change of colour
         }
     }
 
