@@ -1,0 +1,13 @@
+# How much the piano's level counts (`stickler run --config config/piano_mix.yaml`, results in
+# results/piano_mix/; SPEC.md, module `piano-benchmark`): a rendered piano under own songs without
+# one, 5, 10.4 and 16 dB below the whole mix, each level reported apart. `stickler fetch piano_mix`
+# builds the mixes. Songs, levels and pipelines were fixed before the first run.
+instrument: piano
+datasets: [piano_mix]
+separators: [none, oracle, roformer_piano]
+transcribers: [transkun]
+device: auto
+schemes: [onset, offset, offset_pedal]   # `onset` decides: at least 0.85 at 10.4 dB
+timeout:
+  separators: {factor: 10, min: 600}
+  transcribers: {factor: 10, min: 120}

@@ -6041,7 +6041,7 @@ exactly as they are.
 
 **What the spikes showed (2026-12-01 to 2026-12-03, outside the repository).**
 1. **Separation is needed.** With a reference that fits the audio exactly (a rendered piano laid
-   under a song without piano, 10.4 dB below the band), Transkun V2's note F1 (pitch, onset
+   under a song without piano, 10.4 dB below the mix), Transkun V2's note F1 (pitch, onset
    within 50 ms): piano alone 0.995 and 0.975; on RoFormer's piano stem 0.888 and 0.904; on the
    whole mix 0.366 and 0.523. On the stem, what is written is right (precision 0.94–0.99), and
    what is lost is mostly the left hand's bass (below C3, 0.47 found in "Don't Stop Me Now":
@@ -6614,9 +6614,11 @@ or MIDI downloaded).
    - **`piano_mix`: how does the level count?** Rendered pianos under songs without one, as in the
      spike: "Don't Stop Me Now" over "Everlong", "What I've Done" over "Highway to Hell", and
      "Unfaithful" over "Back in Black", each with the piano 5, 10.4 and 16 dB down (the spike's
-     definition of the level, taken over from its `mix.py`). The two mixes at 10.4 dB stay byte for
-     byte, so their cached results and figures (0.886, 0.897) hold. "Unfaithful" needs a rendering
-     from MuseScore like the other two; without it the set has two songs at three levels.
+     definition of the level, taken over from its `mix.py`: the piano's RMS below that of the whole
+     mix, over the rendering's length; 10.4 is 10.44, RoFormer's piano in the real "Don't Stop Me
+     Now"). Each level is reported apart. The two mixes at 10.4 dB stay byte for byte, so their
+     cached results and figures (0.886, 0.897) hold. "Unfaithful" needs a rendering from MuseScore
+     like the other two; without it the set has two songs at three levels.
    - **`no_piano`: what is written where there is none?** The three songs under the mixes, alone.
      `piano-app` needs the figure for its page "No Piano Found".
    - **`rwc_piano`: does it hold on real recordings?** RWC Popular's eight songs with a live piano

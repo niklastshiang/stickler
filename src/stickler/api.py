@@ -56,6 +56,7 @@ DATASETS = ("mdb", "enst", "own")
 PIANO_DATASETS: dict[str, Callable[[Path], list[PianoTrack]]] = {
     "slakh_piano": lambda data: slakh_piano.tracks(data / "slakh_piano"),
     "rwc_piano": lambda data: rwc_piano.tracks(data / "rwc_piano"),
+    "piano_mix": piano_mix.tracks,
     "no_piano": lambda data: piano_mix.without_piano(REFERENCES_DIR, data),
 }
 OWN_RECORDINGS = "the songs are in references/own, the recordings belong in your music folder"
@@ -219,6 +220,8 @@ def fetch_dataset(name: str, data_dir: Path) -> int:
         return slakh_piano.fetch(data_dir / "slakh_piano")
     if name == "rwc_piano":
         return rwc_piano.fetch(data_dir / "rwc_piano")
+    if name == "piano_mix":
+        return piano_mix.fetch(REFERENCES_DIR, data_dir)
     if name == "no_piano":
         raise ValueError(f"{name} is made of own recordings: {OWN_RECORDINGS}")
     known = ", ".join((*DATASETS, *PIANO_DATASETS))
