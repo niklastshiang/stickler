@@ -6919,7 +6919,8 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
    notes.
 4. **The reader can go on with the drums meanwhile** (decision 1): switching back shows the drums'
    sheet with playback and corrections, the switch marks the piano as being written, and a notice says
-   when it is ready. The controller gets a second place for this one job. The drum track's export
+   when it is ready, or, with a sheet without notes, what its page says ("No Piano Found"; since
+   2026-12-08). The controller gets a second place for this one job. The drum track's export
    waits until it is done (two models at once need too much memory). Another song, "Close Song" and
    quitting cancel it, as they cancel every job.
 5. **Corrections.** Tempo, beats per bar, the first "one", "Beat divided in", "Simplify" and "Repeat

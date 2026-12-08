@@ -272,6 +272,19 @@ def test_the_drums_can_be_used_while_the_piano_is_written(monkeypatch, host, son
     assert wait(lambda: ctl.state.notation.tempo == 54 and ctl.state.pending is None)
 
 
+def test_a_piano_not_found_behind_the_drums_is_not_called_ready(monkeypatch, host, song):
+    fake = FakePiano(monkeypatch, hold=True)
+    fake.no_piano = "no_piano"
+    ctl = _opened(host, song)
+    ctl.show_instrument("piano")
+    assert wait(lambda: fake.piano_runs)
+    ctl.show_instrument("drums")
+    fake.release.set()
+    assert wait(lambda: ctl.state.other is not None)
+    told = [e for e in host.events if isinstance(e, controller.Notice)]
+    assert [(e.text, e.shows) for e in told] == [("No Piano Found", "piano")]
+
+
 def test_switching_back_shows_the_running_steps_again(monkeypatch, host, song):
     fake = FakePiano(monkeypatch, hold=True)
     ctl = _opened(host, song)

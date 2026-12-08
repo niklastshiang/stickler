@@ -28,6 +28,7 @@ from stickler_app import (
     analysis,
     backup,
     corrections,
+    emptysheet,
     exports,
     paths,
     recent,
@@ -617,7 +618,9 @@ class Controller:
                 side = session.finished(self._behind, job, *finished)
                 self._behind = None
                 self._set(replace(self._state, other=session.at_rest(side), writing=None))
-                self._notice(_("The piano part is ready"), shows="piano")
+                none = side.notation.empty
+                text = emptysheet.page(none).title if none else _("The piano part is ready")
+                self._notice(text, shows="piano")
 
         def failed(exc: BaseException) -> None:
             behind = session.holds(self._behind, job)

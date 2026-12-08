@@ -86,8 +86,8 @@ changes. `missing` means the file is gone, so the row can only be removed (`forg
 
 A short message the GTK app shows as a toast; the state stays as it is. `opens` names a file
 that was just saved, so the app can offer to open it; otherwise it is `null`. `shows` names the
-instrument the message is about ("The piano part is ready": `"piano"`), so the app can offer to
-show it (`show_instrument`); otherwise it is `null`.
+instrument the message is about ("The piano part is ready" or "No Piano Found": `"piano"`), so the
+app can offer to show it (`show_instrument`); otherwise it is `null`.
 
 ```json
 {"event": "notice", "seq": 9, "text": "Saved “Eye of the Tiger.musicxml”", "opens": "/Users/me/Desktop/Eye of the Tiger.musicxml", "shows": null}
