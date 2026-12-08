@@ -6913,7 +6913,8 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
    one sheet is on the other when it is shown. The row "Notation" (Compact, Gould) is the drums' and
    hidden for the piano, and the piano's analysis is never given the style. **Compound time:** one
    answer per song, the drums' where there is a drum sheet, else the piano's. First the own songs are
-   counted where the two differ; if none does, the rule still stands, with a test.
+   counted where the two differ; if none does, the rule still stands, with a test. Counted 2026-12-08
+   (before the rule on the beat level): none of the 28 differs.
 6. **Hearing the notes:** `api.render_notes` writes the piano's notes as a WAV as long as the song: a
    plain tone of decaying harmonics, louder for a higher velocity, held as long as the key or the
    pedal, set above the song as the clicks are. The playback bar reads "Song · Notes · Both" and
@@ -6921,6 +6922,12 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
 7. **No piano:** "No Piano Found" when no note was heard, or so few that they are bleed from other
    instruments (the band version of "Supernova" gave 11). The limit, in notes per minute, is set from
    `no_piano`'s figures, which were planned for it (decision 4). "No Beat Found" gets a piano wording.
+   **The limit (2026-12-08): 10 notes per minute.** `no_piano` gives 0.2 ("Everlong", one note), 0 and
+   0. Of six more own songs "Everybody Wants to Rule the World", "No One Knows" and "Seven Nation
+   Army" give 0, "Believer" 7.2, "Something" 45 and "In the End" 56. The 24 notes of "Believer" are
+   bleed (all but one shorter than 0.1 s, the stem 33 dB below the song), so the provisional 5 was
+   too low. What the limit cannot see: many short notes. Of the 132 in "Something" only 10 are longer
+   than 0.1 s; it gets a sheet.
 8. **Export:** PDF and MusicXML of the shown sheet, the piano's named "Song (piano)"; "Piano Track…" in
    place of "Drum Track…", without a wait, because the stem is already there (if it is not, after a
    restore, the cost is said first, as for the drums).

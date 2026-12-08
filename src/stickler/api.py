@@ -1689,10 +1689,10 @@ def notate(
     return Notation(target, pdf_path, pdf_error, t, *written)
 
 
-# Fewer notes per minute than this are bleed from other instruments, not a piano: the band
-# version of "Supernova" gave 11 in the whole song. Provisional until the benchmark's songs
-# without a piano (`no_piano`) have their figures (SPEC.md, module `piano-app`, decision 4).
-FEWEST_PIANO_NOTES = 5.0
+# Fewer notes per minute than this are bleed from other instruments, not a piano. Measured
+# 2026-12-08: the three songs of `no_piano` give 0.2 at most, "Believer" 7.2 (24 notes, all but one
+# shorter than 0.1 s); "In the End", with its piano, 56 (SPEC.md, module `piano-app`, scope 7).
+FEWEST_PIANO_NOTES = 10.0
 
 
 def too_few_notes(heard: PianoTranscription) -> bool:

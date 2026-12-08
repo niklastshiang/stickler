@@ -350,7 +350,8 @@ def test_a_few_notes_over_a_whole_song_are_no_piano(tmp_path):
         return api.PianoTranscription(song, song, song, notes, [], beats, [])
 
     assert api.too_few_notes(heard(0)) and api.too_few_notes(heard(11))  # "Supernova"'s band
-    assert not api.too_few_notes(heard(30))
+    assert api.too_few_notes(heard(29))  # 7.2 a minute, as the bleed in "Believer"
+    assert not api.too_few_notes(heard(45))
     short = api.PianoTranscription(song, song, song, heard(1).notes, [], [], [])
     assert not api.too_few_notes(short)  # one note in one second
 
