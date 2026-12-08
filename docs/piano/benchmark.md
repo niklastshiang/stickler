@@ -130,6 +130,14 @@ at the times where the sheet puts them, the notes of the acoustic songs reach **
 0.913, so the grid costs 0.009. It costs most in Track01902 (0.847 to 0.793) and Track01887 (0.996 to
 0.978).
 
+The tables were measured before the sheet kept one beat level per song (SPEC.md, "One beat level per
+song"). That rule changes the beats of 5 of the 30 songs. Two of them have notes in the app's figures and
+were measured again on 2026-12-08, with and without the rule; without it they gave the figures of the
+first run. Track01904 stays at 0.910, Track01917 has one wrong note more (0.991 to 0.990), which the
+0.904 over all songs does not show. The note ends as written lose 24 of about 26,000 notes, so those two
+figures below (0.329 and 0.307) are about 0.001 too high; most of it is Track01917 (0.864 to 0.825). Of the
+other three, Track01901 has no piano notes to find, and Track01932 and Track01935 were not measured in the app.
+
 ## Where the notes end
 
 Here a note must also end at the right time: within 50 ms or 20 % of its length. The reference is
@@ -195,7 +203,7 @@ Acoustic:
 | Track01903 | 1517 | 0.962 | 0.879 | 0.876 | 0.634 |
 | Track01904 | 1986 | 0.939 | 0.910 | 0.910 | 0.783 |
 | Track01906 | 216 | 1.000 | 0.964 | 0.957 | 0.188 |
-| Track01917 | 738 | 1.000 | 0.992 | 0.991 | 0.699 |
+| Track01917 | 738 | 1.000 | 0.992 | 0.990 | 0.699 |
 | Track01925 | 1899 | 1.000 | 0.988 | 0.988 | 0.833 |
 | Track01937 | 1363 | 0.948 | 0.773 | 0.757 | 0.486 |
 | Track01940 | 873 | 0.996 | 0.867 | 0.869 | 0.563 |
