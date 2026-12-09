@@ -26,9 +26,6 @@ finish-args:
   # piano's separator, which needs 3.12, uv downloads one into the app's data folder.
   - --env=UV_PYTHON_PREFERENCE=system
   - --env=UV_PYTHON_DOWNLOADS=automatic
-  # /app/extra is read-only once installed, so Python does not try to write __pycache__ there
-  # (the .deb's own launcher turns it off for /usr/lib/stickler the same way).
-  - --env=PYTHONDONTWRITEBYTECODE=1
   # The runtime's fontconfig setup plus the .deb's font folder (fonts.conf): Leipzig, the music
   # font the sheet's tempo mark is drawn with. A folder of its own rather than a link under
   # /app/share/fonts, whose fontconfig cache a user of Stickler's own Flatpak already has.

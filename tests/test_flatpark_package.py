@@ -1,7 +1,11 @@
 """The FlatPark package (SPEC.md, module `flatpark`; ADR 0010): it stays in step with Stickler's
 own Flatpak, its `.deb` and its MetaInfo, so a change there cannot leave it behind unnoticed."""
 
+import json
+import os
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from xml.etree import ElementTree
@@ -121,3 +125,61 @@ def test_the_resolver_picks_the_debs_name_and_pyyaml_from_the_lock():
     python = (ROOT / "packaging" / "nfpm.yaml").read_text(encoding="utf-8")
     assert re.search(r"python3 \(>= 3\.14\)", python)  # cp314: the runtime's and the .deb's
     assert "cp314-cp314" in resolver
+
+
+def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_environment(
+    tmp_path,
+):
+    """The models run on Pythons of their own (the piano's separator on 3.12): with the app's
+    wheels in PYTHONPATH they import its numpy, built for the runtime's Python, and fail. So
+    the launcher puts the folders on sys.path, as the .deb's own does, and exports none; nor
+    does the app's "no bytecode" reach them."""
+    app = tmp_path / "stickler" / "lib" / "stickler"
+    wheels = app / f"python{sys.version_info[0]}.{sys.version_info[1]}"
+    for folder, module in ((app / "stickler_gtk", "__init__"), (wheels, "a_wheel")):
+        folder.mkdir(parents=True)
+        (folder / f"{module}.py").write_text("", encoding="utf-8")
+    (tmp_path / "pyyaml").mkdir()
+    (tmp_path / "pyyaml" / "yaml.py").write_text("", encoding="utf-8")
+    (app / "stickler_gtk" / "main.py").write_text(
+        "import json, os, subprocess, sys\n"
+        "import a_wheel, yaml\n"
+        "def main():\n"
+        "    asks = 'import sys; print(sys.dont_write_bytecode)'\n"
+        "    child = subprocess.run([sys.executable, '-c', asks], capture_output=True, text=True)\n"
+        "    child = child.stdout.strip()\n"
+        "    print(json.dumps({'argv': sys.argv, 'path': os.environ['PATH'], 'child': child,\n"
+        "        'yaml': yaml.__file__, 'bytecode': sys.dont_write_bytecode,\n"
+        "        'python': sorted(k for k in os.environ if k.startswith('PYTHON'))}))\n"
+        "    return 0\n",
+        encoding="utf-8",
+    )
+    launcher = tmp_path / "stickler-gtk"
+    text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
+    assert "/app/extra/" in text
+    launcher.write_text(text.replace("/app/extra/", f"{tmp_path}/"), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    done = subprocess.run(
+        ["sh", str(launcher), "song.mp3"], capture_output=True, text=True, env=env, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    seen = json.loads(done.stdout)
+    assert seen["argv"] == ["stickler-gtk", "song.mp3"]
+    assert seen["path"].split(os.pathsep)[0] == str(app / "bin")  # uv
+    assert seen["yaml"] == str(tmp_path / "pyyaml" / "yaml.py")
+    assert seen["bytecode"] is True  # /app/extra is read-only
+    assert seen["python"] == []
+    assert seen["child"] == "False"
+    env_args = _env(_yaml(PACKAGE / "ng.tshia.Stickler.yml")["finish-args"])
+    assert not [name for name in env_args if name.startswith("PYTHON")]
+
+
+def test_the_launcher_says_which_python_the_deb_has_no_wheels_for(tmp_path):
+    (tmp_path / "stickler" / "lib" / "stickler").mkdir(parents=True)
+    launcher = tmp_path / "stickler-gtk"
+    text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
+    launcher.write_text(text.replace("/app/extra/", f"{tmp_path}/"), encoding="utf-8")
+    done = subprocess.run(["sh", str(launcher)], capture_output=True, text=True, check=False)
+    assert done.returncode != 0
+    version = f"{sys.version_info[0]}.{sys.version_info[1]}"
+    assert f"no wheels for Python {version}" in done.stderr
