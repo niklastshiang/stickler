@@ -79,6 +79,20 @@ def test_the_dialog_checks_then_names_a_newer_release_with_its_download_page():
     assert not dialog.spinner.get_visible()
 
 
+def test_a_flatpak_from_a_remote_gets_no_download_page(monkeypatch):
+    """Its Software app updates it (module `flatpark`): the hint says so, and only "Close"."""
+    from stickler_app import updates
+    from stickler_gtk.ui import updates as updates_ui
+
+    monkeypatch.setattr(updates, "updated_by_remote", lambda *_install: True)
+    dialog = updates_ui.UpdateDialog(_github("v999"))
+    assert _wait(lambda: dialog.found is not None)
+    assert dialog.get_heading() == "Stickler 999 Is Available"
+    assert "flatpak update" in dialog.get_body()
+    assert _responses(dialog) == {"close"}
+    assert dialog.get_default_response() == "close"
+
+
 def test_up_to_date_offers_only_close_and_a_failure_offers_try_again():
     from stickler_gtk.ui import updates as updates_ui
 

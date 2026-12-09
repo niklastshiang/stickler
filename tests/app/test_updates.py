@@ -166,6 +166,15 @@ def test_a_flatpak_from_a_remote_is_updated_through_flatpak(tmp_path, branch, wo
     assert words in said
     if branch != "master":
         assert ".flatpak" not in said.replace("flatpak update", "")
+    # nothing to download from a remote: the dialog then offers no download page
+    assert updates.updated_by_remote(env, info) is (branch != "master")
+
+
+def test_only_a_flatpak_is_updated_by_a_remote(tmp_path):
+    info = tmp_path / ".flatpak-info"
+    info.write_text("[Instance]\nbranch=stable\n", encoding="utf-8")
+    assert updates.updated_by_remote({"STICKLER_PACKAGED": "system"}, info) is False
+    assert updates.updated_by_remote({}, info) is False
 
 
 def test_without_its_flatpak_info_a_flatpak_is_taken_for_our_file(tmp_path):

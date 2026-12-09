@@ -7072,7 +7072,9 @@ through `flatpak update` or their Software app, without downloading a file from 
      `/usr`. For the `.deb` itself nothing changes (the result is `/usr`, as `sys.prefix`).
    - **Check for updates** tells a Flatpak installed from a remote (its branch is not our
      bundle's `master`, read from `/.flatpak-info`) to update through the Software app or
-     `flatpak update`, instead of downloading `Stickler-N.flatpak`.
+     `flatpak update`, instead of downloading `Stickler-N.flatpak`. Its dialog has "Close" only,
+     no "Open Download Page" (owner, 2026-12-09, found in the trial: the button opened GitHub's
+     release page, where there is nothing to take for it).
 5. **Leipzig** reaches fontconfig through the package's own `fonts.conf` (`FONTCONFIG_FILE`):
    the runtime's configuration plus the unpacked font folder. Not a link under
    `/app/share/fonts`: a user of our own Flatpak has a fontconfig cache of that folder in
@@ -7104,7 +7106,7 @@ through `flatpak update` or their Software app, without downloading a file from 
 1. `flatpak install flatpark ng.tshia.Stickler` gives a Stickler that sets up its models,
    analyses, plays and exports a song, in German where the system is German.
 2. A new release reaches it through `flatpak update` without anyone touching the package.
-3. Its "Check for Updates…" names `flatpak update`, not a file.
+3. Its "Check for Updates…" names `flatpak update`, not a file, and offers no download page.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

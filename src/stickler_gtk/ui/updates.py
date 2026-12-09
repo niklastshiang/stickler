@@ -61,7 +61,9 @@ class UpdateDialog(Adw.AlertDialog):
         self.spinner.set_visible(False)
         self.set_heading(found.heading)
         self.set_body(found.body)
-        if found.status == "newer":
+        if found.status == "newer" and updates.updated_by_remote():
+            self._responses({"close": _("Close")})  # its Software app brings the release
+        elif found.status == "newer":
             self._responses({"close": _("Close"), "open": _("Open Download Page")}, "open")
         elif found.status == "failed":
             self._responses({"close": _("Close"), "retry": _("Try Again")}, "retry")

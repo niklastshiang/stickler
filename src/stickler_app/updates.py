@@ -81,12 +81,18 @@ def from_remote(info: Path = FLATPAK_INFO) -> bool:
     return parser.get("Instance", "branch", fallback="master") != "master"
 
 
+def updated_by_remote(env: Mapping[str, str] = os.environ, info: Path = FLATPAK_INFO) -> bool:
+    """This Stickler is a Flatpak from a remote: its Software app updates it, so there is no
+    file to take and the dialog offers no download page."""
+    return paths.packaged(env) == "flatpak" and from_remote(info)
+
+
 def hint(
     env: Mapping[str, str], latest: int, *, dpkg: Path = DPKG, flatpak_info: Path = FLATPAK_INFO
 ) -> str:
     """What to do with release `latest` for this install (`paths.packaged`)."""
     kind = paths.packaged(env)
-    if kind == "flatpak" and from_remote(flatpak_info):
+    if updated_by_remote(env, flatpak_info):
         # Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
         # "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
         return _("Your Software app updates Stickler, or run “flatpak update”.")
