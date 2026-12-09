@@ -72,15 +72,13 @@ def facts() -> dict[str, str]:
 
 
 def ai_figures() -> dict[str, str]:
-    """What building Stickler with Claude Code cost, summed over every device's record in
-    docs/usage/ (scripts/ai_usage.py --record), not one machine's logs."""
+    """The tokens building Stickler with Claude Code took, summed over every device's record in
+    docs/usage/ (scripts/ai_usage.py --record), not one machine's logs. No cost: the README shows
+    the tokens only (owner, 2026-12-09)."""
     import ai_usage  # next to this script
 
     _rows, total = ai_usage.summary()
-    return {
-        "ai_cost": f"≈ {total['cost']:,.0f} USD",
-        "ai_tokens": f"{total['tokens'] / 1e6:,.0f} M",
-    }
+    return {"ai_tokens": f"{total['tokens'] / 1e6:,.0f} M"}
 
 
 def rows(f: dict[str, str]) -> dict[str, list[tuple[str, str, str]]]:
@@ -100,7 +98,6 @@ def rows(f: dict[str, str]) -> dict[str, list[tuple[str, str, str]]]:
             ("built-with", "built with", "Claude Code"),
             ("code", "code", "100% AI"),
             ("decisions", "decisions", "100% human"),
-            ("ai-cost", "AI cost", f["ai_cost"]),  # at API prices, see README > ORIGIN
             ("tokens", "tokens", f["ai_tokens"]),
         ],
     }

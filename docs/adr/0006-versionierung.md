@@ -28,7 +28,7 @@ as a `.flatpak` and an AppImage (`.github/workflows/release.yml`). A release now
 step 1:
 
 - the AppStream MetaInfo's `<release>` entry and `CITATION.cff`'s `version` and `date-released`;
-- `scripts/ai_usage.py` for the README's AI cost table, `scripts/badges.py` for the key figures;
+- `scripts/ai_usage.py` for the README's AI token table (tokens only since 2026-12-09, no cost), `scripts/badges.py` for the key figures;
 - every document checked against the state of the code (README, CONTRIBUTING, CLI guide,
   requirements, SPEC statuses).
 

@@ -83,12 +83,25 @@
   <keywords>
     <keyword>drums</keyword>
     <keyword>drummer</keyword>
+    <keyword>piano</keyword>
     <keyword>sheet music</keyword>
     <keyword>transcription</keyword>
     <keyword>MusicXML</keyword>
   </keywords>
 
   <releases>
+    <release version="16" date="2026-12-09">
+      <description>
+        <p>The piano, beside the drums.</p>
+        <ul>
+          <li>A switch "Drums | Piano" writes the piano part of a band song on two staves, with its key signature and up to two voices per hand</li>
+          <li>The piano's two models are downloaded only when you first switch to it, after you agree (about 3.2 GB)</li>
+          <li>"Song · Notes · Both" plays the detected piano notes as tones; one set of corrections serves both sheets</li>
+          <li>The piano as PDF or MusicXML, and the separated piano as FLAC or WAV</li>
+          <li>Parts of a song counted at half or double tempo get the right number of bars, and the tempo mark gives the tempo most of the song is counted at</li>
+        </ul>
+      </description>
+    </release>
     <release version="15" date="2026-12-05">
       <description>
         <p>A new icon and a new colour.</p>

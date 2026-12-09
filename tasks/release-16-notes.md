@@ -16,7 +16,7 @@ How good it is: on 20 synthesized band songs with an acoustic piano, the note F1
 ### Fixed
 - **Bars where the beat was counted at half or double tempo:** such a part of a song had half or twice as many bars, and no correction could fix it. It is now written like the rest of the song. This changes drum sheets too: of 28 test songs 6 changed, and none fits its score worse. If you had set the first "one" of such a song by hand, check it again.
 - **The tempo mark** gives the tempo most of the song is counted at. Lost beats or a part at half tempo no longer pull it to a tempo nobody plays (119 instead of 140 in one song).
-- **Windows:** the installer and the uninstaller notice a running Stickler; one file in use no longer stops the removal of the rest; Python packages of your own no longer get in the way of Stickler's.
+- **Windows:** the installer and the uninstaller notice a running Stickler; one file in use no longer stops the removal of the rest; Python packages of your own no longer get in the way of Stickler's; a click beside a notice reaches what it was meant for instead of only closing the notice, which has its own close button now.
 - **Windows and Mac:** the app ships the licence texts of every library inside its Python.
 
 **Full changelog:** https://github.com/niklastshiang/stickler/compare/v15...v16

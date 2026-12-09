@@ -3156,9 +3156,11 @@ them; the `mac` workflow has no such picture yet).
 
 ### Change 2026-12-08: every instrument alike
 
-> Status: **built** on the piano's release branch, online with that release. Asked for by the owner
+> Released with release 16 (2026-12-09).
+>
+> Status: **built**, online with release 16. Asked for by the owner
 > on 2026-12-08: the drums should no longer stand in front; the site is for both instruments,
-> "oder zukünftig für mehrere". The owner has not seen the result yet.
+> "oder zukünftig für mehrere". The owner approved the texts and the pictures of Linux and the Mac (2026-12-08).
 
 **Objective.** A pianist feels as much at home on the page as a drummer, and a third instrument
 later needs no new layout.
@@ -5960,6 +5962,8 @@ of notes. MuseScore opens the exported MusicXML with the signs (checked by hand 
 
 ## The tempo mark (fixed 2026-12-08)
 
+> Status: **built**, released with release 16 (2026-12-09).
+
 The number above bar 1 (also in the apps' header, and the playback tempo in the MusicXML) is the
 tempo the song is mostly counted at, not the number of beats divided by the song's length. Beat
 This! sometimes counts a part at half tempo, loses beats or reports stray ones; the plain
@@ -5987,6 +5991,8 @@ sheets said 119 (drums) and 122 (piano).
 
 ## One beat level per song (module `one-beat-level`, approved 2026-12-08)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **built** (2026-12-08, `stickler/beat_level.py`), for the piano's release (owner: "soll
 > noch rein"). Proposed by Claude and approved by the owner the same day, for the drums and the piano
 > ("ja, freigegeben, bau es für beide"). "Saline" on the Windows PC is still to be looked at.
@@ -6068,6 +6074,8 @@ tempo), is looked at on the Windows PC, where its results are.
 
 ## More than one instrument: name, subtitle and icon (decided 2026-12-03; the icon in release 15, the subtitle with the piano)
 
+> Status: **built**, released with release 16 (2026-12-09).
+
 The owner wants Stickler to write more than one instrument in time (piano first, see
 `tasks/todo.md`). What that means for the name and the look, decided before any second
 instrument exists:
@@ -6120,6 +6128,8 @@ website and the README (`docs/website.md`; they need the Linux laptop and the Wi
 
 ## Piano (module `piano`, approved 2026-12-05)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **approved** by the owner on 2026-12-05 (the six answers under "Decisions" at the end);
 > nothing built. Proposed by Claude the same day, after the owner asked for it ("Ja, schreib die
 > Klavier-Spec"). Built on the piano entries in `tasks/todo.md` ("Sheet music for piano or
@@ -6246,6 +6256,8 @@ piano (Don't Stop Me Now, Unfaithful, My Immortal, Bring Me To Life, Supernova p
 
 ### Module `piano-measure` (approved 2026-12-05)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **built and measured** (2026-12-05); the result and the owner's answers below. Approved
 > when the owner asked for this spec and for building it without a further stop ("Ja, schreib die
 > piano-measure Spec und danach build auto", 2026-12-05).
@@ -6343,6 +6355,8 @@ times; `scripts/check.sh task` green.
 
 ### Module `piano-adapter` (approved 2026-12-06)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **approved** by the owner on 2026-12-06 (the three answers at the end); nothing built.
 > Proposed by Claude after the owner's "okay, mach die Specs" the same day. Built on
 > `piano-measure`'s result: RoFormer (BS-Roformer-SW, one window) for the piano stem, Transkun V2
@@ -6469,6 +6483,8 @@ and Windows; the drum adapters' digests are unchanged.
 
 ### Module `piano-notation` (approved 2026-12-06)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **approved** by the owner on 2026-12-06 (the three answers at the end); nothing built.
 > Proposed by Claude the same day, after the owner's "Können wir auch so weitermachen? Mit was
 > anderem?" and the decision to release the piano only when it is finished ("Piano", decision 6). Built on `piano-adapter`:
@@ -6655,6 +6671,8 @@ itself always has Leipzig (scripts/gtk.sh, every package).
 
 ### Module `piano-benchmark` (approved 2026-12-07)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **approved** by the owner on 2026-12-07 ("Ja, alles freigeben", the four answers at the
 > end); built (tasks 291–297). Proposed by Claude the same day. Built on `piano-adapter`
 > (`roformer_piano+transkun`) and `piano-notation` (the notes on the beat grid).
@@ -6859,6 +6877,8 @@ tests/test_piano_score.py, test_slakh_piano.py, test_piano_mix.py, test_rwc_pian
 
 ### Module `piano-app` (approved 2026-12-07)
 
+> Released with release 16 (2026-12-09).
+>
 > Status: **approved** by the owner on 2026-12-07 (the five answers at the end); being built (tasks 298
 > to 312).
 > The screens were approved the same day ("Ja, passt so"; GTK 14 to 19, Mac M14 to M18, Windows W14

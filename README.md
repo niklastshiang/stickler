@@ -117,22 +117,22 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-15_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-15.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-16_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-16.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
 Software, or install it in a terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-15.flatpak
+flatpak install --user Stickler-16.flatpak
 ```
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
 
 ```bash
-chmod +x Stickler-15-x86_64.AppImage && ./Stickler-15-x86_64.AppImage
+chmod +x Stickler-16-x86_64.AppImage && ./Stickler-16-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -333,7 +333,7 @@ Source, version and own measurements are in the README of the respective adapter
 - [ ] Ultrareview of the finished application
 
 <details>
-<summary><b>Done</b>: releases 1–15</summary>
+<summary><b>Done</b>: releases 1–16</summary>
 
 **Done**
 
@@ -437,6 +437,16 @@ Source, version and own measurements are in the README of the respective adapter
 - [x] filelock 4.3.3 in the models' environments (Dependabot)
 - [x] **Release 15:** New icon, night blue
 
+**Release 16**
+
+- [x] The piano: BS-RoFormer separates it, Transkun hears the notes (`stickler piano`)
+- [x] The piano's notation on two staves: hands, voices, key and spelling, pedal (`stickler notate --instrument piano`)
+- [x] The piano's benchmark: Slakh2100, the mixes at three levels, RWC's live piano
+- [x] "Drums | Piano" in every app: the piano's models on the first switch, the drums meanwhile, its notes audible, its exports
+- [x] One beat level per song, and the tempo mark at the song's main counting level
+- [x] Mutation and property testing of the core (ADR 0009)
+- [x] **Release 16:** The piano
+
 </details>
 
 ---
@@ -507,7 +517,6 @@ uv run stickler report   # results/report.html
   <img src="docs/badges/origin-built-with.svg" alt="built with Claude Code" />
   <img src="docs/badges/origin-code.svg" alt="code: 100% AI" />
   <img src="docs/badges/origin-decisions.svg" alt="decisions: 100% human" />
-  <img src="docs/badges/origin-ai-cost.svg" alt="AI cost at API prices" />
   <img src="docs/badges/origin-tokens.svg" alt="tokens used" />
 </p>
 
@@ -534,25 +543,23 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI cost</b>: about 1,212 USD at API prices for release 15</summary>
+<summary><b>What the AI used</b>: 3,983 M tokens for release 16</summary>
 
-Claude Code logs the tokens of every response;
-[`scripts/ai_usage.py`](scripts/ai_usage.py) sums them and prices them with Anthropic's
-[API prices](https://platform.claude.com/docs/en/about-claude/pricing). Every computer that works
-on Stickler records its days in [`docs/usage/`](docs/usage/), and the table adds them up. The logs
-reach back to 13 November 2026; the first two days of the project (the command line tool's start)
-are missing. On a subscription the real cost differs; this is what the same work would cost on
-the API.
+Claude Code logs the tokens of every response; [`scripts/ai_usage.py`](scripts/ai_usage.py) sums
+them. Every computer that works on Stickler records its days in [`docs/usage/`](docs/usage/), and
+the table adds them up. The logs reach back to 13 November 2026; the first two days of the
+project (the command line tool's start) are missing. Most tokens are cache reads: the
+conversation so far, read again with every response.
 
-| Period | Model | Responses | Output tokens | Cache read | API cost |
+| Period | Model | Responses | Output tokens | Cache read | Tokens |
 |---|---|---:|---:|---:|---:|
-| 13 Nov–5 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue; Linux) | 5,310 | 4.4 M | 1,717 M | 528 USD |
-| 14 Nov–4 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research; Linux) | 1,026 | 1.2 M | 239 M | 169 USD |
-| 24 Nov–3 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,103 | 0.92 M | 157 M | 45 USD |
-| 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 87 USD |
-| 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,019 | 1.1 M | 492 M | 162 USD |
-| 18 Nov–1 Dec 2026 | Claude Opus 5.5 (on the Windows PC) | 2,317 | 1.8 M | 727 M | 222 USD |
-| | **Total, release 15** (3,529 M tokens, about 90 hours active; 29 short Claude Haiku 5.5 responses under 1 USD included) | | | | **about 1,212 USD** |
+| 13 Nov–8 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue, the piano; Linux) | 6,415 | 5.3 M | 1,951 M | 1,971 M |
+| 14 Nov–4 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research; Linux) | 1,026 | 1.2 M | 239 M | 245 M |
+| 24 Nov–5 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,374 | 1.4 M | 184 M | 192 M |
+| 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 155 M |
+| 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,019 | 1.1 M | 492 M | 498 M |
+| 18 Nov–9 Dec 2026 | Claude Opus 5.5 (on the Windows PC; the Windows app, the piano's benchmark) | 3,181 | 3.0 M | 906 M | 920 M |
+| | **Total, release 16** (about 116 hours active; 53 short Claude Haiku 5.5 responses included) | | | | **3,983 M** |
 
 </details>
 
@@ -601,18 +608,18 @@ scripts/check.sh task
 
 ```json
 {
-  "adapter": { "separation": 2, "transcription": 7, "beats": 1 },
-  "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25 },
-  "tests": 1460,
-  "app_widget_tests": 68,
-  "smoke_tests_with_models": 12,
-  "mac_tests": 244,
-  "win_tests": 289,
-  "coverage_percent": 98,
+  "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
+  "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
+  "tests": 2710,
+  "app_widget_tests": 85,
+  "smoke_tests_with_models": 14,
+  "mac_tests": 270,
+  "win_tests": 311,
+  "coverage_percent": 99,
   "coverage_minimum": 85,
-  "adrs": 8,
-  "version": 15,
-  "status": "release 15: new icon, night blue"
+  "adrs": 9,
+  "version": 16,
+  "status": "release 16: the piano"
 }
 ```
 
@@ -620,8 +627,8 @@ scripts/check.sh task
 |---|---|
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test`, also in the workflow `check` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
-| `mac_tests` | The Mac app's: `SticklerCore` (139, `swift test`, on Linux and macOS) and the app with its screenshots (105), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (231) and `SticklerAudio` (59), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `mac_tests` | The Mac app's: `SticklerCore` (155, `swift test`, on Linux and macOS) and the app with its screenshots (115), run by the workflow `mac` |
+| `win_tests` | The Windows app's: `SticklerCore` (251) and `SticklerAudio` (60), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 

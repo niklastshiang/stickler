@@ -1,7 +1,7 @@
 # Installing Stickler on Windows
 
 You need Windows 11 on a PC with an Intel or AMD processor (x64), and about 4 GB free for the
-models. No administrator rights are needed, and Stickler brings what it needs along, except
+drums' models, about 3.2 GB more for the piano's. No administrator rights are needed, and Stickler brings what it needs along, except
 for a runtime of Microsoft's that many PCs have already (see [The first start](#the-first-start)).
 
 The same steps on the website: <https://stickler.tshia.ng/install-windows.html>.
@@ -38,10 +38,10 @@ Stickler is now in the Start menu and on the desktop.
 
 ## The first start
 
-Stickler needs trained models to hear the drums. It shows which ones, their licences and
+Stickler needs trained models to hear the music. It shows which ones, their licences and
 their size, and downloads them only after you agree. After that it works without the
 internet; your songs stay on your PC. The first export of a drum track asks once more, for one
-more model.
+more model, and the first switch to **Piano** asks for the piano's two models.
 
 If Stickler says that it needs **Microsoft's Visual C++ Redistributable**, your PC lacks a runtime
 the models need. Choose **Download from Microsoft**, install it (this one asks for administrator

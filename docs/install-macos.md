@@ -1,6 +1,7 @@
 # Installing Stickler on a Mac
 
-You need a Mac with Apple silicon and macOS 26, and about 4 GB free for the models. Nothing
+You need a Mac with Apple silicon and macOS 26, and about 4 GB free for the drums' models,
+about 3.2 GB more for the piano's. Nothing
 else is installed: Stickler brings what it needs along.
 
 The same steps on the website: <https://stickler.tshia.ng/install-mac.html> (online with
@@ -43,10 +44,10 @@ windows in its guide
 
 ## The first start
 
-Stickler needs trained models to hear the drums. It shows which ones, their licences and
+Stickler needs trained models to hear the music. It shows which ones, their licences and
 their size, and downloads them only after you agree. After that it works without the
 internet; your songs stay on your Mac. The first export of a drum track asks once more, for
-one more model.
+one more model, and the first switch to **Piano** asks for the piano's two models.
 
 ## No "Open Anyway" button?
 
