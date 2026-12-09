@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+# Starts Stickler from the .deb's tree, unpacked by apply_extra to /app/extra/stickler. It does
+# what the .deb's own launcher (usr/bin/stickler-gtk) does for /usr/lib/stickler: the app's
+# packages and the wheels for this Python on sys.path, uv on PATH. The fixed variables are in
+# the manifest's finish-args.
+app=/app/extra/stickler/lib/stickler
+
+# Added to an existing list, so not in finish-args: uv, which Stickler runs to set up its models.
+PATH="$app/bin:$PATH"
+# Chosen at launch: the .deb keeps the wheels it adds in one folder per Python minor version.
+python="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+[ -d "$app/python$python" ] || { echo "Stickler's .deb has no wheels for Python $python" >&2; exit 1; }
+PYTHONPATH="$app:$app/python$python:/app/extra/pyyaml"
+export PATH PYTHONPATH
+
+# -s: no user site-packages, as the .deb's launcher (python3 -I) keeps them out.
+exec python3 -s -c '
+import sys
+sys.argv[0] = "stickler-gtk"
+from stickler_gtk.main import main
+raise SystemExit(main())
+' "$@"
