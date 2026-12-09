@@ -146,6 +146,34 @@ def test_the_hint_names_the_file_for_the_way_stickler_was_installed(tmp_path, en
     assert words in updates.hint(env, 12, dpkg=dpkg)
 
 
+@pytest.mark.parametrize(
+    ("branch", "words"),
+    [
+        ("master", "Download Stickler-12.flatpak and open it"),  # our file from a release
+        ("stable", "flatpak update"),  # from a remote: FlatPark (module `flatpark`), Flathub
+    ],
+)
+def test_a_flatpak_from_a_remote_is_updated_through_flatpak(tmp_path, branch, words):
+    """A `.flatpak` file installs on branch `master`; a remote's package has its own branch
+    and comes with updates, so no file is to be downloaded."""
+    info = tmp_path / ".flatpak-info"
+    info.write_text(
+        f"[Application]\nname=ng.tshia.Stickler\n\n[Instance]\nbranch={branch}\narch=x86_64\n",
+        encoding="utf-8",
+    )
+    env = {"FLATPAK_ID": "ng.tshia.Stickler"}
+    said = updates.hint(env, 12, dpkg=Path("/nonexistent"), flatpak_info=info)
+    assert words in said
+    if branch != "master":
+        assert ".flatpak" not in said.replace("flatpak update", "")
+
+
+def test_without_its_flatpak_info_a_flatpak_is_taken_for_our_file(tmp_path):
+    env = {"FLATPAK_ID": "ng.tshia.Stickler"}
+    said = updates.hint(env, 12, dpkg=Path("/nonexistent"), flatpak_info=tmp_path / "none")
+    assert "Download Stickler-12.flatpak" in said
+
+
 def test_the_hints_file_names_are_the_release_jobs():
     """The names the release job and the build scripts give the files (SPEC scope 2)."""
     release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")

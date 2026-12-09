@@ -315,6 +315,7 @@
   "You can go on with the drums. If this is interrupted, Stickler picks up where it stopped the next time you switch to the piano.": "Vous pouvez continuer avec la batterie. Si cela est interrompu, Stickler reprendra là où il s’est arrêté la prochaine fois que vous passerez au piano.",
   "You can go on with the drums. Stickler tells you when the piano is ready.": "Vous pouvez continuer avec la batterie. Stickler vous prévient quand le piano est prêt.",
   "You have Stickler {version}.": "Vous avez Stickler {version}.",
+  "Your Software app updates Stickler, or run “flatpak update”.": "Votre app Logiciels met Stickler à jour, ou lancez « flatpak update ».",
   "Zoom In": "Zoom avant",
   "Zoom Out": "Zoom arrière",
   "about {size}": "environ {size}",

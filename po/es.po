@@ -670,83 +670,90 @@ msgstr[1] "Tardó {minutes} minutos"
 msgid "the system’s package service (PackageKit) does not answer"
 msgstr "el servicio de paquetes del sistema (PackageKit) no responde"
 
-#: src/stickler_app/updates.py:77
+#. Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
+#. "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
+#: src/stickler_app/updates.py:92
+msgid "Your Software app updates Stickler, or run “flatpak update”."
+msgstr ""
+"Tu app de software actualiza Stickler, o ejecuta «flatpak update»."
+
+#: src/stickler_app/updates.py:98
 #, python-brace-format
 msgid ""
 "Download {file} and open it; your Software app installs it over this one."
 msgstr ""
 "Descarga {file} y ábrelo; tu app de software lo instala sobre el actual."
 
-#: src/stickler_app/updates.py:81
+#: src/stickler_app/updates.py:102
 #, python-brace-format
 msgid "Download {file} and replace this file with it."
 msgstr "Descarga {file} y reemplaza este archivo con él."
 
 #. Translators: check for updates, the .deb or .rpm package
-#: src/stickler_app/updates.py:86
+#: src/stickler_app/updates.py:107
 #, python-brace-format
 msgid "Download {file} and open it; your Software app updates Stickler."
 msgstr "Descarga {file} y ábrelo; tu app de software actualiza Stickler."
 
-#: src/stickler_app/updates.py:91
+#: src/stickler_app/updates.py:112
 #, python-brace-format
 msgid ""
 "Download {file} and drag Stickler into Applications, replacing this one."
 msgstr ""
 "Descarga {file} y arrastra Stickler a Aplicaciones para reemplazar el actual."
 
-#: src/stickler_app/updates.py:96
+#: src/stickler_app/updates.py:117
 #, python-brace-format
 msgid "Download {file} and run it; it installs over this one."
 msgstr "Descarga {file} y ejecútalo; se instala sobre el actual."
 
 #. Translators: check for updates, a developer's copy of Stickler run from its source code
-#: src/stickler_app/updates.py:98
+#: src/stickler_app/updates.py:119
 msgid "This Stickler runs from its source code: run “git pull”."
 msgstr "Este Stickler se ejecuta desde su código fuente: ejecuta “git pull”."
 
-#: src/stickler_app/updates.py:124
+#: src/stickler_app/updates.py:145
 msgid "GitHub answers only a few checks an hour. Try again later."
 msgstr ""
 "GitHub solo responde unas pocas consultas por hora. Vuelve a intentarlo más "
 "tarde."
 
-#: src/stickler_app/updates.py:126 src/stickler_app/updates.py:132
+#: src/stickler_app/updates.py:147 src/stickler_app/updates.py:153
 msgid "GitHub’s answer could not be read."
 msgstr "No se pudo leer la respuesta de GitHub."
 
-#: src/stickler_app/updates.py:130
+#: src/stickler_app/updates.py:151
 msgid "Stickler could not reach GitHub. Is this computer online?"
 msgstr ""
 "Stickler no pudo conectarse con GitHub. ¿Esta computadora tiene internet?"
 
-#: src/stickler_app/updates.py:134
+#: src/stickler_app/updates.py:155
 #, python-brace-format
 msgid "Stickler {version} is the newest release."
 msgstr "Stickler {version} es la versión más reciente."
 
-#: src/stickler_app/updates.py:135
+#: src/stickler_app/updates.py:156
 msgid "Stickler Is Up to Date"
 msgstr "Stickler está actualizado"
 
-#: src/stickler_app/updates.py:136
+#: src/stickler_app/updates.py:157
 #, python-brace-format
 msgid "You have Stickler {version}."
 msgstr "Tienes Stickler {version}."
 
 #. Translators: check for updates, the dialog's heading (title case in English)
-#: src/stickler_app/updates.py:143
+#: src/stickler_app/updates.py:164
 #, python-brace-format
 msgid "Stickler {version} Is Available"
 msgstr "Stickler {version} está disponible"
 
 #. Translators: check for updates, the short notice at start (a toast or a bar)
-#: src/stickler_app/updates.py:146
+#: src/stickler_app/updates.py:167
 #, python-brace-format
 msgid "Stickler {version} is available"
 msgstr "Stickler {version} está disponible"
 
-#: src/stickler_app/updates.py:151 src/stickler_gtk/ui/updates.py:78
+#: src/stickler_app/updates.py:172 src/stickler_gtk/ui/updates.py:78
 msgid "Could Not Check for Updates"
 msgstr "No se pudo buscar actualizaciones"
 

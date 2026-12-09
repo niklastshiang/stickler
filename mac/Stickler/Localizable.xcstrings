@@ -7403,6 +7403,30 @@
         }
       }
     },
+    "Your Software app updates Stickler, or run “flatpak update”." : {
+      "comment" : "Translators: check for updates, a Flatpak installed from a remote such as FlatPark; \"your Software app\" is GNOME Software, KDE Discover, Bazaar or the like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Software-App aktualisiert Stickler, oder führe „flatpak update“ aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de software actualiza Stickler, o ejecuta «flatpak update»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app Logiciels met Stickler à jour, ou lancez « flatpak update »."
+          }
+        }
+      }
+    },
     "Zoom In" : {
       "extractionState" : "manual",
       "localizations" : {

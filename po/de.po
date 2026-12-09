@@ -674,7 +674,14 @@ msgstr[1] "Hat {minutes} Minuten gedauert"
 msgid "the system’s package service (PackageKit) does not answer"
 msgstr "der Paketdienst des Systems (PackageKit) antwortet nicht"
 
-#: src/stickler_app/updates.py:77
+#. Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
+#. "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
+#: src/stickler_app/updates.py:92
+msgid "Your Software app updates Stickler, or run “flatpak update”."
+msgstr ""
+"Deine Software-App aktualisiert Stickler, oder führe „flatpak update“ aus."
+
+#: src/stickler_app/updates.py:98
 #, python-brace-format
 msgid ""
 "Download {file} and open it; your Software app installs it over this one."
@@ -682,20 +689,20 @@ msgstr ""
 "Lade {file} herunter und öffne die Datei; deine Software-App installiert sie "
 "über das bisherige Stickler."
 
-#: src/stickler_app/updates.py:81
+#: src/stickler_app/updates.py:102
 #, python-brace-format
 msgid "Download {file} and replace this file with it."
 msgstr "Lade {file} herunter und ersetze diese Datei damit."
 
 #. Translators: check for updates, the .deb or .rpm package
-#: src/stickler_app/updates.py:86
+#: src/stickler_app/updates.py:107
 #, python-brace-format
 msgid "Download {file} and open it; your Software app updates Stickler."
 msgstr ""
 "Lade {file} herunter und öffne die Datei; deine Software-App aktualisiert "
 "Stickler."
 
-#: src/stickler_app/updates.py:91
+#: src/stickler_app/updates.py:112
 #, python-brace-format
 msgid ""
 "Download {file} and drag Stickler into Applications, replacing this one."
@@ -703,7 +710,7 @@ msgstr ""
 "Lade {file} herunter und zieh Stickler in „Programme“, sodass es das "
 "bisherige ersetzt."
 
-#: src/stickler_app/updates.py:96
+#: src/stickler_app/updates.py:117
 #, python-brace-format
 msgid "Download {file} and run it; it installs over this one."
 msgstr ""
@@ -711,51 +718,51 @@ msgstr ""
 "bisherige Stickler."
 
 #. Translators: check for updates, a developer's copy of Stickler run from its source code
-#: src/stickler_app/updates.py:98
+#: src/stickler_app/updates.py:119
 msgid "This Stickler runs from its source code: run “git pull”."
 msgstr "Dieses Stickler läuft aus seinem Quellcode: führe „git pull“ aus."
 
-#: src/stickler_app/updates.py:124
+#: src/stickler_app/updates.py:145
 msgid "GitHub answers only a few checks an hour. Try again later."
 msgstr ""
 "GitHub beantwortet nur wenige Anfragen pro Stunde. Versuch es später noch "
 "einmal."
 
-#: src/stickler_app/updates.py:126 src/stickler_app/updates.py:132
+#: src/stickler_app/updates.py:147 src/stickler_app/updates.py:153
 msgid "GitHub’s answer could not be read."
 msgstr "Die Antwort von GitHub ließ sich nicht lesen."
 
-#: src/stickler_app/updates.py:130
+#: src/stickler_app/updates.py:151
 msgid "Stickler could not reach GitHub. Is this computer online?"
 msgstr "Stickler hat GitHub nicht erreicht. Ist dieser Computer online?"
 
-#: src/stickler_app/updates.py:134
+#: src/stickler_app/updates.py:155
 #, python-brace-format
 msgid "Stickler {version} is the newest release."
 msgstr "Stickler {version} ist die neueste Version."
 
-#: src/stickler_app/updates.py:135
+#: src/stickler_app/updates.py:156
 msgid "Stickler Is Up to Date"
 msgstr "Stickler ist aktuell"
 
-#: src/stickler_app/updates.py:136
+#: src/stickler_app/updates.py:157
 #, python-brace-format
 msgid "You have Stickler {version}."
 msgstr "Du hast Stickler {version}."
 
 #. Translators: check for updates, the dialog's heading (title case in English)
-#: src/stickler_app/updates.py:143
+#: src/stickler_app/updates.py:164
 #, python-brace-format
 msgid "Stickler {version} Is Available"
 msgstr "Stickler {version} ist da"
 
 #. Translators: check for updates, the short notice at start (a toast or a bar)
-#: src/stickler_app/updates.py:146
+#: src/stickler_app/updates.py:167
 #, python-brace-format
 msgid "Stickler {version} is available"
 msgstr "Stickler {version} ist da"
 
-#: src/stickler_app/updates.py:151 src/stickler_gtk/ui/updates.py:78
+#: src/stickler_app/updates.py:172 src/stickler_gtk/ui/updates.py:78
 msgid "Could Not Check for Updates"
 msgstr "Updates konnten nicht geprüft werden"
 

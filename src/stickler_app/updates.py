@@ -26,6 +26,7 @@ LATEST = "https://api.github.com/repos/niklastshiang/stickler/releases/latest"
 RELEASES = "https://github.com/niklastshiang/stickler/releases/latest"  # the page, as a fallback
 TIMEOUT = 10  # seconds
 DPKG = Path("/var/lib/dpkg")  # a `.deb` install leaves info/stickler.list here; an `.rpm` does not
+FLATPAK_INFO = Path("/.flatpak-info")  # inside the sandbox: the app's ref, its branch
 
 Opener = Callable[..., Any]
 
@@ -66,9 +67,29 @@ def current_release() -> int:
     return int(stickler.__version__)
 
 
-def hint(env: Mapping[str, str], latest: int, *, dpkg: Path = DPKG) -> str:
+def from_remote(info: Path = FLATPAK_INFO) -> bool:
+    """Whether this Flatpak came from a remote (FlatPark, module `flatpark`; later Flathub),
+    which updates it, rather than from our `.flatpak` file: that installs on branch `master`,
+    a remote's package on its own (`stable`). Unreadable, it is taken for our file."""
+    import configparser
+
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read_string(info.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, configparser.Error):
+        return False
+    return parser.get("Instance", "branch", fallback="master") != "master"
+
+
+def hint(
+    env: Mapping[str, str], latest: int, *, dpkg: Path = DPKG, flatpak_info: Path = FLATPAK_INFO
+) -> str:
     """What to do with release `latest` for this install (`paths.packaged`)."""
     kind = paths.packaged(env)
+    if kind == "flatpak" and from_remote(flatpak_info):
+        # Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
+        # "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
+        return _("Your Software app updates Stickler, or run “flatpak update”.")
     if kind == "flatpak":
         name = f"Stickler-{latest}.flatpak"
         # Translators: check for updates, the Flatpak; "your Software app" is GNOME Software,
