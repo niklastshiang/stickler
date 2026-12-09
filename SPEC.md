@@ -1339,6 +1339,7 @@ tests/gtk/test_setup.py
      AI-generated code must be disclosed and may be rejected; machine-generated translations
      are not allowed ([requirements](https://docs.flathub.org/docs/for-app-authors/requirements)).
      Flathub stays a later idea that needs the owner's hand-written manifest and submission.
+     **Change 2026-12-09:** FlatPark comes before Flathub (module `flatpark`, ADR 0010).
      German is checked by the owner (a native speaker); Spanish is not checked yet.
    - elementary AppCenter allows no AI-generated content at all; Fedora Flatpaks carry
      Fedora-built packages only. A signed repository of our own on GitHub Pages stays possible
@@ -7038,6 +7039,73 @@ each answered as recommended:
 5. **The separated piano stays on the disk** (about 63 MB for a 4-minute song), so that "Piano Track…"
    is immediate; "Remove Downloaded Models…" removes the stems with the other results.
 
+## FlatPark (module `flatpark`, decided 2026-12-09)
+
+> Status: **approved** by the owner on 2026-12-09 ("Dann nehmen wir das so auf und implementieren
+> Flatpark vor Flathub"), after the evaluation in `tasks/todo.md`. ADR 0010. Tasks 313–318.
+> Changes module `packaging`, assumption 1: Flathub is no longer the next store.
+
+**Objective.** Someone on Linux installs Stickler from a Flatpak remote and gets every release
+through `flatpak update` or their Software app, without downloading a file from GitHub.
+
+**Assumptions.**
+1. **FlatPark** (flatpark.org, github.com/flatpark/flatpark, MIT, checked 2026-12-09) is a
+   community remote that never builds from source: a package wraps the developer's official
+   Linux download as `extra-data`, pinned by SHA-256 and size, fetched from GitHub at install
+   time and unpacked by the package's `apply_extra`. AI-written apps and agent-written packages
+   are allowed there; Flathub's rule against them (module `packaging`) does not apply.
+2. **The download is our `.deb`** (module `linux-packages`), on `org.gnome.Platform//51`, the
+   runtime of our own Flatpak: the runtime brings Python 3.14, PyGObject, GTK, libadwaita,
+   librsvg, GStreamer and ffmpeg, the `.deb` brings the app, its wheels for 3.14, `uv`, the
+   adapters' sources, Leipzig, icons and translations. The runtime lacks only PyYAML, which the
+   `.deb` takes from the system: its cp314 wheel from PyPI is a second `extra-data` (FlatPark
+   does this for other Python apps). Not the AppImage: it brings a second GTK and Python and
+   would not follow the runtime's updates.
+3. **The package is ours**, kept in `packaging/flatpark/ng.tshia.Stickler/` as it goes to
+   FlatPark's `registry/`: the manifest, `apply_extra`, the launcher, `flatpark.yml`, the
+   `resolve-update.sh` that finds the newest `.deb`. Its permissions are exactly our Flatpak's
+   (a test compares them), and so are uv's settings. App id `ng.tshia.Stickler`, branch
+   `stable`.
+4. **Two changes in the app:**
+   - `stickler_app.prefix()` knows the `.deb`'s layout (`<prefix>/lib/stickler/stickler_app`),
+     so translations and icons are found under the unpacked tree (`/app/extra/...`) as under
+     `/usr`. For the `.deb` itself nothing changes (the result is `/usr`, as `sys.prefix`).
+   - **Check for updates** tells a Flatpak installed from a remote (its branch is not our
+     bundle's `master`, read from `/.flatpak-info`) to update through the Software app or
+     `flatpak update`, instead of downloading `Stickler-N.flatpak`.
+5. **Leipzig** reaches fontconfig through the package's own `fonts.conf` (`FONTCONFIG_FILE`):
+   the runtime's configuration plus the unpacked font folder. Not a link under
+   `/app/share/fonts`: a user of our own Flatpak has a fontconfig cache of that folder in
+   `~/.var/app/ng.tshia.Stickler`, and it hid the link in the trial (2026-12-09).
+6. **Updates:** FlatPark checks our releases twice a day. Its `publish-action` in
+   `release.yml` makes it minutes; added once the package is listed.
+7. **The submission** is a pull request to flatpark/flatpark from the owner's account, opened
+   only on the owner's OK; the owner's own PR is the public "yes" that gives the
+   "developer-approved" shield.
+
+**Scope.**
+1. The two app changes, with tests and the new text in German, Spanish and French.
+2. The package in `packaging/flatpark/`, with a test that its permissions and uv settings equal
+   `packaging/flatpak/ng.tshia.Stickler.yml`'s.
+3. A local build from a `.deb` built from this commit, installed from a local repository:
+   setup assistant, a song analysed, played and exported, translations, icons, Leipzig in the
+   PDF.
+4. After the next release (which carries the app changes): the PR to FlatPark with the
+   release's `.deb`.
+5. Once listed: `publish-action` in `release.yml`; the README, the website and the release
+   notes name FlatPark beside the `.flatpak` file.
+
+**Boundaries.**
+- **Always:** the package grants what our Flatpak grants, no more; pinned checksums.
+- **Ask first:** opening the pull request, any post on FlatPark; more permissions.
+- **Never:** a package that rebuilds Stickler; a second app id.
+
+**Success criteria.**
+1. `flatpak install flatpark ng.tshia.Stickler` gives a Stickler that sets up its models,
+   analyses, plays and exports a song, in German where the system is German.
+2. A new release reaches it through `flatpak update` without anyone touching the package.
+3. Its "Check for Updates…" names `flatpak update`, not a file.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
@@ -7047,6 +7115,8 @@ each answered as recommended:
 - [0006 Sequential version numbers](docs/adr/0006-versionierung.md)
 - [0007 GPL-3.0-or-later instead of MIT](docs/adr/0007-gpl.md)
 - [0008 Two modes, Fast and Quality](docs/adr/0008-modi.md)
+- [0009 Mutation testing of the core's new code](docs/adr/0009-mutation.md)
+- [0010 FlatPark before Flathub](docs/adr/0010-flatpark.md)
 
 ## Resolved Questions
 1. MuScriptor: the user accepts the license on Hugging Face and logs in with `uvx hf auth login`.
