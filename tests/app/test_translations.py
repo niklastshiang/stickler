@@ -228,3 +228,17 @@ def test_the_app_finds_its_files_under_the_prefix_it_is_installed_in():
     checkout = Path("/home/me/stickler/src/stickler_app/__init__.py")  # editable: Python's prefix
     assert stickler_app.prefix(checkout, sys_prefix="/venv") == Path("/venv")
     assert i18n.default_localedir() == stickler_app.prefix() / "share" / "locale"
+
+
+def test_the_debs_layout_gives_the_prefix_it_was_unpacked_under():
+    """The `.deb` keeps the app in <prefix>/lib/stickler (module `linux-packages`). Installed,
+    that is /usr; FlatPark unpacks the same tree under /app/extra (module `flatpark`), where
+    Python's own prefix is the runtime's /usr and holds none of Stickler's files."""
+    import stickler_app
+
+    deb = Path("/usr/lib/stickler/stickler_app/__init__.py")
+    assert stickler_app.prefix(deb, sys_prefix="/usr") == Path("/usr")
+    unpacked = Path("/app/extra/stickler/lib/stickler/stickler_app/__init__.py")
+    assert stickler_app.prefix(unpacked, sys_prefix="/usr") == Path("/app/extra/stickler")
+    elsewhere = Path("/home/me/lib/stickler/src/stickler_app/__init__.py")  # a checkout
+    assert stickler_app.prefix(elsewhere, sys_prefix="/venv") == Path("/venv")

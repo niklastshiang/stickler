@@ -28,4 +28,8 @@ def prefix(
         k = parts.index("site-packages")
         if parts[k - 2] == "lib":  # <prefix>/lib/pythonX.Y/site-packages/stickler_app
             return Path(*parts[: k - 2])
+    # the .deb's and .rpm's <prefix>/lib/stickler/stickler_app: /usr installed, the unpacked
+    # tree in FlatPark's package (SPEC.md, module `flatpark`)
+    if parts[-4:-1] == ("lib", "stickler", "stickler_app"):
+        return Path(*parts[:-4])
     return Path(sys_prefix if sys_prefix is not None else sys.prefix)

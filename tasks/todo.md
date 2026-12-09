@@ -2197,7 +2197,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 
 ## Phase 49: FlatPark (module `flatpark`, SPEC.md "FlatPark"; owner, 2026-12-09; ADR 0010)
 
-- [ ] **Task 313: `prefix()` knows the `.deb`'s layout** (XS): `<prefix>/lib/stickler/stickler_app` gives `<prefix>`, so the unpacked `.deb` under `/app/extra` finds its translations and icons; the `.deb` itself still gets `/usr`, the checkout and the AppImage unchanged (scope 1).
+- [x] **Task 313: `prefix()` knows the `.deb`'s layout** (XS): `<prefix>/lib/stickler/stickler_app` gives `<prefix>`, so the unpacked `.deb` under `/app/extra` finds its translations and icons; the `.deb` itself still gets `/usr`, the checkout and the AppImage unchanged (scope 1). Done 2026-12-09.
 - [ ] **Task 314: the update hint for a Flatpak from a remote** (S): branch other than `master` in `/.flatpak-info` → "your Software app or `flatpak update`" instead of `Stickler-N.flatpak`; the text in German, Spanish and French, the Mac and Windows tables regenerated if they carry it (scope 1).
 - [ ] **Task 315: the package** (S): `packaging/flatpark/ng.tshia.Stickler/` with manifest, `apply_extra.sh`, launcher, `flatpark.yml`, `resolve-update.sh`, desktop file, MetaInfo and icon; a test that its permissions and uv settings equal our Flatpak's (scope 2).
 - [ ] **Task 316: the local trial** (S): a `.deb` built from this commit, the package built and installed from a local repository; setup assistant, a song analysed, played, exported as PDF (Leipzig) and MusicXML, German texts, icons, "Check for Updates…" (scope 3).
