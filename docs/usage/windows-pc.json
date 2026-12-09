@@ -105,7 +105,7 @@
       }
     },
     "2026-12-08": {
-      "active_minutes": 204,
+      "active_minutes": 221,
       "models": {
         "claude-haiku-5-5": {
           "responses": 2,
@@ -115,11 +115,30 @@
           "cache_write": 44001
         },
         "claude-opus-5-5": {
-          "responses": 192,
-          "input": 454,
-          "output": 225854,
-          "cache_read": 44591713,
-          "cache_write": 969154
+          "responses": 208,
+          "input": 490,
+          "output": 234384,
+          "cache_read": 48107499,
+          "cache_write": 985899
+        }
+      }
+    },
+    "2026-12-09": {
+      "active_minutes": 17,
+      "models": {
+        "claude-haiku-5-5": {
+          "responses": 3,
+          "input": 8,
+          "output": 2762,
+          "cache_read": 23851,
+          "cache_write": 21013
+        },
+        "claude-opus-5-5": {
+          "responses": 23,
+          "input": 50,
+          "output": 13301,
+          "cache_read": 2283964,
+          "cache_write": 74084
         }
       }
     }

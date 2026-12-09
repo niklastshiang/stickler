@@ -227,8 +227,9 @@
             </StackPanel>
         </Grid>
 
-        <!-- W7: after saving, a note with "Show in Folder"; other notes the same way -->
-        <TeachingTip x:Name="NoticeTip" Grid.Row="2" IsLightDismissEnabled="True"
+        <!-- W7: after saving, a note with "Show in Folder"; other notes the same way. Without
+             light dismiss the tip has its own close button, and a click beside it goes through -->
+        <TeachingTip x:Name="NoticeTip" Grid.Row="2" IsLightDismissEnabled="False"
                      ActionButtonClick="OnShowInFolder" />
     </Grid>
 </Window>

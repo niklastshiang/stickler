@@ -20,5 +20,21 @@ def test_what_scrolls_is_not_limited_in_width_itself(page):
                 assert "MaxWidth" not in child.attrib, f"{page.name}: put it into a Grid"
 
 
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
+def test_a_notice_lets_the_click_beside_it_through(page):
+    """A TeachingTip with light dismiss swallows the first click outside it: "Piano" after "The
+    piano part is ready" only closed the notice (found 2026-12-08). Without it the tip shows its
+    own close button (owner, 2026-12-09)."""
+    for element in ET.parse(page).iter():
+        if element.tag.endswith("}TeachingTip"):
+            assert element.attrib.get("IsLightDismissEnabled") == "False", page.name
+
+
+def test_the_notice_is_found():
+    """The rule above holds for something: the window's notice is a TeachingTip."""
+    window = ET.parse(next(page for page in PAGES if page.name == "MainWindow.xaml"))
+    assert any(element.tag.endswith("}TeachingTip") for element in window.iter())
+
+
 def test_the_pages_are_found():
     assert "MainWindow.xaml" in [page.name for page in PAGES]

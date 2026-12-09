@@ -4528,7 +4528,9 @@ playback with `win-playback`, the installer and "Uninstall Stickler…" with `wi
      MusicXML with Windows' "Open with" chooser (`Launcher` with the application picker shown).
      "Sheet Music (PDF)…" comes with `win-sheet`. After saving: the flyout under Export,
      "Saved “<file>”" with "Show in Folder" (Explorer with the file selected); other notices
-     in a flyout of the same kind.
+     in a flyout of the same kind. The flyout has a close button and no light dismiss, so a
+     click beside it reaches what it was meant for, e.g. "Piano" after "The piano part is
+     ready" (owner, 2026-12-09; until release 15 that click only closed the flyout).
    - **View and Help:** View's zoom entries come with `win-sheet` (until then View holds
      nothing and is hidden); Help: Stickler Help (the README on GitHub), Licences (the folder
      of shipped licences, from `win-package`; until then the repository's licence page),
