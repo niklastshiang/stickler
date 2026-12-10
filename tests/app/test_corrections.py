@@ -1,6 +1,7 @@
 """A song's corrections without GTK (SPEC.md, module `corrections`)."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from stickler import api
@@ -198,3 +199,14 @@ def test_the_notation_styles_are_offered_in_the_core_s_order_with_their_names():
         "compact": "Compact",
         "gould": "Behind Bars (Gould)",
     }
+
+
+def test_uncertain_notes_can_be_switched_only_on_a_sheet_that_has_some():
+    base = api.Notation(
+        Path("a.musicxml"),
+        None,
+        None,
+        api.SongTranscription(Path("s.flac"), "fast", None, [], [], []),
+    )
+    assert corrections.has_uncertain(replace(base, marked="<score-partwise/>"))
+    assert not corrections.has_uncertain(base)

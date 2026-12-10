@@ -106,5 +106,5 @@ TEXTS = (
     # Translators: Windows app, corrections pane, a row under "Easier to Read" (design screen
     # W22): notes the model was less sure of are drawn paler on the screen, not in the PDF
     N_("Uncertain Notes"),
-    N_("Paler where the model was less sure"),
+    N_("Paler on the screen, not in the PDF"),
 )

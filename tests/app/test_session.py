@@ -158,3 +158,24 @@ def test_a_sheet_number_changes_with_each_new_notation_and_not_at_a_corrections_
     assert started.sheet == result.sheet
     done = session.corrected(started, started.pending.job, notation)
     assert done.sheet == started.pending.job != result.sheet
+
+
+def _piano_page(kind):
+    if kind == "failed":
+        return session.Failed(
+            Path("song.flac"), "analysis", "The Analysis Failed", "", "", None, instrument="piano"
+        )
+    if kind == "setup-failed":
+        return session.SetupFailed((), "weights:roformer_piano", "HTTP 500", (), instrument="piano")
+    return session.Consent(("roformer_piano",), instrument="piano")
+
+
+def test_a_song_plays_under_the_piano_page_that_waits_but_not_under_one_that_failed():
+    song = Path("song.flac")
+    writing = session.Analysing(song, (), 1, None, api.Corrections(), "piano")
+    assert session.plays(writing) and session.plays(_piano_page("consent"))
+    assert not session.plays(_piano_page("failed"))
+    assert not session.plays(_piano_page("setup-failed"))
+    # the drums' failure, and a page with no song, never played
+    assert not session.plays(session.Failed(song, "analysis", "t", "", "", None))
+    assert not session.plays(session.Empty())

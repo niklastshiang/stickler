@@ -211,7 +211,7 @@ def test_a_failed_piano_can_be_tried_again_or_left(made):
     window.show_instrument("piano")
     assert _wait(lambda: _page(window) == "error")
     assert window.heading.get_subtitle() == "Survivor · ♩ = 109 · 4/4"
-    assert window.song_bar.get_parent() is window.pages_and_bar
+    assert window.song_bar.get_parent() is window.result_page  # no playback under a failure
     window.show_instrument("drums")
     assert _page(window) == "result" and _side(window) == "drums"
     window.show_instrument("piano")

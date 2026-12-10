@@ -294,7 +294,6 @@ struct SideCase: Sendable {
         #expect(playback.hear == .song)
 
         try harness.core.show(4, pianoAnalysing)
-        try harness.core.show(5, pianoFailed)
         try harness.core.show(6, SideResult(side: "piano", empty: "no_piano").line)
         #expect(await settled { model.state.screen.kind == "result" })
         #expect(player.loads.count == 2 && !playback.hasNotes)  // still the song alone
@@ -306,6 +305,17 @@ struct SideCase: Sendable {
             await settled {
                 volumesAsked(harness.core).last == .volumes(hear: .hits, song: nil, hits: nil)
             })
+    }
+
+    @Test func aFailedAnalysisOfThePianoPausesThePlaybackAsAnExportDoes() async throws {
+        let player = FakePlayer()
+        let (harness, model) = try await started(player)
+        try harness.core.show(2, pianoFailed)  // no piano to hear or to leave out
+        #expect(await settled { !model.playback.canPlay })
+        #expect(!model.playback.playing && !player.isPlaying && player.stops == 0)
+        try harness.core.show(3, SideResult().line)  // back at the drums: the song is still loaded
+        #expect(await settled { model.playback.canPlay })
+        #expect(player.loads.count == 1 && model.playback.side == .drums)
     }
 
     @Test func underThePianosSheetsTheDrumsAreHeardAgain() async throws {

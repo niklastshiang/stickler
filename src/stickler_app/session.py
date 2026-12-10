@@ -170,6 +170,15 @@ def _piano_page(state: State) -> bool:
     return isinstance(state, pages) and state.instrument == "piano"
 
 
+def plays(state: State) -> bool:
+    """The playback bar works: on a result, and on a page of the piano that waits (consent,
+    download, analysis) where the song goes on. Not where the piano failed: there is no piano to
+    hear or to leave out, as when the drums' analysis fails."""
+    if isinstance(state, Failed | SetupFailed):
+        return False
+    return isinstance(state, Result) or _piano_page(state)
+
+
 def shown_song(state: State) -> Result | None:
     """The open song's result: the one shown or, on a page of the piano, the drums'."""
     if isinstance(state, Result):

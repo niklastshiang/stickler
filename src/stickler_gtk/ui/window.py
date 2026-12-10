@@ -18,6 +18,7 @@ from stickler_app import (
     APP_NAME,
     backup,
     controller,
+    corrections,
     emptysheet,
     engraving,
     exports,
@@ -1051,6 +1052,10 @@ class Window(Adw.ApplicationWindow):
         for instrument, button in self.track_buttons:
             button.set_visible(instrument == side)
         self.panel.show_instrument(side)
+        result = state if isinstance(state, session.Result) else None
+        self.panel.enable_uncertain(
+            result is not None and corrections.has_uncertain(result.notation)
+        )
 
     def _place_song_bar(self, below_pages: bool) -> None:
         """The playback bar stands under the sheet, beside the corrections, or under a page of
@@ -1065,9 +1070,10 @@ class Window(Adw.ApplicationWindow):
         drums = state.previous
         self.heading.set_title(drums.title)
         self.heading.set_subtitle(drums.subtitle)
-        self.playbar.set_side(None, instrument="piano", notes=False)
-        if self.playbar.bars:
-            self.playbar.set_bars([])
+        if session.plays(state):  # not where the piano failed: nothing to play or to leave out
+            self.playbar.set_side(None, instrument="piano", notes=False)
+            if self.playbar.bars:
+                self.playbar.set_bars([])
 
     def show(self, state: session.State) -> None:
         self.state = state
@@ -1079,6 +1085,7 @@ class Window(Adw.ApplicationWindow):
         side = session.instrument(state)
         is_result = can.export  # a result: its exports, playback, bars and corrections
         piano_page = can.show_instrument and not is_result  # its consent, steps or failure
+        plays = is_result or session.plays(state)  # the playback bar works
         same_song = can.show_instrument or isinstance(state, session.Exporting)
         if self._side_toast is not None and not same_song:
             self._side_toast.dismiss()  # its "Show" would write the next song's piano
@@ -1094,7 +1101,7 @@ class Window(Adw.ApplicationWindow):
         ):
             self._without_off()  # another song or instrument, or the separation failed
         for name in ("play", "to-start"):
-            self.actions[name].set_enabled(is_result or piano_page)
+            self.actions[name].set_enabled(plays)
         self.instrument.set_enabled(can.show_instrument)
         for switch in self.switches:
             switch.set_visible(can.show_instrument)
@@ -1103,9 +1110,9 @@ class Window(Adw.ApplicationWindow):
         sheet = ("export-pdf", "export-musicxml", "open-with", "corrections")
         for name in (*sheet, "previous-bar", "next-bar"):
             self.actions[name].set_enabled(can.export_sheet)
-        if not (is_result or piano_page):
+        if not plays:
             self.playbar.stop()
-        self._place_song_bar(below_pages=piano_page)
+        self._place_song_bar(below_pages=piano_page and plays)
         self.export_box.set_visible(is_result)
         self.corrections_button.set_visible(can.export_sheet)
         if is_result and not can.export_sheet:

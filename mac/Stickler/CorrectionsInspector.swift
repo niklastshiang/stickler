@@ -103,7 +103,7 @@ struct CorrectionsInspector: View {
                 Section {
                     Toggle(isOn: uncertain) {
                         Text("Uncertain Notes")
-                        Text("Drawn paler when Stickler is less sure of them; not in the PDF")
+                        Text("Paler on the screen, not in the PDF")
                     }
                     .disabled(!CorrectionsMenu.canSwitchUncertain(model))
                 } header: {

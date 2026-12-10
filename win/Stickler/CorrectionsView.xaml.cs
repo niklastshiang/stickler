@@ -64,7 +64,7 @@ public sealed partial class CorrectionsView : UserControl
         RepeatsNote.Text = T("Equal bars are written once");
         AutomationProperties.SetName(RepeatsSwitch, T("Repeat signs"));
         UncertainText.Text = T("Uncertain Notes");
-        UncertainNote.Text = T("Paler where the model was less sure");
+        UncertainNote.Text = T("Paler on the screen, not in the PDF");
         AutomationProperties.SetName(UncertainSwitch, T("Uncertain Notes"));
         NotationText.Text = T("Notation");
         NotationNote.Text = T("For every song");

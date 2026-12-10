@@ -1,6 +1,8 @@
 """Widget smoke tests: need GTK and a display, so they run on the system Python only
 (`scripts/gtk.sh test`), not in the default run or CI."""
 
+import dataclasses
+
 import pytest
 
 pytestmark = pytest.mark.gtk
@@ -1395,6 +1397,38 @@ def test_the_switch_asks_before_the_separation_and_names_the_piano(monkeypatch, 
         window.close()
 
 
+def _marked(notation):
+    return dataclasses.replace(notation, marked=notation.musicxml.read_text(encoding="utf-8"))
+
+
+def test_the_playbar_is_gone_where_the_pianos_analysis_failed(monkeypatch, tmp_path):
+    from stickler_app import session
+
+    window = _result_window(monkeypatch, tmp_path)
+    try:
+        drums = window.state
+        waiting = session.write_piano(drums, "")
+        window.show(waiting)
+        assert window.song_bar.get_parent() is window.pages_and_bar  # the song plays meanwhile
+        assert window.playbar.instrument == "piano"
+        failed = session.Failed(
+            drums.song,
+            "analysis",
+            "The Analysis Failed",
+            "",
+            "pipeline: unknown separator 'roformer_piano'",
+            drums,
+            instrument="piano",
+        )
+        window.show(failed)
+        assert window.pages.get_visible_child_name() == "error"
+        assert window.song_bar.get_parent() is window.result_page  # not under the error page
+        assert not window.actions["play"].get_enabled()
+        assert not window.playbar.player.playing()
+    finally:
+        window.close()
+
+
 def test_the_export_menu_and_the_corrections_have_the_new_entries(monkeypatch, tmp_path):
     from stickler_app import settings
 
@@ -1406,6 +1440,11 @@ def test_the_export_menu_and_the_corrections_have_the_new_entries(monkeypatch, t
         assert panel.uncertain.get_title() == "Uncertain Notes"
         assert panel.uncertain.get_subtitle() == "Paler on the screen, not in the PDF"
         assert panel.uncertain.get_active() and panel.uncertain.get_visible()
+        # a song with no certainties (analysed before release 18): greyed out, keeps its state
+        assert not panel.uncertain.get_sensitive()
+        window.show(dataclasses.replace(window.state, notation=_marked(window.state.notation)))
+        assert panel.uncertain.get_sensitive()
+        window.show(window.state)
         panel.uncertain.set_active(False)
         assert not settings.load(settings.store_path()).uncertain_notes
         assert not window.sheet.uncertain or window.state.notation.marked is None

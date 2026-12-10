@@ -268,7 +268,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     /// <summary>The core's new state: a new song starts stopped at 0; a correction of the same song
     /// goes on with its new bars, its other side with that side's notes, and a page of its piano
-    /// with the song alone; an export pauses; any other screen stops playback. Under the piano's
+    /// with the song alone; an export or a failure pauses; any other screen stops playback. Under the piano's
     /// dialogs (its consent, a failed download), which follow one of its pages, the app model
     /// passes the drums again.</summary>
     internal void Show(Screen screen)
@@ -287,8 +287,14 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             case SettingUpScreen { OpenSong: { } open, Song: { } path }:
                 ShowPage(path, open);
                 break;
-            case FailedScreen { OpenSong: { } open } page:
-                ShowPage(page.Song, open);
+            case FailedScreen { OpenSong: not null }:
+                // nothing to hear or to leave out on a page of an analysis or export that
+                // failed: as an export, the song stops and stays loaded
+                OnScreen = false;
+                if (playing)
+                {
+                    Pause();
+                }
                 break;
             case { OpenSong: not null }:
                 break;

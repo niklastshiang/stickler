@@ -285,7 +285,7 @@ public sealed class WithoutTests
             "Without Drums", "Without Piano", "Play the song without its drums", "Play the song without its piano",
             "Play Without the Drums?", "Play Without the Piano?", "Separate the Drums", "Separate the Piano",
             "Save the Song without Drums?", "Save the Song without Piano?", "Song without Drums…", "Song without Piano…",
-            "Uncertain Notes", "Paler where the model was less sure",
+            "Uncertain Notes", "Paler on the screen, not in the PDF",
         })
         {
             Assert.AreNotEqual(text, german.Text(text), text);

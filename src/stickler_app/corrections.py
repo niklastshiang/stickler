@@ -246,3 +246,10 @@ def lookup(store: Path, song: Path, digest: str) -> api.Corrections:
         with contextlib.suppress(OSError):  # the corrections still apply this time
             write_entries(store, raw)
     return fix
+
+
+def has_uncertain(notation: api.Notation) -> bool:
+    """The model was not sure of some notes of this sheet: only then does the switch "Uncertain
+    Notes" work (SPEC.md "Play without your instrument, and uncertain notes", decision 13); a
+    song analysed before the activations were kept has none."""
+    return notation.marked is not None

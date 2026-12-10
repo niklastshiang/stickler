@@ -161,7 +161,9 @@ def _result(state: session.Result) -> dict[str, Any]:
         "meter": [num, den],
         "dotted": state.notation.dotted,  # the tempo counts dotted quarters (compound time)
         "musicxml": str(state.notation.musicxml),
-        "has_uncertain": state.notation.marked is not None,  # notes the model was not sure of
+        "has_uncertain": corrections.has_uncertain(
+            state.notation
+        ),  # notes the model was not sure of
         "corrections": dataclasses.asdict(state.wanted),
         "correcting": state.pending is not None,
         # none for a sheet without notes: no correction adds beats or hits

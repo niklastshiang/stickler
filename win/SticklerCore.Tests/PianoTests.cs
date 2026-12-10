@@ -309,6 +309,20 @@ public sealed class PianoTests
     }
 
     [TestMethod]
+    public async Task AFailedAnalysisOfThePianoStopsThePlaybackAsAnExportDoes()
+    {
+        var player = new FakePlayer();
+        var harness = await Playing(player);
+        harness.Core.Emit(Event(2, Failed)); // no piano to hear or to leave out
+        Assert.IsTrue(await harness.Settled(() => !harness.Playback.CanPlay));
+        Assert.IsFalse(harness.Read(() => harness.Playback.Playing));
+        Assert.IsFalse(player.IsPlaying);
+        Assert.AreEqual(Instrument.Drums, harness.Read(() => harness.Playback.Side));
+        harness.Core.Emit(Event(3, Result())); // back at the drums: the song is still loaded
+        Assert.IsTrue(await harness.Settled(() => harness.Playback.CanPlay));
+    }
+
+    [TestMethod]
     public async Task TheMusicGoesOnWhenTheSideChanges()
     {
         var player = new FakePlayer();
@@ -358,7 +372,6 @@ public sealed class PianoTests
         Assert.AreEqual(Hear.Song, harness.Read(() => playback.Hear));
 
         harness.Core.Emit(Event(4, Analysing));
-        harness.Core.Emit(Event(5, Failed));
         harness.Flush();
         Assert.HasCount(2, player.Loads); // still the song alone
         harness.Core.Emit(Event(6, Result("piano", empty: "no_piano")));

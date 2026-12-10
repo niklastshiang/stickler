@@ -174,6 +174,11 @@ class CorrectionsPanel(Gtk.Box):
         self.notation.set_visible(instrument == "drums")
         self.uncertain.set_visible(instrument == "drums")
 
+    def enable_uncertain(self, available: bool) -> None:
+        """The switch works when the shown sheet has uncertain notes (SPEC.md decision 13); it
+        keeps its state, one setting for every song, when not."""
+        self.uncertain.set_sensitive(available)
+
     def show_style(self, style: str) -> None:
         """The notation style as stored, for every song."""
         styles = [name for name, _label in corrections.NOTATION_STYLES]

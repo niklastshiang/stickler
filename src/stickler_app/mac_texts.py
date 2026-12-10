@@ -90,7 +90,7 @@ TEXTS = (
     # Translators: Mac app, the switch in the corrections: notes the model was less sure of
     N_("Uncertain Notes"),
     # Translators: Mac app, under the switch "Uncertain Notes"
-    N_("Drawn paler when Stickler is less sure of them; not in the PDF"),
+    N_("Paler on the screen, not in the PDF"),
 )
 
 # Texts with a count: the String Catalog holds both forms under the plural one, and Swift

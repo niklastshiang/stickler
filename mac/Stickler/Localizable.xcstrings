@@ -2280,30 +2280,6 @@
         }
       }
     },
-    "Drawn paler when Stickler is less sure of them; not in the PDF" : {
-      "comment" : "Translators: Mac app, under the switch \"Uncertain Notes\"",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blasser gezeichnet, wenn Stickler sich weniger sicher ist; nicht im PDF"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más tenues cuando Stickler está menos seguro; no en el PDF"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dessinées plus pâles quand Stickler en est moins sûr ; pas dans le PDF"
-          }
-        }
-      }
-    },
     "Drop a Song Here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4137,6 +4113,7 @@
       }
     },
     "Paler on the screen, not in the PDF" : {
+      "comment" : "Translators: Mac app, under the switch \"Uncertain Notes\"",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4155,29 +4132,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus pâles à l’écran, pas dans le PDF"
-          }
-        }
-      }
-    },
-    "Paler where the model was less sure" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blasser, wo sich das Modell weniger sicher war"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Más pálidas donde el modelo estaba menos seguro"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus pâles là où le modèle était moins sûr"
           }
         }
       }
