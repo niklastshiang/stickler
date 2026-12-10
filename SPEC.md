@@ -7238,6 +7238,33 @@ canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19�
    the limit was not set on; the figures are in `docs/`.
 3. With both off, the app shows and writes what release 17 does.
 
+## Progress of a separation (after release 18; proposed 2026-12-10)
+
+> Status: **proposed**. The owner asked while the song without the drums was being made (2026-12-10:
+> "Kann man bei den langen Sachen eigentlich irgendwie einen Balken machen, damit man weiß, wie
+> der Stand ist?") and said "ja" to noting it with the recommendation below, after release 18.
+> Not approved for building yet: it changes adapters ("Ask first").
+
+**Objective.** A separation that takes minutes shows how far it is, as the download does, instead
+of "about 8 minutes" and a spinning ring.
+
+**What the code says today (read 2026-12-10).** The steps page has a real bar only for downloads
+(bytes are known). Demucs runs with `progress=False` (`adapters/separators/demucs/run.py`);
+`demucs.api.Separator` splits the song into segments and can report each one through a callback,
+so the share done is known inside the adapter. The piano's BS-RoFormer (`roformer_piano`) works
+in chunks too; whether its library reports them is not checked yet.
+
+**Recommendation.** The real share from the model: the adapter reports the segments done, the
+runner passes it on as a step's progress, and the three apps draw the bar they already have for
+downloads. Not a bar estimated from the time: it rests on the development laptop's pace
+(1.84 s per second of song) and would stand at 95 % on a slower computer or jump on a faster one.
+
+**Boundaries.**
+- **Always:** the stems stay byte for byte; the cache keys move only through a `{from, to}` pair
+  in `src/stickler/digests.yaml` (CLAUDE.md), so no separation is lost.
+- **Ask first:** the change to each adapter (this module asks it once, for Demucs and RoFormer).
+- **Never:** a bar that only guesses.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)

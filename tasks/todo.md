@@ -2222,3 +2222,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [ ] **Task 324: uncertain notes on the sheet** (L; built 2026-12-10 with Task 322: `Settings.uncertain_notes`, `engraving.screen_musicxml`, the switch in the three apps' corrections, never in the PDF; the same open checks): paler on the screen, the switch in the corrections, off in the PDF, never in the MusicXML, in the three apps; after Tasks 319 and 321.
 - [ ] **Task 325: Release 18** (S): strings and translations, README, website, MetaInfo, release notes; after the owner's hand checks.
 - [x] **The measurement: is a hit with a low activation wrong more often?** (S): done 2026-12-10, `scripts/uncertain_hits.py` and `docs/uncertain-notes.md`: yes, in every class and on all three sets (own songs: 31 % right at 0.2–0.3, 96 % at 0.9–1). Below 0.6, 19.5 % of the own songs' notes are marked; 46 % of them are right against 86 % of the rest. The owner chose one limit per class the same day: 0.6 for kick, snare and hi-hat, 0.7 for the toms, 0.8 for the cymbals (SPEC.md, decision 5).
+
+## Phase 52: After release 18
+
+- [ ] **Task 327: the progress of a separation** (M; proposed 2026-12-10, SPEC.md "Progress of a separation"; needs the owner's approval of the adapter change): Demucs reports the segments done (its `Separator` callback), BS-RoFormer for the piano if its library allows (check first), the runner passes it on as a step's progress, the three apps show the bar they have for downloads; the stems byte for byte, the cache keys moved through `digests.yaml`.
