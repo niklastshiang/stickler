@@ -57,5 +57,6 @@ The step above is dropped (owner, ADR 0009): a release no longer waits for a mut
 
 Taaada announces every published release in the owner's Telegram channel (`.github/workflows/announce.yml`; only tags beginning with `v`). Two further release steps (owner):
 
-- The notes fit one Telegram message: at most 3,500 characters of Markdown (more than three messages are not announced at all).
-- The release has a catcher, the one thing it is about: the title on GitHub is `Release <n>: <catcher>`, the first paragraph of the notes says the catcher in one or two sentences, and the README shows the latest release's catcher near its top, linked to the release.
+- ~~The notes fit one Telegram message: at most 3,500 characters of Markdown.~~ Superseded the same day (owner): Taaada announces only the title and the first paragraph, so the notes have no length rule.
+- The release has a catcher, the one thing it is about, said so that it tells and, where it fits, amuses: the title on GitHub is `Release <n>: <catcher>`, the first paragraph of the notes says the catcher in one or two sentences, and the README shows the latest release's catcher near its top, linked to the release.
+- Claude proposes the catcher and the first paragraph to the owner and settles both with him before the release; the rest of the notes Claude writes on its own.
