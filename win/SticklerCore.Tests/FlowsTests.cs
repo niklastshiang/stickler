@@ -13,6 +13,9 @@ internal sealed class FakeAsk : IAsk
 
     public bool? Box { get; set; } = false;
 
+    /// <summary>Runs when a question is asked, before it is answered (the window changes meanwhile).</summary>
+    public Action? OnConfirm { get; set; }
+
     public Task<string?> SaveFileAsync(string name, IReadOnlyList<string> endings)
     {
         Asked.Add($"save {name} [{string.Join(",", endings)}]");
@@ -28,6 +31,7 @@ internal sealed class FakeAsk : IAsk
     public Task<bool> ConfirmAsync(string title, string text, string action)
     {
         Asked.Add($"confirm {title} | {text} | {action}");
+        OnConfirm?.Invoke();
         return Task.FromResult(Yes);
     }
 

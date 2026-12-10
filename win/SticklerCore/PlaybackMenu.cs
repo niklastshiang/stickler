@@ -46,6 +46,22 @@ public static class PlaybackMenu
         new(Hear.Both, strings.Text("Both"), playback.Hear == Hear.Both, playback.CanPlay && playback.HasNotes),
     ];
 
+    /// <summary>The toggle below the three choices and beside "Song, Hits, Both" (W19): "Without Drums",
+    /// "Without Piano" with the sheet shown.</summary>
+    public sealed record WithoutToggle(string Title, string Tip, bool IsChecked, bool IsEnabled);
+
+    public static WithoutToggle Without(PlaybackModel playback, Strings strings)
+    {
+        ArgumentNullException.ThrowIfNull(playback);
+        ArgumentNullException.ThrowIfNull(strings);
+        var piano = playback.Side == Instrument.Piano;
+        return new(
+            strings.Text(piano ? "Without Piano" : "Without Drums"),
+            strings.Text(piano ? "Play the song without its piano" : "Play the song without its drums"),
+            playback.Without,
+            playback.CanWithout);
+    }
+
     /// <summary>"Hits", or "Notes" for the piano.</summary>
     public static string HitsTitle(PlaybackModel playback, Strings strings) =>
         strings.Text(playback.Side == Instrument.Piano ? "Notes" : "Hits");

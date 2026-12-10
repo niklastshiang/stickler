@@ -114,6 +114,19 @@
                             </StackPanel>
                             <ToggleSwitch x:Name="RepeatsSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Toggled="OnRepeats" />
                         </Grid>
+                        <!-- W22: for every song, not a correction; the drums' only, paler on the screen and never in the PDF -->
+                        <Rectangle x:Name="UncertainRule" Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        <Grid x:Name="UncertainRow" Padding="12,6,12,6" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="UncertainText" TextWrapping="Wrap" />
+                                <TextBlock x:Name="UncertainNote" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="UncertainSwitch" Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Toggled="OnUncertain" />
+                        </Grid>
                         <!-- W13: for every song, not a correction: Back to Detected leaves it; the drums' only -->
                         <Rectangle x:Name="NotationRule" Height="1" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
                         <StackPanel x:Name="NotationRow" Padding="12,6,12,12" Spacing="8">

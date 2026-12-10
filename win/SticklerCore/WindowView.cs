@@ -242,6 +242,14 @@ public static class WindowView
         return strings.Text("{title} (drums)", ("title", BaseName(song))) + ".flac";
     }
 
+    /// <summary>"Eye of the Tiger (without drums).flac" or "(without piano)": the song without the shown instrument.</summary>
+    public static string SongWithoutName(string song, Instrument side, Strings strings)
+    {
+        ArgumentNullException.ThrowIfNull(strings);
+        var title = BaseName(song);
+        return strings.Text(side == Instrument.Piano ? "{title} (without piano)" : "{title} (without drums)", ("title", title)) + ".flac";
+    }
+
     /// <summary>The backup's name the save dialog proposes, as the GTK and Mac apps'.</summary>
     public static string BackupName(DateOnly day) =>
         $"Stickler Backup {day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.zip";

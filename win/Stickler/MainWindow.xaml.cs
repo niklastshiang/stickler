@@ -76,6 +76,7 @@ public sealed partial class MainWindow : Window
         model.Playback.PropertyChanged += OnPlaybackChanged;
         SheetPane.Attach(model.Sheet, model.Playback, strings, reason => model.Tell(new Notice(reason, null)), key => PlaybackMenu.Press(model, key), OnSheetAccelerator);
         PlayPane.Attach(model.Playback, strings);
+        PlayPane.WithoutRequested += on => _ = OneAtATime(() => flows.PlayWithoutAsync(on));
         CorrectionsPaneView.Attach(model, strings);
         windowSettings = WindowSettings.PathFor(Environment());
         correctionsShown = WindowSettings.Load(windowSettings).CorrectionsShown;
@@ -134,6 +135,7 @@ public sealed partial class MainWindow : Window
         OpenWithItem.Text = OpenWithButton.Text = T("Open With…");
         ToolTipService.SetToolTip(ExportMusicXmlButton, T("To edit in MuseScore or another notation program"));
         ToolTipService.SetToolTip(ExportTrackButton, T("As FLAC or WAV"));
+        ToolTipService.SetToolTip(ExportWithoutButton, T("As FLAC or WAV"));
         ToolTipService.SetToolTip(OpenWithButton, T("The MusicXML in another program"));
         CloseSongItem.Text = T("Close Song");
         BackUpItem.Text = T("Back Up…");
@@ -194,7 +196,8 @@ public sealed partial class MainWindow : Window
     {
         // not the position, twenty times a second
         if (e.PropertyName is nameof(PlaybackModel.Playing) or nameof(PlaybackModel.CanPlay) or nameof(PlaybackModel.CanStep)
-            or nameof(PlaybackModel.Hear) or nameof(PlaybackModel.HasNotes) or nameof(PlaybackModel.Side))
+            or nameof(PlaybackModel.Hear) or nameof(PlaybackModel.HasNotes) or nameof(PlaybackModel.Side)
+            or nameof(PlaybackModel.Without) or nameof(PlaybackModel.CanWithout))
         {
             RenderPlayback();
         }
@@ -222,7 +225,10 @@ public sealed partial class MainWindow : Window
         EmptySheetOpenButton.Style = (Style)Application.Current.Resources[WindowView.OffersPiano(model) ? "DefaultButtonStyle" : "AccentButtonStyle"];
         ExportTrackItem.Text = ExportTrackButton.Text = strings.Text(piano ? "Piano Track…" : "Drum Track…");
         ExportTrackItem.IsEnabled = ExportTrackButton.IsEnabled = WindowView.CanExportTrack(model);
+        ExportWithoutItem.Text = ExportWithoutButton.Text = strings.Text(piano ? "Song without Piano…" : "Song without Drums…");
+        ExportWithoutItem.IsEnabled = ExportWithoutButton.IsEnabled = WindowView.CanExportTrack(model);
         CorrectionsPaneView.ShowNotation(CorrectionsPane.ShowsNotation(model));
+        CorrectionsPaneView.ShowUncertain(CorrectionsPane.ShowsUncertain(model), CorrectionsPane.UncertainEnabled(model));
     }
 
     /// <summary>The switch, pressed or toggled by Narrator. The side shown already stays on; the
@@ -312,6 +318,10 @@ public sealed partial class MainWindow : Window
             hearing[i].IsChecked = choices[i].IsChecked;
             hearing[i].IsEnabled = choices[i].IsEnabled && PlaybackMenu.Enabled(model);
         }
+        var without = PlaybackMenu.Without(model.Playback, strings);
+        WithoutItem.Text = without.Title;
+        WithoutItem.IsChecked = without.IsChecked;
+        WithoutItem.IsEnabled = without.IsEnabled;
     }
 
     /// <summary>Space, Left, Right and Home play and move (W10) wherever the focus is in the
@@ -937,6 +947,8 @@ public sealed partial class MainWindow : Window
 
     private async void OnExportTrack(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.ExportTrackAsync());
 
+    private async void OnExportWithout(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.ExportSongWithoutAsync());
+
     private async void OnOpenWith(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.OpenWithAsync());
 
     private async void OnBackUp(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.BackUpAsync(DateOnly.FromDateTime(DateTime.Now)));
@@ -958,6 +970,15 @@ public sealed partial class MainWindow : Window
     private void OnHearHits(object sender, RoutedEventArgs e) => model.Playback.SetHear(Hear.Hits);
 
     private void OnHearBoth(object sender, RoutedEventArgs e) => model.Playback.SetHear(Hear.Both);
+
+    /// <summary>The menu's toggle flips itself when clicked; the model's state is shown again at once
+    /// and the item turns on when the model says so (after the question, if any).</summary>
+    private void OnWithoutItem(object sender, RoutedEventArgs e)
+    {
+        var on = WithoutItem.IsChecked;
+        RenderPlayback();
+        _ = OneAtATime(() => flows.PlayWithoutAsync(on));
+    }
 
     private void OnCloseSong(object sender, RoutedEventArgs e) => model.Close();
 

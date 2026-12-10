@@ -93,6 +93,8 @@ public abstract record Incoming
                 "recent" => new RecentEvent(seq, Json.List(root, "rows", RecentRow.Read)),
                 "notice" => new NoticeEvent(seq, new Notice(
                     Json.Str(root, "text"), Json.OptStr(root, "opens"), Shows: Instruments.Read(root, "shows"))),
+                "without" => new WithoutEvent(
+                    seq, Json.Str(root, "song"), Instruments.Read(root, "instrument") ?? Instrument.Drums, Json.Str(root, "path")),
                 "update" => new UpdateEvent(seq, Json.Flag(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
                 _ => new UnknownEvent(seq, name),
             };
@@ -115,6 +117,10 @@ public sealed record NoticeEvent(int Seq, Notice Notice) : Incoming;
 
 /// <summary>The answer to <c>check_update</c>, which came later; <c>AtStart</c> repeats the command's flag.</summary>
 public sealed record UpdateEvent(int Seq, bool AtStart, UpdateResult Result) : Incoming;
+
+/// <summary>The song without the instrument is ready to play (release 18): made for <c>Song</c> and
+/// <c>Instrument</c>, a WAV in the app's cache; played only while that song and side are shown.</summary>
+public sealed record WithoutEvent(int Seq, string Song, Instrument Instrument, string Path) : Incoming;
 
 /// <summary>An event this client does not know (a core from a newer release).</summary>
 public sealed record UnknownEvent(int Seq, string Name) : Incoming;
@@ -233,11 +239,18 @@ public sealed record Zoom(double Size, string Percent)
 /// <summary><c>settings</c>: the stored note size as the menu shows it and how drums are
 /// written, "compact" (also from an older core) or "gould" (the other settings are the
 /// playback's).</summary>
-public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact")
+public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact", bool UncertainNotes = true)
 {
     public static SheetSettings From(Reply reply) =>
         new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"),
-            Json.OptStr(reply.Fields, "notation_style") ?? "compact");
+            Json.OptStr(reply.Fields, "notation_style") ?? "compact",
+            !Json.Has(reply.Fields, "uncertain_notes") || Json.Bool(reply.Fields, "uncertain_notes"));
+}
+
+/// <summary><c>set_uncertain_notes</c>: the value now stored (the old one when it could not be saved).</summary>
+public sealed record UncertainNotesSetting(bool On)
+{
+    public static UncertainNotesSetting From(Reply reply) => new(Json.Bool(reply.Fields, "uncertain_notes"));
 }
 
 /// <summary><c>set_notation_style</c>: the style now stored (the old one when it could not be saved).</summary>

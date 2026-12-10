@@ -36,7 +36,7 @@ public sealed partial class CorrectionsView : UserControl
         AutomationProperties.SetName(TempoGroup, T("Tempo"));
         // Windows writes the switches' words in its display language, which need not be the
         // app's (found 2026-11-27: "Ein" in the English app on a German Windows)
-        foreach (var toggle in new[] { SimplifySwitch, RepeatsSwitch })
+        foreach (var toggle in new[] { SimplifySwitch, RepeatsSwitch, UncertainSwitch })
         {
             toggle.OnContent = T("On");
             toggle.OffContent = T("Off");
@@ -63,6 +63,9 @@ public sealed partial class CorrectionsView : UserControl
         RepeatsText.Text = T("Repeat signs");
         RepeatsNote.Text = T("Equal bars are written once");
         AutomationProperties.SetName(RepeatsSwitch, T("Repeat signs"));
+        UncertainText.Text = T("Uncertain Notes");
+        UncertainNote.Text = T("Paler where the model was less sure");
+        AutomationProperties.SetName(UncertainSwitch, T("Uncertain Notes"));
         NotationText.Text = T("Notation");
         NotationNote.Text = T("For every song");
         AutomationProperties.SetName(NotationBox, T("Notation"));
@@ -70,11 +73,16 @@ public sealed partial class CorrectionsView : UserControl
         NotationBox.Items.Add(T("Compact"));
         NotationBox.Items.Add(T("Behind Bars (Gould)"));
         ShowStyle();
+        ShowUncertainState();
         app.Sheet.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SheetModel.NotationStyle))
             {
                 ShowStyle();
+            }
+            else if (e.PropertyName == nameof(SheetModel.UncertainNotes))
+            {
+                ShowUncertainState();
             }
         };
         DetectedButton.Content = T("Back to Detected");
@@ -112,6 +120,39 @@ public sealed partial class CorrectionsView : UserControl
     /// <summary>The row "Notation": the piano is written in one way only.</summary>
     public void ShowNotation(bool shown) =>
         NotationRule.Visibility = NotationRow.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The row "Uncertain Notes": the piano's sheet has none; the switch works when the song has
+    /// some (the core's <c>has_uncertain</c>).</summary>
+    public void ShowUncertain(bool shown, bool enabled)
+    {
+        UncertainRule.Visibility = UncertainRow.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        UncertainSwitch.IsEnabled = enabled;
+    }
+
+    private void ShowUncertainState()
+    {
+        if (model is null)
+        {
+            return;
+        }
+        showing = true;
+        try
+        {
+            UncertainSwitch.IsOn = model.Sheet.UncertainNotes;
+        }
+        finally
+        {
+            showing = false;
+        }
+    }
+
+    private void OnUncertain(object sender, RoutedEventArgs e)
+    {
+        if (!showing)
+        {
+            model?.Sheet.SetUncertainNotes(UncertainSwitch.IsOn);
+        }
+    }
 
     private void ShowStyle()
     {

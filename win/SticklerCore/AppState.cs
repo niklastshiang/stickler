@@ -236,10 +236,21 @@ public sealed record ResultScreen(
     bool Correcting = false,
     EmptySheet? Empty = null,
     Instrument? Writing = null, // the side being written behind this one
-    bool OtherWritten = false) : Screen("result"); // the other side has its sheet already
+    bool OtherWritten = false, // the other side has its sheet already
+    bool HasUncertain = false) : Screen("result"); // the model was not sure of some notes (release 18)
+
+/// <summary>What an export's steps are for (<c>purpose</c>, release 18): the instrument's track, the
+/// song without it saved, or the same made for playback (a <c>without</c> event follows).</summary>
+public enum ExportPurpose
+{
+    Track,
+    Without,
+    Play,
+}
 
 public sealed record ExportingScreen(
-    string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps) : Screen("exporting");
+    string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps,
+    ExportPurpose Purpose = ExportPurpose.Track) : Screen("exporting");
 
 public enum FailureReason
 {
@@ -307,13 +318,21 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Flag(s, "correcting"),
                 Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null,
                 Instruments.Read(s, "writing"),
-                Json.Flag(s, "other_written")),
+                Json.Flag(s, "other_written"),
+                Json.Flag(s, "has_uncertain")),
             "exporting" => new ExportingScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),
                 Json.Str(s, "subtitle"),
                 Json.Str(s, "dest"),
-                Json.List(s, "steps", StepRow.Read)),
+                Json.List(s, "steps", StepRow.Read),
+                Json.OptStr(s, "purpose") switch
+                {
+                    null or "track" => ExportPurpose.Track,
+                    "without" => ExportPurpose.Without,
+                    "play" => ExportPurpose.Play,
+                    var other => throw new UnreadableLineException($"an export's purpose \"{other}\""),
+                }),
             "failed" => new FailedScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "name"),

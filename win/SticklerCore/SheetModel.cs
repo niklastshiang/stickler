@@ -25,6 +25,7 @@ public sealed class SheetModel : INotifyPropertyChanged
     private string percent = "100%";
     private bool canZoom;
     private string notationStyle = "compact";
+    private bool uncertainNotes = true;
 
     /// <summary><paramref name="settle"/>: how long a width must hold before it counts (the
     /// GTK app's pause after a resize). <paramref name="refused"/> tells the reader why a
@@ -56,6 +57,10 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// "compact" or "gould", as the corrections pane's row "Notation" shows it.</summary>
     public string NotationStyle { get => notationStyle; private set => Set(ref notationStyle, value); }
 
+    /// <summary>Whether the notes the model was not sure of are drawn paler (release 18, the
+    /// corrections pane's row "Uncertain Notes"); one setting for every song, on at first.</summary>
+    public bool UncertainNotes { get => uncertainNotes; private set => Set(ref uncertainNotes, value); }
+
     /// <summary>A new core (or none): the sheet starts empty and asks for the stored note size.</summary>
     public void Attach(ICore? next)
     {
@@ -76,6 +81,7 @@ public sealed class SheetModel : INotifyPropertyChanged
             Zoom = settings.Zoom;
             Percent = settings.Percent;
             NotationStyle = settings.NotationStyle;
+            UncertainNotes = settings.UncertainNotes;
         });
     }
 
@@ -178,6 +184,25 @@ public sealed class SheetModel : INotifyPropertyChanged
         NotationStyle = style;
         _ = Ask(asked, Command.SetNotationStyle(style), NotationStyleSetting.From,
             stored => NotationStyle = stored.Style, undo: () => NotationStyle = before);
+    }
+
+    /// <summary>The row "Uncertain Notes": shown at once; the sheet's pages are asked for again,
+    /// as the core draws them paler or not (the PDF never does). The reply has the value stored,
+    /// the old one when it could not be saved; a refusal shows the value before again.</summary>
+    public void SetUncertainNotes(bool on)
+    {
+        if (core is not { } asked)
+        {
+            return;
+        }
+        var before = UncertainNotes;
+        UncertainNotes = on;
+        _ = Ask(asked, Command.SetUncertainNotes(on), UncertainNotesSetting.From, stored =>
+        {
+            UncertainNotes = stored.On;
+            kept.Clear(); // what was engraved the other way is no use now
+            AskForPages();
+        }, undo: () => UncertainNotes = before);
     }
 
     private void Change(Command command)

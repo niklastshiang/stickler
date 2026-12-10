@@ -53,6 +53,19 @@ public sealed class Command
 
     public static Command ExportPianoTrack(string dest) => new("export_piano_track", ("dest", dest));
 
+    /// <summary><c>song_without_cost</c> (release 18): what the song without the shown instrument
+    /// costs now; <paramref name="saving"/> asks for the export's text, without the playback's tail.</summary>
+    public static Command SongWithoutCost(bool saving = false) =>
+        saving ? new("song_without_cost", ("saving", true)) : new("song_without_cost");
+
+    /// <summary><c>play_without</c>: makes the song without the shown instrument for playback.</summary>
+    public static Command PlayWithout { get; } = new("play_without");
+
+    public static Command ExportSongWithout(string dest) => new("export_song_without", ("dest", dest));
+
+    /// <summary><c>set_uncertain_notes</c>: whether the notes the model was not sure of are drawn paler.</summary>
+    public static Command SetUncertainNotes(bool on) => new("set_uncertain_notes", ("on", on));
+
     /// <summary><c>show_instrument</c>: the switch "Drums, Piano".</summary>
     public static Command ShowInstrument(Instrument instrument) =>
         new("show_instrument", ("instrument", Instruments.Wire(instrument)));

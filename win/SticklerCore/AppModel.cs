@@ -247,6 +247,9 @@ public sealed class AppModel : INotifyPropertyChanged
             case NoticeEvent e when Fresh(e.Seq):
                 Notice = e.Notice;
                 break;
+            case WithoutEvent e when Fresh(e.Seq):
+                Playback.WithoutReady(e.Song, e.Instrument, e.Path);
+                break;
             case UpdateEvent e when Fresh(e.Seq):
                 if (e.AtStart && e.Result.Show && e.Result.Notice.Length > 0)
                 {
@@ -309,7 +312,14 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void Open(string path) => Send(Command.Open(path));
 
-    public void Cancel() => Send(Command.Cancel);
+    public void Cancel()
+    {
+        if (State.Screen is ExportingScreen { Purpose: ExportPurpose.Play })
+        {
+            Playback.CancelWithout(); // nothing will be made: the switch "Without Drums" goes off
+        }
+        Send(Command.Cancel);
+    }
 
     public void Retry() => Send(Command.Retry);
 
@@ -328,6 +338,9 @@ public sealed class AppModel : INotifyPropertyChanged
     public void ExportDrumTrack(string dest) => Send(Command.ExportDrumTrack(dest));
 
     public void ExportPianoTrack(string dest) => Send(Command.ExportPianoTrack(dest));
+
+    /// <summary>Saves the song without the shown instrument (release 18).</summary>
+    public void ExportSongWithout(string dest) => Send(Command.ExportSongWithout(dest));
 
     /// <summary>The switch "Drums, Piano": the core shows the side, writes it or asks for its models.</summary>
     public void ShowInstrument(Instrument side) => Send(Command.ShowInstrument(side));
@@ -383,6 +396,10 @@ public sealed class AppModel : INotifyPropertyChanged
 
     /// <summary>What saving the piano track costs: usually nothing.</summary>
     public Task<TrackCost?> PianoTrackCostAsync() => AskAsync(Command.PianoTrackCost, TrackCost.From);
+
+    /// <summary>What the song without the shown instrument costs, to play or (<paramref name="saving"/>)
+    /// to save: nothing when its file or the stem is there.</summary>
+    public Task<TrackCost?> WithoutCostAsync(bool saving) => AskAsync(Command.SongWithoutCost(saving), TrackCost.From);
 
     /// <summary>What a backup holds and the restore's question; null (with the core's reason
     /// as the notice) when the file is no backup.</summary>

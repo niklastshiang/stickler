@@ -24,6 +24,10 @@ public sealed partial class Playbar : UserControl
     private bool held; // the reader drags the position: the model's ticks leave the slider alone
     private double? dragged; // where the drag is; the song goes there when it ends
 
+    /// <summary>The reader switched "Without Drums" ("Without Piano"): true to turn it on. The bar shows
+    /// the model's state again at once; it turns on when the model says so (after the question, if any).</summary>
+    public event Action<bool>? WithoutRequested;
+
     public Playbar()
     {
         InitializeComponent();
@@ -133,6 +137,15 @@ public sealed partial class Playbar : UserControl
                 // the piano is not written yet, or none was found: only the song can be heard
                 HearHitsButton.IsEnabled = HearBothButton.IsEnabled = model.HasNotes;
             }
+            if (Is(nameof(PlaybackModel.Side)) || Is(nameof(PlaybackModel.Without)) || Is(nameof(PlaybackModel.CanWithout)))
+            {
+                var toggle = PlaybackMenu.Without(model, strings);
+                WithoutButton.Content = toggle.Title;
+                ToolTipService.SetToolTip(WithoutButton, toggle.Tip);
+                AutomationProperties.SetHelpText(WithoutButton, toggle.Tip);
+                WithoutButton.IsChecked = toggle.IsChecked;
+                WithoutButton.IsEnabled = toggle.IsEnabled;
+            }
             if (Is(nameof(PlaybackModel.Hear)))
             {
                 HearSongButton.IsChecked = model.Hear == Hear.Song;
@@ -227,6 +240,16 @@ public sealed partial class Playbar : UserControl
         if (!showing)
         {
             playback?.SetHear(next);
+            Show();
+        }
+    }
+
+    // Checked and Unchecked, not Click: Narrator toggles a button without clicking it
+    private void OnWithout(object sender, RoutedEventArgs e)
+    {
+        if (!showing)
+        {
+            WithoutRequested?.Invoke(WithoutButton.IsChecked == true);
             Show();
         }
     }

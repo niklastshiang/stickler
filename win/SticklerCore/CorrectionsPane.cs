@@ -18,6 +18,18 @@ public static class CorrectionsPane
     /// <summary>The row "Notation" (W13): only the drums are written in two ways.</summary>
     public static bool ShowsNotation(AppModel model) => WindowView.Side(model) == Instrument.Drums;
 
+    /// <summary>The row "Uncertain Notes" (W22): only the drums' sheet has uncertain notes (SPEC.md
+    /// "Play without your instrument, and uncertain notes", decision 13).</summary>
+    public static bool ShowsUncertain(AppModel model) => WindowView.Side(model) == Instrument.Drums;
+
+    /// <summary>The switch works when the model was not sure of some notes of this song (the
+    /// core's <c>has_uncertain</c>); a song analysed before the activations were kept has none.</summary>
+    public static bool UncertainEnabled(AppModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Result is { HasUncertain: true };
+    }
+
     public static bool Enabled(AppModel model) => Controls(model) is not null;
 
     /// <summary>The pane is beside the sheet when it was left open and there is something to

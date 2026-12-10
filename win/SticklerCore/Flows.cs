@@ -103,6 +103,66 @@ public sealed class Flows
         }
     }
 
+    /// <summary>"Song without Drums…" ("…Piano…", release 18): as <see cref="ExportTrackAsync"/>, with the
+    /// cost of the song without the instrument (the track's text alone), then where to save.</summary>
+    public async Task ExportSongWithoutAsync()
+    {
+        if (Result is not { } result || !model.State.Can.ExportTrack)
+        {
+            return;
+        }
+        var piano = result.Side == Instrument.Piano;
+        if (await model.WithoutCostAsync(saving: true).ConfigureAwait(true) is not { } cost)
+        {
+            return;
+        }
+        var title = strings.Text(piano ? "Save the Song without Piano?" : "Save the Song without Drums?");
+        if (cost.Minutes > 0 && !await ask.ConfirmAsync(title, cost.Text, strings.Text("Choose Where to Save…")).ConfigureAwait(true))
+        {
+            return;
+        }
+        if (await ask.SaveFileAsync(WindowView.SongWithoutName(result.Song, result.Side, strings), TrackEndings).ConfigureAwait(true) is { } dest)
+        {
+            model.ExportSongWithout(dest);
+        }
+    }
+
+    /// <summary>The toggle "Without Drums" ("…Piano", release 18) was switched by the reader. Off:
+    /// the song again. On: the cost first, and when a separation must run (the drums' first time,
+    /// or the piano's after a restored backup) the question W20 with its text; the toggle turns
+    /// on when the separation starts, and stays off for Cancel.</summary>
+    public async Task PlayWithoutAsync(bool on)
+    {
+        var playback = model.Playback;
+        if (!on)
+        {
+            playback.StopWithout();
+            return;
+        }
+        if (Result is not { } result || !playback.CanWithout)
+        {
+            return;
+        }
+        var piano = result.Side == Instrument.Piano;
+        if (await model.WithoutCostAsync(saving: false).ConfigureAwait(true) is not { } cost)
+        {
+            return;
+        }
+        if (cost.Minutes > 0
+            && !await ask.ConfirmAsync(
+                strings.Text(piano ? "Play Without the Piano?" : "Play Without the Drums?"),
+                cost.Text,
+                strings.Text(piano ? "Separate the Piano" : "Separate the Drums")).ConfigureAwait(true))
+        {
+            return;
+        }
+        // the question can stay open while the song is closed or the other side is shown
+        if (Result is { } now && now.Song == result.Song && now.Side == result.Side)
+        {
+            playback.PlayWithout();
+        }
+    }
+
     /// <summary>Sheet Music (PDF)… (module <c>win-sheet</c>, scope 4): where to save, the core's
     /// A4 pages, then <paramref name="print"/> writes them to a file of its own beside the chosen
     /// one (so the move is a rename on the same drive, and the file gets that folder's

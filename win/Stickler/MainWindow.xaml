@@ -30,6 +30,7 @@
                     <MenuFlyoutItem x:Name="ExportPdfItem" Click="OnExportPdf" />
                     <MenuFlyoutItem x:Name="ExportMusicXmlItem" Click="OnExportMusicXml" />
                     <MenuFlyoutItem x:Name="ExportTrackItem" Click="OnExportTrack" />
+                    <MenuFlyoutItem x:Name="ExportWithoutItem" Click="OnExportWithout" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem x:Name="OpenWithItem" Click="OnOpenWith" />
                 </MenuFlyoutSubItem>
@@ -73,6 +74,8 @@
                 <RadioMenuFlyoutItem x:Name="HearSongItem" GroupName="Hear" Click="OnHearSong" />
                 <RadioMenuFlyoutItem x:Name="HearHitsItem" GroupName="Hear" Click="OnHearHits" />
                 <RadioMenuFlyoutItem x:Name="HearBothItem" GroupName="Hear" Click="OnHearBoth" />
+                <MenuFlyoutSeparator />
+                <ToggleMenuFlyoutItem x:Name="WithoutItem" Click="OnWithoutItem" />
             </MenuBarItem>
             <MenuBarItem x:Name="HelpMenu">
                 <MenuFlyoutItem x:Name="HelpItem" Click="OnHelp" />
@@ -120,6 +123,7 @@
                             <MenuFlyoutItem x:Name="ExportPdfButton" Click="OnExportPdf" />
                             <MenuFlyoutItem x:Name="ExportMusicXmlButton" Click="OnExportMusicXml" />
                             <MenuFlyoutItem x:Name="ExportTrackButton" Click="OnExportTrack" />
+                            <MenuFlyoutItem x:Name="ExportWithoutButton" Click="OnExportWithout" />
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Name="OpenWithButton" Click="OnOpenWith" />
                         </MenuFlyout>

@@ -72,7 +72,7 @@
       }
     },
     "%1$@ (without drums)" : {
-      "comment" : "Translators: Mac app, the file name the save panel proposes: the song's name, then this",
+      "comment" : "Translators: Mac app, the file name the save panel proposes: the song's name, then this Translators: Windows app, the proposed file name of that export: \"Eye of the Tiger (without drums).flac\"; {title} is the song's file name",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4159,6 +4159,29 @@
         }
       }
     },
+    "Paler where the model was less sure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blasser, wo sich das Modell weniger sicher war"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más pálidas donde el modelo estaba menos seguro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus pâles là où le modèle était moins sûr"
+          }
+        }
+      }
+    },
     "Pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4321,7 +4344,7 @@
       }
     },
     "Play Without the Drums?" : {
-      "comment" : "Translators: Mac app, the question before the drums are separated for the first time; the time and the download follow as its text",
+      "comment" : "Translators: Mac app, the question before the drums are separated for the first time; the time and the download follow as its text Translators: Windows app, the question before the drums are separated for the first time (design screen W20); the text under it says how long that takes",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4392,7 +4415,7 @@
       }
     },
     "Play the song without its drums" : {
-      "comment" : "Translators: Mac app, the hint of the switch \"Without Drums\"",
+      "comment" : "Translators: Mac app, the hint of the switch \"Without Drums\" Translators: Windows app, the tooltip of that toggle",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5065,6 +5088,53 @@
         }
       }
     },
+    "Save the Song without Drums?" : {
+      "comment" : "Translators: Windows app, the question before that export, with the cost text under it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song ohne Schlagzeug speichern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar la canción sin batería?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le morceau sans batterie ?"
+          }
+        }
+      }
+    },
+    "Save the Song without Piano?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song ohne Klavier speichern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar la canción sin piano?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le morceau sans piano ?"
+          }
+        }
+      }
+    },
     "Saved “%1$@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5181,7 +5251,7 @@
       }
     },
     "Separate the Drums" : {
-      "comment" : "Translators: Mac app, the button of the question \"Play Without the Drums?\"",
+      "comment" : "Translators: Mac app, the button of the question \"Play Without the Drums?\" Translators: Windows app, the main button of that question",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5778,7 +5848,7 @@
       }
     },
     "Song without Drums…" : {
-      "comment" : "Translators: Mac app, Export menu, under \"Drum Track…\": saves the song with the drums taken out",
+      "comment" : "Translators: Mac app, Export menu, under \"Drum Track…\": saves the song with the drums taken out Translators: Windows app, Export menu (design screen W21): saves the song without the drums or the piano, as FLAC or WAV, beside the instrument's track",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -7534,7 +7604,7 @@
       }
     },
     "Uncertain Notes" : {
-      "comment" : "Translators: Mac app, the switch in the corrections: notes the model was less sure of",
+      "comment" : "Translators: Mac app, the switch in the corrections: notes the model was less sure of Translators: Windows app, corrections pane, a row under \"Easier to Read\" (design screen W22): notes the model was less sure of are drawn paler on the screen, not in the PDF",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -7743,7 +7813,7 @@
       }
     },
     "Without Drums" : {
-      "comment" : "Translators: Mac app, Controls menu and the switch beside \"Song · Hits · Both\" (release 18): plays the song without its drums (the piano's sheet: the next one)",
+      "comment" : "Translators: Mac app, Controls menu and the switch beside \"Song · Hits · Both\" (release 18): plays the song without its drums (the piano's sheet: the next one) Translators: Windows app, the toggle right of \"Song · Hits · Both\" and its entry in the Playback menu (design screens W19 and W21 of release 18): the song plays without the drums; with the piano's sheet shown, without the piano",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

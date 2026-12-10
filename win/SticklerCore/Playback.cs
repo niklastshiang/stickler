@@ -82,10 +82,15 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     private readonly Lane moves = new(); // the `step`s and `jump`s, sent in order
     private readonly Lane volumes = new(); // the `volumes` commands, sent in order
     private readonly Lane reads = new(); // the stored volumes' reads, one per core
+    private readonly Lane withouts = new(); // the `play_without` commands, sent in order
     private ICore? core;
     private string? song;
     private string? clicks;
-    private string? file; // what the player holds: the song or the core's copy of it
+    private string? source; // the song or the core's copy of it, once the player held it
+    private string? withoutFile; // the song without the shown instrument, once the core made it
+    private bool without; // "Without Drums" / "Without Piano" is on
+    private bool canWithout; // the shown result can be separated now
+    private int withoutRequest; // an answer to an older `play_without` is dropped
     private Instrument side;
     private bool hasNotes = true;
     private bool onScreen; // the result is shown, not an export's steps
@@ -181,6 +186,16 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     /// and not when none was found.</summary>
     public bool HasNotes => hasNotes;
 
+    /// <summary>"Without Drums" (the piano's sheet: "Without Piano") is on: the song plays without the
+    /// shown instrument as soon as the core has made it (release 18). Off when another song is
+    /// opened or the other instrument is shown.</summary>
+    public bool Without { get => without; private set => Set(ref without, value); }
+
+    /// <summary>The switch works: a result plays and can be separated (not while the piano or a
+    /// correction is being written, nor on a page in place of the piano's sheet), and "Hits" is not
+    /// chosen, as no song is heard then. The switch keeps its state meanwhile.</summary>
+    public bool CanWithout => CanPlay && canWithout && Hear != Hear.Hits;
+
     /// <summary>The volume slider of the song, 0 to 1 (remembered by the core for every song).</summary>
     public double SongVolume { get => songVolume; private set => Set(ref songVolume, value); }
 
@@ -212,7 +227,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
 
     /// <summary>Done when the questions asked so far have been answered and acted on (for the tests;
     /// the work they post to the window is queued by then).</summary>
-    internal Task Idle => Task.WhenAll(moves.Last, volumes.Last, reads.Last);
+    internal Task Idle => Task.WhenAll(moves.Last, volumes.Last, reads.Last, withouts.Last);
 
     private double Now => loaded && player is not null ? player.Position : position;
 
@@ -262,6 +277,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         {
             case ResultScreen result:
                 ShowSong(result.Song, result.Side, result.Clicks, result.Side == Instrument.Drums || result.Empty is null);
+                CanSeparate = result.Writing is null && !result.Correcting;
                 Bars = result.Bars;
                 Length = result.Seconds;
                 break;
@@ -292,6 +308,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     /// <summary>A page in place of the piano's sheet: the song plays alone, without bars.</summary>
     private void ShowPage(string path, OpenSong open)
     {
+        CanSeparate = false;
         ShowSong(path, Instrument.Piano, null, notes: false);
         Bars = [];
         Length = open.Seconds;
@@ -305,13 +322,43 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             Song = path;
         }
         OnScreen = true;
+        var otherSide = shown != side;
         Side = shown;
         SetHasNotes(notes);
+        var heard = withoutFile;
+        if (otherSide)
+        {
+            DropWithout(); // the song without the drums is not the song without the piano
+        }
         if (notesFile != clicks)
         {
             clicks = notesFile;
             LoadAgain();
         }
+        else if (heard is not null && withoutFile is null)
+        {
+            LoadAgain(); // the clicks stay, the song changes back
+        }
+    }
+
+    private bool CanSeparate
+    {
+        set
+        {
+            if (canWithout != value)
+            {
+                canWithout = value;
+                Changed(nameof(CanWithout));
+            }
+        }
+    }
+
+    /// <summary>Off, and no file of it: nothing it asked for is used any more.</summary>
+    private void DropWithout()
+    {
+        withoutRequest++;
+        withoutFile = null;
+        Without = false;
     }
 
     private void SetHasNotes(bool notes)
@@ -331,9 +378,14 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     /// <summary>Other notes for the song the player holds: it goes on where it was.</summary>
     private void LoadAgain()
     {
-        if (!loaded || player is not { } active || file is not { } held)
+        if (!loaded || player is not { } active)
         {
             return; // the next play loads them
+        }
+        if ((withoutFile ?? source) is not { } held)
+        {
+            Restart(); // the player holds the song without its instrument, and never opened the song
+            return;
         }
         var at = Now;
         var going = playing;
@@ -356,6 +408,22 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             loaded = false; // the next play tries again
             Playing = false;
             StopTicking();
+        }
+    }
+
+    /// <summary>Lets the player go and plays on from the same place, if it was playing: the next load
+    /// opens the song itself (or the core's copy).</summary>
+    private void Restart()
+    {
+        var going = playing;
+        Position = Now;
+        _ = Try(() => player?.Release());
+        loaded = false;
+        Playing = false;
+        StopTicking();
+        if (going)
+        {
+            Toggle();
         }
     }
 
@@ -425,6 +493,60 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         {
             Ask(asked, wanted, at => Command.Jump(bar, at));
         }
+    }
+
+    /// <summary>The switch turned on, after the question (when there was one): the core makes the song
+    /// without the shown instrument, and the player swaps to it when the <c>without</c> event
+    /// comes, where it was. The switch is on from here; a refusal (its notice says why) turns it off.</summary>
+    public void PlayWithout()
+    {
+        if (!CanWithout || core is not { } asked)
+        {
+            return;
+        }
+        withoutFile = null;
+        Without = true;
+        var mine = ++withoutRequest;
+        _ = withouts.Run(async () =>
+        {
+            if (await Request(asked, Command.PlayWithout, reply => reply).ConfigureAwait(false) is null)
+            {
+                post(() =>
+                {
+                    if (mine == withoutRequest && ReferenceEquals(asked, core))
+                    {
+                        Without = false;
+                    }
+                });
+            }
+        });
+    }
+
+    /// <summary>The switch turned off: the original song again, where it was.</summary>
+    public void StopWithout()
+    {
+        var heard = withoutFile is not null;
+        DropWithout();
+        if (heard)
+        {
+            LoadAgain();
+        }
+    }
+
+    /// <summary>Cancel on the steps that made it for playback: nothing was made, so the switch goes off.</summary>
+    internal void CancelWithout() => DropWithout();
+
+    /// <summary>The core made the song without <paramref name="instrument"/> for <paramref name="forSong"/>:
+    /// the player takes it (keeping its place) only while that song and side are shown and the
+    /// switch is on.</summary>
+    internal void WithoutReady(string forSong, Instrument instrument, string path)
+    {
+        if (!without || forSong != song || instrument != side)
+        {
+            return;
+        }
+        withoutFile = path;
+        LoadAgain();
     }
 
     public void SetHear(Hear next)
@@ -530,7 +652,13 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     {
         try
         {
-            player.Load(wanted, clicks);
+            player.Load(withoutFile ?? wanted, clicks);
+        }
+        catch (PlayerUnreadableException) when (withoutFile is not null)
+        {
+            // the made file cannot be read: the song plays as it is
+            DropWithout();
+            return await Load(asked, wanted, player).ConfigureAwait(false);
         }
         catch (PlayerUnreadableException)
         {
@@ -566,7 +694,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     private bool Loaded(IPlaying player, string path)
     {
         loaded = true;
-        file = path;
+        source = withoutFile is null ? path : source;
         if (gains is { } known)
         {
             _ = Try(() => player.SetGains(known));
@@ -631,7 +759,9 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         atEnd = false;
         Song = null;
         clicks = null;
-        file = null;
+        source = null;
+        DropWithout();
+        CanSeparate = false;
         Side = Instrument.Drums;
         SetHasNotes(true);
         OnScreen = false;
@@ -812,8 +942,14 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         return true;
     }
 
-    private void Changed([CallerMemberName] string? name = null) =>
+    private void Changed([CallerMemberName] string? name = null)
+    {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name is nameof(CanPlay) or nameof(Hear))
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanWithout)));
+        }
+    }
 
     /// <summary>Runs jobs one after another, each after the one before has finished.</summary>
     internal sealed class Lane

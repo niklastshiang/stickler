@@ -39,7 +39,7 @@ public sealed partial class ProtocolDocumentTests
     public void EveryEventReadsAsItsKind()
     {
         var events = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).ToList();
-        Assert.HasCount(5, events);
+        Assert.HasCount(6, events);
         foreach (var line in events)
         {
             var incoming = Incoming.Parse(line);
@@ -139,6 +139,17 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual(new Zoom(1.25, "125%"), Zoom.From(Reply.Parse(ReplyOf("zoom_in"))));
         Assert.AreEqual(new Zoom(1.5, "150%"), Zoom.From(Reply.Parse(ReplyOf("set_zoom"))));
         Assert.AreEqual(new NotationStyleSetting("gould"), NotationStyleSetting.From(Reply.Parse(ReplyOf("set_notation_style"))));
+        Assert.AreEqual(new UncertainNotesSetting(false), UncertainNotesSetting.From(Reply.Parse(ReplyOf("set_uncertain_notes"))));
+        Assert.IsTrue(SheetSettings.From(Reply.Parse(ReplyOf("settings"))).UncertainNotes);
+        var without = TrackCost.From(Reply.Parse(ReplyOf("song_without_cost")));
+        Assert.AreEqual(8, without.Minutes);
+        Assert.IsTrue(without.Download);
+        var made = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<WithoutEvent>().Single();
+        Assert.AreEqual(Instrument.Drums, made.Instrument);
+        Assert.EndsWith("-drums.wav", made.Path);
+        var exporting = (ExportingScreen)AppState.Parse(Blocks().Single(b => b.Section == "States" && b.Heading == "exporting").Lines[0]).Screen;
+        Assert.AreEqual(ExportPurpose.Track, exporting.Purpose);
+        Assert.IsTrue(((ResultScreen)AppState.Parse(Blocks().Single(b => b.Section == "States" && b.Heading == "result").Lines[0]).Screen).HasUncertain);
     }
 
     [TestMethod]
@@ -216,6 +227,10 @@ public sealed partial class ProtocolDocumentTests
             "check_update" => Command.CheckUpdate(B("at_start")),
             "set_check_updates" => Command.SetCheckUpdates(B("on")),
             "set_notation_style" => Command.SetNotationStyle(S("style")),
+            "song_without_cost" => Command.SongWithoutCost(OptB("saving") ?? false),
+            "play_without" => Command.PlayWithout,
+            "export_song_without" => Command.ExportSongWithout(S("dest")),
+            "set_uncertain_notes" => Command.SetUncertainNotes(B("on")),
             "quit" => Command.Quit,
             _ => throw new AssertFailedException($"the client has no command \"{name}\""),
         };
