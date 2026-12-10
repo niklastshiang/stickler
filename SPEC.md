@@ -7110,6 +7110,104 @@ through `flatpak update` or their Software app, without downloading a file from 
 2. A new release reaches it through `flatpak update` without anyone touching the package.
 3. Its "Check for Updates…" names `flatpak update`, not a file, and offers no download page.
 
+## Play without your instrument, and uncertain notes (release 18; approved 2026-12-10)
+
+> Status: **approved** by the owner on 2026-12-10. He chose both for the next release ("soll
+> beides ins nächste Release"), after a look at Hannes Software's Backbeat Forge and Keys Forge
+> (hannes-software.com: a mixer without the own instrument, and hits shown with their
+> confidence), and answered the four questions below the same day. The trial and the measurement
+> of the scope's first step still decide whether each part is built as written.
+
+**Objective.** Someone who practises hears the song without the instrument they play, and sees
+which notes of the sheet Stickler is less sure of.
+
+**What the code says today (read 2026-12-10).**
+1. Playback mixes two sources, the song and the hits as clicks; `playback.HEAR` is
+   `song | hits | both`, in the GTK app, on the Mac and on Windows (module `playback`, "Mac
+   playback", `win-playback`). "Loops, slower playback, muting single drums" are "Not Doing"
+   there; this module mutes the whole instrument, not single drums, and leaves the other two out.
+2. Fast does not separate the drums. The drum-track export separates them on demand with Demucs
+   (`controller.export_drum_track`): about 1.2 GB once, then about 1.84 s per second of song
+   on the development laptop, said before it starts (`exports.drum_track_cost`). The Demucs
+   adapter writes the drum stem only (`drums.wav`).
+3. The piano's analysis leaves its separated piano in the cache (`api.piano_stem`); after a
+   restored backup it is gone and is separated again on demand.
+4. ADTOF writes every hit at velocity 100, so a hit carries no measure of certainty. But the
+   adapter already saves the frame activations (`activations.npz`, 100 frames per second, five
+   classes), in the benchmark's cache and in the app's: the value at a hit's peak is there for
+   every analysed song, without running the model again and without a change to the adapter
+   (its cache key stays).
+5. Transkun gives a velocity per note, which is how hard the key was pressed, not how sure the
+   model is.
+6. `notation.to_musicxml(..., ghost_velocity=...)` can parenthesize quiet hits, but the apps
+   pass no threshold ("Ghost notes from the onset level" in `tasks/todo.md`: a level per hit is
+   the open point there too).
+
+**Assumptions.**
+1. **The song without the instrument is the song minus the separated stem**, computed in the
+   core from the song and the stem that is in the cache; no adapter changes, so no cache key
+   moves. Whether the remainder sounds good enough to play to (bleed, the stem's own artefacts)
+   is not known: a trial on the three example songs comes first, judged by the owner by ear. If
+   it does not, the Demucs adapter would have to write the other stems (a real change: new
+   cache keys).
+2. **Drums:** the first time for a song it costs what the drum-track export costs, with the same
+   question before it starts; after that the stem is in the cache and it is at once. **Piano:**
+   at once after the analysis.
+3. **Uncertain is measured, not guessed:** the limit comes from the benchmark's cache (MDB,
+   ENST-Drums, the own songs): how often a hit is right, by the activation at its peak and by
+   class. Measured on 2026-12-10 (`docs/uncertain-notes.md`): it separates them, in every
+   class and on all three sets, so this part is built. The limits are decision 5.
+4. **Drums only for the uncertain notes** in this release (item 5 above); the piano's sheet
+   stays as it is.
+5. **In every app**, as every feature since release 11.
+
+**Decisions (owner, 2026-12-10).**
+1. *How to choose it:* a switch of its own beside "Song · Hits · Both" ("Without Drums" /
+   "Without Piano"), because the song without the drums and the clicks are wanted together as
+   often as apart; not a fourth choice in the row ("ja, wie du gesagt hast").
+2. *Exporting it:* yes, "Song without Drums" (and "without Piano") beside the instrument's track
+   in Export, as FLAC or WAV; it is the same file ("ja").
+3. *How an uncertain note looks:* paler on the screen ("blass ist prima"), with a switch
+   "Uncertain Notes" in the corrections, off in the PDF and never in the MusicXML (it has no
+   place for it).
+4. *Drums only, and no ghost notes with it* ("sehe ich auch so"): the piano's sheet shows no
+   uncertain notes (assumption 4), and ghost notes stay out of this release; they need a level
+   per hit from the audio, not the model's certainty. The measurement of assumption 3 shows
+   whether the activation helps there too.
+
+5. *One limit per class* (owner, 2026-12-10: "Macht nicht eine Grenze pro Instrument mehr
+   Sinn?", then "ja" to the figures): a note is uncertain when the activation at its peak is
+   below 0.6 for kick, snare and hi-hat, below 0.7 for the toms and below 0.8 for the cymbals.
+   The rule behind it: pale as long as fewer than 70 % of the own songs' hits in that band of
+   activation are right. On the own songs that marks 25.4 % of the notes, 49 % of them right
+   against 88 % of the rest (one limit of 0.6 for all: 19.5 %, 46 %, 86 %). The classes are
+   ADTOF's five; single toms, or crash against ride, have no limit of their own. With 0.8, 57 %
+   of the cymbals' notes are pale; the owner looks at a real sheet once it is built and may
+   take 0.7 there.
+
+**Scope.**
+1. The trial of assumption 1 and the measurement of assumption 3, each with its result in
+   `docs/`, before anything is built.
+2. Core: the song without a stem as a file in the app's cache; a certainty per drum hit from the
+   saved activations.
+3. The three apps: the switch in playback, the cost question for the drums, the export; the
+   uncertain notes' look and switch.
+4. Design screens for the three apps before the code (canvas, then `docs/design/`).
+
+**Boundaries.**
+- **Always:** the cost is said before a separation starts; the drums' sheet, clicks, cache keys
+  and exports stay byte for byte what release 17 writes when neither feature is used.
+- **Ask first:** a change to an adapter; a new model; a limit set by ear instead of measured.
+- **Never:** loops, slower playback or muting single drums in this module; a certainty shown for
+  the piano that is its velocity.
+
+**Success criteria.**
+1. With "Without Drums" a song plays without its drums in every app, the first time after the
+   said wait, later at once; with the piano's sheet, without its piano.
+2. Of the notes drawn as uncertain a clearly larger share is wrong than of the others, on songs
+   the limit was not set on; the figures are in `docs/`.
+3. With both off, the app shows and writes what release 17 does.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
