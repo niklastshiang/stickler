@@ -26,6 +26,7 @@ from stickler import (
     audio,
     barlines,
     cachemigration,
+    certainty,
     combine,
     doctor,
     errors,
@@ -83,6 +84,7 @@ PIANO = "piano"
 PIANO_PIPELINE = "roformer_piano+transkun"
 PIANO_SEPARATOR = PIANO_PIPELINE.partition("+")[0]
 INSTRUMENTS = ("drums", PIANO)  # what `notate` writes
+CERTAINTY_OF = ("none", "adtof")  # (separator, transcriber) whose hits can be uncertain
 DRUM_TRACK_SEPARATOR = "demucs"  # for --drums when the mode itself separates nothing
 
 
@@ -1216,6 +1218,9 @@ class SongTranscription:
     beats: list[float]
     downbeats: list[float]
     hits: list[tuple[float, int, int]]  # (seconds, GM pitch, velocity)
+    # (seconds, GM pitch) of the hits the model was not sure of: ADTOF's on the mix, by the
+    # activations it saved (certainty.py); none from other models or older analyses
+    uncertain: frozenset[tuple[float, int]] = frozenset()
 
 
 BarTime = notation.BarTime  # one song bar: start, end (seconds), number of its written bar
@@ -1283,6 +1288,10 @@ class Notation:
     empty: str | None = None
     dotted: bool = False  # compound time: the written beat (of `tempo`) is a dotted quarter
     beats_per_bar: int = 4  # on the corrected beats, which the corrections count (not `meter`)
+    # The sheet's MusicXML with an id "uncertain-n" on every note the model was not sure of
+    # (notation.Engraving.marked), for the screen only: the file at `musicxml` never has them.
+    # None: no note is uncertain, or nothing is known about it.
+    marked: str | None = None
 
 
 def empty_reason(heard: SongTranscription, written: int) -> str | None:
@@ -1562,12 +1571,18 @@ def _transcribe(
             stems[sep] = run(sep, audio_path)
     five = load_schemes(CLASSES)["5"]
     hits: list[tuple[float, int, int]] = []
+    doubted: set[tuple[float, int]] = set()
     for i, (part, (sep, tr)) in enumerate(pairs.items()):
         wanted = set(plan.parts[part])
-        for hit in read_drum_hits(run(tr, stems.get(sep, audio_path))):
+        midi = run(tr, stems.get(sep, audio_path))
+        kept = []
+        for hit in read_drum_hits(midi):
             cls = five.class_of(hit[1])
             if cls in wanted or (cls is None and i == 0):
-                hits.append(hit)
+                kept.append(hit)
+        hits.extend(kept)
+        if (sep, tr) == CERTAINTY_OF:  # the limits were measured for this pipeline only
+            doubted |= certainty.of_result(midi, kept)
     for sep in plan.separators:
         if sep not in mode_separators:  # only for the drum track
             stems[sep] = run(sep, audio_path)
@@ -1579,6 +1594,7 @@ def _transcribe(
         beats=list(beats["beats"]),
         downbeats=list(beats["downbeats"]),
         hits=sorted(hits),
+        uncertain=frozenset(doubted),
     )
 
 
@@ -1674,6 +1690,7 @@ def notate(
             repeats=fix.repeats,
             divided_in=fix.divided_in,
             style=style,
+            uncertain=t.uncertain,
         )
         target.write_text(engraving.musicxml, encoding="utf-8")
         first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
@@ -1682,7 +1699,8 @@ def notate(
     e, first = steps.run(engrave)
     empty = empty_reason(t, e.notes)
     bars = [] if empty else e.bars  # an empty sheet has no bar to mark or step through
-    written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
+    marked = None if empty else e.marked
+    written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar, marked)
     if not pdf:
         return Notation(target, None, None, t, *written)
     pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
@@ -1797,6 +1815,24 @@ def export_drum_track(stem: Path, dest: Path) -> Path:
     )
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg: {dest.name}: {proc.stderr.strip()}")
+    return dest
+
+
+def song_without(audio_path: Path, stem: Path, dest: Path) -> Path:
+    """The song without the instrument of `stem` (its separated drums or piano) as a WAV at
+    `dest`, for playing along and for the export. Written once: a `dest` that is there is
+    kept. RuntimeError if the song or the stem cannot be decoded; nothing is left then."""
+    if dest.exists():
+        return dest
+    rest, sr = audio.without(audio_path, stem)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    try:
+        audio.write_wav(part, rest, sr)
+        part.replace(dest)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
     return dest
 
 

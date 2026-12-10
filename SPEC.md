@@ -7146,10 +7146,11 @@ which notes of the sheet Stickler is less sure of.
 **Assumptions.**
 1. **The song without the instrument is the song minus the separated stem**, computed in the
    core from the song and the stem that is in the cache; no adapter changes, so no cache key
-   moves. Whether the remainder sounds good enough to play to (bleed, the stem's own artefacts)
-   is not known: a trial on the three example songs comes first, judged by the owner by ear. If
-   it does not, the Demucs adapter would have to write the other stems (a real change: new
-   cache keys).
+   moves. The trial of 2026-12-10 (three own songs without their drums, two mixed songs
+   without their piano, from the benchmark's cache): the owner listened and said "hört sich gut
+   an", so it is built this way. Song and stem line up to the sample; the difference went over
+   full scale in two of the three drum songs (peak 1.30 and 1.26), so the level is lowered
+   where it would, never clipped.
 2. **Drums:** the first time for a song it costs what the drum-track export costs, with the same
    question before it starts; after that the stem is in the cache and it is at once. **Piano:**
    at once after the analysis.
@@ -7184,6 +7185,13 @@ which notes of the sheet Stickler is less sure of.
    ADTOF's five; single toms, or crash against ride, have no limit of their own. With 0.8, 57 %
    of the cymbals' notes are pale; the owner looks at a real sheet once it is built and may
    take 0.7 there.
+
+6. *A written note that stands for several hits* (repeats, simplified bars; owner, 2026-12-10:
+   "Wie du empfohlen hast"): it is uncertain when more than half of its hits are. One weak pass
+   does not turn a note pale that was clear in the others.
+7. *Songs analysed before the activations were saved* have none in their cache entry and show
+   no uncertain notes until they are analysed again (told to the owner on 2026-12-10, no
+   objection).
 
 **Scope.**
 1. The trial of assumption 1 and the measurement of assumption 3, each with its result in

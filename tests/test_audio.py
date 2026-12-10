@@ -281,3 +281,80 @@ def test_ffmpeg_and_ffprobe_do_not_get_the_callers_stdin():
     finally:
         caller.stdin.close()
         caller.wait()
+
+
+def _sine(freq, seconds=1.0, rate=44100, level=0.4):
+    t = np.arange(int(seconds * rate)) / rate
+    return (level * np.sin(2 * np.pi * freq * t)).astype(np.float32)
+
+
+def test_load_keeps_the_channels_at_the_asked_rate(tmp_path):
+    left, right = _sine(220), _sine(330)
+    path = audio.write_wav(tmp_path / "s.wav", np.stack([left, right], axis=1), 44100)
+    loaded = audio.load(path, 44100, 2)
+    assert loaded.shape == (44100, 2) and loaded.dtype == np.float32
+    assert np.allclose(loaded[:, 0], left, atol=1e-3)
+    assert np.allclose(loaded[:, 1], right, atol=1e-3)
+    assert audio.load(path, 22050, 1).shape == (22050, 1)
+
+
+def test_load_of_an_invalid_file_raises(tmp_path):
+    bad = tmp_path / "kaputt.wav"
+    bad.write_bytes(b"kein audio")
+    with pytest.raises(RuntimeError, match="kaputt.wav"):
+        audio.load(bad, 44100, 2)
+
+
+def test_load_of_a_cut_off_frame_raises_with_the_file_name(tmp_path, monkeypatch):
+    done = subprocess.CompletedProcess([], 0, stdout=b"\x00" * 12, stderr=b"")  # 1.5 stereo frames
+    monkeypatch.setattr(audio, "media_tool", lambda *a, **k: done)
+    with pytest.raises(RuntimeError, match="halb.wav"):
+        audio.load(tmp_path / "halb.wav", 44100, 2)
+
+
+def test_stream_format_is_the_rate_and_the_channels(tmp_path):
+    path = audio.write_wav(tmp_path / "s.wav", np.zeros((800, 2), dtype=np.float32), 8000)
+    assert audio.stream_format(path) == (8000, 2)
+    bad = tmp_path / "kaputt.wav"
+    bad.write_bytes(b"kein audio")
+    with pytest.raises(RuntimeError, match="kaputt.wav"):
+        audio.stream_format(bad)
+
+
+def test_the_song_without_a_stem_is_what_the_stem_leaves(tmp_path):
+    band, drums = _sine(220), _sine(1000, level=0.3)
+    song = audio.write_wav(tmp_path / "song.wav", np.stack([band + drums] * 2, axis=1), 44100)
+    stem = audio.write_wav(tmp_path / "drums.wav", np.stack([drums] * 2, axis=1), 44100)
+    rest, rate = audio.without(song, stem)
+    assert rate == 44100 and rest.shape == (44100, 2)
+    assert np.allclose(rest[:, 0], band, atol=2e-3)
+
+
+def test_the_song_without_a_stem_has_the_stems_rate_and_the_songs_length(tmp_path):
+    song = audio.write_wav(tmp_path / "song.wav", _sine(220, 1.0, 48000), 48000)  # mono, 48 kHz
+    short = np.stack([_sine(220, 0.5)] * 2, axis=1)
+    stem = audio.write_wav(tmp_path / "stem.wav", short, 44100)
+    rest, rate = audio.without(song, stem)
+    assert rate == 44100 and rest.shape == (44100, 2)  # past the stem's end the song goes on
+    assert np.abs(rest[30000:]).max() == pytest.approx(0.4, abs=5e-3)  # mono at its level
+    long_stem = audio.write_wav(tmp_path / "long.wav", np.zeros((60000, 2), np.float32), 44100)
+    assert audio.without(song, long_stem)[0].shape == (44100, 2)
+
+
+def test_a_stereo_song_and_a_mono_stem_meet_in_the_stems_one_channel(tmp_path):
+    left, right = _sine(220), _sine(330)
+    song = audio.write_wav(tmp_path / "song.wav", np.stack([left, right], axis=1), 44100)
+    stem = audio.write_wav(tmp_path / "stem.wav", (left + right) / 2, 44100)
+    rest, _ = audio.without(song, stem)
+    assert rest.shape == (44100, 1) and np.abs(rest).max() < 3e-3
+
+
+def test_a_difference_over_full_scale_is_lowered_not_clipped(tmp_path):
+    x = _sine(220, level=0.8)
+    song = audio.write_wav(tmp_path / "song.wav", x, 44100)
+    stem = audio.write_wav(tmp_path / "stem.wav", -x, 44100)  # the difference is 1.6 x
+    rest, _ = audio.without(song, stem)
+    assert np.abs(rest).max() == pytest.approx(1.0, abs=1e-3)
+    assert np.allclose(rest[:, 0], x / 0.8, atol=3e-3)  # the same wave, only quieter
+    quiet = audio.write_wav(tmp_path / "quiet.wav", np.zeros(44100, np.float32), 44100)
+    assert np.abs(audio.without(song, quiet)[0]).max() == pytest.approx(0.8, abs=1e-3)

@@ -27,6 +27,9 @@ PAGE_HEIGHT = 60000  # Verovio's largest page: a screen shows one long page per 
 # loads, so every toolkit is given the path itself.
 RESOURCES = str(Path(verovio.__file__).parent / "data")
 SVG = "{http://www.w3.org/2000/svg}"
+UNCERTAIN_ID = "uncertain-"  # the ids notation.py gives the notes the model was not sure of
+# The owner's "paler" (SPEC.md): an opacity works in light and dark alike, a grey would not.
+UNCERTAIN_OPACITY = 0.45
 MEI = "{http://www.music-encoding.org/ns/mei}"
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 # A text part starting or ending with no-break spaces, as in Verovio's tempo mark " = "
@@ -220,7 +223,17 @@ def render(musicxml: str, settings: dict) -> list[Page]:
             toolkit.loadData(mei)
         numbers = _measure_numbers(mei)
         svgs = [toolkit.renderToSVG(k) for k in range(1, toolkit.getPageCount() + 1)]
-    return [_page(_keep_edge_spaces(svg), numbers) for svg in svgs]
+    return [_page(pale_uncertain(_keep_edge_spaces(svg)), numbers) for svg in svgs]
+
+
+def pale_uncertain(svg: str) -> str:
+    """Every note group with an `uncertain-` id gets the class `uncertain` and a lower opacity;
+    an SVG without such ids comes back unchanged."""
+    return re.sub(
+        rf'(<g id="{UNCERTAIN_ID}[^"]*" class="note)(")',
+        rf'\1 uncertain" opacity="{UNCERTAIN_OPACITY}"',
+        svg,
+    )
 
 
 def _keep_edge_spaces(svg: str) -> str:

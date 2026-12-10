@@ -17,9 +17,10 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from html import escape
+from itertools import count
 
 import numpy as np
 
@@ -105,6 +106,7 @@ class QNote:
     position: tuple[int, int]  # (slot, slots per beat), e.g. (2, 4) = the "and"
     pitch: int
     velocity: int
+    weak: bool = False  # the model was not sure of it (SPEC.md "uncertain notes")
 
 
 def _grid(fracs: list[float], grids: tuple[int, int] = GRIDS) -> int:
@@ -120,34 +122,41 @@ def quantize(
     beats: list[float],
     min_velocity: int = 0,
     grids: tuple[int, int] = GRIDS,
+    uncertain: Collection[tuple[float, int]] = (),
 ) -> list[QNote]:
     """(time, pitch, velocity) → hits on the beat grid. Hits outside the grid or quieter than
     `min_velocity` are dropped; the same drum twice on one slot keeps the louder hit. `grids`:
     the slots per beat, the usual ones and those that must fit clearly better (GRIDS in simple
-    time, COMPOUND_GRIDS in compound time)."""
+    time, COMPOUND_GRIDS in compound time). `uncertain`: (time, pitch) of the hits the model
+    was not sure of; their notes are `weak` (of two equally loud hits on a slot the certain
+    one stands)."""
+    doubted = set(uncertain)
     b = np.asarray(beats, dtype=float)
     n_beats = len(b) - 1
-    per_beat: dict[int, list[tuple[float, int, int]]] = {}
+    per_beat: dict[int, list[tuple[float, int, int, bool]]] = {}
     for t, pitch, velocity in notes:
         i = int(np.searchsorted(b, t, side="right")) - 1
         if i == -1 and n_beats > 0 and b[0] - t <= (b[1] - b[0]) / (2 * GRIDS[0]):
             i = 0  # a hair before the first beat (beat tracker set it slightly late)
         if velocity < min_velocity or not 0 <= i < n_beats:
             continue
-        per_beat.setdefault(i, []).append(((t - b[i]) / (b[i + 1] - b[i]), pitch, velocity))
-    grid = {i: _grid([f for f, _, _ in hits], grids) for i, hits in per_beat.items()}
-    best: dict[tuple[int, tuple[int, int], int], int] = {}
+        sure = (t, pitch) not in doubted
+        per_beat.setdefault(i, []).append(((t - b[i]) / (b[i + 1] - b[i]), pitch, velocity, sure))
+    grid = {i: _grid([h[0] for h in hits], grids) for i, hits in per_beat.items()}
+    best: dict[tuple[int, tuple[int, int], int], tuple[int, bool]] = {}
     for i, hits in per_beat.items():
         g = grid[i]
-        for frac, pitch, velocity in hits:
+        for frac, pitch, velocity, sure in hits:
             slot, beat = round(frac * g), i
             if slot == g:  # just before the next beat
                 beat, slot = i + 1, 0
                 if beat >= n_beats:
                     continue
             key = (beat, (slot, grid.get(beat, g) if slot == 0 else g), pitch)
-            best[key] = max(velocity, best.get(key, 0))
-    return sorted(QNote(beat, pos, pitch, vel) for (beat, pos, pitch), vel in best.items())
+            best[key] = max((velocity, sure), best.get(key, (0, False)))
+    return sorted(
+        QNote(beat, pos, pitch, vel, not sure) for (beat, pos, pitch), (vel, sure) in best.items()
+    )
 
 
 def divided_in_three(q: list[QNote]) -> bool:
@@ -207,6 +216,12 @@ def _beams(beamable: list[bool]) -> list[str | None]:
     return out
 
 
+# Marks an uncertain note while a bar is put together; `engrave` takes it out again, so the
+# MusicXML never carries it (it only ever gets an id, in the marked copy for the screen).
+_WEAK = "\x00"
+_NOTE_START = re.compile("<note(?=[>\x00])")
+
+
 def _note_xml(
     staff: Staff | None,
     duration: int,
@@ -220,10 +235,11 @@ def _note_xml(
     instrument: str | None = None,
     ring: bool = False,
     open_hat: bool = False,
+    weak: bool = False,
 ) -> str:
     """One note or rest. `ring`: an open tie (l.v.); `open_hat`: a cross with "o" above
     instead of the staff's own notehead (both after Gould)."""
-    parts = ["<note>"]
+    parts = ["<note" + (_WEAK if weak else "") + ">"]
     if chord:
         parts.append("<chord/>")
     if staff is None:
@@ -397,6 +413,7 @@ def _beat_xml(
                     instrument=f"P1-I{h.pitch}",
                     ring=gould and before_rest and h.pitch in _RINGING,
                     open_hat=gould and h.pitch == _OPEN_HI_HAT,
+                    weak=h.weak,
                 )
             )
     return out
@@ -659,9 +676,11 @@ def simplify(
     out = list(outside)
     for g, rep in zip(groups, reps, strict=True):
         velocity: dict[tuple[int, int, int], list[int]] = {}
+        weak: dict[tuple[int, int, int], list[bool]] = {}
         for other in g:
             for n in in_bar[other]:
                 velocity.setdefault(_key(n, bars[other][0], beat), []).append(n.velocity)
+                weak.setdefault(_key(n, bars[other][0], beat), []).append(n.weak)
         slots_of: dict[int, set[int]] = {}
         for i, slot, _ in rep:
             slots_of.setdefault(i, set()).add(slot)
@@ -671,6 +690,7 @@ def simplify(
                 out.extend(in_bar[k])
                 continue
             start = bars[k][0]
+            own = {_key(n, start, beat): n.weak for n in in_bar[k]}
             # a beat whose majority mixes sixteenths and triplets keeps the bar's own hits
             out.extend(n for n in in_bar[k] if grids.get(n.beat - start, 4) is None)
             for i, slot, pitch in sorted(rep):
@@ -678,7 +698,11 @@ def simplify(
                     continue
                 vels = sorted(velocity[(i, slot, pitch)])
                 unit = beat // grid
-                out.append(QNote(start + i, (slot // unit, grid), pitch, vels[len(vels) // 2]))
+                # the bar's own hit says how sure it is; a note the pattern adds, the group's
+                shared = weak[(i, slot, pitch)]
+                doubt = own.get((i, slot, pitch), 2 * sum(shared) > len(shared))
+                position = (slot // unit, grid)
+                out.append(QNote(start + i, position, pitch, vels[len(vels) // 2], doubt))
     out.extend(n for k in range(len(bars)) if not keys[k] for n in in_bar[k])
     return sorted(out)
 
@@ -703,6 +727,10 @@ class Engraving:
     notes: int = 0  # the notes written; none: the sheet is empty (SPEC.md "empty-sheet")
     dotted: bool = False  # compound time: the written beat is a dotted quarter
     beats_per_bar: int = 4  # of the grid that was given (the reader's corrections count on it)
+    # The same MusicXML with an id "uncertain-n" on every uncertain note, for the screen; None
+    # when no note is uncertain. `uncertain`: how many notes it marks.
+    marked: str | None = None
+    uncertain: int = 0
 
 
 def _credits(title: str, artist: str) -> str:
@@ -789,6 +817,7 @@ def engrave(
     repeats: bool = False,
     divided_in: int | None = None,
     style: str = "compact",
+    uncertain: Collection[tuple[float, int]] = (),
 ) -> Engraving:
     """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
     bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
@@ -798,13 +827,15 @@ def engrave(
     compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
     what a beat divides in, instead of the detection. `style`: "compact", Stickler's own way of
     writing drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat
-    signs, open hi-hat, l.v. ties, the rests of a bar of six quarters)."""
+    signs, open hi-hat, l.v. ties, the rests of a bar of six quarters). `uncertain`: (time,
+    pitch) of the hits the model was not sure of; `marked` is the sheet with their notes named.
+    A note that stands for several hits (repeat signs) is uncertain when more than half are."""
     if style not in STYLES:
         raise ValueError(f"style must be one of {STYLES}, not {style!r}")
     gould = style == "gould"
     if divided_in not in DIVISIONS_IN:
         raise ValueError(f"divided_in must be one of {DIVISIONS_IN}, not {divided_in!r}")
-    q = quantize(notes, beats, min_velocity)
+    q = quantize(notes, beats, min_velocity, uncertain=uncertain)
     layout = bar_layout(beats, downbeats)
     beats_per_bar = layout.num
     compound = divided_in == 3 or (divided_in is None and divided_in_three(q))
@@ -814,7 +845,7 @@ def engrave(
     b = np.asarray(beats, dtype=float)
     beat = COMPOUND_BEAT if compound else DIVISIONS
     if compound:
-        q = quantize(notes, beats, min_velocity, COMPOUND_GRIDS)
+        q = quantize(notes, beats, min_velocity, COMPOUND_GRIDS, uncertain)
     bars, pickup, num, den = layout.bars, layout.pickup, layout.num, layout.den
 
     def time_xml(length: int) -> str:
@@ -854,6 +885,7 @@ def engrave(
 
     rings = {v: into_rest(v) if gould else None for v in (1, 2)}
     measures = []
+    doubts: list[tuple[bool, ...]] = []  # per song bar: is its n-th note or rest uncertain?
     written_length = num  # the bar length of the time signature in force
     for m, bar in enumerate(bars):
         implicit = m == 0 and pickup > 0
@@ -899,9 +931,17 @@ def engrave(
                 body.append(_measure_rest_xml(len(bar) * beat, voice))
                 continue
             body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge, beat, rings[voice]))
-        measures.append(_Measure(implicit, empty[m], meta, "".join(body)))
+        content = "".join(body)
+        doubts.append(tuple(p.startswith(_WEAK) for p in _NOTE_START.split(content)[1:]))
+        measures.append(_Measure(implicit, empty[m], meta, content.replace(_WEAK, "")))
     blocks = _repeat_blocks(measures) if repeats else [(k, 1, 1) for k in range(len(measures))]
     out = []
+    marks: list[tuple[bool, ...]] = []  # per written bar, as `doubts`
+
+    def mostly(passes: Iterable[int]) -> tuple[bool, ...]:
+        played = [doubts[p] for p in passes]
+        return tuple(2 * sum(column) > len(played) for column in zip(*played, strict=True))
+
     number = 0 if pickup else 1
     written = [0] * len(measures)  # song bar → number of its written bar
     stop = ""  # ends a run of bar-repeat signs, in the bar after it
@@ -913,6 +953,10 @@ def engrave(
                 sign = _REPEAT_START if t == 1 else ""
                 meta = ms.meta if t == 0 else ""
                 out.append(f'<measure number="{number}">{stop}{meta}{sign}{ms.content}</measure>')
+                # the bars under a sign are not drawn: the bar written out stands for all
+                marks.append(
+                    mostly(range(start, start + times)) if t == 0 else (False,) * len(doubts[start])
+                )
                 stop = ""
                 number += 1
             stop = _REPEAT_STOP
@@ -940,6 +984,7 @@ def engrave(
                 f'<measure number="{number}"{flag}>{left}{stop}{ms.meta}{words}{ms.content}{right}'
                 "</measure>"
             )
+            marks.append(mostly(k + t * length for t in range(times)))
             stop = ""
             number += 1
 
@@ -959,24 +1004,48 @@ def engrave(
         BarTime(_beat_time(b, bar[0]), _beat_time(b, bar[-1] + 1), written[m])
         for m, bar in enumerate(bars)
     ]
-    musicxml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
-        '"http://www.musicxml.org/dtds/partwise.dtd">\n'
-        '<score-partwise version="4.0">'
-        f"<work><work-title>{escape(title)}</work-title></work>"
-        + (
-            f'<identification><creator type="composer">{escape(artist)}</creator></identification>'
-            if artist
-            else ""
+
+    def document(body: list[str]) -> str:
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+            '"http://www.musicxml.org/dtds/partwise.dtd">\n'
+            '<score-partwise version="4.0">'
+            f"<work><work-title>{escape(title)}</work-title></work>"
+            + (
+                '<identification><creator type="composer">'
+                f"{escape(artist)}</creator></identification>"
+                if artist
+                else ""
+            )
+            + _credits(title, artist)
+            + '<part-list><score-part id="P1"><part-name>Drumset</part-name>'
+            f"{instruments}</score-part></part-list>"
+            f'<part id="P1">{"".join(body)}</part></score-partwise>\n'
         )
-        + _credits(title, artist)
-        + '<part-list><score-part id="P1"><part-name>Drumset</part-name>'
-        f"{instruments}</score-part></part-list>"
-        f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
-    )
+
+    names = count(1)
+
+    def named(measure: str, flags: tuple[bool, ...]) -> str:
+        """The written bar with an id on its uncertain notes."""
+        first, *rest = measure.split("<note>")
+        opened = (f'<note id="uncertain-{next(names)}">' if flag else "<note>" for flag in flags)
+        return first + "".join(a + b for a, b in zip(opened, rest, strict=True))
+
+    marked = [named(measure, flags) for measure, flags in zip(out, marks, strict=True)]
+    uncertain_notes = next(names) - 1
     meter = (3 * num, 8) if compound else (num, den)
-    return Engraving(musicxml, bar_map, tempo, meter, len(q), compound, beats_per_bar)
+    return Engraving(
+        document(out),
+        bar_map,
+        tempo,
+        meter,
+        len(q),
+        compound,
+        beats_per_bar,
+        document(marked) if uncertain_notes else None,
+        uncertain_notes,
+    )
 
 
 # --- Legend (module `legend`): which staff positions a sheet uses, and a score that names them -

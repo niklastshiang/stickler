@@ -287,3 +287,64 @@ def test_a_bar_repeat_sign_of_one_voice_gets_its_room_too():
     wide = engraving.widen_bar_repeats(mei)
     assert wide.count("<mRpt") == 2 and wide.count("<space") == 2
     assert '<layer n="9"><space dur="1"/></layer></staff></measure><measure n="3">' in wide
+
+
+# --- Uncertain notes, drawn paler (SPEC.md "Play without your instrument, and uncertain notes") ---
+
+
+def _uncertain_sheet(uncertain, notes=None):
+    return notation.engrave(
+        groove() if notes is None else notes, BEATS, DOWNBEATS, uncertain=uncertain
+    )
+
+
+def _svg(pages):
+    return "".join(p.svg for p in pages)
+
+
+def test_uncertain_notes_come_out_paler_and_only_they():
+    e = _uncertain_sheet({(0.5, SNARE), (2.0, HAT), (4.5, SNARE)})
+    svg = _svg(engraving.engrave(e.marked, width=800))
+    marked = re.findall(r'<g id="uncertain-\d+" class="note uncertain" opacity="([^"]+)"', svg)
+    assert len(marked) == e.uncertain == 3
+    assert set(map(float, marked)) == {engraving.UNCERTAIN_OPACITY}
+    assert svg.count("opacity=") == svg.count('uncertain"') == 3
+
+
+def test_a_sheet_without_marks_is_drawn_exactly_as_before():
+    xml = _xml()
+    pages = engraving.engrave(xml, width=800)
+    assert "uncertain" not in _svg(pages) and "opacity=" not in _svg(pages)
+    assert all(engraving.pale_uncertain(p.svg) == p.svg for p in pages)
+    assert all(engraving.pale_uncertain(p.svg) == p.svg for p in engraving.a4_pages(xml))
+
+
+def test_the_plain_copy_of_a_marked_sheet_is_not_paled():
+    e = _uncertain_sheet({(0.5, SNARE)})
+    assert "uncertain" not in _svg(engraving.engrave(e.musicxml, width=800))
+
+
+def test_in_a_chord_only_the_uncertain_note_is_marked():
+    notes = [(0.0, KICK, 100), (0.0, SNARE, 100), (0.5, HAT, 100)]
+    e = _uncertain_sheet({(0.0, SNARE)}, notes)
+    svg = _svg(engraving.engrave(e.marked, width=800))
+    assert len(re.findall(r'class="note uncertain" opacity=', svg)) == 1
+    plain = _svg(engraving.engrave(e.musicxml, width=800))
+    assert svg.count('class="note"') == plain.count('class="note"') - 1
+    assert svg.count("opacity=") == 1
+
+
+def test_the_print_pages_pale_the_marked_notes_too():
+    e = _uncertain_sheet({(0.5, SNARE), (2.0, HAT)})
+    assert _svg(engraving.a4_pages(e.marked)).count('class="note uncertain"') == 2
+    assert "uncertain" not in _svg(engraving.a4_pages(e.musicxml))
+
+
+def test_marking_notes_does_not_move_the_bars():
+    e = _uncertain_sheet({(0.5, SNARE), (2.0, HAT), (4.5, SNARE)})
+    marked = engraving.engrave(e.marked, width=800)
+    plain = engraving.engrave(e.musicxml, width=800)
+    assert [p.bars for p in marked] == [p.bars for p in plain]
+    assert [(p.width, p.height, p.scale) for p in marked] == [
+        (p.width, p.height, p.scale) for p in plain
+    ]

@@ -685,6 +685,50 @@ def test_fast_mode_is_adtof_on_the_mix(tmp_path, monkeypatch):
     assert t.pipeline == "fast" and len(t.hits) == 8
 
 
+def _save_activations(folder, value):
+    """ADTOF's saved activations beside the fake MIDI: `value` everywhere."""
+    import numpy as np
+
+    np.savez_compressed(
+        folder / "activations.npz",
+        activations=np.full((500, 5), value, dtype=np.float32),
+        fps=100,
+        labels=np.asarray([35, 38, 47, 42, 49]),
+    )
+
+
+def test_fast_names_the_hits_adtof_was_not_sure_of(tmp_path, monkeypatch):
+    audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
+    assert api.transcribe_song(audio, cache_dir=tmp_path).uncertain == frozenset()  # none saved
+    _save_activations(tmp_path, 0.4)
+    t = api.transcribe_song(audio, cache_dir=tmp_path)
+    assert t.uncertain == {(0.5, 38), (1.5, 38), (2.5, 38), (3.5, 38)}  # 36 has no limit
+    _save_activations(tmp_path, 0.9)
+    assert api.transcribe_song(audio, cache_dir=tmp_path).uncertain == frozenset()
+
+
+def test_hits_from_a_stem_or_another_model_are_never_uncertain(tmp_path, monkeypatch):
+    audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
+    _save_activations(tmp_path, 0.1)
+    assert api.transcribe_song(audio, "demucs+adtof", cache_dir=tmp_path).uncertain == frozenset()
+    quality = api.transcribe_song(audio, mode="quality", cache_dir=tmp_path)
+    assert quality.uncertain == frozenset()  # kick and snare are MuScriptor's there
+
+
+def test_notate_marks_the_uncertain_notes_beside_the_same_sheet(tmp_path, monkeypatch):
+    audio, _, _ = _fake_pipeline(tmp_path, monkeypatch)
+    plain = api.notate(audio, tmp_path / "a.musicxml", cache_dir=tmp_path, pdf=False)
+    _save_activations(tmp_path, 0.4)
+    marked = api.notate(audio, tmp_path / "b.musicxml", cache_dir=tmp_path, pdf=False)
+    assert marked.musicxml.read_bytes() == plain.musicxml.read_bytes()
+    assert plain.marked is None and "uncertain" not in marked.musicxml.read_text("utf-8")
+    assert 'id="uncertain-1"' in marked.marked
+    import re
+
+    plain_again = re.sub(r' id="uncertain-\d+"', "", marked.marked)
+    assert plain_again == marked.musicxml.read_text("utf-8")
+
+
 def test_quality_mode_takes_each_class_from_its_model(tmp_path, monkeypatch):
     audio, stem, calls = _fake_pipeline(tmp_path, monkeypatch)
     t = api.transcribe_song(audio, mode="quality", cache_dir=tmp_path)
@@ -1158,6 +1202,54 @@ def test_export_drum_track(tmp_path, suffix):
     out = api.export_drum_track(stem, tmp_path / f"export{suffix}")
     assert out.exists() and out.suffix == suffix
     assert abs(__import__("stickler").audio.duration(out) - 0.5) < 0.05
+
+
+def test_the_song_without_a_stem_is_written_once(tmp_path):
+    import numpy as np
+
+    from stickler import audio
+
+    t = np.arange(8000) / 8000
+    band = (0.4 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    drums = (0.3 * np.sin(2 * np.pi * 1000 * t)).astype(np.float32)
+    song = audio.write_wav(tmp_path / "song.wav", band + drums, 8000)
+    stem = audio.write_wav(tmp_path / "drums.wav", drums, 8000)
+    dest = tmp_path / "new" / "without.wav"
+    assert api.song_without(song, stem, dest) == dest
+    assert np.allclose(audio.load(dest, 8000, 1)[:, 0], band, atol=3e-3)
+    assert not list(dest.parent.glob("*.part*"))
+    stamp = dest.stat().st_mtime_ns
+    stem.unlink()  # there already: neither read nor written again
+    assert api.song_without(song, stem, dest) == dest and dest.stat().st_mtime_ns == stamp
+
+
+def test_a_song_without_a_stem_that_cannot_be_read_leaves_nothing(tmp_path):
+    from test_audio import write_wav
+
+    song = write_wav(tmp_path / "song.wav", 0.5)
+    stem = tmp_path / "drums.wav"
+    stem.write_bytes(b"kein audio")
+    dest = tmp_path / "without.wav"
+    with pytest.raises(RuntimeError, match="drums.wav"):
+        api.song_without(song, stem, dest)
+    assert sorted(tmp_path.iterdir()) == [stem, song]
+
+
+def test_a_song_without_a_stem_that_fails_while_writing_leaves_nothing(tmp_path, monkeypatch):
+    from test_audio import write_wav
+
+    song = write_wav(tmp_path / "song.wav", 0.5)
+    stem = write_wav(tmp_path / "drums.wav", 0.5)
+    dest = tmp_path / "without.wav"
+
+    def failing(path, samples, sr):
+        Path(path).write_bytes(b"RIFF half")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(api.audio, "write_wav", failing)
+    with pytest.raises(OSError, match="disk full"):
+        api.song_without(song, stem, dest)
+    assert not dest.exists() and sorted(tmp_path.iterdir()) == sorted([song, stem])
 
 
 def test_export_drum_track_rejects_unknown_format(tmp_path):

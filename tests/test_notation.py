@@ -980,3 +980,112 @@ def test_after_gould_a_bar_of_six_quarters_rests_in_two_halves_of_three():
     assert "<duration>24</duration>" not in xml
     for m in parse(xml).parts[0].getElementsByClass("Measure"):
         assert (m.voices[0] if m.voices else m).duration.quarterLength == pytest.approx(6.0)
+
+
+# --- Uncertain notes (SPEC.md "Play without your instrument, and uncertain notes") ---
+
+
+def marked_notes(e):
+    """(written bar, GM pitch) of every note the marked MusicXML gives an uncertain id."""
+    found = []
+    for number, body in re.findall(r'<measure number="(\d+)"[^>]*>(.*?)</measure>', e.marked, re.S):
+        for pitch in re.findall(r'<note id="uncertain-\d+">.*?<instrument id="P1-I(\d+)"/>', body):
+            found.append((int(number), int(pitch)))
+    return found
+
+
+def stripped(e):
+    return re.sub(r' id="uncertain-\d+"', "", e.marked)
+
+
+def test_quantize_marks_the_uncertain_hits():
+    notes = [(0.0, KICK, 100), (0.5, SNARE, 100), (1.0, KICK, 100)]
+    q = notation.quantize(notes, BEATS, uncertain={(0.5, SNARE)})
+    assert [(n.pitch, n.weak) for n in q] == [(KICK, False), (SNARE, True), (KICK, False)]
+    assert not any(n.weak for n in notation.quantize(notes, BEATS))
+
+
+def test_of_two_hits_on_one_slot_the_certain_one_stands():
+    notes = [(0.5, SNARE, 100), (0.51, SNARE, 100)]
+    assert not notation.quantize(notes, BEATS, uncertain={(0.5, SNARE)})[0].weak
+    assert notation.quantize(notes, BEATS, uncertain={(0.5, SNARE), (0.51, SNARE)})[0].weak
+    louder = [(0.5, SNARE, 100), (0.51, SNARE, 60)]  # the louder hit is the one written
+    assert notation.quantize(louder, BEATS, uncertain={(0.5, SNARE)})[0].weak
+
+
+def test_uncertain_notes_get_an_id_in_the_marked_copy_only():
+    notes = [(0.0, KICK, 100), (0.0, HAT, 100), (0.5, SNARE, 100), (2.5, SNARE, 100)]
+    plain = notation.engrave(notes, BEATS, DOWNBEATS)
+    e = notation.engrave(notes, BEATS, DOWNBEATS, uncertain={(0.0, HAT), (2.5, SNARE)})
+    assert e.musicxml == plain.musicxml and "uncertain" not in e.musicxml
+    assert plain.marked is None and plain.uncertain == 0
+    assert e.uncertain == 2 and marked_notes(e) == [(1, HAT), (2, SNARE)]
+    assert re.sub(r' id="uncertain-\d+"', "", e.marked) == e.musicxml
+    ids = re.findall(r'id="(uncertain-\d+)"', e.marked)
+    assert len(set(ids)) == 2
+    parse(e.marked)  # still MusicXML
+
+
+def test_a_repeated_bars_note_is_uncertain_when_more_than_half_of_its_hits_are():
+    notes = groove(4)
+    snare_two = [(bar * 2.0 + 0.5, SNARE) for bar in range(4)]
+    plain = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True)
+    one = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True, uncertain=set(snare_two[:1]))
+    half = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True, uncertain=set(snare_two[:2]))
+    most = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True, uncertain=set(snare_two[:3]))
+    assert one.musicxml == half.musicxml == most.musicxml == plain.musicxml  # the same sheet
+    assert 'times="4"' in plain.musicxml
+    assert one.marked is None and half.marked is None
+    assert most.uncertain == 1 and marked_notes(most) == [(1, SNARE)]
+    assert stripped(most) == most.musicxml
+
+
+def test_bar_repeat_signs_after_gould_stand_for_the_majority_too():
+    notes = groove(4)
+    weak = {(bar * 2.0 + 0.5, SNARE) for bar in range(3)}
+    plain = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True, style="gould")
+    e = notation.engrave(notes, BEATS, DOWNBEATS, repeats=True, style="gould", uncertain=weak)
+    assert e.musicxml == plain.musicxml
+    assert e.uncertain == 1 and marked_notes(e) == [(1, SNARE)]  # the bar that is written out
+    assert stripped(e) == e.musicxml
+
+
+def test_simplified_bars_keep_their_own_notes_certainty():
+    notes = groove(4)
+    weak = {(2.5, SNARE)}  # bar 2's first snare
+    plain = notation.engrave(notes, BEATS, DOWNBEATS, simplify_bars=True)
+    e = notation.engrave(notes, BEATS, DOWNBEATS, simplify_bars=True, uncertain=weak)
+    assert e.musicxml == plain.musicxml
+    assert marked_notes(e) == [(2, SNARE)]
+    assert stripped(e) == e.musicxml
+
+
+def test_a_note_the_majority_pattern_adds_takes_the_groups_certainty():
+    full = groove(4)
+    missing = [n for n in full if n[:2] != (0.5, SNARE)]  # bar 1 lost its first snare
+    others = {(bar * 2.0 + 0.5, SNARE) for bar in (1, 2, 3)}
+    e = notation.engrave(missing, BEATS, DOWNBEATS, simplify_bars=True, uncertain=others)
+    assert marked_notes(e) == [(1, SNARE), (2, SNARE), (3, SNARE), (4, SNARE)]
+    assert stripped(e) == e.musicxml
+    sure = notation.engrave(missing, BEATS, DOWNBEATS, simplify_bars=True, uncertain=set())
+    assert sure.marked is None
+
+
+def test_gould_bar_repeat_signs_lose_no_note_in_the_marked_copy():
+    weak = {(bar * 2.0 + 0.5, SNARE) for bar in range(3)}
+    e = notation.engrave(groove(4), BEATS, DOWNBEATS, repeats=True, style="gould", uncertain=weak)
+    assert stripped(e) == e.musicxml
+
+
+@pytest.mark.parametrize("simplify", [False, True])
+@pytest.mark.parametrize("repeats", [False, True])
+@pytest.mark.parametrize("style", ["compact", "gould"])
+def test_the_marked_copy_is_the_sheet_with_ids(style, repeats, simplify):
+    notes = groove(4)
+    weak = {(bar * 2.0 + 0.5, SNARE) for bar in (0, 1, 2)} | {(1.0, KICK), (0.25, HAT), (6.0, KICK)}
+    options = {"repeats": repeats, "style": style, "simplify_bars": simplify}
+    plain = notation.engrave(notes, BEATS, DOWNBEATS, **options)
+    e = notation.engrave(notes, BEATS, DOWNBEATS, uncertain=weak, **options)
+    assert e.musicxml == plain.musicxml
+    assert e.uncertain > 0 and stripped(e) == e.musicxml
+    assert len(re.findall(r' id="uncertain-\d+"', e.marked)) == e.uncertain

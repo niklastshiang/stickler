@@ -87,6 +87,60 @@ def load_mono(path: Path, sr: int = 22050) -> np.ndarray:
     return data.reshape(-1, channels).mean(axis=1).astype(np.float32)
 
 
+def stream_format(path: Path) -> tuple[int, int]:
+    """Sample rate and channels of the first audio stream; RuntimeError if ffprobe cannot read
+    the file."""
+    probe = ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries"]
+    info = media_tool(
+        [*probe, "stream=sample_rate,channels", "-of", "default=nw=1", str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    found = dict(re.findall(r"(sample_rate|channels)=(\d+)", info.stdout or ""))
+    if info.returncode != 0 or len(found) != 2:
+        raise RuntimeError(f"ffprobe: {path.name}: {info.stderr.strip() or 'no audio'}")
+    return int(found["sample_rate"]), int(found["channels"])
+
+
+def load(path: Path, sr: int, channels: int) -> np.ndarray:
+    """Decodes any audio via ffmpeg to float32 (samples, channels) at sample rate `sr`."""
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-ac", str(channels)]
+    proc = media_tool([*cmd, "-ar", str(sr), "-f", "f32le", "-"], capture_output=True)
+    if proc.returncode != 0 or not proc.stdout:
+        detail = proc.stderr.decode(errors="replace").strip() or "no audio"
+        raise RuntimeError(f"ffmpeg: {path.name}: {detail}")
+    if len(proc.stdout) % (4 * channels):
+        raise RuntimeError(f"ffmpeg: {path.name}: the output is not a whole number of frames")
+    return np.frombuffer(proc.stdout, dtype=np.float32).reshape(-1, channels)
+
+
+def _as_channels(signal: np.ndarray, channels: int) -> np.ndarray:
+    """A copy with `channels` channels, as the separators make them: one channel repeated at
+    its level (ffmpeg would lower it by 3 dB), several averaged into one."""
+    if signal.shape[1] == channels:
+        return signal.copy()
+    if signal.shape[1] == 1:
+        return np.repeat(signal, channels, axis=1)
+    mono = signal.mean(axis=1, keepdims=True, dtype=np.float32)
+    return np.repeat(mono, channels, axis=1)
+
+
+def without(song: Path, stem: Path) -> tuple[np.ndarray, int]:
+    """The song minus one of its separated stems, and its sample rate: the stem's rate and
+    channels (the separator's), the song's length. Where the difference would go over full
+    scale the whole of it is lowered, never clipped (SPEC.md "Play without your instrument")."""
+    sr, channels = stream_format(stem)
+    rest = _as_channels(load(song, sr, stream_format(song)[1]), channels)
+    part = load(stem, sr, channels)[: len(rest)]
+    rest[: len(part)] -= part
+    peak = max(float(rest.max()), -float(rest.min())) if rest.size else 0.0
+    if peak > 1.0:
+        rest /= peak
+    return rest, sr
+
+
 CLICK_FREQ = {0: 700.0, 1: 1400.0, 2: 2800.0}  # Hz per group: kick, snare/toms, cymbals
 
 
