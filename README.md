@@ -7,7 +7,7 @@
 </p>
 
 <h1 align="center">
-  <code>STICKLER://DRUMS+PIANO</code>
+  <code>STICKLER://SHEETMUSIC</code>
 </h1>
 
 <p align="center">
