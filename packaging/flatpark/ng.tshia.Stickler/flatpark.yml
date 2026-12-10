@@ -1,6 +1,6 @@
 id: ng.tshia.Stickler
 name: Stickler
-summary: Write the drums of a song as sheet music
+summary: Sheet music from your songs
 website: https://stickler.tshia.ng/
 source_url: https://github.com/niklastshiang/stickler
 build:
@@ -13,6 +13,7 @@ catalog:
   upstream_approved: true
   tags:
     - Drums
+    - Piano
     - Music
     - Sheet music
     - Transcription
