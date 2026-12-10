@@ -117,22 +117,22 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-16_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-16.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-17_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-17.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
 Software, or install it in a terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-16.flatpak
+flatpak install --user Stickler-17.flatpak
 ```
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
 
 ```bash
-chmod +x Stickler-16-x86_64.AppImage && ./Stickler-16-x86_64.AppImage
+chmod +x Stickler-17-x86_64.AppImage && ./Stickler-17-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -333,7 +333,7 @@ Source, version and own measurements are in the README of the respective adapter
 - [ ] Ultrareview of the finished application
 
 <details>
-<summary><b>Done</b>: releases 1–16</summary>
+<summary><b>Done</b>: releases 1–17</summary>
 
 **Done**
 
@@ -447,6 +447,12 @@ Source, version and own measurements are in the README of the respective adapter
 - [x] Mutation and property testing of the core (ADR 0009)
 - [x] **Release 16:** The piano
 
+**Release 17**
+
+- [x] A package for [FlatPark](https://flatpark.org), a Flatpak remote, that unpacks the release's `.deb` (`packaging/flatpark/`, ADR 0010)
+- [x] "Check for Updates…" in a Flatpak from a remote points to `flatpak update`
+- [x] **Release 17:** Ready for FlatPark
+
 </details>
 
 ---
@@ -543,7 +549,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI used</b>: 3,983 M tokens for release 16</summary>
+<summary><b>What the AI used</b>: 4,027 M tokens for release 17</summary>
 
 Claude Code logs the tokens of every response; [`scripts/ai_usage.py`](scripts/ai_usage.py) sums
 them. Every computer that works on Stickler records its days in [`docs/usage/`](docs/usage/), and
@@ -553,13 +559,13 @@ conversation so far, read again with every response.
 
 | Period | Model | Responses | Output tokens | Cache read | Tokens |
 |---|---|---:|---:|---:|---:|
-| 13 Nov–8 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue, the piano; Linux) | 6,415 | 5.3 M | 1,951 M | 1,971 M |
-| 14 Nov–4 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research; Linux) | 1,026 | 1.2 M | 239 M | 245 M |
+| 13 Nov–9 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue, the piano, FlatPark; Linux) | 6,551 | 5.4 M | 1,972 M | 1,993 M |
+| 14 Nov–10 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research, release 17; Linux) | 1,126 | 1.3 M | 248 M | 255 M |
 | 24 Nov–5 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,374 | 1.4 M | 184 M | 192 M |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 155 M |
 | 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,019 | 1.1 M | 492 M | 498 M |
-| 18 Nov–9 Dec 2026 | Claude Opus 5.5 (on the Windows PC; the Windows app, the piano's benchmark) | 3,181 | 3.0 M | 906 M | 920 M |
-| | **Total, release 16** (about 116 hours active; 53 short Claude Haiku 5.5 responses included) | | | | **3,983 M** |
+| 18 Nov–9 Dec 2026 | Claude Opus 5.5 (on the Windows PC; the Windows app, the piano's benchmark) | 3,236 | 3.1 M | 918 M | 932 M |
+| | **Total, release 17** (about 119 hours active; 53 short Claude Haiku 5.5 responses included) | | | | **4,027 M** |
 
 </details>
 
@@ -610,16 +616,16 @@ scripts/check.sh task
 {
   "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
-  "tests": 2710,
-  "app_widget_tests": 85,
+  "tests": 2755,
+  "app_widget_tests": 86,
   "smoke_tests_with_models": 14,
   "mac_tests": 270,
   "win_tests": 311,
   "coverage_percent": 99,
   "coverage_minimum": 85,
-  "adrs": 9,
-  "version": 16,
-  "status": "release 16: the piano"
+  "adrs": 10,
+  "version": 17,
+  "status": "release 17: ready for FlatPark"
 }
 ```
 

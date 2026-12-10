@@ -7043,6 +7043,8 @@ each answered as recommended:
 
 > Status: **approved** by the owner on 2026-12-09 ("Dann nehmen wir das so auf und implementieren
 > Flatpark vor Flathub"), after the evaluation in `tasks/todo.md`. ADR 0010. Tasks 313–318.
+> Scope 1 to 3 are built and in release 17 (2026-12-10); the pull request and what follows it
+> (scope 4 and 5) are open.
 > Changes module `packaging`, assumption 1: Flathub is no longer the next store.
 
 **Objective.** Someone on Linux installs Stickler from a Flatpak remote and gets every release

@@ -90,6 +90,15 @@
   </keywords>
 
   <releases>
+    <release version="17" date="2026-12-10">
+      <description>
+        <p>Ready for FlatPark, a Flatpak remote.</p>
+        <ul>
+          <li>Stickler installed as a Flatpak from a remote says that your Software app or "flatpak update" updates it, instead of naming a file to download</li>
+          <li>Stickler finds its translations and icons when its .deb is unpacked somewhere else than /usr</li>
+        </ul>
+      </description>
+    </release>
     <release version="16" date="2026-12-09">
       <description>
         <p>The piano, beside the drums.</p>
