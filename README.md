@@ -327,7 +327,6 @@ Source, version and my own measurements are in each adapter's README.
 
 - [ ] Quality mode in the app (today it runs Fast)
 - [ ] Finer classes for the sheet music (open/closed hi-hat, ride/crash)
-- [ ] Ultrareview of the finished application
 
 <details>
 <summary><b>Done</b>: releases 1–17</summary>
