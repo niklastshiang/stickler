@@ -96,13 +96,12 @@
   </keywords>
 
   <releases>
-    <release version="15" date="2026-12-05">
+    <release version="17" date="2026-12-10">
       <description>
-        <p>A new icon and a new colour.</p>
+        <p>Ready for FlatPark, a Flatpak remote.</p>
         <ul>
-          <li>A new icon: a sound wave that fans out into a staff on a sheet, with two beamed eighth notes</li>
-          <li>Night blue as Stickler's colour, on the Mac icon's tile, the website and the app stores' banner</li>
-          <li>filelock 4.3.3 in the models' environments, for a security fix</li>
+          <li>Stickler installed as a Flatpak from a remote says that your Software app or "flatpak update" updates it, instead of naming a file to download</li>
+          <li>Stickler finds its translations and icons when its .deb is unpacked somewhere else than /usr</li>
         </ul>
       </description>
     </release>

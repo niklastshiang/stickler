@@ -50,9 +50,9 @@ modules:
         filename: stickler.deb
         only-arches:
           - x86_64
-        url: https://github.com/niklastshiang/stickler/releases/download/v15/Stickler-15_amd64.deb
-        sha256: c751cc77770cb319a1ad32f18286980578750a1106bdfc464141c2aadea314ec
-        size: 68755260
+        url: https://github.com/niklastshiang/stickler/releases/download/v17/Stickler-17_amd64.deb
+        sha256: bcbad308584dad9eaa5d493038cdedf5b111234deb7b4270e483419ed5b02125
+        size: 68877772
       - type: extra-data
         filename: pyyaml.whl
         only-arches:

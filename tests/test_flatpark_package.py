@@ -10,6 +10,7 @@ import tomllib
 from pathlib import Path
 from xml.etree import ElementTree
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +78,7 @@ def test_every_file_of_the_package_is_built_in_and_the_copies_are_ours():
 
 def test_the_modules_it_leaves_out_are_named_for_flatparks_comparison():
     descriptor = _yaml(PACKAGE / "flatpark.yml")
-    assert descriptor["upstream"]["manifest"] == str(OURS.relative_to(ROOT))
+    assert descriptor["upstream"]["manifest"] == OURS.relative_to(ROOT).as_posix()
     ours = {Path(m).stem if isinstance(m, str) else m["name"] for m in _yaml(OURS)["modules"]}
     theirs = {m["name"] for m in _yaml(PACKAGE / "ng.tshia.Stickler.yml")["modules"]}
     assert ours - theirs == set(descriptor["upstream"]["accept_missing_modules"])
@@ -127,6 +128,13 @@ def test_the_resolver_picks_the_debs_name_and_pyyaml_from_the_lock():
     assert "cp314-cp314" in resolver
 
 
+posix_only = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the launcher is a POSIX shell script for the Flatpak's sandbox, with POSIX paths",
+)
+
+
+@posix_only
 def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_environment(
     tmp_path,
 ):
@@ -174,6 +182,7 @@ def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_en
     assert not [name for name in env_args if name.startswith("PYTHON")]
 
 
+@posix_only
 def test_the_launcher_says_which_python_the_deb_has_no_wheels_for(tmp_path):
     (tmp_path / "stickler" / "lib" / "stickler").mkdir(parents=True)
     launcher = tmp_path / "stickler-gtk"
