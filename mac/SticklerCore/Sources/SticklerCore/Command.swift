@@ -18,6 +18,11 @@ public enum Command: Equatable, Sendable {
     case showInstrument(Instrument)
     case pianoTrackCost
     case exportPianoTrack(dest: String)
+    /// What the song without the shown instrument costs now, to play or (`saving`) to save.
+    case songWithoutCost(saving: Bool)
+    /// Makes the song without the shown instrument for playback; a `without` event follows.
+    case playWithout
+    case exportSongWithout(dest: String)
     case forgetRecent(path: String)
     case settings
     case setZoom(Double)
@@ -40,6 +45,8 @@ public enum Command: Equatable, Sendable {
     case setCheckUpdates(Bool)
     /// How drums are written, for every song: "compact" or "gould".
     case setNotationStyle(String)
+    /// Whether the notes the model was not sure of are drawn paler, for every song.
+    case setUncertainNotes(Bool)
     case quit
 
     /// The command's name on the wire.
@@ -61,6 +68,9 @@ public enum Command: Equatable, Sendable {
         case .showInstrument: "show_instrument"
         case .pianoTrackCost: "piano_track_cost"
         case .exportPianoTrack: "export_piano_track"
+        case .songWithoutCost: "song_without_cost"
+        case .playWithout: "play_without"
+        case .exportSongWithout: "export_song_without"
         case .forgetRecent: "forget_recent"
         case .settings: "settings"
         case .setZoom: "set_zoom"
@@ -82,6 +92,7 @@ public enum Command: Equatable, Sendable {
         case .checkUpdate: "check_update"
         case .setCheckUpdates: "set_check_updates"
         case .setNotationStyle: "set_notation_style"
+        case .setUncertainNotes: "set_uncertain_notes"
         case .quit: "quit"
         }
     }
@@ -113,7 +124,7 @@ private struct CommandWire: Encodable {
     let command: Command
 
     private enum Keys: String, CodingKey {
-        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits
+        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits, saving
         case atStart = "at_start", enabled = "on", checkUpdates = "check_updates"
         case from = "at", count = "by"  // the protocol's names
         case tempo, simplify, repeats, detected
@@ -131,8 +142,10 @@ private struct CommandWire: Encodable {
         case .open(let path), .forgetRecent(let path):
             try container.encode(path, forKey: .path)
         case .exportMusicXML(let dest), .exportDrumTrack(let dest), .exportPianoTrack(let dest),
-            .backUp(let dest):
+            .exportSongWithout(let dest), .backUp(let dest):
             try container.encode(dest, forKey: .dest)
+        case .songWithoutCost(let saving):
+            try container.encodeIfPresent(saving ? true : nil, forKey: .saving)  // none: playing
         case .pages(let width, let zoom):
             try container.encode(width, forKey: .width)
             try container.encodeIfPresent(zoom, forKey: .zoom)  // the stored size without
@@ -144,8 +157,8 @@ private struct CommandWire: Encodable {
             try container.encode(src, forKey: .src)
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
-        case .agree, .notNow, .setCheckUpdates, .setNotationStyle, .showInstrument, .jump, .step,
-            .volumes, .correct:
+        case .agree, .notNow, .setCheckUpdates, .setUncertainNotes, .setNotationStyle,
+            .showInstrument, .jump, .step, .volumes, .correct:
             try encodeChoices(command, into: &container)
         default:
             break
@@ -159,8 +172,9 @@ private struct CommandWire: Encodable {
         switch command {
         case .agree(let checks), .notNow(let checks):
             try box.encodeIfPresent(checks, forKey: .checkUpdates)  // the welcome page's box
-        case .setCheckUpdates(let enabled):
+        case .setCheckUpdates(let enabled), .setUncertainNotes(let enabled):
             try box.encode(enabled, forKey: .enabled)
+
         case .setNotationStyle(let style):
             try box.encode(style, forKey: .style)
         case .showInstrument(let side):

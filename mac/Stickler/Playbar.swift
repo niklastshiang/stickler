@@ -7,6 +7,8 @@ import SwiftUI
 /// this only draws it and forwards the reader's actions.
 struct Playbar: View {
     let playback: PlaybackModel
+    /// The switch "Without Drums" / "Without Piano" was chosen (`Without.choose`).
+    var withoutChosen: (Bool) -> Void = { _ in }
     @State private var volumeOpen = false
 
     /// The room the capsule takes at the window's bottom, its margin included: the sheet
@@ -75,6 +77,7 @@ struct Playbar: View {
             }
             volume
             hear(segmented: fit.segmented)
+            without
         }
     }
 
@@ -129,6 +132,21 @@ struct Playbar: View {
         }
     }
 
+    /// "Without Drums" beside Song · Hits · Both (M19): filled with the accent when on, grey
+    /// while only the hits are heard (it keeps its state).
+    private var without: some View {
+        Toggle(
+            isOn: Binding(get: { playback.withoutOn }, set: { withoutChosen($0) })
+        ) {
+            Text(LocalizedStringKey(playback.withoutTitle))
+        }
+        .toggleStyle(.button)
+        .tint(.accentColor)
+        .fixedSize()
+        .disabled(!playback.canWithout)
+        .help(Text(LocalizedStringKey(Without.hint(playback.side))))
+    }
+
     /// Song · Hits · Both as wide as its words: a fixed width let the German ones spill over
     /// the Volume button (owner, 2026-11-25).
     @ViewBuilder
@@ -154,7 +172,9 @@ struct PlaybackOverlay: View {
                 NoticeBar(model: model, notice: notice)
                     .clipShape(.rect(cornerRadius: 12))
             }
-            Playbar(playback: model.playback)
+            Playbar(playback: model.playback) { on in
+                Task { await Without.choose(on, model) }
+            }
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 16)

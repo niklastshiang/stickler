@@ -16,6 +16,9 @@ public final class SheetModel {
     /// How drums are written, for every song (SPEC.md "Notation after Gould"): "compact" or
     /// "gould", as the inspector's row "Notation" shows it.
     public private(set) var notationStyle = "compact"
+    /// Whether the notes the model was not sure of are drawn paler (release 18), for every song:
+    /// the inspector's switch "Uncertain Notes"; on at first, as the core.
+    public private(set) var uncertainNotes = true
     /// Whether a result is shown, so the zoom items are enabled. Not while its drum track is
     /// saved: the steps are shown then, and the core engraves nothing.
     public var canZoom: Bool { music != nil && onScreen }
@@ -72,6 +75,7 @@ public final class SheetModel {
                 zoom = settings.zoom
                 percent = settings.percent
                 notationStyle = settings.notationStyle ?? notationStyle
+                uncertainNotes = settings.uncertainNotes ?? uncertainNotes
             } catch {
                 refused(error)
             }
@@ -165,6 +169,28 @@ public final class SheetModel {
                 notationStyle = stored.notationStyle
             } catch {
                 notationStyle = before
+                refused(error)
+            }
+        }
+    }
+
+    /// The switch "Uncertain Notes" (SPEC.md "Play without your instrument", decision 13), for
+    /// every song: shown at once; the core replies with the value it stored (the old one when it
+    /// could not save it), and the pages are drawn again, also the song's other side's.
+    public func setUncertainNotes(_ on: Bool) {
+        guard let core else { return }
+        let before = uncertainNotes
+        uncertainNotes = on
+        Task {
+            do {
+                let reply = try await core.send(.setUncertainNotes(on))
+                let stored = try reply.payload(UncertainNotesSetting.self)
+                guard core === self.core else { return }  // a core replaced meanwhile
+                uncertainNotes = stored.uncertainNotes
+                kept = [:]
+                askForPages()
+            } catch {
+                uncertainNotes = before
                 refused(error)
             }
         }

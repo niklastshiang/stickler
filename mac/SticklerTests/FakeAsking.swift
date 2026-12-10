@@ -36,6 +36,13 @@ final class FakeAsking: Asking {
         return goOn
     }
 
+    private(set) var separations: [(question: String, cost: String, action: String)] = []
+
+    func separation(_ question: String, cost: String, action: String) -> Bool {
+        separations.append((question, cost, action))
+        return goOn
+    }
+
     func removal(_ sizes: RemovalSizes) -> Bool? {
         self.sizes.append(sizes)
         return remove

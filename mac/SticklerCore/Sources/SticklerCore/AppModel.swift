@@ -218,7 +218,10 @@ public final class AppModel {
             sheet.show(next)
             playback.show(next, drums: drums)
         case .recent(let rows): recent = rows
-        case .notice(let next): notice = next
+        case .notice(let next):
+            notice = next
+            playback.noticeCame()
+        case .without(let ready): playback.withoutReady(ready)
         case .update(let atStart, let result): updated(result, atStart: atStart)
         case .unknown: break
         }
@@ -267,9 +270,6 @@ public final class AppModel {
     public func notNow(checkUpdates: Bool? = nil) { send(.notNow(checkUpdates: checkUpdates)) }
     public func retrySetup() { send(.retrySetup) }
     public func forget(_ path: String) { send(.forgetRecent(path: path)) }
-    public func exportMusicXML(to path: String) { send(.exportMusicXML(dest: path)) }
-    public func exportDrumTrack(to path: String) { send(.exportDrumTrack(dest: path)) }
-    public func exportPianoTrack(to path: String) { send(.exportPianoTrack(dest: path)) }
     /// The switch "Drums, Piano": the core shows the side, writes it or asks for its models.
     /// Nothing for the side shown already.
     public func show(_ wanted: Instrument) {
@@ -299,11 +299,11 @@ public final class AppModel {
         notice = nil
     }
 
-    private func send(_ command: Command) {
+    func send(_ command: Command) {
         outbox?.yield(command)
     }
 
-    private func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
+    func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
         guard let core else { return nil }
         do {
             return try await core.send(command).payload(type)

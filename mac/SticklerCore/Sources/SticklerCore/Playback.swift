@@ -27,6 +27,8 @@ public final class PlaybackModel {
     /// The volume sliders, 0 to 1 (remembered by the core for every song).
     public private(set) var songVolume = 0.7
     public private(set) var hitsVolume = 1.0
+    /// "Without Drums" / "Without Piano" is on: wanted from the moment it was chosen.
+    public internal(set) var withoutOn = false
 
     /// A result is shown and there is a player: the controls and the Controls menu work.
     public var canPlay: Bool { song != nil && onScreen && player != nil }
@@ -56,6 +58,8 @@ public final class PlaybackModel {
     private var chosen = Hear.both
     private var onScreen = false  // the result is shown, not an export's steps
     private(set) var loaded = false  // the player holds this song
+    var withoutFile: URL?  // the song without the shown instrument, once it is made
+    var withoutPossible = false  // a result whose instrument is not being written
     private var atEnd = false  // played to the end: play starts again at 0
     private var starting = false  // a play waits for the core (a copy, the gains)
     private var called = false  // a second press called off a play that still waits
@@ -192,14 +196,17 @@ public final class PlaybackModel {
     private func load(_ song: String, into player: any Playing) async -> Bool {
         var held = URL(fileURLWithPath: song)
         do {
-            try player.load(song: held, clicks: notes)
+            try player.load(song: withoutFile ?? held, clicks: notes)
+        } catch where withoutFile != nil {
+            giveUpWithout(error)  // the song plays as it was
+            return await load(song, into: player)
         } catch PlayerError.unreadable {
             guard let core else { return false }
             do {
                 let copy = try await core.send(.playable).payload(Playable.self)
                 guard song == self.song else { return false }
                 held = URL(fileURLWithPath: copy.path)
-                try player.load(song: held, clicks: notes)  // the other side's, if it changed
+                try player.load(song: withoutFile ?? held, clicks: notes)  // the other side's
             } catch {
                 failed(error)
                 return false
@@ -247,6 +254,9 @@ public final class PlaybackModel {
         song = nil
         clicks = nil
         file = nil
+        withoutOn = false
+        withoutFile = nil
+        withoutPossible = false
         side = .drums
         setNotes(true)
         onScreen = false
@@ -317,6 +327,7 @@ extension PlaybackModel {
     private func showResult(_ result: SongResult, side shown: Instrument) {
         let found = shown == .drums || result.empty == nil
         showSong(result.song, side: shown, clicks: result.clicks, notes: found)
+        withoutPossible = result.writing == nil
         bars = result.bars
         length = result.seconds
     }
@@ -325,6 +336,7 @@ extension PlaybackModel {
     private func showPage(_ path: String?, _ open: OpenSong) {
         guard let path else { return }
         showSong(path, side: .piano, clicks: nil, notes: false)
+        withoutPossible = false
         bars = []
         length = open.seconds
     }
@@ -337,9 +349,15 @@ extension PlaybackModel {
             song = path
         }
         onScreen = true
+        // the other instrument's sheet: the whole song again
+        let whole = side != shown && withoutFile != nil
+        if side != shown {
+            withoutOn = false
+            withoutFile = nil
+        }
         side = shown
         setNotes(notes)
-        if next != clicks {
+        if next != clicks || whole {
             clicks = next
             loadAgain()
         }
@@ -354,11 +372,11 @@ extension PlaybackModel {
     }
 
     /// Other notes for the song the player holds: it goes on where it was.
-    private func loadAgain() {
+    func loadAgain(from earlier: Double? = nil) {
         guard loaded, let player, let file else { return }  // the next play loads them
-        let place = now
+        let place = earlier ?? now
         do {
-            try player.load(song: file, clicks: notes)
+            try player.load(song: withoutFile ?? file, clicks: notes)
             if let gains {
                 player.setGains(gains)
             }
@@ -367,6 +385,9 @@ extension PlaybackModel {
                 try player.play()
             }
             position = now
+        } catch where withoutFile != nil {
+            giveUpWithout(error)  // the song plays as it was, from where it was
+            loadAgain(from: place)
         } catch {
             loaded = false  // the next play tries again
             playing = false

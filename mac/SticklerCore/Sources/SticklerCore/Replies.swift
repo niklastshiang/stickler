@@ -39,8 +39,9 @@ public struct A4Pages: Codable, Equatable, Sendable {
     public var pages: [Page]
 }
 
-/// `drum_track_cost`, `piano_track_cost`: what saving the track costs, said before it starts.
-/// The piano's is usually 0 minutes: the analysis separated it already.
+/// `drum_track_cost`, `piano_track_cost`, `song_without_cost`: what saving the track costs, said
+/// before it starts. The piano's is usually 0 minutes: the analysis separated it already; so is
+/// the song without an instrument once it was made (`text` is then empty).
 public struct TrackCost: Codable, Equatable, Sendable {
     public var minutes: Int
     public var text: String
@@ -61,6 +62,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public var notationStyle: String?
     /// Whether the piano's models may be downloaded; nil from an older core.
     public var pianoAgreed: Bool?
+    /// Whether uncertain notes are drawn paler; nil from an older core.
+    public var uncertainNotes: Bool?
     public var percent: String
 }
 
@@ -78,6 +81,11 @@ public struct CheckUpdatesSetting: Codable, Equatable, Sendable {
 /// `set_notation_style`: the style now stored (the old one when it could not be saved).
 public struct NotationStyleSetting: Codable, Equatable, Sendable {
     public var notationStyle: String
+}
+
+/// `set_uncertain_notes`: the value now stored (the old one when it could not be saved).
+public struct UncertainNotesSetting: Codable, Equatable, Sendable {
+    public var uncertainNotes: Bool
 }
 
 /// The result of a check (the `update` event): `status` is `newer`, `current` or `failed`;

@@ -71,6 +71,54 @@
         }
       }
     },
+    "%1$@ (without drums)" : {
+      "comment" : "Translators: Mac app, the file name the save panel proposes: the song's name, then this",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (ohne Schlagzeug)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (sin batería)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (sans batterie)"
+          }
+        }
+      }
+    },
+    "%1$@ (without piano)" : {
+      "comment" : "Translators: Mac app, the file name the save panel proposes for the piano",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (ohne Klavier)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (sin piano)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (sans piano)"
+          }
+        }
+      }
+    },
     "%1$@ GB" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2232,6 +2280,30 @@
         }
       }
     },
+    "Drawn paler when Stickler is less sure of them; not in the PDF" : {
+      "comment" : "Translators: Mac app, under the switch \"Uncertain Notes\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blasser gezeichnet, wenn Stickler sich weniger sicher ist; nicht im PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tenues cuando Stickler está menos seguro; no en el PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessinées plus pâles quand Stickler en est moins sûr ; pas dans le PDF"
+          }
+        }
+      }
+    },
     "Drop a Song Here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3646,6 +3718,30 @@
         }
       }
     },
+    "On the Screen" : {
+      "comment" : "Translators: Mac app, the title of a card in the corrections (design screen M22): what changes only how the sheet looks on the screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Bildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À l’écran"
+          }
+        }
+      }
+    },
     "Once; later songs use it too" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4201,6 +4297,54 @@
         }
       }
     },
+    "Play Without the Drums?" : {
+      "comment" : "Translators: Mac app, the question before the drums are separated for the first time; the time and the download follow as its text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Schlagzeug abspielen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reproducir sin la batería?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire sans la batterie ?"
+          }
+        }
+      }
+    },
+    "Play Without the Piano?" : {
+      "comment" : "Translators: Mac app, the same question for the piano (only after a restored backup)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Klavier abspielen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reproducir sin el piano?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire sans le piano ?"
+          }
+        }
+      }
+    },
     "Play or Pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4220,6 +4364,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire ou mettre en pause"
+          }
+        }
+      }
+    },
+    "Play the song without its drums" : {
+      "comment" : "Translators: Mac app, the hint of the switch \"Without Drums\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song ohne sein Schlagzeug abspielen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir la canción sin su batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire le morceau sans sa batterie"
+          }
+        }
+      }
+    },
+    "Play the song without its piano" : {
+      "comment" : "Translators: Mac app, the hint of the switch \"Without Piano\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song ohne sein Klavier abspielen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir la canción sin su piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire le morceau sans son piano"
           }
         }
       }
@@ -4802,6 +4994,54 @@
         }
       }
     },
+    "Save the Song Without the Drums?" : {
+      "comment" : "Translators: Mac app, the question before the song without its drums is saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Schlagzeug speichern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar la canción sin la batería?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le morceau sans la batterie ?"
+          }
+        }
+      }
+    },
+    "Save the Song Without the Piano?" : {
+      "comment" : "Translators: Mac app, the question before the song without its piano is saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Klavier speichern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar la canción sin el piano?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le morceau sans le piano ?"
+          }
+        }
+      }
+    },
     "Saved “%1$@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4913,6 +5153,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’enregistrement de la piste de piano de « %1$@ » n’a pas fonctionné."
+          }
+        }
+      }
+    },
+    "Separate the Drums" : {
+      "comment" : "Translators: Mac app, the button of the question \"Play Without the Drums?\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagzeug heraustrennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar la batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer la batterie"
+          }
+        }
+      }
+    },
+    "Separate the Piano" : {
+      "comment" : "Translators: Mac app, the button of the question \"Play Without the Piano?\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier heraustrennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar el piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer le piano"
           }
         }
       }
@@ -5462,6 +5750,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Morceau"
+          }
+        }
+      }
+    },
+    "Song without Drums…" : {
+      "comment" : "Translators: Mac app, Export menu, under \"Drum Track…\": saves the song with the drums taken out",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Schlagzeug …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canción sin batería…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceau sans batterie…"
+          }
+        }
+      }
+    },
+    "Song without Piano…" : {
+      "comment" : "Translators: Mac app, Export menu, under \"Piano Track…\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Klavier …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canción sin piano…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceau sans piano…"
           }
         }
       }
@@ -6579,6 +6915,54 @@
         }
       }
     },
+    "The song with the drums taken out, as FLAC or WAV" : {
+      "comment" : "Translators: Mac app, the second line of \"Song without Drums…\" in the Export menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Song ohne Schlagzeug, als FLAC oder WAV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La canción sin la batería, como FLAC o WAV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le morceau sans la batterie, en FLAC ou WAV"
+          }
+        }
+      }
+    },
+    "The song with the piano taken out, as FLAC or WAV" : {
+      "comment" : "Translators: Mac app, the second line of \"Song without Piano…\" in the Export menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Song ohne Klavier, als FLAC oder WAV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La canción sin el piano, como FLAC o WAV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le morceau sans le piano, en FLAC ou WAV"
+          }
+        }
+      }
+    },
     "The value of “%1$@” is not valid." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7126,6 +7510,30 @@
         }
       }
     },
+    "Uncertain Notes" : {
+      "comment" : "Translators: Mac app, the switch in the corrections: notes the model was less sure of",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsichere Noten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas inseguras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes incertaines"
+          }
+        }
+      }
+    },
     "Uninstall" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7307,6 +7715,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À écouter"
+          }
+        }
+      }
+    },
+    "Without Drums" : {
+      "comment" : "Translators: Mac app, Controls menu and the switch beside \"Song · Hits · Both\" (release 18): plays the song without its drums (the piano's sheet: the next one)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Schlagzeug"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans batterie"
+          }
+        }
+      }
+    },
+    "Without Piano" : {
+      "comment" : "Translators: Mac app, the same switch while the piano's sheet is shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Klavier"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans piano"
           }
         }
       }

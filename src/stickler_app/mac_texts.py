@@ -49,6 +49,48 @@ TEXTS = (
     N_("Show Corrections"),
     # Translators: Mac app, View menu (⌃⌘I): closes the corrections again
     N_("Hide Corrections"),
+    # Translators: Mac app, Controls menu and the switch beside "Song · Hits · Both"
+    # (release 18): plays the song without its drums (the piano's sheet: the next one)
+    N_("Without Drums"),
+    # Translators: Mac app, the same switch while the piano's sheet is shown
+    N_("Without Piano"),
+    # Translators: Mac app, the hint of the switch "Without Drums"
+    N_("Play the song without its drums"),
+    # Translators: Mac app, the hint of the switch "Without Piano"
+    N_("Play the song without its piano"),
+    # Translators: Mac app, the question before the drums are separated for the first time; the
+    # time and the download follow as its text
+    N_("Play Without the Drums?"),
+    # Translators: Mac app, the same question for the piano (only after a restored backup)
+    N_("Play Without the Piano?"),
+    # Translators: Mac app, the button of the question "Play Without the Drums?"
+    N_("Separate the Drums"),
+    # Translators: Mac app, the button of the question "Play Without the Piano?"
+    N_("Separate the Piano"),
+    # Translators: Mac app, Export menu, under "Drum Track…": saves the song with the drums
+    # taken out
+    N_("Song without Drums…"),
+    # Translators: Mac app, Export menu, under "Piano Track…"
+    N_("Song without Piano…"),
+    # Translators: Mac app, the second line of "Song without Drums…" in the Export menu
+    N_("The song with the drums taken out, as FLAC or WAV"),
+    # Translators: Mac app, the second line of "Song without Piano…" in the Export menu
+    N_("The song with the piano taken out, as FLAC or WAV"),
+    # Translators: Mac app, the question before the song without its drums is saved
+    N_("Save the Song Without the Drums?"),
+    # Translators: Mac app, the question before the song without its piano is saved
+    N_("Save the Song Without the Piano?"),
+    # Translators: Mac app, the file name the save panel proposes: the song's name, then this
+    N_("{title} (without drums)"),
+    # Translators: Mac app, the file name the save panel proposes for the piano
+    N_("{title} (without piano)"),
+    # Translators: Mac app, the title of a card in the corrections (design screen M22): what
+    # changes only how the sheet looks on the screen
+    N_("On the Screen"),
+    # Translators: Mac app, the switch in the corrections: notes the model was less sure of
+    N_("Uncertain Notes"),
+    # Translators: Mac app, under the switch "Uncertain Notes"
+    N_("Drawn paler when Stickler is less sure of them; not in the PDF"),
 )
 
 # Texts with a count: the String Catalog holds both forms under the plural one, and Swift

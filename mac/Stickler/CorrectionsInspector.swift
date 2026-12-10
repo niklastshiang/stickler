@@ -5,7 +5,9 @@ import SwiftUI
 /// Beat: Tempo, Beats per bar, the first "one", what a beat divides in; Easier to Read:
 /// Simplify, Repeat signs and the Notation, which is no correction but a setting for every song
 /// (SPEC.md "Notation after Gould"), so Back to Detected under them leaves it; the piano has
-/// one notation and no such row. It draws the
+/// one notation and no such row. On the Screen (M22): the switch "Uncertain Notes", a setting
+/// for every song too, which Back to Detected leaves; the piano's sheet has no such card. It
+/// draws the
 /// core's `controls` and sends one change per action; the steppers send steps, which the core
 /// counts from its newest values.
 struct CorrectionsInspector: View {
@@ -93,18 +95,38 @@ struct CorrectionsInspector: View {
             } header: {
                 Text("Easier to Read")
             } footer: {
-                HStack {
-                    Spacer()
-                    Button("Back to Detected") { model.correct(.detected) }
-                        .disabled(!controls.corrected)
-                    Spacer()
+                if !CorrectionsMenu.showsUncertain(model) {
+                    backToDetected
                 }
-                .padding(.top, 8)
+            }
+            if CorrectionsMenu.showsUncertain(model) {
+                Section {
+                    Toggle(isOn: uncertain) {
+                        Text("Uncertain Notes")
+                        Text("Drawn paler when Stickler is less sure of them; not in the PDF")
+                    }
+                    .disabled(!CorrectionsMenu.canSwitchUncertain(model))
+                } header: {
+                    Text("On the Screen")
+                } footer: {
+                    backToDetected
+                }
             }
         }
         .formStyle(.grouped)
         .toggleStyle(.switch)
         .inspectorColumnWidth(Self.width)
+    }
+
+    /// "Back to Detected" ends the form, under its last card (M13, M22).
+    private var backToDetected: some View {
+        HStack {
+            Spacer()
+            Button("Back to Detected") { model.correct(.detected) }
+                .disabled(!controls.corrected)
+            Spacer()
+        }
+        .padding(.top, 8)
     }
 
     private var tempo: Binding<Tempo> {
@@ -121,6 +143,11 @@ struct CorrectionsInspector: View {
 
     private var repeats: Binding<Bool> {
         Binding(get: { controls.repeats }, set: { model.correct(.repeats($0)) })
+    }
+
+    private var uncertain: Binding<Bool> {
+        Binding(
+            get: { model.sheet.uncertainNotes }, set: { model.sheet.setUncertainNotes($0) })
     }
 
     private var notation: Binding<String> {

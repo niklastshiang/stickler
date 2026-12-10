@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-10 17:11+0100\n"
+"POT-Creation-Date: 2026-12-10 19:53+0100\n"
 "PO-Revision-Date: 2026-11-15 13:17+0100\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -430,8 +430,109 @@ msgstr "Mostrar correcciones"
 msgid "Hide Corrections"
 msgstr "Ocultar correcciones"
 
-#. Translators: Mac app, VoiceOver, after "Sheet music of …": how many pages it has
+#. Translators: Mac app, Controls menu and the switch beside "Song · Hits · Both"
+#. (release 18): plays the song without its drums (the piano's sheet: the next one)
+#: src/stickler_app/mac_texts.py:54
+msgid "Without Drums"
+msgstr "Sin batería"
+
+#. Translators: Mac app, the same switch while the piano's sheet is shown
+#: src/stickler_app/mac_texts.py:56
+msgid "Without Piano"
+msgstr "Sin piano"
+
+#. Translators: Mac app, the hint of the switch "Without Drums"
 #: src/stickler_app/mac_texts.py:58
+msgid "Play the song without its drums"
+msgstr "Reproducir la canción sin su batería"
+
+#. Translators: Mac app, the hint of the switch "Without Piano"
+#: src/stickler_app/mac_texts.py:60
+msgid "Play the song without its piano"
+msgstr "Reproducir la canción sin su piano"
+
+#. Translators: Mac app, the question before the drums are separated for the first time; the
+#. time and the download follow as its text
+#: src/stickler_app/mac_texts.py:63
+msgid "Play Without the Drums?"
+msgstr "¿Reproducir sin la batería?"
+
+#. Translators: Mac app, the same question for the piano (only after a restored backup)
+#: src/stickler_app/mac_texts.py:65
+msgid "Play Without the Piano?"
+msgstr "¿Reproducir sin el piano?"
+
+#. Translators: Mac app, the button of the question "Play Without the Drums?"
+#: src/stickler_app/mac_texts.py:67
+msgid "Separate the Drums"
+msgstr "Separar la batería"
+
+#. Translators: Mac app, the button of the question "Play Without the Piano?"
+#: src/stickler_app/mac_texts.py:69
+msgid "Separate the Piano"
+msgstr "Separar el piano"
+
+#. Translators: Mac app, Export menu, under "Drum Track…": saves the song with the drums
+#. taken out
+#: src/stickler_app/mac_texts.py:72
+msgid "Song without Drums…"
+msgstr "Canción sin batería…"
+
+#. Translators: Mac app, Export menu, under "Piano Track…"
+#: src/stickler_app/mac_texts.py:74
+msgid "Song without Piano…"
+msgstr "Canción sin piano…"
+
+#. Translators: Mac app, the second line of "Song without Drums…" in the Export menu
+#: src/stickler_app/mac_texts.py:76
+msgid "The song with the drums taken out, as FLAC or WAV"
+msgstr "La canción sin la batería, como FLAC o WAV"
+
+#. Translators: Mac app, the second line of "Song without Piano…" in the Export menu
+#: src/stickler_app/mac_texts.py:78
+msgid "The song with the piano taken out, as FLAC or WAV"
+msgstr "La canción sin el piano, como FLAC o WAV"
+
+#. Translators: Mac app, the question before the song without its drums is saved
+#: src/stickler_app/mac_texts.py:80
+msgid "Save the Song Without the Drums?"
+msgstr "¿Guardar la canción sin la batería?"
+
+#. Translators: Mac app, the question before the song without its piano is saved
+#: src/stickler_app/mac_texts.py:82
+msgid "Save the Song Without the Piano?"
+msgstr "¿Guardar la canción sin el piano?"
+
+#. Translators: Mac app, the file name the save panel proposes: the song's name, then this
+#: src/stickler_app/mac_texts.py:84
+#, python-brace-format
+msgid "{title} (without drums)"
+msgstr "{title} (sin batería)"
+
+#. Translators: Mac app, the file name the save panel proposes for the piano
+#: src/stickler_app/mac_texts.py:86
+#, python-brace-format
+msgid "{title} (without piano)"
+msgstr "{title} (sin piano)"
+
+#. Translators: Mac app, the title of a card in the corrections (design screen M22): what
+#. changes only how the sheet looks on the screen
+#: src/stickler_app/mac_texts.py:89
+msgid "On the Screen"
+msgstr "En pantalla"
+
+#. Translators: Mac app, the switch in the corrections: notes the model was less sure of
+#: src/stickler_app/mac_texts.py:91
+msgid "Uncertain Notes"
+msgstr "Notas inseguras"
+
+#. Translators: Mac app, under the switch "Uncertain Notes"
+#: src/stickler_app/mac_texts.py:93
+msgid "Drawn paler when Stickler is less sure of them; not in the PDF"
+msgstr "Más tenues cuando Stickler está menos seguro; no en el PDF"
+
+#. Translators: Mac app, VoiceOver, after "Sheet music of …": how many pages it has
+#: src/stickler_app/mac_texts.py:100
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
