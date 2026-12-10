@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-10 20:37+0100\n"
+"POT-Creation-Date: 2026-12-10 20:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1050,6 +1050,30 @@ msgstr ""
 msgid "Save the Piano Track?"
 msgstr ""
 
+#: src/stickler_app/without.py:78
+msgid "Saving the Song without Drums"
+msgstr ""
+
+#: src/stickler_app/without.py:78
+msgid "Saving the Song without Piano"
+msgstr ""
+
+#: src/stickler_app/without.py:81
+msgid "Preparing the Song without Piano"
+msgstr ""
+
+#: src/stickler_app/without.py:83
+msgid "Preparing the Song without Drums"
+msgstr ""
+
+#: src/stickler_app/without.py:85
+msgid "Saving the Drum Track"
+msgstr ""
+
+#: src/stickler_app/without.py:85
+msgid "Saving the Piano Track"
+msgstr ""
+
 #. Translators: a percentage; German puts a no-break space before the sign
 #: src/stickler_app/zoom.py:36
 #, python-brace-format
@@ -1488,7 +1512,7 @@ msgstr ""
 msgid "Open…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:196 src/stickler_gtk/ui/window.py:1170
+#: src/stickler_gtk/ui/window.py:196 src/stickler_gtk/ui/window.py:1167
 msgid "Writing the Drum Part"
 msgstr ""
 
@@ -1653,19 +1677,11 @@ msgid ""
 "open it."
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1158
-msgid "Saving the Drum Track"
-msgstr ""
-
-#: src/stickler_gtk/ui/window.py:1158
-msgid "Saving the Piano Track"
-msgstr ""
-
-#: src/stickler_gtk/ui/window.py:1165
+#: src/stickler_gtk/ui/window.py:1162
 msgid "Writing the Piano Part"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1167
+#: src/stickler_gtk/ui/window.py:1164
 msgid ""
 "You can go on with the drums. Stickler tells you when the piano is ready."
 msgstr ""

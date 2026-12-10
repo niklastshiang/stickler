@@ -4509,6 +4509,52 @@
         }
       }
     },
+    "Preparing the Song without Drums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Schlagzeug wird vorbereitet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando la canción sin batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du morceau sans batterie"
+          }
+        }
+      }
+    },
+    "Preparing the Song without Piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Klavier wird vorbereitet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando la canción sin piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du morceau sans piano"
+          }
+        }
+      }
+    },
     "Previous Bar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5200,6 +5246,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrement de la piste de piano"
+          }
+        }
+      }
+    },
+    "Saving the Song without Drums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Schlagzeug wird gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando la canción sin batería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement du morceau sans batterie"
+          }
+        }
+      }
+    },
+    "Saving the Song without Piano" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song ohne Klavier wird gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando la canción sin piano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement du morceau sans piano"
           }
         }
       }

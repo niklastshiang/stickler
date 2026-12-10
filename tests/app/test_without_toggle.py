@@ -77,3 +77,18 @@ def test_the_file_is_played_only_while_its_song_and_instrument_are_still_shown_a
     assert not without.arrived(ready, wanted=None)  # turned off while it was made
     assert not without.arrived(ready, wanted=(SONG, "piano"))
     assert not without.arrived(ready, wanted=(Path("/music/other.flac"), "drums"))
+
+
+@pytest.mark.parametrize(
+    ("instrument", "purpose", "title"),
+    [
+        ("drums", "track", "Saving the Drum Track"),
+        ("piano", "track", "Saving the Piano Track"),
+        ("drums", "without", "Saving the Song without Drums"),
+        ("piano", "without", "Saving the Song without Piano"),
+        ("drums", "play", "Preparing the Song without Drums"),
+        ("piano", "play", "Preparing the Song without Piano"),
+    ],
+)
+def test_the_steps_page_names_what_is_made(instrument, purpose, title):
+    assert without.steps_title(instrument, purpose) == title

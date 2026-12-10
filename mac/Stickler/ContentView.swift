@@ -169,7 +169,7 @@ struct ContentView: View {
             // the piano's download: the reader can go on with the drums, so no sheet holds them
             steps(StepsWords.pianoDownload, settingUp.steps)
         case .exporting(let exporting):
-            steps(StepsWords.exporting(model.side), exporting.steps)
+            steps(StepsWords.exporting(model.side, exporting.purpose), exporting.steps)
         case .failed(let failure):
             FailurePage(model: model, failure: failure)
         default:

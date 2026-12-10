@@ -182,8 +182,17 @@ extension ScreenshotTests {
         }
         XCTAssertEqual(StepsWords.analysing(.piano).title, "Writing the Piano Part")
         XCTAssertEqual(StepsWords.analysing(.drums).text, "Takes about 15 seconds")
-        XCTAssertEqual(StepsWords.exporting(.piano).title, "Saving the Piano Track")
-        XCTAssertEqual(StepsWords.exporting(.drums).title, "Saving the Drum Track")
+        XCTAssertEqual(StepsWords.exporting(.piano, .track).title, "Saving the Piano Track")
+        XCTAssertEqual(StepsWords.exporting(.drums, .track).title, "Saving the Drum Track")
+        XCTAssertEqual(StepsWords.exporting(.drums, nil).title, "Saving the Drum Track")
+        XCTAssertEqual(
+            StepsWords.exporting(.drums, .without).title, "Saving the Song without Drums")
+        XCTAssertEqual(
+            StepsWords.exporting(.piano, .without).title, "Saving the Song without Piano")
+        XCTAssertEqual(
+            StepsWords.exporting(.drums, .play).title, "Preparing the Song without Drums")
+        XCTAssertEqual(
+            StepsWords.exporting(.piano, .play).title, "Preparing the Song without Piano")
     }
 
     /// Between the toolbar and the controls the window's left edge has one colour: centred by the

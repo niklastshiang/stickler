@@ -20,9 +20,23 @@ struct StepsWords: Equatable {
         text: "You can go on with the drums. If this is interrupted, Stickler picks up where it "
             + "stopped the next time you switch to the piano.")
 
-    static func exporting(_ side: Instrument) -> StepsWords {
-        StepsWords(
-            title: side == .piano ? "Saving the Piano Track" : "Saving the Drum Track", text: nil)
+    /// The title follows what the export is for; a line from before release 18 has no purpose.
+    static func exporting(_ side: Instrument, _ purpose: Exporting.Purpose?) -> StepsWords {
+        let piano = side == .piano
+        switch purpose ?? .track {
+        case .track:
+            return StepsWords(
+                title: piano ? "Saving the Piano Track" : "Saving the Drum Track", text: nil)
+        case .without:
+            return StepsWords(
+                title: piano ? "Saving the Song without Piano" : "Saving the Song without Drums",
+                text: nil)
+        case .play:
+            return StepsWords(
+                title: piano
+                    ? "Preparing the Song without Piano" : "Preparing the Song without Drums",
+                text: nil)
+        }
     }
 }
 

@@ -68,3 +68,18 @@ def arrived(event: WithoutReady, *, wanted: Shown | None) -> bool:
     """Whether the file that was made is played: only while the switch is on for the song and
     the instrument it was made for."""
     return wanted is not None and wanted == (event.song, event.instrument)
+
+
+def steps_title(instrument: str, purpose: str) -> str:
+    """The steps page's title while an instrument is separated again: for its track, for the
+    song without it saved, or for the song without it to play (`session.Exporting.purpose`)."""
+    piano = instrument == "piano"
+    if purpose == "without":
+        return _("Saving the Song without Piano") if piano else _("Saving the Song without Drums")
+    if purpose == "play":
+        return (
+            _("Preparing the Song without Piano")
+            if piano
+            else _("Preparing the Song without Drums")
+        )
+    return _("Saving the Piano Track") if piano else _("Saving the Drum Track")

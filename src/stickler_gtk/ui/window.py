@@ -1153,10 +1153,7 @@ class Window(Adw.ApplicationWindow):
         elif isinstance(state, session.Exporting):
             self.heading.set_title(state.previous.title)
             self.heading.set_subtitle(state.previous.subtitle)
-            piano = state.instrument == "piano"
-            self.analysing.set_title(
-                _("Saving the Piano Track") if piano else _("Saving the Drum Track")
-            )
+            self.analysing.set_title(without.steps_title(state.instrument, state.purpose))
             self._show_steps(state.steps)
         elif isinstance(state, session.Analysing):
             self.heading.set_title(state.song.stem)
