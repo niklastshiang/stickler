@@ -11,7 +11,7 @@ import cairo
 from gi.repository import Adw, Gdk, GLib, Gtk, Rsvg
 
 from stickler import api
-from stickler_app import engraving, marker, zoom
+from stickler_app import engraving, marker, pagetiles, zoom
 
 GUTTER = 12  # pixels around the pages
 RELAYOUT_AFTER_MS = 150  # wait for resizing to pause before engraving anew
@@ -20,9 +20,9 @@ MARK_RADIUS = 6
 
 
 class PageView(Gtk.DrawingArea):
-    """One page. It is drawn once into a picture (at the screen's pixel density, inverted in
-    dark style); drawing the widget only paints that picture, scaled while a zoom gesture
-    runs, so zooming and scrolling stay smooth."""
+    """One page. It is drawn once into pictures, strips of the page (at the screen's pixel
+    density, inverted in dark style); drawing the widget only paints those, scaled while a zoom
+    gesture runs, so zooming and scrolling stay smooth."""
 
     def __init__(self, page: engraving.Page, on_click) -> None:
         super().__init__(content_width=round(page.width), content_height=round(page.height))
@@ -30,8 +30,8 @@ class PageView(Gtk.DrawingArea):
         self.scale = 1.0  # shown size / laid-out size, while a zoom waits for a new layout
         self.mark: engraving.Box | None = None
         self.handle = Rsvg.Handle.new_from_data(page.svg.encode())
-        self._picture: cairo.ImageSurface | None = None
-        self._picture_for: tuple[bool, int] | None = None  # (dark, pixel density)
+        self._tiles: dict[int, cairo.ImageSurface] = {}  # the page's strips drawn so far
+        self._picture_for: tuple[bool, int] | None = None  # (dark, pixel density) of the tiles
         self.add_css_class("card")
         self.set_draw_func(self._draw)
         click = Gtk.GestureClick()
@@ -50,37 +50,51 @@ class PageView(Gtk.DrawingArea):
         self.queue_draw()
 
     def restyle(self) -> None:
-        self._picture = None
+        self._tiles, self._picture_for = {}, None
         self.queue_draw()
 
-    def _render(self) -> cairo.ImageSurface:
+    def _tile(self, tile: pagetiles.Tile) -> cairo.ImageSurface:
+        """The picture of one horizontal strip of the page (cairo's image surfaces end at 32767
+        px, a page is longer), made when first needed and kept per style and density."""
         dark = Adw.StyleManager.get_default().get_dark()
         density = self.get_scale_factor()
-        if self._picture is not None and self._picture_for == (dark, density):
-            return self._picture
-        width, height = math.ceil(self.page.width), math.ceil(self.page.height)
-        picture = cairo.ImageSurface(cairo.FORMAT_RGB24, width * density, height * density)
+        if self._picture_for != (dark, density):
+            self._tiles, self._picture_for = {}, (dark, density)
+        if tile.index in self._tiles:
+            return self._tiles[tile.index]
+        width = math.ceil(self.page.width)
+        picture = cairo.ImageSurface(cairo.FORMAT_RGB24, width * density, tile.height * density)
         cr = cairo.Context(picture)
         cr.scale(density, density)
         cr.set_source_rgb(1, 1, 1)
         cr.paint()
+        cr.translate(0, -tile.top)
+        cr.rectangle(0, tile.top, width, tile.height)
+        cr.clip()
         viewport = Rsvg.Rectangle()
-        viewport.x, viewport.y, viewport.width, viewport.height = 0, 0, width, height
+        viewport.x, viewport.y = 0, 0
+        viewport.width, viewport.height = width, math.ceil(self.page.height)
         self.handle.render_document(cr, viewport)
         if dark:  # light notes on a dark page
             cr.set_operator(cairo.OPERATOR_DIFFERENCE)
             cr.set_source_rgb(0.88, 0.88, 0.89)
             cr.paint()
-        self._picture, self._picture_for = picture, (dark, density)
+        self._tiles[tile.index] = picture
         return picture
 
     def _draw(self, _area, cr: cairo.Context, _width: int, _height: int) -> None:
-        picture = self._render()
+        density = self.get_scale_factor()
         cr.save()
-        cr.scale(self.scale / self.get_scale_factor(), self.scale / self.get_scale_factor())
-        cr.set_source_surface(picture, 0, 0)
-        cr.get_source().set_filter(cairo.FILTER_GOOD)
-        cr.paint()
+        cr.scale(self.scale, self.scale)
+        _left, top, _right, bottom = cr.clip_extents()
+        for tile in pagetiles.needed(self.page.height, density, top, bottom):
+            cr.save()
+            cr.translate(0, tile.top)
+            cr.scale(1 / density, 1 / density)
+            cr.set_source_surface(self._tile(tile), 0, 0)
+            cr.get_source().set_filter(cairo.FILTER_GOOD)
+            cr.paint()
+            cr.restore()
         cr.restore()
         if self.mark is not None:  # over the inverted page, so blue in both styles
             cr.scale(self.scale, self.scale)

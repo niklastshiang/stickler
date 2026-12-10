@@ -277,3 +277,48 @@ def test_a_window_of_middle_width_has_icons_beside_the_switch(made):
     assert _wait(lambda: window.open_narrow.get_mapped())
     assert window.switch_wide.get_mapped() and not window.switch_narrow.get_mapped()
     assert not window.corrections_narrow
+
+
+@pytest.mark.parametrize("language", ["en", "de", "es", "fr"])
+@pytest.mark.parametrize("width", [904, 800, 700, 600])
+def test_the_playbar_with_its_toggle_fits_beside_the_open_corrections(
+    monkeypatch, made, language, width
+):
+    """Release 18 put "Without Piano" into the playback bar; with the corrections open beside
+    the sheet the window asked for 988 px where 904 were there (GTK's AdwToolbarView warning).
+    Where the window is smaller than the bar and the sidebar together, the bar takes its two
+    rows and the toggle its icon."""
+    from gi.repository import Gtk
+
+    from stickler_app import i18n
+
+    monkeypatch.setenv("LANGUAGE", language)
+    i18n.setup()
+    try:
+        window, _fake = made()
+        window.switches[0].group.set_active_name("piano")
+        assert _wait(lambda: _piano_shown(window))
+        window.set_default_size(width, 700)
+        window.present()
+        assert _wait(lambda: window.get_width() == width)
+        window.set_corrections_open(True)
+        assert _wait(lambda: window.playbar.narrow)
+        needed = window.get_content().measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+    finally:
+        monkeypatch.setenv("LANGUAGE", "en")
+        i18n.setup()
+    assert window.playbar.without_content.get_label() == ""
+    # 340 px of corrections and the two-row bar fit from the width where the sidebar fits at all
+    assert needed <= max(width, 700), (needed, width)
+
+
+def test_a_roomy_window_keeps_the_playbar_in_one_row_with_the_toggle_named(made):
+    window, _fake = made()
+    window.switches[0].group.set_active_name("piano")
+    assert _wait(lambda: _piano_shown(window))
+    window.set_default_size(1200, 700)
+    window.present()
+    assert _wait(lambda: window.get_width() == 1200)
+    window.set_corrections_open(True)
+    assert not window.playbar.narrow
+    assert window.playbar.without_content.get_label() == "Without Piano"

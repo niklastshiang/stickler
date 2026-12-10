@@ -50,6 +50,9 @@ NARROW = "max-width: 560sp"
 # below this the header keeps icon buttons only: with the switch "Drums | Piano" beside them, the
 # labelled ones need up to 720 (German)
 ICONS = "max-width: 760sp"
+# below this, with the corrections beside the sheet (340 px), the playback bar in one row (up to
+# 650 px in German) no longer fits: it takes its two rows and the switch its icon (release 18)
+TIGHT = "max-width: 1000sp"
 
 
 def _open_button(label: str) -> Gtk.Button:
@@ -167,6 +170,7 @@ class Window(Adw.ApplicationWindow):
         self.switch_narrow = Adw.Bin(child=in_bar, visible=False)
         header.pack_start(self.switch_wide)
         # only one breakpoint applies at a time, the last one added that fits
+        tight = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(TIGHT))  # sets nothing itself
         icons = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(ICONS))
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(NARROW))
         for wide_one, narrow_one, breakpoints in (
@@ -179,12 +183,11 @@ class Window(Adw.ApplicationWindow):
                 breakpoint_.add_setter(narrow_one, "visible", True)
         narrow.connect("apply", lambda _b: self._set_narrow(True))
         narrow.connect("unapply", lambda _b: self._set_narrow(False))
+        self.add_breakpoint(tight)
         self.add_breakpoint(icons)
         self.add_breakpoint(narrow)
-        self.connect(
-            "notify::current-breakpoint",
-            lambda *_a: self.playbar.set_compact(self.get_current_breakpoint() is not None),
-        )
+        self._tight, self._icons = tight, icons
+        self.connect("notify::current-breakpoint", lambda *_a: self._fit_playbar())
 
         self.steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         cancel_button = Gtk.Button(
@@ -281,6 +284,7 @@ class Window(Adw.ApplicationWindow):
         )
         for widget, prop in ((self.split, "show-sidebar"), (self.bottom_sheet, "open")):
             widget.connect(f"notify::{prop}", lambda *_a: self._sync_corrections_button())
+        self.split.connect("notify::show-sidebar", lambda *_a: self._fit_playbar())
         self.pages.add_named(self.split, "result")
         self.pages.add_named(self.error, "error")
         self.consent = Adw.Bin()  # filled with the missing models (design screen 1)
@@ -488,8 +492,17 @@ class Window(Adw.ApplicationWindow):
         if isinstance(self.state, session.Result):
             self.sheet.mark_time(self.state.notation.bars, seconds)
 
+    def _fit_playbar(self, narrow: bool | None = None) -> None:
+        """The playback bar's layout for the window's width and the corrections beside the
+        sheet: the icon where the header has icons, two rows in a narrow window and where the
+        open corrections leave too little room."""
+        current = self.get_current_breakpoint()
+        self.playbar.set_compact(current is not None and current is not self._tight)
+        beside = current is not None and self.split.get_show_sidebar()
+        self.playbar.set_narrow((self.corrections_narrow if narrow is None else narrow) or beside)
+
     def _set_narrow(self, narrow: bool) -> None:
-        self.playbar.set_narrow(narrow)
+        self._fit_playbar(narrow)
         if narrow == self.corrections_narrow:
             return
         was_open = self.corrections_open()
@@ -499,6 +512,7 @@ class Window(Adw.ApplicationWindow):
         viewport.set_child(None)
         (self.sidebar_scroller if narrow else self.sheet_scroller).set_child(None)
         self.corrections_narrow = narrow
+        self._fit_playbar()  # the sidebar's notifications above saw the old state
         (self.sheet_scroller if narrow else self.sidebar_scroller).set_child(self.panel)
         self.set_corrections_open(was_open)
 

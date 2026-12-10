@@ -971,7 +971,7 @@ def test_a_narrow_window_shows_the_corrections_in_a_bottom_sheet(monkeypatch, tm
     try:
         window.activate_action("win.corrections", None)  # open in the wide window
         window.set_default_size(400, 700)
-        assert _wait(lambda: window.playbar.narrow)
+        assert _wait(lambda: window.corrections_narrow)
         assert window.bottom_sheet.get_open() and not window.split.get_show_sidebar()
         assert window.panel.get_parent().get_parent() is window.sheet_scroller
         window.activate_action("win.corrections", None)
@@ -979,7 +979,7 @@ def test_a_narrow_window_shows_the_corrections_in_a_bottom_sheet(monkeypatch, tm
         window.corrections_button.set_active(True)
         assert window.bottom_sheet.get_open()
         window.set_default_size(1000, 700)
-        assert _wait(lambda: not window.playbar.narrow)
+        assert _wait(lambda: not window.corrections_narrow)
         assert window.split.get_show_sidebar() and not window.bottom_sheet.get_open()
         assert window.panel.get_parent().get_parent() is window.sidebar_scroller
     finally:
@@ -1452,3 +1452,43 @@ def test_the_export_menu_and_the_corrections_have_the_new_entries(monkeypatch, t
         assert not panel.uncertain.get_visible()
     finally:
         window.close()
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_a_page_taller_than_cairos_surface_limit_draws_in_tiles(monkeypatch, dark):
+    """A song's page is one long page (a narrow window, the piano's two staves, a pixel density
+    of 2 made one over 32767 device pixels, which cairo's image surfaces cannot be): drawn in
+    strips, only those a clip touches, so no error and no page-sized picture."""
+    import cairo
+    from gi.repository import Adw
+
+    from stickler_app import engraving, pagetiles
+    from stickler_gtk.ui.sheet import PageView
+
+    height = 40000  # twice that is over 32767
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="{height}" '
+        f'viewBox="0 0 300 {height}"><rect x="10" y="39990" width="50" height="5" fill="black"/>'
+        '<rect x="10" y="5" width="50" height="5" fill="black"/></svg>'
+    )
+    page = engraving.Page(svg, 300, height, 1, {})
+    monkeypatch.setattr(Adw.StyleManager.get_default().__class__, "get_dark", lambda _s: dark)
+    view = PageView(page, lambda *_a: None)
+    monkeypatch.setattr(view, "get_scale_factor", lambda: 2)
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 300, 200)
+    cr = cairo.Context(surface)
+    cr.rectangle(0, 0, 300, 200)
+    cr.clip()  # the top of the page is what shows
+    view._draw(view, cr, 300, height)
+    assert set(view._tiles) == {0}  # only the strip the clip touches was made
+    assert all(t.get_height() <= pagetiles.TILE for t in view._tiles.values())
+    ink = surface.get_data()[(7 * 300 + 30) * 4 + 1]  # the rect at y 5..10
+    assert (ink > 128) if dark else (ink < 128)
+    cr = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 300, 100))
+    cr.translate(0, -39950)
+    cr.rectangle(0, 39950, 300, 100)
+    cr.clip()
+    view._draw(view, cr, 300, height)  # the bottom of the same page, no error either
+    assert max(view._tiles) > 0
+    view.restyle()
+    assert view._tiles == {}
