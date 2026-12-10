@@ -7213,7 +7213,10 @@ canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19�
 13. *"Uncertain Notes"* is a switch in the corrections, under "Easier to Read" (GTK, Windows;
     on the Mac a card "On the Screen" of its own), "Paler on the screen, not in the PDF". It is
     one setting for every song, like "Notation", on at first; "Back to Detected" leaves it
-    (owner, 2026-12-10, as recommended). The piano's corrections do not show it.
+    (owner, 2026-12-10, as recommended). The piano's corrections do not show it. It is greyed
+   out on a song with no certainties (analysed before release 18, item 7), as the Mac and
+   Windows apps were built; GTK follows (aligned 2026-12-10, the owner: "Fehler beheben"). The
+   caption is the same in the three apps.
 
 **Scope.**
 1. The trial of assumption 1 and the measurement of assumption 3, each with its result in
