@@ -7251,8 +7251,14 @@ of "about 8 minutes" and a spinning ring.
 **What the code says today (read 2026-12-10).** The steps page has a real bar only for downloads
 (bytes are known). Demucs runs with `progress=False` (`adapters/separators/demucs/run.py`);
 `demucs.api.Separator` splits the song into segments and can report each one through a callback,
-so the share done is known inside the adapter. The piano's BS-RoFormer (`roformer_piano`) works
-in chunks too; whether its library reports them is not checked yet.
+so the share done is known inside the adapter. The piano's BS-RoFormer (`roformer_piano`, checked
+2026-12-10 in audio-separator 0.48.0): `MDXCSeparator.demix` walks the chunks in
+`for start_idx in tqdm(chunk_starts)` and offers no callback; the adapter can count them by
+replacing the module's `tqdm` (`audio_separator.separator.architectures.mdxc_separator.tqdm`)
+with a counting one before it separates. That rests on a name inside the library: the pinned
+version keeps it, and a test on the adapter catches a change on an update. No channel exists yet
+from an adapter's process to the runner for a step's share (`api.Step` has only started and
+done); the download's bar comes from the setup, not from a running adapter.
 
 **Recommendation.** The real share from the model: the adapter reports the segments done, the
 runner passes it on as a step's progress, and the three apps draw the bar they already have for
