@@ -42,27 +42,25 @@
 
 ## `> WHAT IS THIS`
 
-**Stickler** turns a song into sheet music for the drums and the piano: give it an MP3, FLAC, Opus, M4A or any other audio
-file, get the notes as MusicXML or PDF, and only correct them in MuseScore. Everything runs locally, with open-source models.
+**Stickler** turns a song into sheet music: its drums, and its piano on two staves. Give it an
+MP3, FLAC, Opus, M4A or any other audio file and you get the notes as MusicXML or PDF. Everything
+runs locally, with open-source models from actively maintained projects.
 
-On real rock, metal and pop recordings about three in four hits match third-party
-transcriptions, and judged by ear about 87 % are right (see [`> RESULTS`](#-results)): the notes
-are a good first draft to finish in MuseScore, not a finished score. The piano, new in the app,
-gets about nine in ten notes right on synthesized band songs with an acoustic piano; real
-recordings are harder.
+Take the notes as a first draft to finish in MuseScore. On real rock, metal and pop recordings
+about three in four hits match third-party transcriptions, and judged by ear about 87 % are right
+(see [`> RESULTS`](#-results)). The piano gets about nine in ten notes right on synthesized band
+songs with an acoustic piano; real recordings are harder.
 
-It started as a test bench, because one question cannot be settled by reading papers: which
-combination of drum separation and transcription model produces the best notes? Every model
-lives in its own adapter with its own Python environment and competes against the same
-references (kick, snare, toms, hi-hat and cymbals, every hit accurate to ±50 ms), on benchmark
-data and, above all, on real music. The results are below, in [`> RESULTS`](#-results).
-
-The desktop app writes the drums of a song as sheet music, and its piano on two staves, for
-musicians who never open a terminal: drop a song in, play along with the detected notes, export a PDF. It comes for Linux as a Flatpak,
-an AppImage, a `.deb` for Ubuntu and an `.rpm` for Fedora, and as a native app for the Mac, see
+The desktop app is for musicians who never open a terminal: drop a song in, play along with the
+detected notes, export a PDF. It comes for Linux as a Flatpak, an AppImage, a `.deb` for Ubuntu
+and an `.rpm` for Fedora, and as a native app for the Mac and for Windows 11, see
 [`> INSTALL THE APP`](#-install-the-app).
 
-Stickler only uses open-source models from actively maintained projects.
+I started Stickler as a test bench for a question that reading papers did not settle: which
+combination of drum separation and transcription model produces the best notes? Every model
+lives in its own adapter with its own Python environment and is scored against the same
+references (kick, snare, toms, hi-hat and cymbals, every hit accurate to ±50 ms), on benchmark
+data and on real music, which counts more. The results are in [`> RESULTS`](#-results).
 
 ---
 
@@ -240,11 +238,12 @@ CPU (AMD Ryzen AI 5 340).
 | **Fast** (default) | ADTOF on the original mix | 0.770 | 0.718 | **0.810** | ~15 s |
 | **Quality** | MuScriptor medium on the Demucs stem for kick, snare and toms, ADTOF on the mix for hi-hat and cymbals | **0.776** | **0.785** | 0.783 | ~14 min |
 
-¹ 25 commercial rock, metal and pop recordings, references from musescore.com transcriptions.
-Corrected for errors in these references (release 3, 100 spots judged blind by ear): Fast 0.867,
+¹ 25 commercial rock, metal and pop recordings of mine, references from musescore.com
+transcriptions. Corrected for errors in these references (release 3: I judged 100 spots blind by
+ear): Fast 0.867,
 Quality 0.842.
 ² Drummer 3, the part no model was trained on. Some models may have seen MDB Drums or the other
-ENST-Drums parts during training, so the own songs are the fairest test.
+ENST-Drums parts during training, so my own songs are the fairest test.
 
 - **ADTOF is the strongest single model**, and on real recordings it works best on the original
   mix. **Quality** is only slightly better against the references (better on 16, worse on 2 of
@@ -254,13 +253,13 @@ ENST-Drums parts during training, so the own songs are the fairest test.
   20 synthesized band songs with an acoustic piano (Slakh2100, pitch right and start within
   50 ms); without the separation it is 0.59. The lowest and the highest notes are missed most.
   More: [the piano's benchmark](docs/piano/benchmark.md).
-- **The references are the weak spot:** about half of the disagreements judged by ear were errors
-  of the transcriptions. Fast gets about 87 % of the hits right on real music, not 77 %.
+- **About half of the disagreements I judged by ear were errors of the reference transcriptions**,
+  so Fast gets about 87 % of the hits right on real music, not 77 %.
 <details>
 <summary><b>More findings</b>: newer models, snapping, fusion, GPUs</summary>
 
 - **Newer models did not beat the modes** (release 7): MuScriptor large 0.704, DrumSep with onset
-  detection 0.589 on the own songs; Separate-and-Detect stayed far behind on MDB. MuScriptor
+  detection 0.589 on my own songs; Separate-and-Detect stayed far behind on MDB. MuScriptor
   large is the strongest single model on MDB but weaker than ADTOF at hi-hat and cymbals on real
   songs.
 - **Snapping to the beat grid** for the sheet music costs almost nothing.
@@ -295,11 +294,9 @@ On the laptop's Radeon 840M every model was slower on the GPU than on the CPU
 - **One adapter per model.** Each model gets a folder with its own `pyproject.toml` and its own
   `uv` environment. The harness calls it as a subprocess and never imports model code. A new
   candidate only needs a folder and a config entry.
-- **Everything is cached.** The key made from the input's content and the adapter's code
-  determines whether a result is reused, on any device. An interrupted run resumes where it
-  stopped.
-- **Failures don't block anything.** An adapter that crashes or hits its time limit is logged. All
-  others keep computing.
+- **Results are cached** under a key made from the input's content and the adapter's code, so a
+  result is reused on any device and an interrupted run resumes where it stopped.
+- **An adapter that crashes or hits its time limit** is logged, and the others keep computing.
 
 ---
 
@@ -319,8 +316,8 @@ On the laptop's Radeon 840M every model was slower on the GPU than on the CPU
 | Transcription (piano) | `transkun` | [Transkun V2](https://github.com/Yujia-Yan/Transkun) (Yan and Duan, 2024) | MIT / weights not stated |
 | Beats | `beat_this` | [Beat This!](https://github.com/CPJKU/beat_this) (CPJKU, 2024) | MIT |
 
-Every model decision that was not obvious is recorded as an ADR in [`docs/adr/`](docs/adr/).
-Source, version and own measurements are in the README of the respective adapter.
+I record every model decision that was not obvious as an ADR in [`docs/adr/`](docs/adr/).
+Source, version and my own measurements are in each adapter's README.
 
 ---
 
@@ -466,8 +463,8 @@ Source, version and own measurements are in the README of the respective adapter
 ### Prerequisites
 
 Stickler needs **`uv`** for the Python environments and **`ffmpeg`** to decode audio. Everything
-else, including Python (3.14 for ADTOF, Beat This! and Demucs, which the app uses; 3.12 for the
-four benchmark-only models) and PyTorch, `uv` fetches for each adapter itself.
+else, including Python (3.14 for ADTOF, Beat This!, Demucs and Transkun; 3.12 for the piano's
+separator and the benchmark-only models) and PyTorch, `uv` fetches for each adapter itself.
 
 **Fedora, Bluefin and related**
 
@@ -526,25 +523,24 @@ uv run stickler report   # results/report.html
   <img src="docs/badges/origin-tokens.svg" alt="tokens used" />
 </p>
 
-The code of this project comes from an AI: Claude (Anthropic) programmed, tested and documented
-it in Claude Code.
+Claude (Anthropic) wrote, tested and documented all of the code, in Claude Code.
 
-The project owner provides the goals, the selection of candidates and the songs, makes the
-decisions and checks the results by ear.
+I set the goals, choose the candidates and the songs, make the decisions and check the results
+by ear.
 
 <details>
-<summary><b>How the code is kept honest</b>: four rules the repository enforces</summary>
+<summary><b>The rules for the code</b>: four, and the repository enforces them</summary>
 
 To keep the code from quietly getting worse, the repository enforces four rules:
 
 - **Specification first, then code.** What gets built is set out in [`SPEC.md`](SPEC.md), the plan
-  in [`tasks/`](tasks/). Decisions made are recorded in [`docs/adr/`](docs/adr/).
+  in [`tasks/`](tasks/). My decisions are recorded in [`docs/adr/`](docs/adr/).
 - **Tests first** and a minimum coverage of 85%.
 - **A floor guard checks every diff.** It triggers when checks are silenced, tests are skipped or
   limits are lowered. Such a commit is blocked, see [`CONSTRAINTS.md`](CONSTRAINTS.md).
-- **Measure, don't assert.** Every model choice is justified by measurements, even when the
-  result is inconvenient: after the correction for reference errors Fast beat Quality, and
-  tuning that helped on MDB was dropped because it hurt real music.
+- **Model choices follow the measurements**, also when the result is inconvenient: after the
+  correction for reference errors Fast beat Quality, and tuning that helped on MDB was dropped
+  because it hurt real music.
 
 </details>
 
@@ -576,17 +572,17 @@ conversation so far, read again with every response.
 <details>
 <summary><b>Own songs</b>: why real recordings count, and how they are aligned and checked</summary>
 
-Benchmark data is clean, real music is not. That is why Stickler also compares against your own
-songs: sheet music as MIDI from musescore.com, and a recording from your own collection.
+Real music is messier than benchmark data, so Stickler also scores the models on my own songs:
+sheet music as MIDI from musescore.com and a recording from my own collection.
 
-The problem is that notes and recording don't line up. Intros are missing, tempos drift, and
-transcribers leave passages out. `stickler align` therefore lays the notes onto the recording,
-hit by hit. It is based on the beats from Beat This! and the rhythm patterns in the Demucs stem,
-linked via DTW. Passages without a counterpart are excluded.
+Such notes and the recording don't line up: intros are missing, tempos drift, and transcribers
+leave passages out. So `stickler align` lays the notes onto the recording, hit by hit, using the
+beats from Beat This! and the rhythm patterns in the Demucs stem, linked via DTW. Passages
+without a counterpart are excluded.
 
-**Only good references make it into the scoring.** Checking is done without a transcription
-model, so the models are not their own examiners. The thresholds are calibrated on MDB, whose
-references are demonstrably correct:
+A song enters the scoring only if its reference passes four checks. They use no transcription
+model, so no model grades itself, and their thresholds are calibrated on MDB, whose references
+are demonstrably correct:
 
 | Criterion | Threshold |
 |---|---|
@@ -597,8 +593,8 @@ references are demonstrably correct:
 
 Passages that only exist in the sheet music, such as extra repeats, are dropped from the
 reference. They are reported, but they are no reason to reject a song.
-If the automatic checks are fooled, for example by a bass bleeding into the drum stem, a
-song can be approved by ear after listening to its `click.wav`.
+If the automatic checks are fooled, for example by a bass bleeding into the drum stem, I can
+approve a song by ear after listening to its `click.wav`.
 
 To check by ear, `stickler align` writes a `click.wav` per song: the recording on the left, clicks
 on the note hits on the right.
@@ -646,18 +642,18 @@ scripts/check.sh task
 ```
 stickler/
 ├── src/stickler/        # Harness: api, cli, runner, align, onsets, evaluate, datasets/
-├── src/stickler_app/    # the app logic shared by both apps (no GTK, tested)
+├── src/stickler_app/    # the app logic shared by the three apps (no GTK, tested)
 ├── src/stickler_gtk/    # the GTK app: ui/ (widgets)
 ├── adapters/            # one folder per model, each with its own uv environment
 │   ├── _common/         # shared helpers: device selection, meta.json, drum MIDI
-│   ├── separators/      # demucs, roformer
-│   ├── transcribers/    # adtof, adt_str, muscriptor_s/_m/_l, drumsep_onset, sad
+│   ├── separators/      # demucs, roformer, roformer_piano
+│   ├── transcribers/    # adtof, adt_str, muscriptor_s/_m/_l, drumsep_onset, sad, transkun
 │   └── beats/           # beat_this
-├── config/              # benchmark, own and enst configs
+├── config/              # benchmark, own, enst and piano configs
 ├── mac/                 # the macOS app (release 8): SticklerCore, the SwiftUI app
 ├── win/                 # the Windows app (release 11): SticklerCore, SticklerAudio, the WinUI app, the installer
 ├── po/                  # translations (German, Spanish, French), po/LINGUAS lists them
-├── packaging/           # Flatpak manifest, AppStream MetaInfo, desktop file, icons, font
+├── packaging/           # Flatpak manifest, FlatPark package, .deb and .rpm (nfpm), MetaInfo, desktop file, icons, font
 ├── references/own/      # own songs: title, recording, manual exclusions
 ├── tests/               # pytest; smoke tests with real models under -m adapters
 ├── scripts/             # check.sh, floor_guard.py, gtk.sh (run the app), appimage.sh, i18n.sh, …
@@ -686,7 +682,7 @@ are not in the repository and come with their own licenses, see
 package that bundles them must respect them too.
 
 **Data:** MDB Drums is under CC BY-NC-SA 4.0, ENST-Drums under CC BY-NC-ND 4.0 (research only),
-Slakh2100 under CC BY 4.0, RWC Popular under CC BY-NC 4.0 (`stickler fetch` downloads them). Sheet music and recordings of your own songs belong to their authors and are
+Slakh2100 under CC BY 4.0, RWC Popular under CC BY-NC 4.0 (`stickler fetch` downloads them). Sheet music and recordings of my own songs belong to their authors and are
 therefore not in the repository.
 
 ---
