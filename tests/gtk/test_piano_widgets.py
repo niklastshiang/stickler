@@ -256,6 +256,7 @@ def test_the_header_fits_with_the_switch_in_every_language(monkeypatch, made, la
         ):
             wide_one.set_visible(False)
             narrow_one.set_visible(True)
+        window.playbar.set_compact(True)  # as the breakpoint does where the header turns to icons
         widths.append(needed(window))
         window.switch_wide.set_visible(False)
         window.switch_narrow.set_visible(True)

@@ -29,6 +29,7 @@ from stickler_app import (
     setup,
     uninstall,
     updates,
+    without,
     zoom,
 )
 from stickler_app.i18n import _
@@ -108,6 +109,12 @@ class Window(Adw.ApplicationWindow):
         self.track_buttons: list[tuple[str, Gtk.Button]] = []  # (instrument, its menu row)
         self.note_size = settings.load(settings.store_path()).zoom
         self.playbar = PlayBar(on_position=self.show_position)
+        # the song without its instrument (release 18): the song and instrument the switch was
+        # turned on for, and whether the file is still being made
+        self._without_for: without.Shown | None = None
+        self._without_pending = False
+        self._without_quiet = False  # set while the switch is set by the code, not the reader
+        self.playbar.without.connect("toggled", self._without_toggled)
         self.zoom_label = Gtk.Label(label=zoom.percent(self.note_size))
         self.heading = Adw.WindowTitle(title=APP_NAME)
         header = Adw.HeaderBar(title_widget=self.heading)
@@ -173,6 +180,10 @@ class Window(Adw.ApplicationWindow):
         narrow.connect("unapply", lambda _b: self._set_narrow(False))
         self.add_breakpoint(icons)
         self.add_breakpoint(narrow)
+        self.connect(
+            "notify::current-breakpoint",
+            lambda *_a: self.playbar.set_compact(self.get_current_breakpoint() is not None),
+        )
 
         self.steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         cancel_button = Gtk.Button(
@@ -238,9 +249,12 @@ class Window(Adw.ApplicationWindow):
         result_page.append(self.sheet_or_empty)
         result_page.append(self.song_bar)
         self.panel = corrections_ui.CorrectionsPanel(
-            on_change=self.change_corrections, on_style=self.change_notation_style
+            on_change=self.change_corrections,
+            on_style=self.change_notation_style,
+            on_uncertain=self.change_uncertain_notes,
         )
         self.panel.show_style(settings.load(settings.store_path()).notation_style)
+        self.panel.show_uncertain(settings.load(settings.store_path()).uncertain_notes)
         # One set of controls: in the sidebar, or in a narrow window in a bottom sheet
         # (design screens 7 and 11); the header toggle and F9 open whichever is in use.
         self.sidebar_scroller = Gtk.ScrolledWindow(
@@ -300,6 +314,7 @@ class Window(Adw.ApplicationWindow):
             ("open-with", self.open_with),
             ("export-drums", self.export_drums),
             ("export-piano", self.export_piano),
+            ("export-without", self.export_without),
             ("close", self.close_song_or_window),
             ("close-song", self.controller.close),
             ("play", self.playbar.toggle),
@@ -364,7 +379,9 @@ class Window(Adw.ApplicationWindow):
                 _("To edit in MuseScore or another notation program"),
             ),
             ("win.export-drums", _("Drum Track…"), _("As FLAC or WAV")),
+            ("win.export-without", *without.export_entry("drums")),
             ("win.export-piano", _("Piano Track…"), _("As FLAC or WAV")),
+            ("win.export-without", *without.export_entry("piano")),
             ("win.open-with", _("Open With…"), _("The MusicXML in another program")),
         ):
             text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -372,8 +389,14 @@ class Window(Adw.ApplicationWindow):
             text.append(Gtk.Label(label=detail, xalign=0, css_classes=["caption", "dim-label"]))
             button = Gtk.Button(child=text, action_name=action, css_classes=["flat"])
             box.append(button)
+            # the entries of the shown side only (design board 22: the song without the
+            # instrument right under its track)
             if action in ("win.export-drums", "win.export-piano"):
-                self.track_buttons.append((action.removeprefix("win.export-"), button))
+                side = action.removeprefix("win.export-")
+                self.track_buttons.append((side, button))
+            elif action == "win.export-without":
+                side = "piano" if title == without.export_entry("piano")[0] else "drums"
+                self.track_buttons.append((side, button))
         popover = Gtk.Popover(child=box)
         for button in _children(box):
             button.connect("clicked", lambda _b: popover.popdown())
@@ -423,7 +446,8 @@ class Window(Adw.ApplicationWindow):
         self.controller.retry()
 
     def cancel(self) -> None:
-        self.controller.cancel()
+        if self.controller.cancel() and self._without_pending:
+            self._without_off()
 
     def close_song_or_window(self) -> None:
         """Ctrl+W: closes the song back to the empty window; on the empty window (or a
@@ -504,6 +528,80 @@ class Window(Adw.ApplicationWindow):
         if not self.controller.set_notation_style(style):
             self.panel.show_style(settings.load(settings.store_path()).notation_style)
 
+    def change_uncertain_notes(self, on: bool) -> None:
+        """The row "Uncertain Notes": for every song; the sheet is drawn again, nothing is
+        written anew. Unsaved, the row goes back to the stored value (the controller says
+        why)."""
+        if not self.controller.set_uncertain_notes(on):
+            self.panel.show_uncertain(settings.load(settings.store_path()).uncertain_notes)
+            return
+        result = self.state
+        if isinstance(result, session.Result) and result.notation.marked is not None:
+            self._show_sheet(result)
+
+    def _show_sheet(self, result: session.Result) -> None:
+        on = settings.load(settings.store_path()).uncertain_notes
+        xml = engraving.screen_musicxml(result.notation, on)
+        self.sheet.show_musicxml(xml, uncertain=on)
+
+    # the song without its instrument (release 18)
+
+    def _without_toggled(self, button: Gtk.ToggleButton) -> None:
+        if self._without_quiet:
+            return
+        result = self.state
+        if not button.get_active():
+            self._without_off()
+            return
+        cost = self.controller.without_cost()
+        if not isinstance(result, session.Result) or cost is None:
+            self._without_off()
+            return
+        asked = without.question(result.instrument, cost)
+        if asked is None:
+            self._start_without(result)
+            return
+        alert = Adw.AlertDialog(heading=asked.heading, body=asked.body)
+        alert.add_response("cancel", _("Cancel"))
+        alert.add_response("separate", asked.accept)
+        alert.set_response_appearance("separate", Adw.ResponseAppearance.SUGGESTED)
+        alert.set_default_response("separate")
+        alert.set_close_response("cancel")
+
+        def answered(_alert, answer: str) -> None:
+            if answer == "separate":
+                self._start_without(result)
+            else:
+                self._without_off()
+
+        alert.connect("response", answered)
+        alert.present(self)
+
+    def _start_without(self, result: session.Result) -> None:
+        """The switch is on from the start of the separation; the file is played when it
+        arrives. Refused (the piano is being written), it goes off again."""
+        self._without_for = (result.song, result.instrument)
+        self._without_pending = True
+        if not self.controller.play_without():
+            self._without_off()
+
+    def _without_off(self) -> None:
+        """The song itself again; the switch off."""
+        self._without_for = None
+        self._without_pending = False
+        self.playbar.set_source(None)
+        if self.playbar.without.get_active():
+            self._without_quiet = True
+            try:
+                self.playbar.without.set_active(False)
+            finally:
+                self._without_quiet = False
+
+    def _without_arrived(self, event: controller.WithoutReady) -> None:
+        self._without_pending = False
+        if without.arrived(event, wanted=self._without_for):
+            self.playbar.set_source(event.path)
+
     def step_bars(self, by: int) -> None:
         """Left and Right: one song bar back or on."""
         if isinstance(self.state, session.Result):
@@ -576,6 +674,23 @@ class Window(Adw.ApplicationWindow):
         else:
             choose()
 
+    def export_without(self) -> None:
+        """The song without the shown instrument: its track's question when a separation is
+        needed, then the file chooser (FLAC or WAV by the name's ending)."""
+        result = self.state
+        cost = self.controller.without_cost(saving=True)
+        if not isinstance(result, session.Result) or cost is None:
+            return
+
+        def choose() -> None:
+            name = exports.song_without_name(result.song, result.instrument)
+            self._save_dialog(name, self.controller.export_song_without)
+
+        if cost.minutes:
+            self._ask_for_track(without.export_heading(result.instrument), cost.text, choose)
+        else:
+            choose()
+
     def _ask_for_track(self, heading: str, cost: str, choose) -> None:
         alert = Adw.AlertDialog(heading=heading, body=cost)
         alert.add_response("cancel", _("Cancel"))
@@ -614,6 +729,8 @@ class Window(Adw.ApplicationWindow):
         while a click changed things here) draws the newest state and list, not its own."""
         if isinstance(event, controller.Changed):
             self.show(self.controller.state)
+        elif isinstance(event, controller.WithoutReady):
+            self._without_arrived(event)
         elif isinstance(event, controller.RecentChanged):
             self._show_recent()
         elif event.opens is not None:
@@ -624,6 +741,8 @@ class Window(Adw.ApplicationWindow):
             self.toasts.add_toast(toast)
             self._side_toast = toast
         else:
+            if self._without_pending:  # the song without it could not be made
+                self._without_off()
             self.toast(event.text)
 
     def _show_recent(self) -> None:
@@ -957,6 +1076,7 @@ class Window(Adw.ApplicationWindow):
             state, installed=paths.packaged() is not None, removing=self._removing
         )
         self.actions["retry"].set_enabled(can.retry)
+        side = session.instrument(state)
         is_result = can.export  # a result: its exports, playback, bars and corrections
         piano_page = can.show_instrument and not is_result  # its consent, steps or failure
         same_song = can.show_instrument or isinstance(state, session.Exporting)
@@ -964,8 +1084,15 @@ class Window(Adw.ApplicationWindow):
             self._side_toast.dismiss()  # its "Show" would write the next song's piano
             self._side_toast = None
         self.actions["export"].set_enabled(is_result)
-        for name in ("export-drums", "export-piano"):
+        for name in ("export-drums", "export-piano", "export-without"):
             self.actions[name].set_enabled(can.export_track)
+        self.playbar.allowed = can.export_track
+        self.playbar.sync_without()
+        if self._without_for is not None and (
+            isinstance(state, session.Failed)
+            or not without.stays_on(self._without_for, (getattr(state, "song", None), side))
+        ):
+            self._without_off()  # another song or instrument, or the separation failed
         for name in ("play", "to-start"):
             self.actions[name].set_enabled(is_result or piano_page)
         self.instrument.set_enabled(can.show_instrument)
@@ -1055,8 +1182,9 @@ class Window(Adw.ApplicationWindow):
                     self.sheet_or_empty.set_visible_child_name("empty")
                 else:
                     self.sheet_or_empty.set_visible_child_name("sheet")
-                    self.sheet.show_musicxml(state.notation.musicxml.read_text(encoding="utf-8"))
+                    self._show_sheet(state)
                 if not corrected:
+                    self._without_off()
                     self.playbar.set_song(
                         state.song,
                         paths.hits_path(state.song, instrument=state.instrument),

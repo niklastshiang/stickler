@@ -46,6 +46,13 @@ def piano_track_name(song: Path) -> str:
     return f"{_sheet_name(song, 'piano')}.flac"
 
 
+def song_without_name(song: Path, instrument: str) -> str:
+    """The song without its drums or piano, as the save dialog proposes it."""
+    if instrument == "piano":
+        return _("{title} (without piano)").format(title=_file_name(song)) + ".flac"
+    return _("{title} (without drums)").format(title=_file_name(song)) + ".flac"
+
+
 @dataclass(frozen=True)
 class Cost:
     minutes: int

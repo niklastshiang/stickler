@@ -104,6 +104,7 @@ class Sheet(Gtk.ScrolledWindow):
         # so the window can shrink and the pages are laid out anew for it (NEVER kept it wide)
         super().__init__(hscrollbar_policy=Gtk.PolicyType.EXTERNAL, vexpand=True, hexpand=True)
         self.musicxml: str | None = None
+        self.uncertain = True  # the notes the model was not sure of are drawn paler
         self.zoom = zoom_level
         self.laid_out = zoom_level  # the zoom the current pages were engraved at
         self.on_zoom = on_zoom  # told every new zoom (the window remembers it)
@@ -134,8 +135,9 @@ class Sheet(Gtk.ScrolledWindow):
 
     # what the window asks
 
-    def show_musicxml(self, musicxml: str) -> None:
-        self.musicxml = musicxml
+    def show_musicxml(self, musicxml: str, *, uncertain: bool = True) -> None:
+        """`musicxml` is the screen's (`engraving.screen_musicxml`); `uncertain` as the setting."""
+        self.musicxml, self.uncertain = musicxml, uncertain
         self.relayout()
 
     def set_zoom(self, value: float) -> None:
@@ -172,7 +174,9 @@ class Sheet(Gtk.ScrolledWindow):
         width = self.get_width() - 2 * GUTTER
         if self.musicxml is None or width <= 0:
             return
-        self.pages = engraving.engrave(self.musicxml, width=width, zoom=self.zoom)
+        self.pages = engraving.engrave(
+            self.musicxml, width=width, zoom=self.zoom, uncertain=self.uncertain
+        )
         self.laid_out = self.zoom
         for view in self.views:
             self.column.remove(view)

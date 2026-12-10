@@ -11,7 +11,7 @@ from pathlib import Path
 from gi.repository import Adw, GLib, Gtk
 
 from stickler import api
-from stickler_app import playback, settings
+from stickler_app import playback, settings, without
 from stickler_app.i18n import _
 from stickler_gtk.ui.player import Player
 
@@ -31,6 +31,8 @@ class PlayBar(Gtk.Box):
         self.on_error: Callable[[str], None] | None = None
         self.song: Path | None = None
         self.clicks: Path | None = None
+        self.source: Path | None = None  # the song without its instrument, while that is heard
+        self.allowed = True  # the song without the instrument can be made now
         self.bars: list[api.BarTime] = []
         self.loaded = False
         self.at_end = False
@@ -57,6 +59,15 @@ class PlayBar(Gtk.Box):
         self.chosen = "both"  # what the reader wants to hear, also while there are no notes
         self.notes = True
         self.hear.connect("notify::active-name", lambda *_a: self._hear_changed())
+        # design board 20: right of "Song · Hits · Both", the accent when on; its label follows
+        # the instrument shown. The window decides what turning it on does.
+        self.instrument = "drums"
+        self.narrow = None
+        self.compact = False
+        self.without = Gtk.ToggleButton(valign=Gtk.Align.CENTER)
+        self.without_content = Adw.ButtonContent(icon_name="audio-volume-muted-symbolic")
+        self.without.set_child(self.without_content)
+        self._show_without()
         stored = settings.load(settings.store_path())
         self.song_volume = self._slider(stored.song_volume)
         self.hits_volume = self._slider(stored.hits_volume)
@@ -66,7 +77,6 @@ class PlayBar(Gtk.Box):
             valign=Gtk.Align.CENTER,
             popover=Gtk.Popover(child=self._volume_grid()),
         )
-        self.narrow = None
         self.set_narrow(False)
 
     def set_narrow(self, narrow: bool) -> None:
@@ -82,18 +92,40 @@ class PlayBar(Gtk.Box):
         if narrow:
             layout = (
                 (self.time, self.position, self.length),
-                (self.play, self.hear, self.volume),
+                (self.play, self.hear, self.without, self.volume),
             )
         else:
             layout = (
                 (self.play, self.time, self.position, self.length),
-                (self.bar, self.volume, self.hear),
+                (self.bar, self.volume, self.hear, self.without),
             )
         for row, widgets in zip(self.rows, layout, strict=True):
             for widget in widgets:
                 row.append(widget)
         self.bar.set_visible(not narrow)
         self.hear.set_hexpand(narrow)
+        self._show_without()
+
+    def _show_without(self) -> None:
+        name = without.label(self.instrument)
+        # below 760 sp (where the header turns to icons) and in the two rows of a narrow window
+        # there is no room for the words: the icon alone, named by its tooltip and its
+        # accessible label
+        self.without_content.set_label("" if self.narrow or self.compact else name)
+        self.without.set_tooltip_text(without.hint(self.instrument))
+        self.without.update_property([Gtk.AccessibleProperty.LABEL], [name])
+
+    def set_compact(self, compact: bool) -> None:
+        """A window narrower than the header's icon breakpoint: the switch shows its icon."""
+        if compact != self.compact:
+            self.compact = compact
+            self._show_without()
+
+    def sync_without(self) -> None:
+        """Greyed out while only the hits are heard, or when it cannot be made now."""
+        self.without.set_sensitive(
+            without.sensitive(self.hear.get_active_name() or "both", allowed=self.allowed)
+        )
 
     def _slider(self, value: float) -> Gtk.Scale:
         slider = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1, 0.05)
@@ -131,6 +163,7 @@ class PlayBar(Gtk.Box):
         """A new result: stopped at the start, nothing loaded yet."""
         self.stop()
         self.song, self.clicks, self.bars = song, clicks, list(bars)
+        self.source = None
         self.position.set_range(0, max(seconds, 0.001))
         self.length.set_label(playback.clock(seconds))
         self._show(0.0)
@@ -145,6 +178,8 @@ class PlayBar(Gtk.Box):
         here on, the song goes on at its place. Without `notes` (the piano is not written yet,
         or none was found) only the song can be heard."""
         piano = instrument == "piano"
+        self.instrument = instrument
+        self._show_without()
         self.hear.get_toggle_by_name("hits").set_label(_("Notes") if piano else _("Hits"))
         name = _("Detected notes") if piano else _("Detected hits")
         self.hits_name.set_label(name)
@@ -154,6 +189,7 @@ class PlayBar(Gtk.Box):
             self.hear.get_toggle_by_name(toggle).set_enabled(notes)
         self.notes = notes
         self.hear.set_active_name(self.chosen if notes else "song")
+        self.sync_without()
         if clicks == self.clicks:
             return
         now, playing = self.now(), self.player.playing()
@@ -163,9 +199,21 @@ class PlayBar(Gtk.Box):
             if playing:
                 self.player.play()
 
+    def set_source(self, path: Path | None) -> None:
+        """The song's sound is `path` (the song without its instrument) or, with None, the song
+        itself again: the clicks stay, playing goes on at its place."""
+        if path == self.source:
+            return
+        now, playing = self.now(), self.player.playing()
+        self.source = path
+        if self.loaded:
+            self._load(now)
+            if playing:
+                self.player.play()
+
     def _load(self, seconds: float) -> None:
         clicks = self.clicks if self.clicks is not None and self.clicks.exists() else None
-        self.player.load(self.song, clicks)
+        self.player.load(self.source or self.song, clicks)
         self.loaded = True
         self._apply_volumes()
         self.player.seek(seconds)
@@ -209,6 +257,7 @@ class PlayBar(Gtk.Box):
     def _hear_changed(self) -> None:
         if self.notes:
             self.chosen = self.hear.get_active_name() or "both"
+        self.sync_without()
         self._apply_volumes()
 
     def _volume_changed(self) -> None:

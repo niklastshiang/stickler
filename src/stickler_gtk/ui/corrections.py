@@ -20,6 +20,7 @@ class CorrectionsPanel(Gtk.Box):
         self,
         on_change: Callable[[api.Corrections], None],
         on_style: Callable[[str], None] | None = None,
+        on_uncertain: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL,
@@ -31,6 +32,7 @@ class CorrectionsPanel(Gtk.Box):
         )
         self.on_change = on_change
         self.on_style = on_style
+        self.on_uncertain = on_uncertain
         self.fix = corrections.DETECTED
         self.beats_per_bar = 4
         self.first = 1
@@ -126,10 +128,17 @@ class CorrectionsPanel(Gtk.Box):
             model=Gtk.StringList.new([_(name) for _style, name in corrections.NOTATION_STYLES]),
         )
         self.notation.connect("notify::selected", lambda *_a: self._style_changed())
+        # design board 23: for every song and the drums' sheet alone, so "Back to Detected"
+        # leaves it too
+        self.uncertain = Adw.SwitchRow(
+            title=_("Uncertain Notes"), subtitle=_("Paler on the screen, not in the PDF")
+        )
+        self.uncertain.connect("notify::active", lambda *_a: self._uncertain_changed())
         easier = Adw.PreferencesGroup(title=_("Easier to Read"))
         easier.add(self.simplify)
         easier.add(self.repeats)
         easier.add(self.notation)
+        easier.add(self.uncertain)
 
         self.back = Gtk.Button(label=_("Back to Detected"), halign=Gtk.Align.CENTER)
         self.back.add_css_class("pill")
@@ -163,6 +172,7 @@ class CorrectionsPanel(Gtk.Box):
     def show_instrument(self, instrument: str) -> None:
         """The notation style is the drums' alone; everything else is one set for the song."""
         self.notation.set_visible(instrument == "drums")
+        self.uncertain.set_visible(instrument == "drums")
 
     def show_style(self, style: str) -> None:
         """The notation style as stored, for every song."""
@@ -173,7 +183,19 @@ class CorrectionsPanel(Gtk.Box):
         finally:
             self._showing = False
 
+    def show_uncertain(self, on: bool) -> None:
+        """Whether uncertain notes are drawn paler, as stored, for every song."""
+        self._showing = True
+        try:
+            self.uncertain.set_active(on)
+        finally:
+            self._showing = False
+
     # what the reader does
+
+    def _uncertain_changed(self) -> None:
+        if not self._showing and self.on_uncertain is not None:
+            self.on_uncertain(self.uncertain.get_active())
 
     def _style_changed(self) -> None:
         if self._showing or self.on_style is None:

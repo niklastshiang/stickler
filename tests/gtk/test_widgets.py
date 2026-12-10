@@ -407,6 +407,7 @@ def test_every_page_fits_the_narrowest_window(monkeypatch, language):
     i18n.setup()
     try:
         window = Window()
+        window.playbar.set_compact(True)  # the switch shows its icon below 760 sp, so at 560 sp
         wide = window.pages.get_child_by_name("result").measure(Gtk.Orientation.HORIZONTAL, -1)[0]
         window.playbar.set_narrow(True)  # as the breakpoint does below 560 sp
         widths = {}
@@ -1312,5 +1313,103 @@ def test_after_removing_the_models_a_song_asks_for_them_instead_of_failing(monke
         window.remove_models_now(everything=True)
         assert _wait(lambda: not window._removing)
         assert source.is_file()
+    finally:
+        window.close()
+
+
+def test_the_switch_without_the_instrument_swaps_the_songs_sound(monkeypatch, tmp_path):
+    """Design boards 20 and 21: nothing to ask when the file is at hand; the file is played from
+    where the song was, and off again plays the song."""
+    from stickler_app import controller
+
+    window = _playing_window(monkeypatch, tmp_path)
+    try:
+        bar, asked = window.playbar, []
+        assert bar.without.get_sensitive() and not bar.without.get_active()
+        assert bar.without_content.get_label() == "Without Drums"
+        assert bar.without.get_tooltip_text() == "Play the song without its drums"
+        bar.set_compact(True)  # below 760 sp: the icon alone, still named
+        assert bar.without_content.get_label() == ""
+        bar.set_compact(False)
+        monkeypatch.setattr(
+            window.controller, "without_cost", lambda **kw: controller.TrackCost(0, "", False)
+        )
+        monkeypatch.setattr(window.controller, "play_without", lambda: asked.append(1) or True)
+        window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        player.at = 7.0
+        bar.without.set_active(True)
+        assert asked == [1] and window._without_pending
+        made = tmp_path / "without.wav"
+        window._on_event(controller.WithoutReady(tmp_path / "eye.flac", "drums", made))
+        assert player.loaded[0] == made and player.at == 7.0 and player.is_playing
+        assert bar.without.get_active()
+        bar.without.set_active(False)
+        assert player.loaded[0] == tmp_path / "eye.flac" and player.at == 7.0
+        bar.hear.set_active_name("hits")
+        assert not bar.without.get_sensitive()
+        bar.hear.set_active_name("song")
+        assert bar.without.get_sensitive()
+    finally:
+        window.close()
+
+
+def test_the_switch_goes_off_when_the_file_is_refused_or_arrives_too_late(monkeypatch, tmp_path):
+    from stickler_app import controller
+
+    window = _playing_window(monkeypatch, tmp_path)
+    try:
+        bar = window.playbar
+        monkeypatch.setattr(
+            window.controller, "without_cost", lambda **kw: controller.TrackCost(0, "", False)
+        )
+        monkeypatch.setattr(window.controller, "play_without", lambda: False)
+        bar.without.set_active(True)
+        assert not bar.without.get_active()  # refused: it stays off
+        monkeypatch.setattr(window.controller, "play_without", lambda: True)
+        bar.without.set_active(True)
+        bar.without.set_active(False)  # turned off while the file is made
+        window._on_event(controller.WithoutReady(tmp_path / "eye.flac", "drums", tmp_path / "w"))
+        assert bar.source is None
+    finally:
+        window.close()
+
+
+def test_the_switch_asks_before_the_separation_and_names_the_piano(monkeypatch, tmp_path):
+    from stickler_app import controller
+
+    window = _playing_window(monkeypatch, tmp_path)
+    try:
+        monkeypatch.setattr(
+            window.controller, "without_cost", lambda **kw: controller.TrackCost(8, "8 min.", True)
+        )
+        started = []
+        monkeypatch.setattr(window.controller, "play_without", lambda: started.append(1) or True)
+        window.playbar.without.set_active(True)
+        assert started == []  # asked first (board 21); answered below
+        window._start_without(window.state)
+        assert started == [1]
+        window.playbar.set_side(None, instrument="piano")
+        assert window.playbar.without_content.get_label() == "Without Piano"
+    finally:
+        window.close()
+
+
+def test_the_export_menu_and_the_corrections_have_the_new_entries(monkeypatch, tmp_path):
+    from stickler_app import settings
+
+    window = _result_window(monkeypatch, tmp_path)
+    try:
+        labels = _labels(window.export_wide.get_popover())
+        assert labels.index("Song without Drums…") == labels.index("Drum Track…") + 2
+        panel = window.panel
+        assert panel.uncertain.get_title() == "Uncertain Notes"
+        assert panel.uncertain.get_subtitle() == "Paler on the screen, not in the PDF"
+        assert panel.uncertain.get_active() and panel.uncertain.get_visible()
+        panel.uncertain.set_active(False)
+        assert not settings.load(settings.store_path()).uncertain_notes
+        assert not window.sheet.uncertain or window.state.notation.marked is None
+        panel.show_instrument("piano")
+        assert not panel.uncertain.get_visible()
     finally:
         window.close()
