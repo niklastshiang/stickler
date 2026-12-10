@@ -51,6 +51,12 @@ enum ControlsMenu {
         hear == .song || playback.hasNotes
     }
 
+    /// The item "Without Drums" / "Without Piano" and the switch beside the choices: only a
+    /// shown result that plays, and not while only the hits are heard.
+    static func withoutEnabled(_ model: AppModel) -> Bool {
+        enabled(model) && model.playback.canWithout
+    }
+
     /// What the volume's second slider sets.
     static func volumeTitle(_ playback: PlaybackModel) -> String {
         playback.side == .piano ? "Detected notes" : "Detected hits"
@@ -96,6 +102,9 @@ struct ControlsItems: View {
             .pickerStyle(.inline)
             .labelsHidden()
             .disabled(!enabled)
+        Divider()
+        Toggle(LocalizedStringKey(model.playback.withoutTitle), isOn: Without.binding(model))
+            .disabled(!ControlsMenu.withoutEnabled(model))
     }
 }
 

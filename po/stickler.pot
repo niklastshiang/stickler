@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-10 19:53+0100\n"
+"POT-Creation-Date: 2026-12-10 20:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,23 +53,23 @@ msgid "“{name}” cannot be played."
 msgstr ""
 
 #: src/stickler_app/bridge.py:739 src/stickler_app/controller.py:618
-#: src/stickler_gtk/ui/window.py:871
+#: src/stickler_gtk/ui/window.py:875
 #, python-brace-format
 msgid "This is no Stickler backup: {reason}"
 msgstr ""
 
-#: src/stickler_app/bridge.py:755 src/stickler_gtk/ui/window.py:920
+#: src/stickler_app/bridge.py:755 src/stickler_gtk/ui/window.py:924
 #, python-brace-format
 msgid "This removes Stickler and frees {size}. Your songs and exports stay."
 msgstr ""
 
-#: src/stickler_app/bridge.py:779 src/stickler_gtk/ui/window.py:970
-#: src/stickler_gtk/ui/window.py:982
+#: src/stickler_app/bridge.py:779 src/stickler_gtk/ui/window.py:974
+#: src/stickler_gtk/ui/window.py:986
 #, python-brace-format
 msgid "Stickler could not be uninstalled: {reason}"
 msgstr ""
 
-#: src/stickler_app/bridge.py:793 src/stickler_gtk/ui/window.py:817
+#: src/stickler_app/bridge.py:793 src/stickler_gtk/ui/window.py:821
 #, python-brace-format
 msgid "This frees {size}. Stickler asks before it downloads the models again."
 msgstr ""
@@ -79,14 +79,14 @@ msgstr ""
 msgid "The setting could not be saved: {reason}"
 msgstr ""
 
-#: src/stickler_app/controller.py:280 src/stickler_gtk/ui/window.py:810
-#: src/stickler_gtk/ui/window.py:895
+#: src/stickler_app/controller.py:280 src/stickler_gtk/ui/window.py:814
+#: src/stickler_gtk/ui/window.py:899
 #, python-brace-format
 msgid "Could not check the models: {reason}"
 msgstr ""
 
 #: src/stickler_app/controller.py:338 src/stickler_app/controller.py:463
-#: src/stickler_gtk/ui/window.py:627
+#: src/stickler_gtk/ui/window.py:631
 #, python-brace-format
 msgid "Could not save: {reason}"
 msgstr ""
@@ -154,7 +154,7 @@ msgstr ""
 msgid "Recent songs could not be saved: {reason}"
 msgstr ""
 
-#: src/stickler_app/controller.py:997 src/stickler_gtk/ui/window.py:629
+#: src/stickler_app/controller.py:997 src/stickler_gtk/ui/window.py:633
 #, python-brace-format
 msgid "Saved “{name}”"
 msgstr ""
@@ -226,12 +226,14 @@ msgstr ""
 msgid "{title} (drums)"
 msgstr ""
 
-#: src/stickler_app/exports.py:52
+#. Translators: Mac app, the file name the save panel proposes for the piano
+#: src/stickler_app/exports.py:52 src/stickler_app/mac_texts.py:86
 #, python-brace-format
 msgid "{title} (without piano)"
 msgstr ""
 
-#: src/stickler_app/exports.py:53
+#. Translators: Mac app, the file name the save panel proposes: the song's name, then this
+#: src/stickler_app/exports.py:53 src/stickler_app/mac_texts.py:84
 #, python-brace-format
 msgid "{title} (without drums)"
 msgstr ""
@@ -417,8 +419,97 @@ msgstr ""
 msgid "Hide Corrections"
 msgstr ""
 
+#. Translators: Mac app, Controls menu and the switch beside "Song · Hits · Both"
+#. (release 18): plays the song without its drums (the piano's sheet: the next one)
+#: src/stickler_app/mac_texts.py:54 src/stickler_app/without.py:27
+msgid "Without Drums"
+msgstr ""
+
+#. Translators: Mac app, the same switch while the piano's sheet is shown
+#: src/stickler_app/mac_texts.py:56 src/stickler_app/without.py:27
+msgid "Without Piano"
+msgstr ""
+
+#. Translators: Mac app, the hint of the switch "Without Drums"
+#: src/stickler_app/mac_texts.py:58 src/stickler_app/without.py:33
+msgid "Play the song without its drums"
+msgstr ""
+
+#. Translators: Mac app, the hint of the switch "Without Piano"
+#: src/stickler_app/mac_texts.py:60 src/stickler_app/without.py:32
+msgid "Play the song without its piano"
+msgstr ""
+
+#. Translators: Mac app, the question before the drums are separated for the first time; the
+#. time and the download follow as its text
+#: src/stickler_app/mac_texts.py:63 src/stickler_app/without.py:48
+msgid "Play Without the Drums?"
+msgstr ""
+
+#. Translators: Mac app, the same question for the piano (only after a restored backup)
+#: src/stickler_app/mac_texts.py:65 src/stickler_app/without.py:47
+msgid "Play Without the Piano?"
+msgstr ""
+
+#. Translators: Mac app, the button of the question "Play Without the Drums?"
+#: src/stickler_app/mac_texts.py:67 src/stickler_app/without.py:48
+msgid "Separate the Drums"
+msgstr ""
+
+#. Translators: Mac app, the button of the question "Play Without the Piano?"
+#: src/stickler_app/mac_texts.py:69 src/stickler_app/without.py:47
+msgid "Separate the Piano"
+msgstr ""
+
+#. Translators: Mac app, Export menu, under "Drum Track…": saves the song with the drums
+#. taken out
+#: src/stickler_app/mac_texts.py:72 src/stickler_app/without.py:53
+msgid "Song without Drums…"
+msgstr ""
+
+#. Translators: Mac app, Export menu, under "Piano Track…"
+#: src/stickler_app/mac_texts.py:74 src/stickler_app/without.py:53
+msgid "Song without Piano…"
+msgstr ""
+
+#. Translators: Mac app, the second line of "Song without Drums…" in the Export menu
+#: src/stickler_app/mac_texts.py:76
+msgid "The song with the drums taken out, as FLAC or WAV"
+msgstr ""
+
+#. Translators: Mac app, the second line of "Song without Piano…" in the Export menu
+#: src/stickler_app/mac_texts.py:78
+msgid "The song with the piano taken out, as FLAC or WAV"
+msgstr ""
+
+#. Translators: Mac app, the question before the song without its drums is saved
+#: src/stickler_app/mac_texts.py:80
+msgid "Save the Song Without the Drums?"
+msgstr ""
+
+#. Translators: Mac app, the question before the song without its piano is saved
+#: src/stickler_app/mac_texts.py:82
+msgid "Save the Song Without the Piano?"
+msgstr ""
+
+#. Translators: Mac app, the title of a card in the corrections (design screen M22): what
+#. changes only how the sheet looks on the screen
+#: src/stickler_app/mac_texts.py:89
+msgid "On the Screen"
+msgstr ""
+
+#. Translators: Mac app, the switch in the corrections: notes the model was less sure of
+#: src/stickler_app/mac_texts.py:91 src/stickler_gtk/ui/corrections.py:134
+msgid "Uncertain Notes"
+msgstr ""
+
+#. Translators: Mac app, under the switch "Uncertain Notes"
+#: src/stickler_app/mac_texts.py:93
+msgid "Drawn paler when Stickler is less sure of them; not in the PDF"
+msgstr ""
+
 #. Translators: Mac app, VoiceOver, after "Sheet music of …": how many pages it has
-#: src/stickler_app/mac_texts.py:58
+#: src/stickler_app/mac_texts.py:100
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
@@ -597,7 +688,7 @@ msgstr ""
 msgid "Make the PDF"
 msgstr ""
 
-#: src/stickler_app/steps.py:17 src/stickler_gtk/ui/window.py:371
+#: src/stickler_app/steps.py:17 src/stickler_gtk/ui/window.py:375
 msgid "To print or to read on a tablet"
 msgstr ""
 
@@ -907,56 +998,16 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/stickler_app/without.py:27
-msgid "Without Drums"
-msgstr ""
-
-#: src/stickler_app/without.py:27
-msgid "Without Piano"
-msgstr ""
-
-#: src/stickler_app/without.py:32
-msgid "Play the song without its piano"
-msgstr ""
-
-#: src/stickler_app/without.py:33
-msgid "Play the song without its drums"
-msgstr ""
-
-#: src/stickler_app/without.py:47
-msgid "Play Without the Piano?"
-msgstr ""
-
-#: src/stickler_app/without.py:47
-msgid "Separate the Piano"
-msgstr ""
-
-#: src/stickler_app/without.py:48
-msgid "Play Without the Drums?"
-msgstr ""
-
-#: src/stickler_app/without.py:48
-msgid "Separate the Drums"
-msgstr ""
-
-#: src/stickler_app/without.py:53
-msgid "Song without Drums…"
-msgstr ""
-
-#: src/stickler_app/without.py:53
-msgid "Song without Piano…"
-msgstr ""
-
-#: src/stickler_app/without.py:54 src/stickler_gtk/ui/window.py:377
-#: src/stickler_gtk/ui/window.py:379
+#: src/stickler_app/without.py:54 src/stickler_gtk/ui/window.py:381
+#: src/stickler_gtk/ui/window.py:383
 msgid "As FLAC or WAV"
 msgstr ""
 
-#: src/stickler_app/without.py:59 src/stickler_gtk/ui/window.py:652
+#: src/stickler_app/without.py:59 src/stickler_gtk/ui/window.py:656
 msgid "Save the Drum Track?"
 msgstr ""
 
-#: src/stickler_app/without.py:59 src/stickler_gtk/ui/window.py:669
+#: src/stickler_app/without.py:59 src/stickler_gtk/ui/window.py:673
 msgid "Save the Piano Track?"
 msgstr ""
 
@@ -1052,10 +1103,6 @@ msgstr ""
 msgid "Paler on the screen, not in the PDF"
 msgstr ""
 
-#: src/stickler_gtk/ui/corrections.py:134
-msgid "Uncertain Notes"
-msgstr ""
-
 #: src/stickler_gtk/ui/corrections.py:137
 msgid "Easier to Read"
 msgstr ""
@@ -1129,7 +1176,7 @@ msgid "Main Menu"
 msgstr ""
 
 #: src/stickler_gtk/ui/menu.py:129 src/stickler_gtk/ui/window.py:143
-#: src/stickler_gtk/ui/window.py:148 src/stickler_gtk/ui/window.py:412
+#: src/stickler_gtk/ui/window.py:148 src/stickler_gtk/ui/window.py:416
 msgid "Open a Song"
 msgstr ""
 
@@ -1182,7 +1229,7 @@ msgstr ""
 msgid "Sheet music from your songs"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:44 src/stickler_gtk/ui/playbar.py:295
+#: src/stickler_gtk/ui/playbar.py:44 src/stickler_gtk/ui/playbar.py:303
 msgid "Play"
 msgstr ""
 
@@ -1198,35 +1245,35 @@ msgstr ""
 msgid "Both"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:56 src/stickler_gtk/ui/playbar.py:175
+#: src/stickler_gtk/ui/playbar.py:56 src/stickler_gtk/ui/playbar.py:183
 msgid "Hits"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:56 src/stickler_gtk/ui/playbar.py:134
+#: src/stickler_gtk/ui/playbar.py:56 src/stickler_gtk/ui/playbar.py:142
 msgid "Song"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:75
+#: src/stickler_gtk/ui/playbar.py:76
 msgid "Volume"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:133 src/stickler_gtk/ui/playbar.py:176
+#: src/stickler_gtk/ui/playbar.py:141 src/stickler_gtk/ui/playbar.py:184
 msgid "Detected hits"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:142
+#: src/stickler_gtk/ui/playbar.py:150
 msgid "The notes are plain tones, as loud and as long as they were played."
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:175
+#: src/stickler_gtk/ui/playbar.py:183
 msgid "Notes"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:176
+#: src/stickler_gtk/ui/playbar.py:184
 msgid "Detected notes"
 msgstr ""
 
-#: src/stickler_gtk/ui/playbar.py:227
+#: src/stickler_gtk/ui/playbar.py:235
 msgid "Pause"
 msgstr ""
 
@@ -1307,7 +1354,7 @@ msgstr ""
 msgid "Not reached"
 msgstr ""
 
-#: src/stickler_gtk/ui/setup.py:133 src/stickler_gtk/ui/window.py:196
+#: src/stickler_gtk/ui/setup.py:133 src/stickler_gtk/ui/window.py:200
 msgid "Technical Details"
 msgstr ""
 
@@ -1316,7 +1363,7 @@ msgid "Later"
 msgstr ""
 
 #: src/stickler_gtk/ui/setup.py:136 src/stickler_gtk/ui/updates.py:69
-#: src/stickler_gtk/ui/window.py:198
+#: src/stickler_gtk/ui/window.py:202
 msgid "Try Again"
 msgstr ""
 
@@ -1358,10 +1405,10 @@ msgstr ""
 msgid "Check at every start"
 msgstr ""
 
-#: src/stickler_gtk/ui/updates.py:51 src/stickler_gtk/ui/window.py:186
-#: src/stickler_gtk/ui/window.py:561 src/stickler_gtk/ui/window.py:692
-#: src/stickler_gtk/ui/window.py:825 src/stickler_gtk/ui/window.py:877
-#: src/stickler_gtk/ui/window.py:928
+#: src/stickler_gtk/ui/updates.py:51 src/stickler_gtk/ui/window.py:190
+#: src/stickler_gtk/ui/window.py:565 src/stickler_gtk/ui/window.py:696
+#: src/stickler_gtk/ui/window.py:829 src/stickler_gtk/ui/window.py:881
+#: src/stickler_gtk/ui/window.py:932
 msgid "Cancel"
 msgstr ""
 
@@ -1371,7 +1418,7 @@ msgstr ""
 
 #: src/stickler_gtk/ui/updates.py:65 src/stickler_gtk/ui/updates.py:67
 #: src/stickler_gtk/ui/updates.py:69 src/stickler_gtk/ui/updates.py:71
-#: src/stickler_gtk/ui/window.py:986 src/stickler_gtk/ui/window.py:1015
+#: src/stickler_gtk/ui/window.py:990 src/stickler_gtk/ui/window.py:1019
 msgid "Close"
 msgstr ""
 
@@ -1402,184 +1449,184 @@ msgstr ""
 msgid "Open…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:192 src/stickler_gtk/ui/window.py:1166
+#: src/stickler_gtk/ui/window.py:196 src/stickler_gtk/ui/window.py:1170
 msgid "Writing the Drum Part"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:201 src/stickler_gtk/ui/window.py:225
+#: src/stickler_gtk/ui/window.py:205 src/stickler_gtk/ui/window.py:229
 msgid "Open Another Song…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:213
+#: src/stickler_gtk/ui/window.py:217
 msgid "Recent"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:219
+#: src/stickler_gtk/ui/window.py:223
 #, python-brace-format
 msgid "The song cannot be played: {reason}"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:229
+#: src/stickler_gtk/ui/window.py:233
 msgid "Write the Piano"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:371
+#: src/stickler_gtk/ui/window.py:375
 msgid "Sheet Music (PDF)…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:374
+#: src/stickler_gtk/ui/window.py:378
 msgid "MusicXML…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:375
+#: src/stickler_gtk/ui/window.py:379
 msgid "To edit in MuseScore or another notation program"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:377
+#: src/stickler_gtk/ui/window.py:381
 msgid "Drum Track…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:379
+#: src/stickler_gtk/ui/window.py:383
 msgid "Piano Track…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:381
+#: src/stickler_gtk/ui/window.py:385
 msgid "Open With…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:381
+#: src/stickler_gtk/ui/window.py:385
 msgid "The MusicXML in another program"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:408
+#: src/stickler_gtk/ui/window.py:412
 msgid "Songs"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:427
+#: src/stickler_gtk/ui/window.py:431
 msgid "Not an audio file"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:462
+#: src/stickler_gtk/ui/window.py:466
 msgid "Save As"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:693
+#: src/stickler_gtk/ui/window.py:697
 msgid "Choose Where to Save…"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:706
+#: src/stickler_gtk/ui/window.py:710
 msgid "Open"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:735
+#: src/stickler_gtk/ui/window.py:739
 msgid "Show"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:754
+#: src/stickler_gtk/ui/window.py:758
 msgid "Remove from the List"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:820
+#: src/stickler_gtk/ui/window.py:824
 msgid "Also remove settings, recent songs and corrections"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:822
+#: src/stickler_gtk/ui/window.py:826
 msgid "Remove Downloaded Models?"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:826
+#: src/stickler_gtk/ui/window.py:830
 msgid "Remove"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:840
+#: src/stickler_gtk/ui/window.py:844
 msgid "The models can be removed once the current work is done"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:850
+#: src/stickler_gtk/ui/window.py:854
 msgid "Backups"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:854
+#: src/stickler_gtk/ui/window.py:858
 msgid "Restore Backup"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:876
+#: src/stickler_gtk/ui/window.py:880
 msgid "Restore Backup?"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:878
+#: src/stickler_gtk/ui/window.py:882
 msgid "Restore"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:886
+#: src/stickler_gtk/ui/window.py:890
 msgid "The backup can be restored once the current work is done"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:908 src/stickler_gtk/ui/window.py:925
+#: src/stickler_gtk/ui/window.py:912 src/stickler_gtk/ui/window.py:929
 msgid "Uninstall Stickler?"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:910
+#: src/stickler_gtk/ui/window.py:914
 msgid ""
 "The Software app opens on Stickler’s page. Uninstall it there; it asks "
 "whether Stickler’s data goes too."
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:923
+#: src/stickler_gtk/ui/window.py:927
 msgid "Also remove my settings, recent songs and corrections"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:929
+#: src/stickler_gtk/ui/window.py:933
 msgid "Uninstall"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:948
+#: src/stickler_gtk/ui/window.py:952
 msgid "Stickler can be uninstalled once the current work is done"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:983
+#: src/stickler_gtk/ui/window.py:987
 msgid "To remove it, run in a terminal:"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1006
+#: src/stickler_gtk/ui/window.py:1010
 msgid "Remove the Flatpak"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1008
+#: src/stickler_gtk/ui/window.py:1012
 msgid ""
 "No Software app opens Stickler’s page here. To remove Stickler, run in a "
 "terminal (without --delete-data its models, settings and recent songs stay):"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1136
+#: src/stickler_gtk/ui/window.py:1140
 msgid "Downloading the Models"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1139
+#: src/stickler_gtk/ui/window.py:1143
 msgid ""
 "You can go on with the drums. If this is interrupted, Stickler picks up "
 "where it stopped the next time you switch to the piano."
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1144
+#: src/stickler_gtk/ui/window.py:1148
 msgid ""
 "If this is interrupted, Stickler picks up where it stopped the next time you "
 "open it."
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1154
+#: src/stickler_gtk/ui/window.py:1158
 msgid "Saving the Drum Track"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1154
+#: src/stickler_gtk/ui/window.py:1158
 msgid "Saving the Piano Track"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1161
+#: src/stickler_gtk/ui/window.py:1165
 msgid "Writing the Piano Part"
 msgstr ""
 
-#: src/stickler_gtk/ui/window.py:1163
+#: src/stickler_gtk/ui/window.py:1167
 msgid ""
 "You can go on with the drums. Stickler tells you when the piano is ready."
 msgstr ""

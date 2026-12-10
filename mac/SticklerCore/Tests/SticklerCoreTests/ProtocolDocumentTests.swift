@@ -104,6 +104,9 @@ func documentSections(under top: String) throws -> Set<String> {
                 names.insert("notice")
                 let encoded = try object(encoding: notice)
                 #expect(encoded == without(dict, "event", "seq"))
+            case .without(let ready):
+                names.insert("without")
+                #expect(try object(encoding: ready) == without(dict, "event", "seq"))
             case .update(let atStart, let result):
                 names.insert("update")
                 #expect(atStart == dict["at_start"] as? Bool)
@@ -127,6 +130,8 @@ let sampleCommands: [Command] = [
     .exportDrumTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac"),
     .showInstrument(.piano), .pianoTrackCost,
     .exportPianoTrack(dest: "/Users/me/Desktop/Eye of the Tiger (piano).flac"),
+    .songWithoutCost(saving: false), .playWithout,
+    .exportSongWithout(dest: "/Users/me/Desktop/Eye of the Tiger (without drums).flac"),
     .forgetRecent(path: "/Users/me/Music/Gone.flac"), .settings, .setZoom(1.5), .zoomIn,
     .zoomOut, .actualSize, .removalSizes, .removeModels(everything: false),
     .backUp(dest: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"),
@@ -134,7 +139,8 @@ let sampleCommands: [Command] = [
     .restore(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"), .uninstallSizes,
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
     .volumes(hear: .hits, song: 0.6, hits: nil), .playable, .correct(.tempo(.half)),
-    .checkUpdate(atStart: true), .setCheckUpdates(true), .setNotationStyle("gould"), .quit
+    .checkUpdate(atStart: true), .setCheckUpdates(true), .setNotationStyle("gould"),
+    .setUncertainNotes(false), .quit
 ]
 
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
@@ -167,6 +173,7 @@ let payloads: [String: @Sendable (Reply) throws -> NSDictionary] = [
     "a4_pages": { try object(encoding: $0.payload(A4Pages.self)) },
     "drum_track_cost": { try object(encoding: $0.payload(TrackCost.self)) },
     "piano_track_cost": { try object(encoding: $0.payload(TrackCost.self)) },
+    "song_without_cost": { try object(encoding: $0.payload(TrackCost.self)) },
     "settings": { try object(encoding: $0.payload(Settings.self)) },
     "set_zoom": { try object(encoding: $0.payload(Zoom.self)) },
     "zoom_in": { try object(encoding: $0.payload(Zoom.self)) },
@@ -181,7 +188,8 @@ let payloads: [String: @Sendable (Reply) throws -> NSDictionary] = [
     "playable": { try object(encoding: $0.payload(Playable.self)) },
     "check_update": { try object(encoding: $0.payload(Checking.self)) },
     "set_check_updates": { try object(encoding: $0.payload(CheckUpdatesSetting.self)) },
-    "set_notation_style": { try object(encoding: $0.payload(NotationStyleSetting.self)) }
+    "set_notation_style": { try object(encoding: $0.payload(NotationStyleSetting.self)) },
+    "set_uncertain_notes": { try object(encoding: $0.payload(UncertainNotesSetting.self)) }
 ]
 
 func payloadMatches(_ command: String, _ line: Data) throws -> NSDictionary? {

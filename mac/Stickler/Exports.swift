@@ -33,6 +33,13 @@ struct ExportMenu: View {
             Text("As FLAC or WAV")
         }
         .disabled(!Exports.canSaveTrack(model))
+        Button {
+            Task { await Exports.songWithout(model) }
+        } label: {
+            Text(LocalizedStringKey(Exports.withoutTitle(model.side)))
+            Text(LocalizedStringKey(Exports.withoutHint(model.side)))
+        }
+        .disabled(!Exports.canSaveTrack(model))
         Divider()
         Button {
             Exports.openWith(model)
@@ -115,6 +122,44 @@ enum Exports {
         } else {
             model.exportDrumTrack(to: dest.path)
         }
+    }
+
+    /// The entry under the track (M21), its second line, the question before saving and the
+    /// name the save panel proposes: "Eye of the Tiger (without drums).flac".
+    static func withoutTitle(_ side: Instrument) -> String {
+        side == .piano ? "Song without Piano…" : "Song without Drums…"
+    }
+
+    static func withoutHint(_ side: Instrument) -> String {
+        side == .piano
+            ? "The song with the piano taken out, as FLAC or WAV"
+            : "The song with the drums taken out, as FLAC or WAV"
+    }
+
+    static func withoutQuestion(_ side: Instrument) -> String {
+        side == .piano ? "Save the Song Without the Piano?" : "Save the Song Without the Drums?"
+    }
+
+    static func withoutName(_ song: String, _ side: Instrument) -> String {
+        let base = ExportName.base(of: song)
+        let name = side == .piano ? "%1$@ (without piano)" : "%1$@ (without drums)"
+        return localized(name, base) + ".flac"
+    }
+
+    /// The song without the shown instrument, as the track is saved: the cost first with
+    /// `saving` (the track's text alone: no word of playing), nothing asked when the file or the
+    /// stem is there, then where to save.
+    static func songWithout(_ model: AppModel) async {
+        guard canSaveTrack(model), let result = result(model) else { return }
+        let side = model.side
+        guard let cost = await model.songWithoutCost(saving: true) else { return }
+        if cost.minutes > 0, !Ask.reader.track(localized(withoutQuestion(side)), cost: cost.text) {
+            return
+        }
+        guard let dest = Ask.reader.saveLocation(
+            named: withoutName(result.song, side), endings: trackEndings)
+        else { return }
+        model.exportSongWithout(to: dest.path)
     }
 
     /// What a track can be saved as: the app's own ffmpeg writes these two only (SPEC.md,

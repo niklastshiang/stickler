@@ -44,21 +44,26 @@ public enum Incoming: Equatable, Sendable {
             self = .hello(try decoder.decode(Hello.self, from: line))
         case (let name?, _):
             let seq = head.seq ?? 0
-            let event: Event
-            switch name {
-            case "state": event = .state(try decoder.decode(StateEvent.self, from: line).state)
-            case "recent": event = .recent(try decoder.decode(RecentEvent.self, from: line).rows)
-            case "notice": event = .notice(try decoder.decode(Notice.self, from: line))
-            case "update":
-                let update = try decoder.decode(UpdateEvent.self, from: line)
-                event = .update(atStart: update.atStart, update.result)
-            default: event = .unknown(name: name)
-            }
+            let event = try Self.event(named: name, from: line)
             self = .event(seq: seq, event)
         case (nil, _?):
             self = .reply(try Reply(line: line))
         case (nil, nil):
             throw Unreadable(line)
+        }
+    }
+
+    private static func event(named name: String, from line: Data) throws -> Event {
+        let decoder = LineCoding.decoder()
+        switch name {
+        case "state": return .state(try decoder.decode(StateEvent.self, from: line).state)
+        case "recent": return .recent(try decoder.decode(RecentEvent.self, from: line).rows)
+        case "notice": return .notice(try decoder.decode(Notice.self, from: line))
+        case "without": return .without(try decoder.decode(WithoutReady.self, from: line))
+        case "update":
+            let update = try decoder.decode(UpdateEvent.self, from: line)
+            return .update(atStart: update.atStart, update.result)
+        default: return .unknown(name: name)
         }
     }
 
@@ -91,8 +96,24 @@ public enum Event: Equatable, Sendable {
     case notice(Notice)
     /// The answer to `check_update`, later than its reply.
     case update(atStart: Bool, UpdateResult)
+    /// The song without the shown instrument is ready to play (the answer to `play_without`).
+    case without(WithoutReady)
     /// An event this client does not know (a core from a newer release).
     case unknown(name: String)
+}
+
+/// The song without an instrument, made for playback: `song` and `instrument` say what it was
+/// made for, so it is played only while that song and that side are still shown.
+public struct WithoutReady: Codable, Equatable, Sendable {
+    public var song: String
+    public var instrument: Instrument
+    public var path: String
+
+    public init(song: String, instrument: Instrument, path: String) {
+        self.song = song
+        self.instrument = instrument
+        self.path = path
+    }
 }
 
 /// A recent song (`recent`): `missing` rows can only be removed.

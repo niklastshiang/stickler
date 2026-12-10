@@ -23,6 +23,17 @@ enum CorrectionsMenu {
         model.side == .drums
     }
 
+    /// The card "On the Screen" (M22) with "Uncertain Notes": only the drums' sheet has them.
+    static func showsUncertain(_ model: AppModel) -> Bool {
+        model.side == .drums
+    }
+
+    /// The switch works when the model was not sure of some notes of this song; it keeps its
+    /// state (one setting for every song) when not.
+    static func canSwitchUncertain(_ model: AppModel) -> Bool {
+        model.result?.hasUncertain == true
+    }
+
     static func enabled(_ model: AppModel) -> Bool {
         controls(model) != nil
     }

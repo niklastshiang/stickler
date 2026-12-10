@@ -16,6 +16,9 @@ protocol Asking {
     func application() -> URL?
     /// Whether to go on after reading what saving a track costs; `question` is the heading.
     func track(_ question: String, cost: String) -> Bool
+    /// Whether to go on after reading what separating an instrument costs (M20); `question` is
+    /// the heading and `action` names the button that goes on.
+    func separation(_ question: String, cost: String, action: String) -> Bool
     /// nil: keep everything; false: remove the models; true: remove everything else too.
     func removal(_ sizes: RemovalSizes) -> Bool?
     /// nil: keep Stickler; false: uninstall, keeping the settings; true: uninstall everything.
@@ -102,6 +105,15 @@ struct SystemAsking: Asking {
         alert.messageText = question
         alert.informativeText = cost
         alert.addButton(withTitle: localized("Choose Where to Save…"))
+        alert.addButton(withTitle: localized("Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    func separation(_ question: String, cost: String, action: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = question
+        alert.informativeText = cost
+        alert.addButton(withTitle: action)
         alert.addButton(withTitle: localized("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }

@@ -280,12 +280,16 @@ public struct SongResult: Codable, Equatable, Sendable {
     public var writing: Instrument?
     /// The other side has its sheet already; false in a line from before `piano-app`.
     public var otherWritten = false
+    /// The model was not sure of some notes (drums by Fast): "Uncertain Notes" can be switched;
+    /// false in a line from an older core.
+    public var hasUncertain = false
 }
 
 extension SongResult {
     private enum Keys: String, CodingKey {
         case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
         case correcting, clicks, bars, controls, sheet, empty, dotted, writing, otherWritten
+        case hasUncertain
     }
 
     /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
@@ -311,6 +315,7 @@ extension SongResult {
         dotted = try container.decodeIfPresent(Bool.self, forKey: .dotted) ?? false
         writing = try container.decodeIfPresent(Instrument.self, forKey: .writing)
         otherWritten = try container.decodeIfPresent(Bool.self, forKey: .otherWritten) ?? false
+        hasUncertain = try container.decodeIfPresent(Bool.self, forKey: .hasUncertain) ?? false
     }
 
     /// `clicks`, `controls`, `empty` and `writing` are sent as `null` when there are none, as
@@ -335,6 +340,9 @@ extension SongResult {
         try container.encode(dotted, forKey: .dotted)
         try container.encode(writing, forKey: .writing)
         try container.encode(otherWritten, forKey: .otherWritten)
+        if hasUncertain {
+            try container.encode(true, forKey: .hasUncertain)  // older cores send none
+        }
     }
 }
 
@@ -355,10 +363,16 @@ public struct SongBar: Codable, Equatable, Sendable {
 }
 
 public struct Exporting: Codable, Equatable, Sendable {
+    /// What is separated for: the instrument's track, the song without it saved at `dest`, or
+    /// the same made for playback (`dest` is then the app's cache file).
+    public enum Purpose: String, Codable, Sendable { case track, without, play }
+
     public var song: String
     public var title: String
     public var subtitle: String
     public var dest: String
+    /// nil in a line from before release 18.
+    public var purpose: Purpose?
     public var steps: [Step]
 }
 
