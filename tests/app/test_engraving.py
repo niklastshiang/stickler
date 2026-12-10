@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from stickler import notation
+from stickler import api, notation
 from stickler_app import engraving
 
 KICK, SNARE, HAT = 36, 38, 42
@@ -334,10 +334,35 @@ def test_in_a_chord_only_the_uncertain_note_is_marked():
     assert svg.count("opacity=") == 1
 
 
-def test_the_print_pages_pale_the_marked_notes_too():
+def test_the_print_pages_never_pale_even_a_marked_sheet():
     e = _uncertain_sheet({(0.5, SNARE), (2.0, HAT)})
-    assert _svg(engraving.a4_pages(e.marked)).count('class="note uncertain"') == 2
-    assert "uncertain" not in _svg(engraving.a4_pages(e.musicxml))
+    for pages in (
+        engraving.a4_pages(e.marked),
+        engraving.a4_pages(e.marked, legend=_legend(e.marked)),
+    ):
+        assert 'class="note uncertain"' not in _svg(pages) and "opacity=" not in _svg(pages)
+    assert _svg(engraving.a4_pages(e.marked)).count('<g id="uncertain-') == 2  # marked, not pale
+
+
+def test_with_the_switch_off_the_screen_pages_are_those_of_the_plain_sheet(tmp_path):
+    e = _uncertain_sheet({(0.5, SNARE), (2.0, HAT)})
+    plain = engraving.engrave(e.musicxml, width=800)
+    off = engraving.engrave(e.marked, width=800, uncertain=False)
+    assert 'class="note uncertain"' not in _svg(off) and "opacity=" not in _svg(off)
+    assert [p.bars for p in off] == [p.bars for p in plain]
+    on = engraving.engrave(e.marked, width=800, uncertain=True)
+    assert _svg(on).count('class="note uncertain"') == 2
+
+
+def test_the_screen_draws_the_marked_sheet_only_with_the_switch_on(tmp_path):
+    e = _uncertain_sheet({(0.5, SNARE)})
+    saved = tmp_path / "sheet.musicxml"
+    saved.write_text(e.musicxml, encoding="utf-8")
+    sheet = api.Notation(saved, None, None, None, [], 100, (4, 4), marked=e.marked)
+    assert engraving.screen_musicxml(sheet, True) == e.marked
+    assert engraving.screen_musicxml(sheet, False) == e.musicxml  # what release 17 draws
+    none = api.Notation(saved, None, None, None, [], 100, (4, 4))
+    assert engraving.screen_musicxml(none, True) == e.musicxml
 
 
 def test_marking_notes_does_not_move_the_bars():

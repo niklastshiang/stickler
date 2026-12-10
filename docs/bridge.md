@@ -93,6 +93,16 @@ app can offer to show it (`show_instrument`); otherwise it is `null`.
 {"event": "notice", "seq": 9, "text": "Saved “Eye of the Tiger.musicxml”", "opens": "/Users/me/Desktop/Eye of the Tiger.musicxml", "shows": null}
 ```
 
+### `without`
+
+The song without the instrument is ready to play: the answer to `play_without`, at once or
+after its steps. `song` and `instrument` say what it was made for, so the app plays it only
+while that song and that side are still shown; `path` is a WAV in the app's cache.
+
+```json
+{"event": "without", "seq": 13, "song": "/Users/me/Music/Eye of the Tiger.flac", "instrument": "drums", "path": "/Users/me/Library/Caches/Stickler/without/3f1c9a-drums.wav"}
+```
+
 ### `update`
 
 The answer to `check_update` (SPEC.md "Check for updates"): `status` is `newer`, `current` or
@@ -205,6 +215,10 @@ as text, whether it can move `earlier` or `later`, and whether anything is `corr
 to Detected"). `sheet` changes with every new notation
 shown, not when a correction starts: fetch `pages` again when it changes.
 
+`has_uncertain` is true when the model was not sure of some notes (release 18, drums made by
+Fast only): `pages` then draws them paler while "Uncertain Notes" is on (`set_uncertain_notes`),
+so the app can enable that switch. `a4_pages` and the MusicXML never show them.
+
 For playback (SPEC.md "Mac playback"): `clicks` is the file with the detected hits as clicks
 (the piano's: its notes as plain tones), as long as the song, or `null` when there is none (the song then plays alone). `bars` are the
 song's bars in played order, a repeated bar once per pass: when each starts and ends (seconds),
@@ -222,16 +236,18 @@ a sheet with notes. Example: `{"reason": "no_drums", "title": "No Drums Found", 
 track can be exported. The app shows its page in place of the sheet and fetches no `pages`.
 
 ```json
-{"kind": "result", "instrument": "drums", "writing": null, "other_written": false, "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_export_track": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": true}
+{"kind": "result", "instrument": "drums", "writing": null, "other_written": false, "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "tempo": 109, "meter": [4, 4], "dotted": false, "musicxml": "/Users/me/Library/Caches/Stickler/scores/Eye of the Tiger-1a2b3c4d5e.musicxml", "has_uncertain": true, "corrections": {"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "repeats": true, "divided_in": null}, "correcting": false, "controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "more": true, "first_one": 1, "first_one_label": "Beat 1", "earlier": false, "later": true, "simplify": true, "repeats": true, "corrected": false, "divided_in": 0}, "empty": null, "sheet": 12, "clicks": "/Users/me/Library/Caches/Stickler/hits/Eye of the Tiger-1a2b3c4d5e.wav", "bars": [{"start": 0.31, "end": 2.51, "bar": 1, "label": "Bar 1 of 110"}, {"start": 2.51, "end": 4.71, "bar": 2, "label": "Bar 2 of 110"}], "can_open": true, "can_cancel": false, "can_retry": false, "can_close": true, "can_export": true, "can_export_sheet": true, "can_export_track": true, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": true}
 ```
 
 ### `exporting`
 
 The drum or piano track is being separated and saved. Cancelling goes back to the result. The header
-keeps the result's `title` and `subtitle`.
+keeps the result's `title` and `subtitle`. `purpose` is `"track"` (the instrument's track),
+`"without"` (the song without it, saved at `dest`) or `"play"` (the same, made for playback:
+`dest` is the app's cache file, and a `without` event follows).
 
 ```json
-{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `failed`
@@ -419,6 +435,45 @@ separate the state stays and a `notice` follows; otherwise as `export_drum_track
 {"id": 35, "ok": true}
 ```
 
+### `song_without_cost`
+
+What the song without the shown instrument would cost now, to play or to save (release 18):
+nothing (`minutes` 0, `text` empty) when its file or the instrument's separated stem is there,
+which is always so for the piano after its analysis; otherwise what `drum_track_cost` or
+`piano_track_cost` says, with `download` as there. Ask it before `play_without` or
+`export_song_without` and show `text`. For playback the drums' `text` ends with "Afterwards the
+song plays without its drums at once."; with `"saving": true` (the export) it is the track's
+text alone.
+
+```json
+{"id": 36, "cmd": "song_without_cost"}
+{"id": 36, "ok": true, "minutes": 8, "text": "Separating the drums takes about 8 minutes on this computer. Before that, Demucs is downloaded once (about 1.2 GB).", "download": true}
+```
+
+### `play_without`
+
+Makes the song without the shown instrument for playback. The reply comes at once; the file is
+announced by a `without` event, immediately when it is made or its stem is there, otherwise
+after an `exporting` state with `purpose` `"play"`, steps and Cancel (back to the `result`
+after). A failure there is a `failed` state with `reason` `export`, or a `notice` when there
+were no steps. Not while the piano is being written, and not without a `result`: `not_now`.
+
+```json
+{"id": 37, "cmd": "play_without"}
+{"id": 37, "ok": true}
+```
+
+### `export_song_without`
+
+Saves the song without the shown instrument at `dest` (FLAC, WAV, OGG or MP3 by its suffix,
+like the track); the same cost, steps and refusals as `play_without`, and a `notice` follows as
+for `export_drum_track`.
+
+```json
+{"id": 38, "cmd": "export_song_without", "dest": "/Users/me/Desktop/Eye of the Tiger (without drums).flac"}
+{"id": 38, "ok": true}
+```
+
 ### `forget_recent`
 
 Removes a song from the recent songs. A `recent` event follows.
@@ -434,7 +489,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "percent": "100%"}
 ```
 
 ### `set_zoom`
@@ -654,6 +709,18 @@ be saved, with a `notice` that says why. Another `style` is `bad_argument`.
 ```json
 {"id": 32, "cmd": "set_notation_style", "style": "gould"}
 {"id": 32, "ok": true, "notation_style": "gould"}
+```
+
+### `set_uncertain_notes`
+
+Whether the notes the model was not sure of are drawn paler by `pages`, for every song
+(release 18, `on`): remembered, default on. Fetch `pages` again after it. The reply has the
+value now stored: the old one when it could not be saved, with a `notice` that says why. Not
+a boolean `on` is `bad_argument`. The PDF (`a4_pages`) and the MusicXML never show them.
+
+```json
+{"id": 39, "cmd": "set_uncertain_notes", "on": false}
+{"id": 39, "ok": true, "uncertain_notes": false}
 ```
 
 ### `quit`

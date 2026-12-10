@@ -79,7 +79,18 @@ class TrackCost:
     download: bool  # the separator is downloaded first
 
 
-Event = Changed | RecentChanged | Notice
+@dataclass(frozen=True)
+class WithoutReady:
+    """The song without its `instrument` (`api.song_without`) is a file at `path`, which the
+    host may play; asked for with `play_without`. `song` is the song it was made for: the
+    host plays it only while that song and instrument are still shown."""
+
+    song: Path
+    instrument: str
+    path: Path
+
+
+Event = Changed | RecentChanged | Notice | WithoutReady
 
 
 class Controller:
@@ -226,6 +237,17 @@ class Controller:
             self.correct(result.wanted)  # behind the piano they follow when they are shown
         return True
 
+    def set_uncertain_notes(self, on: bool) -> bool:
+        """Whether the notes the model was not sure of are drawn paler on the screen, for every
+        song: remembered. The host draws the sheet again (`engraving.screen_musicxml`); nothing
+        is written anew. False if the setting could not be saved (it then holds for nothing)."""
+        try:
+            settings.update(settings.store_path(), uncertain_notes=on)
+        except OSError as exc:
+            self._notice(_("The setting could not be saved: {reason}").format(reason=exc.strerror))
+            return False
+        return True
+
     # the setup assistant (SPEC.md, module `setup-assistant`)
 
     def start(self) -> None:
@@ -342,6 +364,74 @@ class Controller:
             cost = exports.piano_track_cost(result.info.seconds, pace=pace, download=download)
             return TrackCost(cost.minutes, cost.text, download)
 
+    def without_cost(self, *, saving: bool = False) -> TrackCost | None:
+        """What the song without the shown instrument costs now: nothing when its file or the
+        instrument's separated stem is there; else what the instrument's track costs. To play
+        (not `saving`), the drums' text adds that afterwards it plays at once (SPEC.md decision
+        11). None without a result."""
+        with self._lock:
+            result = self._state
+            if not isinstance(result, session.Result):
+                return None
+            if paths.without_path(result.song, instrument=result.instrument).is_file():
+                return TrackCost(0, "", False)
+            if result.instrument == "piano":
+                return self.piano_track_cost()  # nothing while the analysis's piano is there
+            if self._drum_stem(result.song) is not None:
+                return TrackCost(0, "", False)
+            cost = self.drum_track_cost()
+            if saving:
+                return cost
+            after = _("Afterwards the song plays without its drums at once.")
+            return replace(cost, text=f"{cost.text} {after}")
+
+    def play_without(self) -> bool:
+        """Makes the song without the shown instrument for playback and reports it as
+        `WithoutReady` (at once when it is made or its stem is there; else with the steps and
+        Cancel of the track export, and back to the result after). False without a result, and
+        while the piano is being written."""
+        return self._without(None)
+
+    def export_song_without(self, dest: Path) -> bool:
+        """Saves the song without the shown instrument at `dest` (FLAC, WAV, OGG or MP3 by its
+        suffix, as the instrument's track); the same cost and refusals as `play_without`."""
+        return self._without(dest)
+
+    def _without(self, dest: Path | None) -> bool:
+        with self._lock:
+            result = self._exportable(session.instrument(self._state))
+            if result is None:
+                return False
+            song, instrument = result.song, result.instrument
+            made = paths.without_path(song, instrument=instrument)
+            target = made if dest is None else dest
+            purpose = "play" if dest is None else "without"
+            stem = None if made.is_file() else self._stem(instrument, song)
+            if stem is None and not made.is_file():
+                cost = self.without_cost(saving=dest is not None)
+                about = steps.about(cost.minutes)
+                state = session.song_without(
+                    result, target, about, setup=cost.download, purpose=purpose
+                )
+                self._export(state, cost.download)
+                return True
+
+            def failed(exc: BaseException) -> None:
+                self._notice(_("Could not make the song without it: {reason}").format(reason=exc))
+
+            self._run(
+                lambda: exports.song_without_from(song, stem, made, target),
+                lambda saved: self._delivered(song, instrument, purpose, saved),
+                failed,
+            )
+            return True
+
+    def _delivered(self, song: Path, instrument: str, purpose: str, saved: Path) -> None:
+        if purpose == "play":
+            self._post(WithoutReady(song, instrument, saved))
+        else:
+            self._saved(saved)
+
     def export_drum_track(self, dest: Path) -> bool:
         """Separates the drums (Demucs downloaded first if missing) and saves them at `dest`,
         with steps and Cancel; back to the result after. False without a result, and while the
@@ -388,7 +478,15 @@ class Controller:
         self._token = token = api.CancelToken()
         job = state.job
         self._set(state)
-        save = exports.piano_track if state.instrument == "piano" else exports.drum_track
+        made = paths.without_path(state.song, instrument=state.instrument)
+
+        def save(song, dest, report, token, *, setup):
+            if state.purpose != "track":
+                return exports.song_without(
+                    song, state.instrument, made, dest, report, token, setup=setup
+                )
+            track = exports.piano_track if state.instrument == "piano" else exports.drum_track
+            return track(song, dest, report, token, setup=setup)
 
         def report(step: api.Step) -> None:
             with self._lock:
@@ -398,7 +496,7 @@ class Controller:
             after = session.exported(self._state, job)
             if after is not self._state:
                 self._set(after)
-                self._saved(saved)
+                self._delivered(state.song, state.instrument, state.purpose, saved)
 
         self._run(
             lambda: save(state.song, state.dest, report, token, setup=download),
@@ -717,6 +815,18 @@ class Controller:
             )
         except OSError:  # the song is gone
             return None
+
+    def _drum_stem(self, song: Path) -> Path | None:
+        try:
+            return api.drum_stem(
+                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
+            )
+        except OSError:  # the song is gone
+            return None
+
+    def _stem(self, instrument: str, song: Path) -> Path | None:
+        """The instrument's separated stem if it is on the disk."""
+        return self._piano_stem(song) if instrument == "piano" else self._drum_stem(song)
 
     def _piano_separator_missing(self) -> bool:
         missing = api.mode_ready(api.PIANO, adapters_root=paths.adapters_root())

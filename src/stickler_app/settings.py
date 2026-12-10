@@ -1,7 +1,7 @@
 """The app's settings: the appearance and the note size (design screen 9), the volumes, the
-consent to download, and the check for updates at start, stored as JSON in
-$XDG_CONFIG_HOME/stickler/settings.json. A missing or bad value falls back to its default
-without spoiling the others."""
+consent to download, the check for updates at start and the pale uncertain notes, stored as
+JSON in $XDG_CONFIG_HOME/stickler/settings.json. A missing or bad value falls back to its
+default without spoiling the others."""
 
 from __future__ import annotations
 
@@ -30,6 +30,9 @@ class Settings:
     # how drums are written: "compact" (Stickler's way) or "gould" (SPEC.md "Notation after Gould")
     notation_style: str = "compact"
     piano_agreed: bool = False  # the piano's two models may be downloaded (module piano-app)
+    # notes the model was not sure of are drawn paler on the screen (release 18; never in the
+    # PDF or the MusicXML)
+    uncertain_notes: bool = True
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -57,6 +60,7 @@ def load(store: Path) -> Settings:
         raw.get("updates_asked") is True,
         style if (style := raw.get("notation_style")) in notation.STYLES else "compact",
         raw.get("piano_agreed") is True,
+        raw.get("uncertain_notes") is not False,  # on unless it was turned off
     )
 
 

@@ -140,6 +140,7 @@ def _exporting(state: session.Exporting) -> dict[str, Any]:
         "title": state.previous.title,
         "subtitle": state.previous.subtitle,
         "dest": str(state.dest),
+        "purpose": state.purpose,
         "steps": _rows(state.steps),
     }
 
@@ -160,6 +161,7 @@ def _result(state: session.Result) -> dict[str, Any]:
         "meter": [num, den],
         "dotted": state.notation.dotted,  # the tempo counts dotted quarters (compound time)
         "musicxml": str(state.notation.musicxml),
+        "has_uncertain": state.notation.marked is not None,  # notes the model was not sure of
         "corrections": dataclasses.asdict(state.wanted),
         "correcting": state.pending is not None,
         # none for a sheet without notes: no correction adds beats or hits
@@ -411,6 +413,13 @@ class Bridge:
             "export_piano_track": lambda c: self._fits(
                 self._ctl.export_piano_track(Path(_text(c, "dest")))
             ),
+            "song_without_cost": lambda c: self._cost(
+                self._ctl.without_cost(saving=_flag(c, "saving") if "saving" in c else False)
+            ),
+            "play_without": lambda _c: self._fits(self._ctl.play_without()),
+            "export_song_without": lambda c: self._fits(
+                self._ctl.export_song_without(Path(_text(c, "dest")))
+            ),
             "forget_recent": self._forget_recent,
             "settings": self._settings,
             "set_zoom": lambda c: self._zoom(lambda _now: zoom.clamp(_number(c, "zoom"))),
@@ -432,6 +441,7 @@ class Bridge:
             "check_update": self._check_update,
             "set_check_updates": lambda c: self._set_check_updates(_flag(c, "on")),
             "set_notation_style": self._set_notation_style,
+            "set_uncertain_notes": self._set_uncertain_notes,
             "quit": lambda _c: {},
         }
 
@@ -543,7 +553,9 @@ class Bridge:
         width = _number(command, "width")
         stored = settings.load(settings.store_path()).zoom
         size = zoom.clamp(_number(command, "zoom", stored))
-        pages = engraving.engrave(self._musicxml(), width, size)
+        on = settings.load(settings.store_path()).uncertain_notes
+        xml = engraving.screen_musicxml(self._result().notation, on)
+        pages = engraving.engrave(xml, width, size, uncertain=on)
         return {"zoom": size, "pages": [encode_page(p) for p in pages]}
 
     def _a4_pages(self, _command: dict[str, Any]) -> dict[str, Any]:
@@ -628,6 +640,13 @@ class Bridge:
             raise _bad_argument("style")
         self._ctl.set_notation_style(style)
         return {"notation_style": settings.load(settings.store_path()).notation_style}
+
+    def _set_uncertain_notes(self, command: dict[str, Any]) -> dict[str, Any]:
+        """Whether uncertain notes are drawn paler, for every song (release 18): remembered;
+        the next `pages` follow it. The reply has the value now stored: the old one when it
+        could not be saved (a `notice` says why)."""
+        self._ctl.set_uncertain_notes(_flag(command, "on"))
+        return {"uncertain_notes": settings.load(settings.store_path()).uncertain_notes}
 
     def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
         """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);
@@ -789,6 +808,8 @@ class Bridge:
             self._outbox.put("state", (event.state, self._ctl.can_remove_models))
         elif isinstance(event, controller.RecentChanged):
             self._outbox.put("recent", event.songs)
+        elif isinstance(event, controller.WithoutReady):
+            self._outbox.put("without", event)
         else:
             self._outbox.put("notice", event)
 
@@ -810,6 +831,9 @@ class Bridge:
             line["state"] = encode(state, remove_models=remove_models)
         elif kind == "recent":
             line["rows"] = recent_rows(payload)
+        elif kind == "without":
+            line["song"], line["instrument"] = str(payload.song), payload.instrument
+            line["path"] = str(payload.path)
         elif kind == "update":
             found, at_start = payload
             line["at_start"], line["result"] = at_start, found.encode()

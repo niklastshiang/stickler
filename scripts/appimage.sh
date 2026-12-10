@@ -98,6 +98,11 @@ quick-sharun /usr/bin/stickler-gtk \
 mkdir -p ./AppDir/share/stickler ./AppDir/share/fonts
 cp -r /usr/share/stickler/adapters ./AppDir/share/stickler/
 cp -r /usr/share/fonts/stickler ./AppDir/share/fonts/
+# uv's release archive has no licence texts (it is MIT or Apache-2.0): ours come from its tag
+for name in LICENSE-MIT LICENSE-APACHE; do
+	install -Dm644 "packaging/licenses/uv/$name" "./AppDir/share/licenses/stickler/uv/$name"
+done
+install -Dm644 LICENSE ./AppDir/share/licenses/stickler/LICENSE # our own, beside uv's
 # quick-sharun keeps the translations of the libraries it knows, not the app's own
 for po in po/*.po; do
 	lang=$(basename "$po" .po)
@@ -108,7 +113,9 @@ done
 for needed in share/stickler/adapters/_common/pyproject.toml \
 	share/stickler/adapters/separators/roformer_piano/run.py \
 	share/stickler/adapters/transcribers/transkun/run.py share/fonts/stickler/Leipzig.ttf \
-	share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg; do
+	share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg \
+	share/licenses/stickler/LICENSE share/licenses/stickler/uv/LICENSE-MIT \
+	share/licenses/stickler/uv/LICENSE-APACHE; do
 	[ -f "./AppDir/$needed" ] || { echo "missing in the AppImage: $needed" >&2; exit 1; }
 done
 for po in po/*.po; do

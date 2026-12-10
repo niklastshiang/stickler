@@ -79,6 +79,16 @@ def hits_path(
     return cache_home(env) / "hits" / f"{score_path(song, env, instrument=instrument).stem}.wav"
 
 
+def without_path(
+    song: Path, env: Mapping[str, str] = os.environ, *, instrument: str = "drums"
+) -> Path:
+    """The song minus its separated drums or piano as a WAV (api.song_without), for playing
+    along and for the export "Song without Drums"; named by the song's content, as the
+    playable copy is, so another song at the same place does not get the old one's file."""
+    name = song_digest(song) or score_path(song, env).stem
+    return cache_home(env) / "without" / f"{name}-{instrument}.wav"
+
+
 def playable_path(song: Path, env: Mapping[str, str] = os.environ) -> Path:
     """A FLAC copy of a song the Mac app cannot play itself, named by the song's content, so
     another song saved at the same place is not played from the old one's copy."""

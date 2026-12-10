@@ -543,6 +543,29 @@
         }
       }
     },
+    "Afterwards the song plays without its drums at once." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach läuft der Song sofort ohne sein Schlagzeug."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después, la canción suena sin su batería de inmediato."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite, le morceau se joue aussitôt sans sa batterie."
+          }
+        }
+      }
+    },
     "Already done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1580,6 +1603,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de vérifier les modèles : %1$@"
+          }
+        }
+      }
+    },
+    "Could not make the song without it: %1$@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Song ohne das Instrument ließ sich nicht erstellen: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la canción sin el instrumento: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le morceau sans l’instrument : %1$@"
           }
         }
       }
@@ -3154,6 +3200,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer le PDF"
+          }
+        }
+      }
+    },
+    "Making the song without the drums of “%1$@” did not work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song „%1$@“ ohne Schlagzeug zu erstellen hat nicht geklappt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la canción «%1$@» sin batería."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le morceau « %1$@ » sans batterie."
+          }
+        }
+      }
+    },
+    "Making the song without the piano of “%1$@” did not work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Song „%1$@“ ohne Klavier zu erstellen hat nicht geklappt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo crear la canción «%1$@» sin piano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le morceau « %1$@ » sans piano."
           }
         }
       }

@@ -81,10 +81,47 @@ def test_the_staged_tree_has_everything_the_app_needs_and_nothing_else(tmp_path)
     for unwanted in (".venv", "weights", "__pycache__", "uv.lock.tmp"):
         assert not any(unwanted in p.parts for p in files), unwanted
     assert not any(p.suffix in (".pyc", ".ckpt", ".pth", ".safetensors") for p in files)
-    assert not any(p.name.endswith(".dist-info") for p in (lib / "python3.14").iterdir())
     # the same modes whatever the builder's umask: nothing writable but by its owner (root)
     modes = {p.stat().st_mode & 0o777 for p in tree.rglob("*")}
     assert modes <= {0o644, 0o755}, sorted(oct(m) for m in modes)
+
+
+def _licensed_wheel(path: Path, package: str, licences: dict[str, str]) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(f"{package}/__init__.py", "")
+        archive.writestr(f"{package}-1.dist-info/METADATA", "Name: x\n")
+        archive.writestr(f"{package}-1.dist-info/RECORD", "")
+        for name, text in licences.items():
+            archive.writestr(f"{package}-1.dist-info/{name}", text)
+    return path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="stages the locale files with msgfmt")
+def test_the_licences_of_every_bundled_wheel_and_of_uv_ship_in_the_package(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    numpy = {"licenses/LICENSE.txt": "numpy + OpenBLAS", "licenses/numpy/fft/LICENSE.md": "fft"}
+    mido = {"LICENSE": "mido licence"}
+    wheels = {
+        version: [
+            _licensed_wheel(tmp_path / f"numpy{version}.whl", "numpy", numpy),
+            _licensed_wheel(tmp_path / f"mido{version}.whl", "mido", mido),
+        ]
+        for version in ("3.14", "3.15")
+    }
+    tree = tmp_path / "tree"
+    lp.stage(ROOT, tree, wheels, uv)
+    for version in ("3.14", "3.15"):
+        site = tree / f"usr/lib/stickler/python{version}"
+        for package, licences in (("numpy", numpy), ("mido", mido)):
+            for name, text in licences.items():
+                kept = site / f"{package}-1.dist-info" / name
+                assert kept.read_text(encoding="utf-8") == text, kept
+    licences = tree / "usr/share/licenses/stickler/uv"
+    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+        shipped = (licences / name).read_text(encoding="utf-8")
+        assert shipped == (ROOT / "packaging/licenses/uv" / name).read_text(encoding="utf-8")
+        assert len(shipped) > 500
 
 
 def test_the_adapters_are_exactly_the_tracked_files():
@@ -189,3 +226,12 @@ def test_the_icons_begin_with_their_svg_element():
         name, head = path.name, path.read_text(encoding="utf-8")[:200]
         assert "<svg " in head, name
         assert "<!--" not in head.split("<svg ", 1)[0], name
+
+
+def test_the_appimage_ships_uvs_licences_next_to_its_binary():
+    script = (ROOT / "scripts" / "appimage.sh").read_text(encoding="utf-8")
+    assert "for name in LICENSE-MIT LICENSE-APACHE; do" in script
+    assert 'packaging/licenses/uv/$name" "./AppDir/share/licenses/stickler/uv/$name"' in script
+    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+        assert f"share/licenses/stickler/uv/{name}" in script  # the "must be there" check
+        assert (ROOT / "packaging/licenses/uv" / name).is_file()

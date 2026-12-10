@@ -91,16 +91,15 @@ def save_musicxml(source: Path, dest: Path) -> Path:
     return dest
 
 
-def drum_track(
+def drum_stem(
     song: Path,
-    dest: Path,
     progress: Callable[[api.Step], None],
     cancel: api.CancelToken,
     *,
     setup: bool = False,
 ) -> Path:
-    """Sets up the separator if `setup`, separates the drums (the transcription and beats come
-    from the cache) and writes them to `dest` (FLAC, WAV, OGG or MP3 by its suffix)."""
+    """The song's separated drums (Demucs set up first if `setup`; the transcription and beats
+    come from the cache)."""
     if setup:
         api.setup_adapters(
             api.DRUM_TRACK_SEPARATOR,
@@ -118,7 +117,39 @@ def drum_track(
     )
     if transcription.stem is None:
         raise RuntimeError("no drum track was separated")
-    return api.export_drum_track(transcription.stem, dest)
+    return transcription.stem
+
+
+def piano_stem(
+    song: Path,
+    progress: Callable[[api.Step], None],
+    cancel: api.CancelToken,
+    *,
+    setup: bool = False,
+) -> Path:
+    """The analysis's separated piano or, without it, the piano separated again (the separator
+    set up first if `setup`)."""
+    root, cache = paths.adapters_root(), paths.results_cache()
+    if setup:
+        api.setup_adapters(
+            api.PIANO_SEPARATOR, adapters_root=root, progress=progress, cancel=cancel
+        )
+    return api.separate_piano(
+        song, adapters_root=root, cache_dir=cache, progress=progress, cancel=cancel
+    )
+
+
+def drum_track(
+    song: Path,
+    dest: Path,
+    progress: Callable[[api.Step], None],
+    cancel: api.CancelToken,
+    *,
+    setup: bool = False,
+) -> Path:
+    """Sets up the separator if `setup`, separates the drums (the transcription and beats come
+    from the cache) and writes them to `dest` (FLAC, WAV, OGG or MP3 by its suffix)."""
+    return api.export_drum_track(drum_stem(song, progress, cancel, setup=setup), dest)
 
 
 def piano_track(
@@ -131,12 +162,34 @@ def piano_track(
 ) -> Path:
     """The separated piano at `dest`, from the analysis's stem or, without it, separated again
     (the separator set up first if `setup`)."""
-    root, cache = paths.adapters_root(), paths.results_cache()
-    if setup:
-        api.setup_adapters(
-            api.PIANO_SEPARATOR, adapters_root=root, progress=progress, cancel=cancel
-        )
-    stem = api.separate_piano(
-        song, adapters_root=root, cache_dir=cache, progress=progress, cancel=cancel
-    )
-    return api.export_drum_track(stem, dest)
+    return api.export_drum_track(piano_stem(song, progress, cancel, setup=setup), dest)
+
+
+def song_without_from(song: Path, stem: Path | None, made: Path, dest: Path) -> Path:
+    """The song without its instrument at `made` (the app's cache file; written from `stem`
+    unless it is there already) and, when `dest` is another file, at `dest` in its format
+    (FLAC, WAV, OGG or MP3 by the suffix, as the instrument's track). Returns `dest`."""
+    if not made.is_file():
+        if stem is None:
+            raise RuntimeError("no separated stem to take from the song")
+        api.song_without(song, stem, made)
+    return made if dest == made else api.export_drum_track(made, dest)
+
+
+def song_without(
+    song: Path,
+    instrument: str,
+    made: Path,
+    dest: Path,
+    progress: Callable[[api.Step], None],
+    cancel: api.CancelToken,
+    *,
+    setup: bool = False,
+) -> Path:
+    """Separates the instrument as its track export does (the separator set up first if
+    `setup`), then `song_without_from`. The cache file `made` needs no separation."""
+    if made.is_file():
+        return song_without_from(song, None, made, dest)
+    work = piano_stem if instrument == "piano" else drum_stem
+    stem = work(song, progress, cancel, setup=setup)
+    return song_without_from(song, stem, made, dest)

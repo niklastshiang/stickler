@@ -275,6 +275,68 @@
    "w": 640,
    "h": 660,
    "title": "Part: the engraved piano page (invented notes)"
+  },
+  "WithoutDrums.dc.html": {
+   "x": 0,
+   "y": 11300,
+   "w": 1000,
+   "h": 700,
+   "title": "M19 · Playing without the drums (light)",
+   "radius": 16
+  },
+  "WithoutPiano-Dark.dc.html": {
+   "x": 1080,
+   "y": 11300,
+   "w": 1000,
+   "h": 700,
+   "title": "M19 · The piano's sheet, without the piano (dark)",
+   "radius": 16
+  },
+  "Menu-Controls-Without.dc.html": {
+   "x": 2160,
+   "y": 11300,
+   "w": 1000,
+   "h": 520,
+   "title": "M19 · Menu bar: Controls with Without Drums"
+  },
+  "WithoutDrums-Cost.dc.html": {
+   "x": 3240,
+   "y": 11300,
+   "w": 1000,
+   "h": 700,
+   "title": "M20 · The question before the first separation of the drums",
+   "radius": 16
+  },
+  "Export-Without.dc.html": {
+   "x": 0,
+   "y": 12120,
+   "w": 1000,
+   "h": 700,
+   "title": "M21 · Export menu with Song without Drums"
+  },
+  "Uncertain.dc.html": {
+   "x": 1080,
+   "y": 12120,
+   "w": 1000,
+   "h": 700,
+   "title": "M22 · Uncertain notes: the corrections with the switch (light)",
+   "radius": 16,
+   "is_interactive": true
+  },
+  "Uncertain-Dark.dc.html": {
+   "x": 2160,
+   "y": 12120,
+   "w": 1000,
+   "h": 700,
+   "title": "M22 · Uncertain notes (dark)",
+   "radius": 16
+  },
+  "UncertainPage.dc.html": {
+   "x": 3240,
+   "y": 12120,
+   "w": 640,
+   "h": 560,
+   "title": "Part: the engraved drum page with uncertain notes (opacity 0.45)"
   }
  },
  "order": [
@@ -311,7 +373,15 @@
   "Piano-Ready-Dark.dc.html",
   "Piano-None.dc.html",
   "Drums-None-Dark.dc.html",
-  "PianoPage.dc.html"
+  "PianoPage.dc.html",
+  "WithoutDrums.dc.html",
+  "WithoutPiano-Dark.dc.html",
+  "Menu-Controls-Without.dc.html",
+  "WithoutDrums-Cost.dc.html",
+  "Export-Without.dc.html",
+  "Uncertain.dc.html",
+  "Uncertain-Dark.dc.html",
+  "UncertainPage.dc.html"
  ],
  "notes": {
   "row1": {

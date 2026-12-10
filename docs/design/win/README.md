@@ -35,6 +35,11 @@ export.
 | `Piano-Meanwhile.dc.html`, `Piano-Ready-Dark.dc.html` | W17 · The drums while the piano is written (light), and the notice that it is ready (dark); approved 2026-12-07 |
 | `Piano-None.dc.html`, `Drums-None-Dark.dc.html` | W18 · "No Piano Found" (light), and "No Drums Found" with "Write the Piano" (dark); approved 2026-12-07 |
 | `PianoPage.dc.html` | The engraved piano page: invented notes on a grand staff, drawn by Verovio (used by the piano's screens) |
+| `WithoutDrums.dc.html`, `WithoutPiano.dc.html`, `WithoutPiano-Dark.dc.html`, `Menu-Playback-Without.dc.html` | W19 · Playing without the instrument: the toggle "Without Drums" beside Song · Hits · Both (light); the piano's sheet with "Without Piano" (light, dark); the Playback menu with the item; approved 2026-12-10 |
+| `WithoutDrums-Cost.dc.html` | W20 · The question before the first separation of the drums; approved 2026-12-10 |
+| `Export-Without.dc.html` | W21 · The Export menu with "Song without Drums…" ("Song without Piano…" on the piano's sheet); approved 2026-12-10 |
+| `Uncertain.dc.html`, `Uncertain-Dark.dc.html` | W22 · Uncertain notes drawn paler, the toggle "Uncertain Notes" in the corrections (light, its toggle works on the canvas; dark); approved 2026-12-10 |
+| `UncertainPage.dc.html` | The engraved drum page with a few notes at opacity 0.45 (used by W22) |
 
 The dark boards import the light ones with `dark` on; the menu boards import `Sheet` with one
 menu's title marked, and the W10 boards import `Playing`; `Corrections-Dark` imports `Corrections`. Inter stands in for Segoe UI Variable on the canvas where it is missing, and

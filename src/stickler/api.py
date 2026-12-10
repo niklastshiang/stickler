@@ -1490,7 +1490,19 @@ def piano_stem(
 ) -> Path | None:
     """The song's separated piano if it is on the disk (it is after an analysis, not after a
     restored backup)."""
-    separator = adapters.discover(adapters_root)[PIANO_SEPARATOR]
+    return _kept_stem(PIANO_SEPARATOR, audio_path, cache_dir, adapters_root)
+
+
+def drum_stem(
+    audio_path: Path, *, cache_dir: Path = CACHE_DIR, adapters_root: Path = ADAPTERS_ROOT
+) -> Path | None:
+    """The song's separated drums if they are on the disk (after a drum-track export or a
+    Quality analysis, not after a restored backup); nothing is run or set up."""
+    return _kept_stem(DRUM_TRACK_SEPARATOR, audio_path, cache_dir, adapters_root)
+
+
+def _kept_stem(name: str, audio_path: Path, cache_dir: Path, adapters_root: Path) -> Path | None:
+    separator = adapters.discover(adapters_root)[name]
     folder = runner.cache_dir_for(cache_dir, separator, audio_path)
     stem = folder / separator.expected_output
     return stem if stem.exists() and (folder / "meta.json").exists() else None

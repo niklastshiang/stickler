@@ -1,5 +1,6 @@
 """The Flatpak's manifest (SPEC.md, module `packaging`)."""
 
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -33,3 +34,16 @@ def test_every_model_of_the_app_finds_its_python_in_the_sandbox():
     assert "--env=UV_PYTHON_DOWNLOADS=automatic" in arguments  # for what the runtime lacks
     assert "--env=UV_PYTHON_PREFERENCE=system" in arguments  # the runtime's own where it fits
     assert "--share=network" in arguments
+
+
+def test_both_licences_of_uv_ship_in_the_flatpak_and_match_the_ones_in_the_repo():
+    """uv is MIT or Apache-2.0 and its release archive carries neither text."""
+    manifest = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
+    module = next(m for m in manifest["modules"] if isinstance(m, dict) and m["name"] == "uv")
+    commands = "\n".join(module["build-commands"])
+    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+        assert f"/app/share/licenses/ng.tshia.Stickler/uv-{name}" in commands
+        source = next(s for s in module["sources"] if s["url"].endswith(f"/{name}"))
+        assert "/uv/0.13.9/" in source["url"]
+        text = (ROOT / "packaging/licenses/uv" / name).read_bytes()
+        assert source["sha256"] == hashlib.sha256(text).hexdigest()

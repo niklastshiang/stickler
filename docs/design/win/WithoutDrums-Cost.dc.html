@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stickler for Windows · the question before separating the drums</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 1000px; height: 700px; font-family: 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif; color: #1b1b1b;">
+  <dc-import name="WithoutDrums" without="{{no}}" hint-size="1000px,700px"></dc-import>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.30); border-radius: 8px;"></div>
+  <section role="dialog" aria-label="Play without the Drums?" style="position: absolute; top: 215px; left: 270px; width: 460px; box-sizing: border-box; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 32px 64px rgba(0,0,0,0.19), 0 2px 21px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.12);">
+    <div style="padding: 24px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">Play without the Drums?</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px;">Separating the drums takes about 8 minutes on this computer. Before that, Demucs is downloaded once (about 1.2 GB).</p>
+      <p style="margin: 0; font-size: 12px; line-height: 16px; color: #5c5c5c;">Afterwards, this song plays without its drums at once.</p>
+    </div>
+    <div style="display: flex; gap: 8px; padding: 24px; background: #f3f3f3; border-top: 1px solid rgba(0,0,0,0.09);">
+      <button type="button" style="flex: 1; height: 32px; box-sizing: border-box; border: 0; border-radius: 4px; background: #005fb8; color: #ffffff; font: 400 14px 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;">Separate the Drums</button>
+      <button type="button" style="flex: 1; height: 32px; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.16); border-radius: 4px; background: #ffffff; color: #1b1b1b; font: 400 14px 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;">Cancel</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return { no: false }; }
+}
+</script>
+</body>
+</html>

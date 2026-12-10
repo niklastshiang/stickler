@@ -1792,3 +1792,21 @@ def test_the_clicks_stand_out_by_the_same_amount_on_a_loud_and_a_quiet_song(tmp_
         )
         assert np.abs(clicks).max() < 1.0
     assert offsets == pytest.approx([api.CLICK_OVER_SONG_DB] * 2, abs=0.5)
+
+
+def test_the_separated_drums_are_found_in_the_cache_only_when_a_run_finished(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from stickler import adapters
+
+    folder = tmp_path / "demucs" / "key"
+    spec = SimpleNamespace(expected_output="drums.wav")
+    monkeypatch.setattr(adapters, "discover", lambda root: {api.DRUM_TRACK_SEPARATOR: spec})
+    monkeypatch.setattr(runner, "cache_dir_for", lambda cache, sep, song: folder)
+    song = tmp_path / "song.wav"
+    assert api.drum_stem(song, cache_dir=tmp_path) is None
+    folder.mkdir(parents=True)
+    (folder / "drums.wav").write_bytes(b"x")
+    assert api.drum_stem(song, cache_dir=tmp_path) is None  # no record that it finished
+    (folder / "meta.json").write_text("{}", encoding="utf-8")
+    assert api.drum_stem(song, cache_dir=tmp_path) == folder / "drums.wav"

@@ -94,9 +94,11 @@ def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) 
         for wheel in files:
             with zipfile.ZipFile(wheel) as archive:
                 archive.extractall(folder)
-        for info in folder.glob("*.dist-info"):  # pip's records: nothing reads them here
-            shutil.rmtree(info)
+        # the .dist-info folders stay: they carry the wheels' licence texts (NumPy's include
+        # OpenBLAS and gfortran); they are not importable, so the imports do not change
     _install(uv, lib / "bin/uv", 0o755)
+    for name in ("LICENSE-MIT", "LICENSE-APACHE"):  # Astral's archive ships neither
+        _install(root / "packaging/licenses/uv" / name, usr / "share/licenses/stickler/uv" / name)
     _install(root / "packaging/linux/stickler-gtk", usr / "bin/stickler-gtk", 0o755)
     for relative in adapter_files(root):
         if not SKIPPED.intersection(relative.parts):

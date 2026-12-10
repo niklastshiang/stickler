@@ -479,6 +479,62 @@
    "w": 640,
    "h": 660,
    "title": "Part: the engraved piano page (invented notes)"
+  },
+  "WithoutDrums.dc.html": {
+   "x": 0,
+   "y": 14140,
+   "w": 1000,
+   "h": 700,
+   "title": "20 · Without Drums (light)",
+   "radius": 12
+  },
+  "WithoutPiano-Dark.dc.html": {
+   "x": 0,
+   "y": 14960,
+   "w": 1000,
+   "h": 700,
+   "title": "20 · Without Piano (dark)",
+   "radius": 12
+  },
+  "WithoutDrums-Cost.dc.html": {
+   "x": 1080,
+   "y": 14140,
+   "w": 1000,
+   "h": 700,
+   "title": "21 · Without Drums: the question before the first separation (light)",
+   "radius": 12
+  },
+  "Export-Without.dc.html": {
+   "x": 2160,
+   "y": 14140,
+   "w": 1000,
+   "h": 700,
+   "title": "22 · Export menu: Song without Drums (light)",
+   "radius": 12
+  },
+  "Uncertain.dc.html": {
+   "x": 3240,
+   "y": 14140,
+   "w": 1000,
+   "h": 700,
+   "title": "23 · Uncertain notes: paler, with the switch (light)",
+   "radius": 12
+  },
+  "Uncertain-Dark.dc.html": {
+   "x": 3240,
+   "y": 14960,
+   "w": 1000,
+   "h": 700,
+   "title": "23 · Uncertain notes (dark)",
+   "radius": 12
+  },
+  "UncertainPage.dc.html": {
+   "x": 4320,
+   "y": 14140,
+   "w": 640,
+   "h": 560,
+   "title": "Part: the engraved page with uncertain notes (opacity 0.45)",
+   "radius": 12
   }
  },
  "order": [
@@ -540,7 +596,14 @@
   "Drums-None-Dark.dc.html",
   "Narrow-Piano.dc.html",
   "Narrow-Meanwhile-Dark.dc.html",
-  "PianoPage.dc.html"
+  "PianoPage.dc.html",
+  "WithoutDrums.dc.html",
+  "WithoutPiano-Dark.dc.html",
+  "WithoutDrums-Cost.dc.html",
+  "Export-Without.dc.html",
+  "Uncertain.dc.html",
+  "Uncertain-Dark.dc.html",
+  "UncertainPage.dc.html"
  ],
  "notes": {
   "row-setup": {

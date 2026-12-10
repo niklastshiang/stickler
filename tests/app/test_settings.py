@@ -83,3 +83,15 @@ def test_the_notation_style_is_compact_until_the_reader_chooses_goulds(tmp_path)
     assert settings.load(store).notation_style == "gould"
     store.write_text('{"notation_style": "other", "zoom": 1.5}', encoding="utf-8")
     assert settings.load(store) == settings.Settings(zoom=1.5)
+
+
+def test_uncertain_notes_are_on_until_the_reader_turns_them_off(tmp_path):
+    store = tmp_path / "settings.json"
+    assert settings.load(store).uncertain_notes is True  # no file, no choice yet
+    settings.update(store, uncertain_notes=False)
+    assert settings.load(store).uncertain_notes is False
+    settings.update(store, uncertain_notes=True)
+    assert settings.load(store).uncertain_notes is True
+    for bad in ('{"uncertain_notes": 0}', '{"uncertain_notes": "no"}', '{"uncertain_notes": null}'):
+        store.write_text(bad, encoding="utf-8")
+        assert settings.load(store).uncertain_notes is True

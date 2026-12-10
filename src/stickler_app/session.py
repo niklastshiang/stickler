@@ -88,6 +88,9 @@ class Exporting:
     previous: Result
     dest: Path
     instrument: str = "drums"
+    # what the file is: the instrument's "track"; "without", the song without it, saved at
+    # `dest`; "play", the same made for playback, where `dest` is the app's own cache file
+    purpose: str = "track"
 
 
 @dataclass(frozen=True)
@@ -267,6 +270,25 @@ def export_piano(result: Result, dest: Path, separation: str, *, setup: bool) ->
     return Exporting(result.song, rows, next(_jobs), result, dest, "piano")
 
 
+def song_without(
+    result: Result, dest: Path, separation: str, *, setup: bool, purpose: str
+) -> Exporting:
+    """The song without the shown instrument, whose stem is to be separated first: the steps
+    of that instrument's track export (`separation` is the piano's, as for `export_piano`)."""
+    if result.instrument == "piano":
+        state = export_piano(result, dest, separation, setup=setup)
+    else:
+        state = export_drums(result, dest, setup=setup)
+    return replace(state, purpose=purpose)
+
+
+def without_failed(instrument: str, name: str) -> str:
+    """Why the page says a song without its drums or piano was not made."""
+    if instrument == "piano":
+        return _("Making the song without the piano of “{name}” did not work.").format(name=name)
+    return _("Making the song without the drums of “{name}” did not work.").format(name=name)
+
+
 def holds(state: State | None, job: int) -> bool:
     """The state is the one whose job has this number."""
     return state is not None and _current(state, job)
@@ -412,7 +434,9 @@ def failed(state: State, job: int, error: BaseException) -> State:
             state.previous,
         )
     if isinstance(state, Exporting):
-        if state.instrument == "piano":
+        if state.purpose != "track":
+            description = without_failed(state.instrument, name)
+        elif state.instrument == "piano":
             description = _("Saving the piano track of “{name}” did not work.").format(name=name)
         else:
             description = _("Saving the drum track of “{name}” did not work.").format(name=name)

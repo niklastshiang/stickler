@@ -272,6 +272,78 @@
    "w": 640,
    "h": 660,
    "title": "Part: the engraved piano page (invented notes)"
+  },
+  "WithoutDrums.dc.html": {
+   "x": 0,
+   "y": 10320,
+   "w": 1000,
+   "h": 700,
+   "title": "W19 · Playing without the drums (light)",
+   "radius": 8
+  },
+  "WithoutPiano.dc.html": {
+   "x": 1080,
+   "y": 10320,
+   "w": 1000,
+   "h": 700,
+   "title": "W19 · The piano's sheet, without the piano (light)",
+   "radius": 8
+  },
+  "WithoutPiano-Dark.dc.html": {
+   "x": 0,
+   "y": 11140,
+   "w": 1000,
+   "h": 700,
+   "title": "W19 · The piano's sheet, without the piano (dark)",
+   "radius": 8
+  },
+  "Menu-Playback-Without.dc.html": {
+   "x": 2160,
+   "y": 10320,
+   "w": 1000,
+   "h": 700,
+   "title": "W19 · Menu: Playback, Without Drums",
+   "radius": 8
+  },
+  "WithoutDrums-Cost.dc.html": {
+   "x": 0,
+   "y": 12220,
+   "w": 1000,
+   "h": 700,
+   "title": "W20 · The question before separating the drums",
+   "radius": 8
+  },
+  "Export-Without.dc.html": {
+   "x": 1080,
+   "y": 12220,
+   "w": 1000,
+   "h": 700,
+   "title": "W21 · Export menu with Song without Drums",
+   "radius": 8
+  },
+  "Uncertain.dc.html": {
+   "x": 0,
+   "y": 13280,
+   "w": 1000,
+   "h": 700,
+   "title": "W22 · Corrections with Uncertain Notes (light)",
+   "radius": 8
+  },
+  "Uncertain-Dark.dc.html": {
+   "x": 0,
+   "y": 14100,
+   "w": 1000,
+   "h": 700,
+   "title": "W22 · Corrections with Uncertain Notes (dark)",
+   "radius": 8
+  },
+  "UncertainPage.dc.html": {
+   "x": 1080,
+   "y": 13280,
+   "w": 640,
+   "h": 560,
+   "title": "Part: the engraved page with uncertain notes paler",
+   "radius": 8
   }
  },
  "order": [
@@ -307,7 +379,16 @@
   "Piano-Ready-Dark.dc.html",
   "Piano-None.dc.html",
   "Drums-None-Dark.dc.html",
-  "PianoPage.dc.html"
+  "PianoPage.dc.html",
+  "WithoutDrums.dc.html",
+  "WithoutPiano.dc.html",
+  "WithoutPiano-Dark.dc.html",
+  "Menu-Playback-Without.dc.html",
+  "WithoutDrums-Cost.dc.html",
+  "Export-Without.dc.html",
+  "Uncertain.dc.html",
+  "Uncertain-Dark.dc.html",
+  "UncertainPage.dc.html"
  ],
  "notes": {
   "row1": {

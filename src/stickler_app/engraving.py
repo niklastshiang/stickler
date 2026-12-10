@@ -17,6 +17,8 @@ from pathlib import Path
 
 import verovio
 
+from stickler import api
+
 BASE_SCALE = 50  # Verovio's scale (percent) at zoom 1: a staff about 36 px high
 STAFF_UNITS = 720  # Verovio units from the top to the bottom staff line (4 spaces of 180)
 PAD = 0.5  # the rectangle reaches this many staff heights above and below the staff
@@ -73,11 +75,23 @@ def options(page_width: int, page_height: int, scale: int) -> dict:
     }
 
 
-def engrave(musicxml: str, width: float, zoom: float = 1.0) -> list[Page]:
-    """Pages `width` pixels wide; `zoom` makes the music larger at the same width."""
+def engrave(
+    musicxml: str, width: float, zoom: float = 1.0, *, uncertain: bool = True
+) -> list[Page]:
+    """Pages `width` pixels wide; `zoom` makes the music larger at the same width. The notes
+    the model was not sure of (a `Notation.marked` sheet) are drawn paler if `uncertain`."""
     scale = max(1, round(BASE_SCALE * zoom))
     page_width = max(100, round(width * 100 / scale))
-    return render(musicxml, options(page_width, PAGE_HEIGHT, scale))
+    return render(musicxml, options(page_width, PAGE_HEIGHT, scale), pale=uncertain)
+
+
+def screen_musicxml(sheet: api.Notation, uncertain: bool) -> str:
+    """The MusicXML the screen draws: the sheet with its uncertain notes marked if `uncertain`
+    (the setting) and there are any, else the sheet that is saved. The saved file never has
+    marks."""
+    if uncertain and sheet.marked is not None:
+        return sheet.marked
+    return sheet.musicxml.read_text(encoding="utf-8")
 
 
 @contextlib.contextmanager
@@ -117,11 +131,13 @@ def a4_pages(musicxml: str, legend: str | None = None) -> list[Page]:
     settings = options(*A4, scale=BASE_SCALE)
     settings.update({"adjustPageHeight": False, "header": "auto"})
     if not legend:
-        return render(musicxml, settings)
+        return render(musicxml, settings, pale=False)
     key = render(
-        legend, options(LEGEND_WIDTH, PAGE_HEIGHT, BASE_SCALE) | {"adjustPageWidth": True}
+        legend,
+        options(LEGEND_WIDTH, PAGE_HEIGHT, BASE_SCALE) | {"adjustPageWidth": True},
+        pale=False,
     )[0]
-    pages = render(musicxml, settings)
+    pages = render(musicxml, settings, pale=False)
     fit = min(1.0, pages[0].width / key.width)
     start = _staff_top(pages[0])  # what sits above the staff (tempo, cymbals) keeps its room
     gap = LEGEND_GAP * STAFF_UNITS * pages[0].scale
@@ -129,7 +145,9 @@ def a4_pages(musicxml: str, legend: str | None = None) -> list[Page]:
     while _staff_top(pages[0]) - start < key.height * fit + gap and blanks < MAX_BLANKS:
         blanks += 1
         pages = render(
-            musicxml.replace("<part-list>", BLANK_CREDIT * blanks + "<part-list>", 1), settings
+            musicxml.replace("<part-list>", BLANK_CREDIT * blanks + "<part-list>", 1),
+            settings,
+            pale=False,
         )
     return [_with_legend(pages[0], key, header_bottom(pages[0]) + gap, fit), *pages[1:]]
 
@@ -210,7 +228,8 @@ def widen_bar_repeats(mei: str) -> str:
     return _REPEAT_STAFF.sub(widen, mei)
 
 
-def render(musicxml: str, settings: dict) -> list[Page]:
+def render(musicxml: str, settings: dict, *, pale: bool = True) -> list[Page]:
+    """`pale`: the notes with an `uncertain-` id are drawn paler (never on print pages)."""
     verovio.enableLog(verovio.LOG_ERROR)  # layout warnings (tight bars) are not the user's
     with c_numbers():
         toolkit = verovio.toolkit(False)  # its fonts load from RESOURCES, on any thread
@@ -223,7 +242,8 @@ def render(musicxml: str, settings: dict) -> list[Page]:
             toolkit.loadData(mei)
         numbers = _measure_numbers(mei)
         svgs = [toolkit.renderToSVG(k) for k in range(1, toolkit.getPageCount() + 1)]
-    return [_page(pale_uncertain(_keep_edge_spaces(svg)), numbers) for svg in svgs]
+    pages = [_keep_edge_spaces(svg) for svg in svgs]
+    return [_page(pale_uncertain(svg) if pale else svg, numbers) for svg in pages]
 
 
 def pale_uncertain(svg: str) -> str:

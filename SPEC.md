@@ -7193,6 +7193,28 @@ which notes of the sheet Stickler is less sure of.
    no uncertain notes until they are analysed again (told to the owner on 2026-12-10, no
    objection).
 
+**The screens (owner, 2026-12-10: "Die Entwürfe sehen gut aus").** Drafted on the three
+canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19–W22.
+8. *The toggle* "Without Drums" / "Without Piano" sits right of "Song · Hits · Both" and is
+   filled with the accent when on; its label follows the sheet shown. On the Mac it is also a
+   checkable item in the Controls menu, on Windows in the Playback menu, below the three
+   choices.
+9. *It is off again* when another song is opened or the other instrument is shown (owner,
+   2026-12-10, as recommended): no song starts with a separation and its cost question.
+10. *With "Hits"* no song is heard, so the toggle is greyed out there and keeps its state for
+    "Song" and "Both" (owner, 2026-12-10, as recommended).
+11. *The question before the first separation* of the drums is "Play Without the Drums?" with
+    the drum-track export's cost text and "Afterwards the song plays without its drums at once.";
+    buttons Cancel and "Separate the Drums". The toggle turns on when the separation starts.
+    The piano asks only when its separated piano is gone (after a restored backup), with the
+    piano track's cost text.
+12. *The export entry* "Song without Drums…" ("Song without Piano…") sits right under the
+    instrument's track, as FLAC or WAV, with the same cost question as the track.
+13. *"Uncertain Notes"* is a switch in the corrections, under "Easier to Read" (GTK, Windows;
+    on the Mac a card "On the Screen" of its own), "Paler on the screen, not in the PDF". It is
+    one setting for every song, like "Notation", on at first; "Back to Detected" leaves it
+    (owner, 2026-12-10, as recommended). The piano's corrections do not show it.
+
 **Scope.**
 1. The trial of assumption 1 and the measurement of assumption 3, each with its result in
    `docs/`, before anything is built.
