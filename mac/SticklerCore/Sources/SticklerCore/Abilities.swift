@@ -1,5 +1,5 @@
 /// The `can_*` fields: which buttons and menu items are enabled.
-public struct Abilities: Codable, Equatable, Sendable {
+public struct Abilities: Decodable, Equatable, Sendable {
     public var open = false
     public var cancel = false
     public var retry = false

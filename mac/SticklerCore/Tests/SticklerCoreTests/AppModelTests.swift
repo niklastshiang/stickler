@@ -298,7 +298,7 @@ func refusal(_ message: String) -> String {
         harness.core.answer(
             "backup_summary",
             with: #""ok": true, "created": "2026-11-22", "songs": 2, "size": 9, "text": "Made""#)
-        let summary = BackupSummary(created: "2026-11-22", songs: 2, size: 9, text: "Made")
+        let summary = BackupSummary(text: "Made")
         #expect(await model.backupSummary(of: "/d/b.zip") == summary)
         harness.core.answer(
             "uninstall_sizes",

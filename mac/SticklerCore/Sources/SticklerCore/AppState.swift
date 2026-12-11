@@ -1,6 +1,6 @@
 /// What the window shows (`docs/bridge.md`, "States"): one screen and the commands it allows.
 /// Python decides it; Swift only draws it.
-public struct AppState: Codable, Equatable, Sendable {
+public struct AppState: Decodable, Equatable, Sendable {
     public var screen: Screen
     public var can: Abilities
     /// The side of the song it belongs to; the drums in a line from before `piano-app`.
@@ -39,34 +39,6 @@ public struct AppState: Codable, Equatable, Sendable {
         default: screen = .unknown(kind: kind)  // a newer core: shown as nothing new
         }
     }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: Keys.self)
-        try container.encode(screen.kind, forKey: .kind)
-        try can.encode(to: encoder)
-        try encodeSide(into: &container)
-        switch screen {
-        case .empty, .unknown: break
-        case .consent(let fields): try fields.encode(to: encoder)
-        case .settingUp(let fields): try fields.encode(to: encoder)
-        case .setupFailed(let fields): try fields.encode(to: encoder)
-        case .analysing(let fields): try fields.encode(to: encoder)
-        case .result(let fields): try fields.encode(to: encoder)
-        case .exporting(let fields): try fields.encode(to: encoder)
-        case .failed(let fields): try fields.encode(to: encoder)
-        }
-    }
-
-    /// The side as the core sends it: the empty window has none, and a result and an export
-    /// need no open song, they have their own title.
-    private func encodeSide(into container: inout KeyedEncodingContainer<Keys>) throws {
-        switch screen {
-        case .empty, .unknown: return
-        case .result, .exporting: break
-        default: try container.encode(openSong, forKey: .openSong)  // null for the drums
-        }
-        try container.encode(instrument, forKey: .instrument)
-    }
 }
 
 public enum Screen: Equatable, Sendable {
@@ -98,7 +70,7 @@ public enum Screen: Equatable, Sendable {
 }
 
 /// A row of the step list (setup, analysis, drum track).
-public struct Step: Codable, Equatable, Sendable {
+public struct Step: Decodable, Equatable, Sendable {
     public enum Progress: String, Codable, Sendable { case waiting, running, done }
 
     public var id: String
@@ -108,7 +80,7 @@ public struct Step: Codable, Equatable, Sendable {
 }
 
 /// One missing model on the consent sheet (M1).
-public struct Model: Codable, Equatable, Sendable {
+public struct Model: Decodable, Equatable, Sendable {
     public var id: String
     public var name: String
     public var does: String
@@ -118,69 +90,42 @@ public struct Model: Codable, Equatable, Sendable {
 
 /// What the computer lacks before anything can be downloaded (docs/bridge.md, `consent`): only
 /// Windows sets it; the Mac app carries it and shows nothing for it.
-public struct Prerequisite: Codable, Equatable, Sendable {
+public struct Prerequisite: Decodable, Equatable, Sendable {
     public var text: String
     public var link: String
     public var label: String
 }
 
-public struct Consent: Codable, Equatable, Sendable {
+public struct Consent: Decodable, Equatable, Sendable {
     public var song: String?
     public var models: [Model]
     public var totalSize: String
     public var needs: Prerequisite?
     /// The box "Check for updates at every start": its starting value.
     public var checkUpdates: Bool
-
-    /// `song` is sent as `null` when no song waits, as the core does.
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(song, forKey: .song)
-        try container.encode(models, forKey: .models)
-        try container.encode(totalSize, forKey: .totalSize)
-        try container.encode(needs, forKey: .needs)
-        try container.encode(checkUpdates, forKey: .checkUpdates)
-    }
 }
 
-public struct SettingUp: Codable, Equatable, Sendable {
+public struct SettingUp: Decodable, Equatable, Sendable {
     public var song: String?
     public var steps: [Step]
-
-    /// `song` is sent as `null` when no song waits, as the core does.
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(song, forKey: .song)
-        try container.encode(steps, forKey: .steps)
-    }
 }
 
-public struct SetupFailed: Codable, Equatable, Sendable {
+public struct SetupFailed: Decodable, Equatable, Sendable {
     public var song: String?
     public var steps: [Step]
     public var step: String
     public var server: String
     public var details: String
-
-    /// `song` is sent as `null` when no song waits, as the core does.
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(song, forKey: .song)
-        try container.encode(steps, forKey: .steps)
-        try container.encode(step, forKey: .step)
-        try container.encode(server, forKey: .server)
-        try container.encode(details, forKey: .details)
-    }
 }
 
-public struct Analysing: Codable, Equatable, Sendable {
+public struct Analysing: Decodable, Equatable, Sendable {
     public var song: String
     public var name: String
     public var steps: [Step]
 }
 
 /// The corrections' wanted values, `nil` where nothing is corrected.
-public struct Corrections: Codable, Equatable, Sendable {
+public struct Corrections: Decodable, Equatable, Sendable {
     public var tempo: String
     public var beatsPerBar: Int?
     public var firstDownbeat: Int?
@@ -192,16 +137,6 @@ public struct Corrections: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case tempo, beatsPerBar, firstDownbeat, simplify, repeats, dividedIn
     }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(tempo, forKey: .tempo)
-        try container.encode(beatsPerBar, forKey: .beatsPerBar)  // null, as the core sends it
-        try container.encode(firstDownbeat, forKey: .firstDownbeat)
-        try container.encode(simplify, forKey: .simplify)
-        try container.encode(repeats, forKey: .repeats)
-        try container.encode(dividedIn, forKey: .dividedIn)
-    }
 }
 
 /// A tempo correction: half, as detected, or double.
@@ -211,7 +146,7 @@ public enum Tempo: String, Codable, Sendable, CaseIterable {
 
 /// What the corrections inspector shows (SPEC.md "Mac corrections", scope 1): the wanted
 /// values, the engraved ones where nothing is corrected, decided by the core.
-public struct CorrectionControls: Codable, Equatable, Sendable {
+public struct CorrectionControls: Decodable, Equatable, Sendable {
     public var tempo: Tempo
     public var beatsPerBar: Int
     /// Whether the bar can lose or gain a beat (1 to 12).
@@ -252,14 +187,12 @@ public struct CorrectionControls: Codable, Equatable, Sendable {
 }
 
 /// A finished analysis (`result`).
-public struct SongResult: Codable, Equatable, Sendable {
+public struct SongResult: Decodable, Equatable, Sendable {
     public var song: String
     public var title: String
     public var subtitle: String
-    public var artist: String
     public var seconds: Double
     public var tempo: Int
-    public var meter: [Int]
     public var musicxml: String
     public var corrections: Corrections
     public var correcting: Bool
@@ -287,7 +220,7 @@ public struct SongResult: Codable, Equatable, Sendable {
 
 extension SongResult {
     private enum Keys: String, CodingKey {
-        case song, title, subtitle, artist, seconds, tempo, meter, musicxml, corrections
+        case song, title, subtitle, seconds, tempo, musicxml, corrections
         case correcting, clicks, bars, controls, sheet, empty, dotted, writing, otherWritten
         case hasUncertain
     }
@@ -300,10 +233,8 @@ extension SongResult {
         song = try container.decode(String.self, forKey: .song)
         title = try container.decode(String.self, forKey: .title)
         subtitle = try container.decode(String.self, forKey: .subtitle)
-        artist = try container.decode(String.self, forKey: .artist)
         seconds = try container.decode(Double.self, forKey: .seconds)
         tempo = try container.decode(Int.self, forKey: .tempo)
-        meter = try container.decode([Int].self, forKey: .meter)
         musicxml = try container.decode(String.self, forKey: .musicxml)
         corrections = try container.decode(Corrections.self, forKey: .corrections)
         correcting = try container.decode(Bool.self, forKey: .correcting)
@@ -317,38 +248,11 @@ extension SongResult {
         otherWritten = try container.decodeIfPresent(Bool.self, forKey: .otherWritten) ?? false
         hasUncertain = try container.decodeIfPresent(Bool.self, forKey: .hasUncertain) ?? false
     }
-
-    /// `clicks`, `controls`, `empty` and `writing` are sent as `null` when there are none, as
-    /// the core does.
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: Keys.self)
-        try container.encode(song, forKey: .song)
-        try container.encode(title, forKey: .title)
-        try container.encode(subtitle, forKey: .subtitle)
-        try container.encode(artist, forKey: .artist)
-        try container.encode(seconds, forKey: .seconds)
-        try container.encode(tempo, forKey: .tempo)
-        try container.encode(meter, forKey: .meter)
-        try container.encode(musicxml, forKey: .musicxml)
-        try container.encode(corrections, forKey: .corrections)
-        try container.encode(correcting, forKey: .correcting)
-        try container.encode(clicks, forKey: .clicks)
-        try container.encode(bars, forKey: .bars)
-        try container.encode(controls, forKey: .controls)
-        try container.encode(sheet, forKey: .sheet)
-        try container.encode(empty, forKey: .empty)
-        try container.encode(dotted, forKey: .dotted)
-        try container.encode(writing, forKey: .writing)
-        try container.encode(otherWritten, forKey: .otherWritten)
-        if hasUncertain {
-            try container.encode(true, forKey: .hasUncertain)  // older cores send none
-        }
-    }
 }
 
 /// One bar of the song in played order: when it sounds, the written bar it is engraved as
 /// (`BarBox.bar`), and what the controls say while it sounds ("Bar 3 of 110").
-public struct SongBar: Codable, Equatable, Sendable {
+public struct SongBar: Decodable, Equatable, Sendable {
     public var start: Double
     public var end: Double
     public var bar: Int
@@ -362,7 +266,7 @@ public struct SongBar: Codable, Equatable, Sendable {
     }
 }
 
-public struct Exporting: Codable, Equatable, Sendable {
+public struct Exporting: Decodable, Equatable, Sendable {
     /// What is separated for: the instrument's track, the song without it saved at `dest`, or
     /// the same made for playback (`dest` is then the app's cache file).
     public enum Purpose: String, Codable, Sendable { case track, without, play }
@@ -377,7 +281,7 @@ public struct Exporting: Codable, Equatable, Sendable {
 }
 
 /// Something went wrong with a song (`failed`).
-public struct Failure: Codable, Equatable, Sendable {
+public struct Failure: Decodable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable { case unreadable, analysis, export }
 
     public var song: String

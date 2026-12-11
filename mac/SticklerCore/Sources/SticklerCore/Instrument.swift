@@ -6,7 +6,7 @@ public enum Instrument: String, Codable, Sendable, CaseIterable {
 
 /// The song under a page or a sheet of its piano (`open_song`): what the window's title and the
 /// playback controls need of it.
-public struct OpenSong: Codable, Equatable, Sendable {
+public struct OpenSong: Decodable, Equatable, Sendable {
     public var title: String
     public var subtitle: String
     public var seconds: Double

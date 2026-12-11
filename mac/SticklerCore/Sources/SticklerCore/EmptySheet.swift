@@ -1,7 +1,7 @@
 /// A sheet without notes (`docs/bridge.md`, "A sheet without notes"; SPEC.md "Say why a sheet
 /// is empty"): why, and the page that says so in the sheet's place, its texts translated by
 /// the core as a `failed` state's are.
-public struct EmptySheet: Codable, Equatable, Sendable {
+public struct EmptySheet: Decodable, Equatable, Sendable {
     /// `no_drums` (no hit was heard), `no_piano` (no note, or only a few from other
     /// instruments) or `no_beat` (hits or notes, but no beat to write them on). The app draws
     /// only the texts, so a reason of a newer core is shown as well.

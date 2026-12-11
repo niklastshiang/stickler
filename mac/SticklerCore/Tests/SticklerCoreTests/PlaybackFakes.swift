@@ -63,7 +63,11 @@ func playingResult(
     seq: Int, song: String = "/m/e.flac", clicks: String? = "/c/e.wav",
     bars: [SongBar] = songBars, kind: String = "result"
 ) throws -> String {
-    let written = String(bytes: try LineCoding.encoder().encode(bars), encoding: .utf8) ?? ""
+    let rows = bars.map {
+        #"{"start": \#($0.start), "end": \#($0.end), "#
+            + #""bar": \#($0.bar), "label": "\#($0.label)"}"#
+    }
+    let written = "[" + rows.joined(separator: ", ") + "]"
     let named = clicks.map { "\"\($0)\"" } ?? "null"
     return #"{"event": "state", "seq": \#(seq), "state": {"kind": "\#(kind)", "#
         + #""song": "\#(song)", "title": "E", "subtitle": "S", "artist": "", "#

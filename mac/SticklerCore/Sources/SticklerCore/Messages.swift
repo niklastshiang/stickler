@@ -84,7 +84,7 @@ public enum Incoming: Equatable, Sendable {
 }
 
 /// The core's first line.
-public struct Hello: Codable, Equatable, Sendable {
+public struct Hello: Decodable, Equatable, Sendable {
     public var `protocol`: Int
     public var version: String
     public var language: String
@@ -104,7 +104,7 @@ public enum Event: Equatable, Sendable {
 
 /// The song without an instrument, made for playback: `song` and `instrument` say what it was
 /// made for, so it is played only while that song and that side are still shown.
-public struct WithoutReady: Codable, Equatable, Sendable {
+public struct WithoutReady: Decodable, Equatable, Sendable {
     public var song: String
     public var instrument: Instrument
     public var path: String
@@ -117,7 +117,7 @@ public struct WithoutReady: Codable, Equatable, Sendable {
 }
 
 /// A recent song (`recent`): `missing` rows can only be removed.
-public struct RecentRow: Codable, Equatable, Sendable {
+public struct RecentRow: Decodable, Equatable, Sendable {
     public var path: String
     public var title: String
     public var detail: String
@@ -127,7 +127,7 @@ public struct RecentRow: Codable, Equatable, Sendable {
 /// A short message (a toast in GTK, the bar at the bottom here); `opens` a file just saved;
 /// `shows` the side of the song it is about ("The piano part is ready"); `details` the update
 /// the notice tells of (the app's own, never the core's), which its "Details" button shows.
-public struct Notice: Codable, Equatable, Sendable {
+public struct Notice: Decodable, Equatable, Sendable {
     public var text: String
     public var opens: String?
     public var shows: Instrument?
@@ -143,13 +143,6 @@ public struct Notice: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey { case text, opens, shows }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(text, forKey: .text)
-        try container.encode(opens, forKey: .opens)  // null, as the core sends it
-        try container.encode(shows, forKey: .shows)
-    }
 }
 
 /// The answer to one command. Its fields beyond `id`, `ok` and `error` depend on the command:
@@ -182,8 +175,8 @@ public struct Reply: Equatable, Sendable {
 }
 
 /// An error reply (`docs/bridge.md`, "Errors"); `message` is translated and can be shown.
-public struct BridgeError: Codable, Equatable, Sendable, Error {
-    public enum Code: Equatable, Sendable, Codable {
+public struct BridgeError: Decodable, Equatable, Sendable, Error {
+    public enum Code: Equatable, Sendable, Decodable {
         case badRequest, unknownCommand, badArgument, notNow, `internal`
         case other(String)
 
@@ -200,11 +193,6 @@ public struct BridgeError: Codable, Equatable, Sendable, Error {
         public init(from decoder: any Decoder) throws {
             let name = try decoder.singleValueContainer().decode(String.self)
             self = Self.names.first { $0.1 == name }?.0 ?? .other(name)
-        }
-
-        public func encode(to encoder: any Encoder) throws {
-            var container = encoder.singleValueContainer()
-            try container.encode(name)
         }
     }
 
