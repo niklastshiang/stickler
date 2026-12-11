@@ -1,5 +1,5 @@
 # Announces a published release in the owner's Telegram channel, through Taaada's workflow
-# (https://github.com/niklastshiang/taaada, release 1). Only tags that begin with "v".
+# (https://github.com/niklastshiang/taaada, release 2). Only tags that begin with "v".
 name: announce
 on:
   release:
@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: read
       actions: read   # the called workflow reads its own commit from the run
-    uses: niklastshiang/taaada/.github/workflows/announce-release.yml@d10cd9cf2fd2c20f90e841b0f2f3b7860ca06cfd   # release 1
+    uses: niklastshiang/taaada/.github/workflows/announce-release.yml@5091e98330e2d2e76d5210fcd2a068afa677f20e   # release 2
     with:
       project: Stickler
     secrets:
