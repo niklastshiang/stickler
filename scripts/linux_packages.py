@@ -37,8 +37,11 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGE = Path("dist/linux-stage")  # relative to ROOT, as packaging/nfpm.yaml names it
 DOWNLOADS = Path("dist/downloads")
 
-UV_VERSION = "0.13.9"  # the AppImage's (tests/test_linux_packages.py)
-UV_SHA256 = "58ccf5f1792b8a5a88d01bc910ea131a8b3db4a319a17ad5fad75e0845a3e271"
+PINS = dict(
+    re.findall(r"^([A-Z_0-9]+)=(\S+)", (ROOT / "scripts" / "pins.env").read_text("utf-8"), re.M)
+)
+UV_VERSION = PINS["UV_VERSION"]  # one uv in every package (scripts/pins.env)
+UV_SHA256 = PINS["UV_SHA256_LINUX"]
 NFPM_VERSION = "2.49.0"  # goreleaser/nfpm, MIT, released 2026-11-12
 NFPM_SHA256 = "2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7"
 

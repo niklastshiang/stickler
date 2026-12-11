@@ -259,26 +259,35 @@ def test_python_loses_what_the_core_never_runs(tmp_path):
     assert not any(path.exists() for path in gone)
 
 
-def test_uv_is_one_version_in_every_package_and_every_download_is_pinned():
+def test_uv_and_python_are_one_pinned_version_in_every_package():
+    """`scripts/pins.env` is the one place; each script takes its platform's checksums from it."""
     mac = (ROOT / "scripts" / "mac_bundle.sh").read_text(encoding="utf-8")
     appimage = (ROOT / "scripts" / "appimage.sh").read_text(encoding="utf-8")
+    windows = (ROOT / "scripts" / "win_bundle.sh").read_text(encoding="utf-8")
     flatpak = (ROOT / "packaging" / "flatpak" / "ng.tshia.Stickler.yml").read_text("utf-8")
-    version = re.search(r"^UV_VERSION=(\S+)", mac, re.MULTILINE).group(1)
-    assert re.search(r"^UV_VERSION=(\S+)", appimage, re.MULTILINE).group(1) == version
-    assert set(re.findall(r"astral-sh/uv/(?:releases/download/)?([0-9.]+)/", flatpak)) == {version}
+    text = (ROOT / "scripts" / "pins.env").read_text(encoding="utf-8")
+    pins = dict(re.findall(r"^([A-Z_0-9]+)=(\S+)", text, re.MULTILINE))
+    assert re.fullmatch(r"\d+\.\d+\.\d+", pins["UV_VERSION"])
+    assert re.fullmatch(r"\d+\.\d+\.\d+", pins["PYTHON_VERSION"])
+    assert re.fullmatch(r"\d{8}", pins["PYTHON_BUILD"])
+    sums = {name: value for name, value in pins.items() if "_SHA256" in name}
+    assert len(sums) == 7 and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in sums.values())
+    assert len(set(sums.values())) == len(sums)  # no checksum copied to the wrong platform
+    for script in (mac, appimage, windows):
+        assert ". scripts/pins.env" in script
+        assert not re.search(r"^(UV|PYTHON)_(VERSION|BUILD)=", script, re.MULTILINE)
+        assert not re.search(r"^(UV|PYTHON)\w*_SHA256=[0-9a-f]{64}", script, re.MULTILINE)
+    assert set(re.findall(r"astral-sh/uv/(?:releases/download/)?([0-9.]+)/", flatpak)) == {
+        pins["UV_VERSION"]
+    }
     for script in (mac, (ROOT / "scripts" / "mac_ffmpeg.sh").read_text(encoding="utf-8")):
-        pins = re.findall(r"^[A-Z_]+_SHA256=(\S+)", script, re.MULTILINE)
-        assert pins and all(re.fullmatch(r"[0-9a-f]{64}", pin) for pin in pins)
+        found = re.findall(r"^[A-Z_]+_SHA256=(\S+)", script, re.MULTILINE)
+        assert all(re.fullmatch(r"[0-9a-f]{64}|\$\w+", pin) for pin in found)
         # nothing is fetched without a checksum: every curl goes through fetch or a check
         assert script.count("curl ") == script.count("shasum -a 256 -c")
     assert "brew" not in mac  # the runner's Homebrew is not a pinned source
-    # the Windows installer's core (module `win-package`): the same uv and Python build
-    windows = (ROOT / "scripts" / "win_bundle.sh").read_text(encoding="utf-8")
-    for name in ("UV_VERSION", "PYTHON_VERSION", "PYTHON_BUILD"):
-        pattern = rf"^{name}=(\S+)"
-        assert re.search(pattern, windows, re.M).group(1) == re.search(pattern, mac, re.M).group(1)
-    pins = re.findall(r"^[A-Z_]+_SHA256=(\S+)", windows, re.MULTILINE)
-    assert len(pins) == 5 and all(re.fullmatch(r"[0-9a-f]{64}", pin) for pin in pins)
+    # the Windows installer's core (module `win-package`): its own pin is ffmpeg's
+    assert re.findall(r"^[A-Z_]+_SHA256=([0-9a-f]{64})", windows, re.MULTILINE) != []
     assert windows.count("curl ") == windows.count("sha256sum -c") == 1
 
 

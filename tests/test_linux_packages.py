@@ -141,8 +141,11 @@ def test_the_adapters_are_exactly_the_tracked_files():
 
 def test_uv_is_the_appimages_and_every_download_is_pinned():
     appimage = (ROOT / "scripts" / "appimage.sh").read_text(encoding="utf-8")
-    assert re.search(r"^UV_VERSION=(\S+)", appimage, re.MULTILINE).group(1) == lp.UV_VERSION
-    assert re.search(r"^UV_SHA256=(\S+)", appimage, re.MULTILINE).group(1) == lp.UV_SHA256
+    pins = (ROOT / "scripts" / "pins.env").read_text(encoding="utf-8")
+    assert re.search(r"^UV_VERSION=(\S+)", pins, re.MULTILINE).group(1) == lp.UV_VERSION
+    assert re.search(r"^UV_SHA256_LINUX=(\S+)", pins, re.MULTILINE).group(1) == lp.UV_SHA256
+    assert "UV_SHA256=$UV_SHA256_LINUX" in appimage  # the AppImage takes the same pin
+    assert re.fullmatch(r"[0-9a-f]{64}", lp.UV_SHA256)
     assert re.fullmatch(r"[0-9a-f]{64}", lp.NFPM_SHA256)
     assert re.fullmatch(r"\d+\.\d+\.\d+", lp.NFPM_VERSION)
 

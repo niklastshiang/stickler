@@ -15,15 +15,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-UV_VERSION=0.13.9 # 2026-11-17; the SHA-256 is the release's own (.sha256 next to the asset)
-UV_SHA256=5aeca67f2283f75235de40d0bd9c0a5bbc5fce23b6d48b3bf9fa1b2db08382ca
-# python-build-standalone, the Python uv itself installs (astral-sh, release 20261110)
-PYTHON_VERSION=3.14.10
-PYTHON_BUILD=20261110
-PYTHON_SHA256=f15ec3d15460dd66c2eb88639b152cd9040e7d1ece11e38bf89e8f53f0171e02
-# uv's licence texts at that version (it is under either of them)
-UV_MIT_SHA256=860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c
-UV_APACHE_SHA256=c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+# one uv and one Python in every package: their versions and checksums are scripts/pins.env's
+. scripts/pins.env
+UV_SHA256=$UV_SHA256_MACOS
+PYTHON_SHA256=$PYTHON_SHA256_MACOS
 # what python-build-standalone links into its Python for the Mac (the static links in the
 # PYTHON.json of its "full" archive; zlib, libedit and ncurses are the system's, Tcl/Tk is
 # pruned): its own licence texts at that release

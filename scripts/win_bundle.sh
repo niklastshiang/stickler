@@ -21,22 +21,16 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-# one uv and one Python in every package (tests/test_mac_bundle.py)
-UV_VERSION=0.13.9 # 2026-11-17; the SHA-256 is the release's own (.sha256 next to the asset)
-UV_SHA256=edd61f7f5728a56cc62455386661860bdfc7bab65872f39b0c25bdcc1d8e1beb
-# python-build-standalone, the Python uv itself installs (astral-sh, release 20261110; SHA256SUMS)
-PYTHON_VERSION=3.14.10
-PYTHON_BUILD=20261110
-PYTHON_SHA256=32b6cf90a03e2bc15fda8d2ab7ff78c4870f138887d612932650ce764efaab8f
+# one uv and one Python in every package: their versions and checksums are scripts/pins.env's
+. scripts/pins.env
+UV_SHA256=$UV_SHA256_WINDOWS
+PYTHON_SHA256=$PYTHON_SHA256_WINDOWS
 # gyan.dev's essentials build of ffmpeg 9.1 (static, GPLv3; the .sha256 next to the archive)
 FFMPEG_VERSION=9.1
 # the same file, byte for byte, as an asset of this repository's prerelease: gyan.dev refused
 # GitHub's runners with 503 for over an hour (2026-12-11, runs 48756985213 and 48769191627)
 FFMPEG_MIRROR="https://github.com/niklastshiang/stickler/releases/download/deps-ffmpeg-$FFMPEG_VERSION"
 FFMPEG_SHA256=b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd
-# uv's licence texts at that version (it is under either of them)
-UV_MIT_SHA256=860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c
-UV_APACHE_SHA256=c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
 # what python-build-standalone links into its Python for Windows: its own licence texts at that
 # release (Python's LICENSE.txt covers CPython and bzip2 only)
 PYTHON_LIBRARIES="
