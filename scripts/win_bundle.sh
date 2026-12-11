@@ -165,5 +165,8 @@ for part in onnxruntime.dll DirectML.dll Microsoft.UI.Xaml.dll Microsoft.Windows
 done
 
 echo "== sizes"
+# du counts a file once, for the first argument that reaches it: the parts first, then what is left
+# of the folders, then (own call) the whole folder, which is what the installer gets
 du -sh "$core/bin/uv.exe" "$core/bin/ffmpeg.exe" "$core/bin/ffprobe.exe" "$core/python" \
   "$core/python/share" "$core" "$layout"
+echo "whole folder: $(du -sh "$layout" | cut -f1)"
