@@ -77,6 +77,9 @@ public struct Step: Decodable, Equatable, Sendable {
     public var label: String
     public var detail: String
     public var state: Progress
+    /// How far the running step is, 0 to 1 (a download's share of its size, a separation's share
+    /// of its segments); nil when it does not know, or an older core does not say.
+    public var progress: Double?
 }
 
 /// One missing model on the consent sheet (M1).

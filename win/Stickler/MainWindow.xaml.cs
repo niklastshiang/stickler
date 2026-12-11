@@ -605,6 +605,9 @@ public sealed partial class MainWindow : Window
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
                 Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
             });
+            var bar = new ProgressBar { Minimum = 0, Maximum = 1, Margin = new Thickness(0, 4, 0, 0) };
+            ShowProgress(bar, step);
+            words.Children.Add(bar);
             var status = new TextBlock
             {
                 Text = WindowView.StepState(step.State, strings),
@@ -619,6 +622,13 @@ public sealed partial class MainWindow : Window
             line.Tag = step.State;
             into.Children.Add(line);
         }
+    }
+
+    /// <summary>The bar under a step's words: there when the running step says how far it is.</summary>
+    private static void ShowProgress(ProgressBar bar, StepRow step)
+    {
+        bar.Visibility = step.Progress is null ? Visibility.Collapsed : Visibility.Visible;
+        bar.Value = step.Progress ?? 0;
     }
 
     /// <summary>The same steps in the same states as shown: only their words change (a
@@ -643,6 +653,7 @@ public sealed partial class MainWindow : Window
             var words = (StackPanel)line.Children[1];
             ((TextBlock)words.Children[0]).Text = steps[i].Label;
             ((TextBlock)words.Children[1]).Text = steps[i].Detail;
+            ShowProgress((ProgressBar)words.Children[2], steps[i]);
             ((TextBlock)line.Children[2]).Text = WindowView.StepState(steps[i].State, strings);
         }
         return true;

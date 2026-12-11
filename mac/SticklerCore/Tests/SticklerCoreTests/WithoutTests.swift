@@ -237,6 +237,20 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
             await settled { harness.core.actions.contains(.exportSongWithout(dest: "/d/e.flac")) })
     }
 
+    @Test func aStepSaysHowFarItIsWhenItKnows() throws {
+        let rows = #"[{"id": "separate", "label": "L", "detail": "", "state": "running", "#
+            + #""progress": 0.25}, {"id": "beats", "label": "B", "detail": "", "#
+            + #""state": "waiting", "progress": null}, "#
+            + #"{"id": "engrave", "label": "E", "detail": "", "state": "waiting"}]"#
+        let line = #"{"kind": "analysing", "song": "/m/a.flac", "name": "A", "steps": \#(rows)}"#
+        let state = try LineCoding.decoder().decode(AppState.self, from: Data(line.utf8))
+        guard case .analysing(let fields) = state.screen else {
+            Issue.record("not an analysis")
+            return
+        }
+        #expect(fields.steps.map(\.progress) == [0.25, nil, nil])
+    }
+
     @Test func theStatesCarryWhatTheCoreSaysOfThem() throws {
         let decoder = LineCoding.decoder()
         let steps = #"[{"id": "separate", "label": "L", "detail": "", "state": "running"}]"#

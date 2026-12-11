@@ -79,8 +79,10 @@ public enum StepProgress
     Done,
 }
 
-/// <summary>A row of the step list (setup, analysis, drum track).</summary>
-public sealed record StepRow(string Id, string Label, string Detail, StepProgress State)
+/// <summary>A row of the step list (setup, analysis, drum track). <c>Progress</c> is how far the
+/// running step is, from 0 to 1 (a download's share of its size, a separation's share of its
+/// segments), or null when it does not know; the bar under the row shows it.</summary>
+public sealed record StepRow(string Id, string Label, string Detail, StepProgress State, double? Progress = null)
 {
     internal static StepRow Read(JsonElement s) => new(
         Json.Str(s, "id"),
@@ -92,7 +94,8 @@ public sealed record StepRow(string Id, string Label, string Detail, StepProgres
             "running" => StepProgress.Running,
             "done" => StepProgress.Done,
             var other => throw new UnreadableLineException($"a step's state \"{other}\""),
-        });
+        },
+        Json.OptDouble(s, "progress"));
 }
 
 /// <summary>One missing model on the consent dialog (W1).</summary>

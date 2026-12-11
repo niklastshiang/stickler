@@ -77,6 +77,17 @@ public sealed class IncomingTests
         Assert.AreEqual("/s.flac", steps.Song);
         CollectionAssert.AreEqual(new[] { StepProgress.Done, StepProgress.Waiting }, steps.Steps.Select(s => s.State).ToArray());
     }
+
+    [TestMethod]
+    public void AStepSaysHowFarItIsWhenItKnows()
+    {
+        var running = (AnalysingScreen)AppState.Parse(
+            "{\"kind\": \"analysing\", \"song\": \"/s.flac\", \"name\": \"s\", \"steps\": ["
+            + "{\"id\": \"separate\", \"label\": \"A\", \"detail\": \"\", \"state\": \"running\", \"progress\": 0.25},"
+            + "{\"id\": \"beats\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\", \"progress\": null},"
+            + "{\"id\": \"engrave\", \"label\": \"C\", \"detail\": \"\", \"state\": \"waiting\"}]}").Screen;
+        CollectionAssert.AreEqual(new double?[] { 0.25, null, null }, running.Steps.Select(s => s.Progress).ToArray());
+    }
 }
 
 [TestClass]

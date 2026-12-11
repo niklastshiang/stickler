@@ -95,6 +95,10 @@ struct StepRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                if step.state == .running, let progress = step.progress {
+                    ProgressView(value: progress)
+                        .progressViewStyle(.linear)
+                }
             }
             Spacer()
             Text(status)
