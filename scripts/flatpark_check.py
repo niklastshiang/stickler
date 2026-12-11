@@ -26,8 +26,9 @@ from pathlib import Path
 APP_ID = "ng.tshia.Stickler"
 LIB = "/app/extra/stickler/lib/stickler"
 BEGIN, END = "# BEGIN MANAGED EXTRA-DATA", "# END MANAGED EXTRA-DATA"
-BAD_OUTPUT = re.compile(r"ModuleNotFoundError|ImportError|Traceback \(most recent call last\)")
-GTK_END = re.compile(r"Gtk|GTK|gtk|display|Display")
+BAD_OUTPUT = re.compile(r"ModuleNotFoundError|ImportError")
+# what GTK says without a display: its own traceback is the expected end
+GTK_END = re.compile(r"Gtk couldn't be initialized|GDK_IS_DISPLAY|cannot open display")
 MIN_PAGES = 1
 NO_DISPLAY = ("DISPLAY", "WAYLAND_DISPLAY")
 

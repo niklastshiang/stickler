@@ -79,6 +79,8 @@ def test_a_launcher_that_stops_at_gtk_passes_and_one_that_stops_earlier_does_not
         "Traceback (most recent call last):\nModuleNotFoundError: No module named 'x'"
     )
     assert "ImportError" in fc.launcher_verdict("ImportError: cannot import name 'Gtk'\nGtk")
+    real = "Gdk-CRITICAL: GDK_IS_DISPLAY failed\nTraceback (most recent call last):\nTypeError: x\n"
+    assert fc.launcher_verdict(real + "RuntimeError: Gtk couldn't be initialized.") is None
     assert "did not reach GTK" in fc.launcher_verdict("Stickler: python-version is missing")
 
 
