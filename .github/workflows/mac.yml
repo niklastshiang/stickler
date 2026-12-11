@@ -80,7 +80,7 @@ jobs:
         id: built
         with:
           path: ${{ runner.temp }}/ffmpeg
-          key: mac-ffmpeg-${{ hashFiles('scripts/mac_ffmpeg.sh', 'scripts/mac_ffmpeg_test.sh') }}
+          key: mac-ffmpeg-${{ hashFiles('scripts/mac_ffmpeg.sh', 'scripts/mac_ffmpeg_test.sh', 'scripts/ffmpeg_flags.sh', 'scripts/pins.env') }}
       - name: Build and try it
         if: steps.built.outputs.cache-hit != 'true'
         run: |
