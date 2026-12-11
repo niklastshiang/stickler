@@ -69,12 +69,6 @@ def to_times(notes: Sequence[QNote], beats: Sequence[float]) -> list[tuple[float
     return out
 
 
-def snap(notes: Sequence[tuple[float, int]], beats: Sequence[float]) -> list[tuple[float, int]]:
-    """Quantises like the sheet music export and maps the result back to audio time."""
-    q = quantize([(t, p, VELOCITY) for t, p in notes], list(beats))
-    return sorted(to_times(q, beats))
-
-
 def grid_records(
     records: Sequence[Record],
     pipelines: Sequence[Pipeline],

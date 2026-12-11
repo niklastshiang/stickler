@@ -13,8 +13,6 @@ tasks/todo.md), so thresholds can be tuned and inputs fused without running the 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
@@ -52,21 +50,3 @@ def pick(activation: np.ndarray, threshold: float, fps: int = FPS) -> np.ndarray
             group = [int(idx)]
     kept.append(max(group, key=lambda i: proc[i]))
     return np.asarray(kept) / float(fps)
-
-
-def pick_all(
-    activations: np.ndarray, thresholds: Sequence[float], pitches: Sequence[int], fps: int = FPS
-) -> list[tuple[float, int]]:
-    """[frames, classes] activations → (time, pitch) notes sorted by time, one threshold and
-    one GM pitch per class column."""
-    if len(thresholds) != activations.shape[1] or len(pitches) != activations.shape[1]:
-        raise ValueError(
-            f"{activations.shape[1]} classes need as many thresholds and pitches "
-            f"(got {len(thresholds)} and {len(pitches)})"
-        )
-    notes = [
-        (float(t), int(pitch))
-        for col, (thr, pitch) in enumerate(zip(thresholds, pitches, strict=True))
-        for t in pick(activations[:, col], thr, fps)
-    ]
-    return sorted(notes)

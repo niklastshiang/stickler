@@ -71,9 +71,3 @@ def pick_peaks(env: np.ndarray, frame_rate: float) -> np.ndarray:
         if env[i] == env[lo:hi].max() and (not peaks or i - peaks[-1] > gap):
             peaks.append(i)
     return np.array(peaks, dtype=int)
-
-
-def onset_times(signal: np.ndarray, sr: int) -> np.ndarray:
-    """Onset times (s) over all bands."""
-    times, flux = band_flux(signal, sr)
-    return times[pick_peaks(combined(flux), 1.0 / HOP)]

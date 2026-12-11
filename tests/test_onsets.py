@@ -30,10 +30,16 @@ def render(events, seconds=4.0):
     return out
 
 
+def onset_times(signal, sr):
+    """The detector as the alignment runs it: bands, combined, peaks."""
+    times, flux = onsets.band_flux(signal, sr)
+    return times[onsets.pick_peaks(onsets.combined(flux), 1.0 / onsets.HOP)]
+
+
 def test_onset_times_found():
     times = [0.5, 1.0, 1.25, 2.0, 3.1]
     sig = render([(t, "kick" if i % 2 else "hat") for i, t in enumerate(times)])
-    found = onsets.onset_times(sig, SR)
+    found = onset_times(sig, SR)
     assert len(found) == len(times)
     assert np.allclose(found, times, atol=0.02)
 
@@ -49,13 +55,13 @@ def test_bands_separate_kick_and_hat():
 
 
 def test_silence_has_no_onsets():
-    assert len(onsets.onset_times(np.zeros(SR * 2, dtype=np.float32), SR)) == 0
+    assert len(onset_times(np.zeros(SR * 2, dtype=np.float32), SR)) == 0
 
 
 @pytest.mark.parametrize("gap", [0.03, 0.06])
 def test_close_onsets(gap):
     sig = render([(1.0, "hat"), (1.0 + gap, "hat")])
-    assert len(onsets.onset_times(sig, SR)) == (1 if gap < onsets.MIN_GAP else 2)
+    assert len(onset_times(sig, SR)) == (1 if gap < onsets.MIN_GAP else 2)
 
 
 # --- the steps of the detector on small inputs ---------------------------------------------------

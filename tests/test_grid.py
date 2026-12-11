@@ -17,15 +17,6 @@ def test_grid_positions_map_back_to_times():
     assert grid.to_times(q, BEATS) == [(0.0, 36), (0.75, 38), (1.0 + 0.5 / 3, 42)]
 
 
-def test_snap_moves_notes_onto_the_grid():
-    notes = [(0.02, 36), (0.76, 38), (1.13, 42)]  # 1.13 → nearest sixteenth 1.125
-    assert grid.snap(notes, BEATS) == [(0.0, 36), (0.75, 38), (1.125, 42)]
-
-
-def test_snap_drops_notes_outside_the_beats():
-    assert grid.snap([(3.0, 36)], BEATS) == []
-
-
 def _record(track, trans="adtof", sep="none", error=None):
     return Record(
         "own",
@@ -335,3 +326,12 @@ def test_the_simplified_variant_adds_up_to_the_last_tracked_beat_and_no_further(
         simplify_bars=True,
     )
     assert [t for t, _ in out[1].notes] == [b * 0.5 for b in range(29)]
+
+
+def test_grid_records_move_notes_onto_the_grid_and_drop_those_outside_the_beats():
+    notes = [(0.02, 36), (0.76, 38), (1.13, 42), (3.0, 36)]  # 1.13 → nearest sixteenth 1.125
+    beats = {("own", "a"): grid.BeatGrid(BEATS, [0.0])}
+    (out,) = grid.grid_records([_record("a")], [("none", "adtof")], beats, lambda p: notes)
+    assert list(out.notes) == [(0.0, 36), (0.75, 38), (1.125, 42)]
+    (out,) = grid.grid_records([_record("a")], [("none", "adtof")], beats, lambda p: [(3.0, 36)])
+    assert list(out.notes) == []
