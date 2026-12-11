@@ -296,9 +296,34 @@ jobs:
           if-no-files-found: error
           compression-level: 0 # the image is compressed already
 
+  windows-ffmpeg:
+    # ffmpeg.exe and ffprobe.exe for the installer (SPEC.md, module `win-package`, decision 5):
+    # the Mac app's audio-only build, cross-compiled with mingw-w64 from ffmpeg's own source.
+    # Built anew, from no cache another run could have written (zizmor: cache-poisoning).
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ffmpeg.exe and ffprobe.exe, from source
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 nasm xz-utils
+          start=$(date +%s)
+          scripts/win_ffmpeg.sh "$RUNNER_TEMP/ffmpeg"
+          echo "### ffmpeg for Windows from source: $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+          du -h "$RUNNER_TEMP/ffmpeg"/* >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-ffmpeg
+          path: ${{ runner.temp }}/ffmpeg
+          if-no-files-found: error
+
   windows:
     # the installer for Windows 11 (SPEC.md, module `win-package`): the app, its core and the
     # uninstaller's question, then installed, started and removed on the runner
+    needs: windows-ffmpeg
     runs-on: windows-2025
     timeout-minutes: 60
     defaults:
@@ -317,6 +342,14 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-ffmpeg
+          path: ${{ runner.temp }}/ffmpeg
+      - name: ffmpeg.exe and ffprobe.exe on the runner, with nothing else on the PATH
+        run: |
+          choco install ffmpeg --no-progress -y >/dev/null # only to make the test clips
+          scripts/mac_ffmpeg_test.sh "$RUNNER_TEMP/ffmpeg" "$(command -v ffmpeg)"
       - name: Inno Setup, pinned
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/inno.exe" \
@@ -337,7 +370,7 @@ jobs:
           echo "ISCC: $iscc"
       - name: The installed folder
         run: |
-          scripts/win_bundle.sh "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/bundle.log"
+          scripts/win_bundle.sh "$RUNNER_TEMP/layout" "$RUNNER_TEMP/ffmpeg" | tee "$RUNNER_TEMP/bundle.log"
           {
             echo "### The installed folder's parts"
             echo '```'

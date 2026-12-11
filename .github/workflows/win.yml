@@ -16,6 +16,10 @@ on:
       - "scripts/cobertura_gate.py"
       - "scripts/win_screens.ps1"
       - "scripts/win_runtime.ps1"
+      - "scripts/win_ffmpeg.sh"
+      - "scripts/mac_ffmpeg_test.sh"
+      - "scripts/ffmpeg_flags.sh"
+      - "scripts/pins.env"
       - "scripts/bridge_stand_ins.py"
       - "scripts/check_pdf.py"
       - "packaging/fonts/Leipzig.ttf"
@@ -62,6 +66,61 @@ jobs:
         run: >
           uv run python scripts/cobertura_gate.py "$RUNNER_TEMP/audio.cobertura.xml"
           --include "win/SticklerAudio/*.cs" --exclude "/obj/*"
+
+  # ffmpeg.exe and ffprobe.exe for the installer (SPEC.md, module `win-package`, decision 5):
+  # cross-compiled from the pinned source and tried on a clip of every format on a Windows
+  # runner (ffmpeg-windows), once per version of the scripts and the pins. release.yml builds
+  # its own, from no cache.
+  ffmpeg:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: built
+        with:
+          path: ${{ runner.temp }}/ffmpeg
+          key: win-ffmpeg-${{ hashFiles('scripts/win_ffmpeg.sh', 'scripts/ffmpeg_flags.sh', 'scripts/pins.env') }}
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 nasm xz-utils
+          start=$(date +%s)
+          scripts/win_ffmpeg.sh "$RUNNER_TEMP/ffmpeg"
+          echo "ffmpeg for Windows from source: $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Sizes
+        run: du -h "$RUNNER_TEMP/ffmpeg"/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-ffmpeg
+          path: ${{ runner.temp }}/ffmpeg
+          if-no-files-found: error
+
+  ffmpeg-windows:
+    # tried where it runs: every format the app names, with only Windows on the PATH
+    needs: ffmpeg
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS_NO_PATHCONV: "1" # as in release.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-ffmpeg
+          path: ${{ runner.temp }}/ffmpeg
+      - name: Try it
+        run: |
+          choco install ffmpeg --no-progress -y >/dev/null # only to make the test clips
+          scripts/mac_ffmpeg_test.sh "$RUNNER_TEMP/ffmpeg" "$(command -v ffmpeg)"
 
   app-windows:
     runs-on: windows-2025

@@ -3804,12 +3804,16 @@ packaging (long paths, SmartScreen, `uv` under `%LOCALAPPDATA%`) and a failure t
   installer brings no bootstrapper.
 - **Inno Setup** (7.1.1, 2026-10-28; the runners have 6.7.1, the version is pinned when
   `win-package` starts).
-- **ffmpeg and ffprobe:** a static GPLv3 build pinned by version and SHA-256 (gyan.dev's
-  versioned "essentials" archive, about 35 MB as `.7z`, or a dated BtbN build; chosen in
-  `win-package`). GPL fits Stickler's GPL-3.0-or-later. The same archive, byte for byte, is
-  kept as an asset of the prerelease `deps-ffmpeg-9.1` in this repository; the release job
-  takes it when gyan.dev refuses GitHub's runners (503 for over an hour on 2026-12-11, owner's
-  yes the same day). Both are checked against the one pinned SHA-256.
+- **ffmpeg and ffprobe:** the Mac app's audio-only build, cross-compiled for x86_64 Windows
+  from ffmpeg's own pinned source (`scripts/win_ffmpeg.sh`, mingw-w64 on an Ubuntu runner,
+  linked statically so no MinGW DLL ships; the pin is `scripts/pins.env`'s, the configure flags
+  `scripts/ffmpeg_flags.sh`'s, both shared with the Mac build). No `--enable-gpl`: LGPL 2.1 or
+  later, so no GPLv3 build of someone else's is bundled any more (Task 333, owner 2026-12-11:
+  gyan.dev's essentials build was 110 MB each for ffmpeg.exe and ffprobe.exe, about 58 MB of the
+  installer; dropping ffprobe alone would have saved only half and needed core changes). The
+  build is tried on a Windows runner with a clip of every format the app names
+  (`scripts/mac_ffmpeg_test.sh`). The prerelease `deps-ffmpeg-9.1` holding gyan.dev's archive
+  is no longer used.
 - Tests: MSTest with Microsoft.Testing.Platform and its code coverage (Cobertura).
 - The runners: `windows-2025` (Visual Studio 2022 17.14 with the Windows App SDK C# workload,
   Windows SDK 26100), free for a public repository.
@@ -5120,13 +5124,15 @@ then a development build's only.
      Spanish are official translations.
    - Signing: `SignTool` signs Setup and the uninstaller during the compile; a Setup signed
      only afterwards leaves its uninstaller unsigned (7.1.1's notes).
-5. **ffmpeg and ffprobe: gyan.dev's essentials build 9.1** (ffmpeg 9.1 released 2026-11-20;
-   static, GPLv3): a versioned URL
-   (`https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip`) with a
-   published `.sha256` next to it (`b9bbbb3a…58fd`, the digest the spike used from the
-   GitHub mirror `GyanD/codexffmpeg`, same file). BtbN's builds are daily snapshots of
-   branches, not of releases, kept 14 days (a month's last one two years): no stable URL. The
-   Mac app builds its own 9.0.2; the versions need not match (the core only decodes audio).
+5. **ffmpeg and ffprobe: built from source, as the Mac app's** (Task 333, 2026-12-11; the spike
+   used gyan.dev's essentials build 9.1, static, GPLv3, 110 MB for each program). The Mac's
+   source pin (ffmpeg 9.0.2, SHA-256 in `scripts/pins.env`) and configure flags
+   (`scripts/ffmpeg_flags.sh`: audio only, `--disable-autodetect`, no `--enable-gpl`, so LGPL
+   2.1 or later) are shared; `scripts/win_ffmpeg.sh` cross-compiles them with mingw-w64 on
+   Ubuntu (`--target-os=mingw32`, `-static`), checks that the programs import only Windows' own
+   DLLs, and `scripts/win_bundle.sh` takes the folder. The licence text and the configure line
+   with the source's address go into `core\licenses\ffmpeg`. MSYS2 on the Windows runner would
+   have been the fallback; cross-compiling worked.
 6. **Panda Adaptive Defense on the owner's PC** holds back each new unsigned program on its
    first start: the installer's helper and the environment's launcher for about half an hour,
    the uninstaller `unins000.exe` between 2 h 10 min and 20 h (`win-spike`, question 5). Every

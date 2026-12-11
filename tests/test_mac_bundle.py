@@ -271,7 +271,7 @@ def test_uv_and_python_are_one_pinned_version_in_every_package():
     assert re.fullmatch(r"\d+\.\d+\.\d+", pins["PYTHON_VERSION"])
     assert re.fullmatch(r"\d{8}", pins["PYTHON_BUILD"])
     sums = {name: value for name, value in pins.items() if "_SHA256" in name}
-    assert len(sums) == 7 and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in sums.values())
+    assert len(sums) == 8 and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in sums.values())
     assert len(set(sums.values())) == len(sums)  # no checksum copied to the wrong platform
     for script in (mac, appimage, windows):
         assert ". scripts/pins.env" in script
@@ -286,9 +286,35 @@ def test_uv_and_python_are_one_pinned_version_in_every_package():
         # nothing is fetched without a checksum: every curl goes through fetch or a check
         assert script.count("curl ") == script.count("shasum -a 256 -c")
     assert "brew" not in mac  # the runner's Homebrew is not a pinned source
-    # the Windows installer's core (module `win-package`): its own pin is ffmpeg's
-    assert re.findall(r"^[A-Z_]+_SHA256=([0-9a-f]{64})", windows, re.MULTILINE) != []
+    # the Windows installer's core (module `win-package`): ffmpeg is built, not downloaded
+    assert "gyan" not in windows and "ffmpeg.zip" not in windows
     assert windows.count("curl ") == windows.count("sha256sum -c") == 1
+
+
+def test_mac_and_windows_build_one_ffmpeg_from_one_source():
+    """Task 333: the Windows installer's ffmpeg is the Mac app's, cross-compiled: the pinned source
+    is in scripts/pins.env, the configure flags in scripts/ffmpeg_flags.sh, in no script of its
+    own; and the build stays LGPL (no GPL, no non-free parts)."""
+    scripts = ROOT / "scripts"
+    pins = (scripts / "pins.env").read_text(encoding="utf-8")
+    assert re.search(r"^FFMPEG_VERSION=\d+\.\d+\.\d+", pins, re.MULTILINE)
+    assert re.search(r"^FFMPEG_SHA256=[0-9a-f]{64}", pins, re.MULTILINE)
+    flags = (scripts / "ffmpeg_flags.sh").read_text(encoding="utf-8")
+    assert "--disable-autodetect" in flags and "--enable-decoder=mp3" in flags
+    code = re.sub(r"^#.*$", "", flags, flags=re.MULTILINE)
+    assert not re.search(r"--enable-(gpl|nonfree|version3)", code)
+    for name, tail in (("mac_ffmpeg.sh", "shasum -a 256"), ("win_ffmpeg.sh", "sha256sum")):
+        script = (scripts / name).read_text(encoding="utf-8")
+        assert '. "$here/pins.env"' in script and '. "$here/ffmpeg_flags.sh"' in script
+        assert '"${FFMPEG_FLAGS[@]}"' in script
+        assert not re.search(r"^FFMPEG_(VERSION|SHA256)=", script, re.MULTILINE)
+        assert not re.search(r"--(en|dis)able-(decoder|demuxer|protocol)", script)
+        other = "sha256sum" if tail == "shasum -a 256" else "shasum -a 256"
+        assert script.count("curl ") == script.count(f"{tail} -c") == 1
+        assert other not in script
+    windows = (scripts / "win_ffmpeg.sh").read_text(encoding="utf-8")
+    assert "--target-os=mingw32" in windows and "-static" in windows
+    assert "COPYING.LGPLv2.1" in windows and "objdump" in windows
 
 
 def test_the_check_names_files_the_repository_really_has():

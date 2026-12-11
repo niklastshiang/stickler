@@ -10,7 +10,10 @@
 #   <layout>/core/python/share/locale   the translations (po/ → .mo)
 #   <layout>/core/licenses/             the licence of every part of the core that is shipped
 #
-#   scripts/win_bundle.sh <layout>
+#   scripts/win_bundle.sh <layout> <folder with ffmpeg.exe and ffprobe.exe>
+#
+# The folder of ffmpeg.exe and ffprobe.exe is what scripts/win_ffmpeg.sh wrote (cross-compiled
+# on Linux from ffmpeg's source, LGPL 2.1 or later).
 #
 # Run with Git's bash on Windows x64 (the release workflow's runner, or the owner's PC) from a
 # clean checkout; `dotnet` is taken from DOTNET or the PATH. Every file this script downloads is
@@ -25,12 +28,6 @@ cd "$(git rev-parse --show-toplevel)"
 . scripts/pins.env
 UV_SHA256=$UV_SHA256_WINDOWS
 PYTHON_SHA256=$PYTHON_SHA256_WINDOWS
-# gyan.dev's essentials build of ffmpeg 9.1 (static, GPLv3; the .sha256 next to the archive)
-FFMPEG_VERSION=9.1
-# the same file, byte for byte, as an asset of this repository's prerelease: gyan.dev refused
-# GitHub's runners with 503 for over an hour (2026-12-11, runs 48756985213 and 48769191627)
-FFMPEG_MIRROR="https://github.com/niklastshiang/stickler/releases/download/deps-ffmpeg-$FFMPEG_VERSION"
-FFMPEG_SHA256=b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd
 # what python-build-standalone links into its Python for Windows: its own licence texts at that
 # release (Python's LICENSE.txt covers CPython and bzip2 only)
 PYTHON_LIBRARIES="
@@ -48,7 +45,8 @@ zstd 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8
 
 version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
 test -n "$version"
-layout=${1:?usage: scripts/win_bundle.sh <layout folder>}
+layout=${1:?usage: scripts/win_bundle.sh <layout folder> <folder with ffmpeg.exe and ffprobe.exe>}
+tools=${2:?usage: scripts/win_bundle.sh <layout folder> <folder with ffmpeg.exe and ffprobe.exe>}
 rm -rf "$layout"
 mkdir -p "$layout"
 # mixed paths (D:/a/...) work for Git's bash and for the Windows programs it starts (dotnet,
@@ -56,21 +54,15 @@ mkdir -p "$layout"
 # MSYS_NO_PATHCONV=1, and /d/a/... then reached dotnet as D:\d\a\..., run 45804848973)
 native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 layout=$(native "$(cd "$layout" && pwd)")
+tools=$(native "$(cd "$tools" && pwd)")
 core="$layout/core"
 mkdir -p "$core/bin"
 work=$(native "$(mktemp -d)")
 trap 'rm -rf "$work"' EXIT
 
-fetch() { # url, file, sha256[, a copy of the same file, taken when the url refuses]
-  local urls=("$1" ${4:+"$4"}) i retries
-  for i in "${!urls[@]}"; do
-    # no retries before a copy: a 503 from gyan.dev asks for ten minutes of waiting each time
-    retries=$((i + 1 < ${#urls[@]} ? 0 : 3))
-    # best effort for revocation: a company proxy that inspects TLS hides the lists (owner's PC)
-    curl -fsSL --retry "$retries" --ssl-revoke-best-effort -o "$2" "${urls[$i]}" && break
-    ((i + 1 < ${#urls[@]})) || return 1
-    echo "${urls[$i]} refused; taking ${urls[$i + 1]}"
-  done
+fetch() { # url, file, sha256
+  # best effort for revocation: a company proxy that inspects TLS hides the lists (owner's PC)
+  curl -fsSL --retry 3 --ssl-revoke-best-effort -o "$2" "$1"
   echo "$3  $2" | sha256sum -c - >/dev/null
 }
 
@@ -109,15 +101,8 @@ fetch "https://raw.githubusercontent.com/astral-sh/uv/$UV_VERSION/LICENSE-MIT" \
 fetch "https://raw.githubusercontent.com/astral-sh/uv/$UV_VERSION/LICENSE-APACHE" \
   "$work/uv-LICENSE-APACHE" "$UV_APACHE_SHA256"
 
-echo "== ffmpeg $FFMPEG_VERSION"
-ffmpeg_zip="ffmpeg-$FFMPEG_VERSION-essentials_build.zip"
-fetch "https://www.gyan.dev/ffmpeg/builds/packages/$ffmpeg_zip" "$work/ffmpeg.zip" \
-  "$FFMPEG_SHA256" "$FFMPEG_MIRROR/$ffmpeg_zip"
-unzip_to "$work/ffmpeg.zip" "$work/ffmpeg"
-ff="$work/ffmpeg/ffmpeg-$FFMPEG_VERSION-essentials_build"
-cp "$ff/bin/ffmpeg.exe" "$ff/bin/ffprobe.exe" "$core/bin/"
-cp "$ff/LICENSE" "$work/ffmpeg-LICENSE.txt"
-cp "$ff/README.txt" "$work/ffmpeg-README.txt" # the build's configuration and its libraries
+echo "== ffmpeg and ffprobe"
+cp "$tools/ffmpeg.exe" "$tools/ffprobe.exe" "$core/bin/"
 
 echo "== the core's packages, as uv.lock pins them"
 # the benchmark's and the command line's packages stay out (mir-eval with scipy; typer)
@@ -161,7 +146,7 @@ packages=$("${DOTNET:-dotnet}" nuget locals global-packages --list | sed -n 's/^
 tool app-licences "$layout/Stickler.deps.json" "$packages" "$work/notes" >"$work/runtimes.txt"
 mapfile -t runtimes < <(tr -d '\r' <"$work/runtimes.txt")
 tool licenses "$core" "uv=$work/uv-LICENSE-MIT" "uv=$work/uv-LICENSE-APACHE" \
-  "ffmpeg=$work/ffmpeg-LICENSE.txt" "ffmpeg=$work/ffmpeg-README.txt" "stickler=LICENSE" \
+  "ffmpeg=$tools/ffmpeg-COPYING.LGPLv2.1" "ffmpeg=$tools/ffmpeg-BUILD.txt" "stickler=LICENSE" \
   "naudio=win/SticklerAudio/NAudio-LICENSE.txt" "leipzig=packaging/fonts/OFL.txt" \
   "${libraries[@]}" "${runtimes[@]}"
 

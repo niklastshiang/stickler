@@ -112,7 +112,7 @@ runners, by the workflow `.github/workflows/release.yml` (job `windows`), from a
 | Windows SDK projection (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) | Windows SDK licence (a link only, <https://aka.ms/WinSDKLicenseURL>) | Microsoft, NuGet `Microsoft.Windows.SDK.NET.Ref` |
 | CPython (python-build-standalone) | PSF-2.0 | astral-sh/python-build-standalone |
 | uv | MIT or Apache-2.0 | astral-sh/uv (signed by its makers) |
-| ffmpeg, ffprobe (gyan.dev essentials build) | GPL-3.0 | gyan.dev, a static build |
+| ffmpeg, ffprobe (audio-only build, cross-compiled with mingw-w64 by `scripts/win_ffmpeg.sh`) | LGPL-2.1-or-later | ffmpeg.org, release 9.0.2 source; the configure line is in `core\licenses\ffmpeg` |
 | The core's Python packages from `uv.lock` | each an OSI licence (numpy BSD-3-Clause, Verovio LGPL-3.0, …) | PyPI; collected in `core\licenses` at build time |
 
 The model weights are **not** shipped: the app downloads them only after the user agrees, each
