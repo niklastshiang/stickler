@@ -281,8 +281,8 @@ end;
 function Still(Folder: String): String;
 begin
   Result := '';
-  if DirExists(ExpandConstant('{localappdata}\Stickler'') + Folder) then
-    Result := #13#10 + ExpandConstant('{localappdata}\Stickler'') + Folder;
+  if DirExists(ExpandConstant('{localappdata}\Stickler\') + Folder) then
+    Result := #13#10 + ExpandConstant('{localappdata}\Stickler\') + Folder;
 end;
 
 function NotRemoved(): String;

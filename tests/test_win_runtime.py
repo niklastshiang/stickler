@@ -82,3 +82,9 @@ def test_no_line_of_the_script_reads_as_a_section_tag():
             assert re.fullmatch(r"\[(\w+)\]", line.strip()), number
             assert line.strip(" []") in tags, number
             assert not line.startswith(" "), number
+
+
+def test_a_path_string_ends_in_its_backslash():
+    """A backslash is no escape in Inno's Pascal: a string that ends in one stays as it is."""
+    assert INSTALLER.count("ExpandConstant('{localappdata}\\Stickler\\')") == 2
+    assert not re.search(r"\\''", INSTALLER)  # a backslash turned into a quote
