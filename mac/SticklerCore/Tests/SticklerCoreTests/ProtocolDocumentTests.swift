@@ -177,12 +177,18 @@ let sampleCommands: [Command] = [
     .setUncertainNotes(false), .quit
 ]
 
+/// The commands only the Windows app sends (its corrections pane): the Mac app keeps its own
+/// window's state in macOS's preferences.
+let windowsOnly: Set<String> = ["set_corrections_shown"]
+
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
     let commands = try documentExamples().flatMap(\.lines).filter { $0.contains(#""cmd""#) }
-    #expect(Set(sampleCommands.map(\.name)) == (try documentSections(under: "Commands")))
+    let documented = try documentSections(under: "Commands").subtracting(windowsOnly)
+    #expect(Set(sampleCommands.map(\.name)) == documented)
     for line in commands {
         let dict = try object(line)
         let name = try #require(dict["cmd"] as? String)
+        guard !windowsOnly.contains(name) else { continue }
         let command = try #require(sampleCommands.first { $0.name == name })
         let id = try #require(dict["id"] as? Int)
         let written = try #require(
