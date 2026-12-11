@@ -33,6 +33,8 @@ class Settings:
     # notes the model was not sure of are drawn paler on the screen (release 18; never in the
     # PDF or the MusicXML)
     uncertain_notes: bool = True
+    # the Windows app's corrections pane is open (it keeps this here, not in a file of its own)
+    corrections_shown: bool = False
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -61,6 +63,7 @@ def load(store: Path) -> Settings:
         style if (style := raw.get("notation_style")) in notation.STYLES else "compact",
         raw.get("piano_agreed") is True,
         raw.get("uncertain_notes") is not False,  # on unless it was turned off
+        raw.get("corrections_shown") is True,
     )
 
 

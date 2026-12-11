@@ -441,6 +441,7 @@ class Bridge:
             "set_check_updates": lambda c: self._set_check_updates(_flag(c, "on")),
             "set_notation_style": self._set_notation_style,
             "set_uncertain_notes": self._set_uncertain_notes,
+            "set_corrections_shown": lambda c: self._set_corrections_shown(_flag(c, "on")),
             "quit": lambda _c: {},
         }
 
@@ -642,6 +643,13 @@ class Bridge:
         could not be saved (a `notice` says why)."""
         self._ctl.set_uncertain_notes(_flag(command, "on"))
         return {"uncertain_notes": settings.load(settings.store_path()).uncertain_notes}
+
+    @staticmethod
+    def _set_corrections_shown(on: bool) -> dict[str, Any]:
+        """Whether the Windows app's corrections pane is open, remembered for the next start."""
+        if not settings.try_update(settings.store_path(), corrections_shown=on):
+            log.warning("the corrections pane's state could not be saved")
+        return {"corrections_shown": on}
 
     def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
         """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);

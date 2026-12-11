@@ -239,12 +239,19 @@ public sealed record Zoom(double Size, string Percent)
 /// <summary><c>settings</c>: the stored note size as the menu shows it and how drums are
 /// written, "compact" (also from an older core) or "gould" (the other settings are the
 /// playback's).</summary>
-public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact", bool UncertainNotes = true)
+public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact", bool UncertainNotes = true, bool CorrectionsShown = false)
 {
     public static SheetSettings From(Reply reply) =>
         new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"),
             Json.OptStr(reply.Fields, "notation_style") ?? "compact",
-            !Json.Has(reply.Fields, "uncertain_notes") || Json.Bool(reply.Fields, "uncertain_notes"));
+            !Json.Has(reply.Fields, "uncertain_notes") || Json.Bool(reply.Fields, "uncertain_notes"),
+            Json.Flag(reply.Fields, "corrections_shown"));
+}
+
+/// <summary><c>set_corrections_shown</c>: the value now stored (the old one when it could not be saved).</summary>
+public sealed record CorrectionsShownSetting(bool On)
+{
+    public static CorrectionsShownSetting From(Reply reply) => new(Json.Bool(reply.Fields, "corrections_shown"));
 }
 
 /// <summary><c>set_uncertain_notes</c>: the value now stored (the old one when it could not be saved).</summary>

@@ -33,8 +33,6 @@ public sealed partial class MainWindow : Window
     private readonly Uninstalling uninstalling;
     private readonly WinAsk ask;
     private readonly Player player;
-    private readonly string windowSettings; // where "the corrections pane is open" is kept
-    private bool correctionsShown;
     private bool closed; // the window is gone: nothing of it is touched any more
     private bool renderingSide; // the switch is being set from the state: not the reader's doing
     private bool renderingCorrections; // the button is being set from the state: not the reader's doing
@@ -78,8 +76,6 @@ public sealed partial class MainWindow : Window
         PlayPane.Attach(model.Playback, strings);
         PlayPane.WithoutRequested += on => _ = OneAtATime(() => flows.PlayWithoutAsync(on));
         CorrectionsPaneView.Attach(model, strings);
-        windowSettings = WindowSettings.PathFor(Environment());
-        correctionsShown = WindowSettings.Load(windowSettings).CorrectionsShown;
         Keys();
         Root.KeyDown += OnKey;
         Closed += OnClosed;
@@ -190,6 +186,10 @@ public sealed partial class MainWindow : Window
         {
             Render();
         }
+        else if (e.PropertyName == nameof(SheetModel.CorrectionsShown))
+        {
+            RenderCorrections();
+        }
     }
 
     private void OnPlaybackChanged(object? sender, PropertyChangedEventArgs e)
@@ -262,7 +262,7 @@ public sealed partial class MainWindow : Window
     private void RenderCorrections()
     {
         var enabled = CorrectionsPane.Enabled(model);
-        var presented = CorrectionsPane.Presented(correctionsShown, model);
+        var presented = CorrectionsPane.Presented(model.Sheet.CorrectionsShown, model);
         CorrectionsButton.IsEnabled = CorrectionsItem.IsEnabled = enabled;
         renderingCorrections = true;
         CorrectionsButton.IsChecked = CorrectionsItem.IsChecked = presented;
@@ -279,7 +279,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>View › Corrections (Ctrl+Shift+C): open or closed, kept for the next start.</summary>
     private void OnCorrections(object sender, RoutedEventArgs e) =>
-        ShowCorrections(!CorrectionsPane.Presented(correctionsShown, model));
+        ShowCorrections(!CorrectionsPane.Presented(model.Sheet.CorrectionsShown, model));
 
     /// <summary>The button beside Export, pressed or toggled by Narrator.</summary>
     private void OnCorrectionsToggled(object sender, RoutedEventArgs e)
@@ -292,8 +292,7 @@ public sealed partial class MainWindow : Window
 
     private void ShowCorrections(bool wanted)
     {
-        correctionsShown = wanted;
-        new WindowSettings(correctionsShown).Save(windowSettings);
+        model.Sheet.SetCorrectionsShown(wanted);
         RenderCorrections();
     }
 

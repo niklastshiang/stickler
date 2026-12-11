@@ -4066,7 +4066,7 @@ the Windows way, for the Windows playback module of a later release:
 behaviour, drawn the Windows way, for `win-corrections`:
 - **A pane** at the window's right edge, 320 effective pixels, on the header's layer, between
   the header and the playback bar; the desk and the sheet narrow beside it. Only with a result;
-  open or closed is remembered (`window.json` beside the core's settings).
+  open or closed is remembered (the core's setting `corrections_shown`; before 2026-12-11 a `window.json` beside the core's settings, which the app wrote itself).
 - **Opened and closed** by a toggle button right of Export (pressed while open, tooltip
   "Corrections") and by View › Corrections, one entry with a check mark, as Windows shows panes
   (the Mac's entry changes its words instead); Ctrl+Shift+C.
@@ -5054,6 +5054,9 @@ Detected", no single notes).
 3. **Where "open or closed" is kept: `window.json`.** The core's settings have no such field (the Mac keeps
    it in macOS's own preferences). Proposal: a small `window.json` beside the core's data,
    written by the app; the other way is a new field in the core's settings, for every app.
+   **Changed 2026-12-11 (task 332, B3, owner-approved survey):** the second way. `settings.json` has
+   `corrections_shown`, the bridge sets it with `set_corrections_shown`, and `window.json` and its
+   `WindowSettings` class are gone.
 ### Module `win-package`
 
 > Status: **built**, released with release 11 (2026-11-27: the installer from the release job installed,

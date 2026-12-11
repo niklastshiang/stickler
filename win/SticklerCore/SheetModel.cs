@@ -26,6 +26,7 @@ public sealed class SheetModel : INotifyPropertyChanged
     private bool canZoom;
     private string notationStyle = "compact";
     private bool uncertainNotes = true;
+    private bool correctionsShown;
 
     /// <summary><paramref name="settle"/>: how long a width must hold before it counts (the
     /// GTK app's pause after a resize). <paramref name="refused"/> tells the reader why a
@@ -61,6 +62,10 @@ public sealed class SheetModel : INotifyPropertyChanged
     /// corrections pane's row "Uncertain Notes"); one setting for every song, on at first.</summary>
     public bool UncertainNotes { get => uncertainNotes; private set => Set(ref uncertainNotes, value); }
 
+    /// <summary>Whether the corrections pane is open (View › Corrections): kept by the core for
+    /// the next start, closed at first.</summary>
+    public bool CorrectionsShown { get => correctionsShown; private set => Set(ref correctionsShown, value); }
+
     /// <summary>A new core (or none): the sheet starts empty and asks for the stored note size.</summary>
     public void Attach(ICore? next)
     {
@@ -82,6 +87,7 @@ public sealed class SheetModel : INotifyPropertyChanged
             Percent = settings.Percent;
             NotationStyle = settings.NotationStyle;
             UncertainNotes = settings.UncertainNotes;
+            CorrectionsShown = settings.CorrectionsShown;
         });
     }
 
@@ -203,6 +209,19 @@ public sealed class SheetModel : INotifyPropertyChanged
             kept.Clear(); // what was engraved the other way is no use now
             AskForPages();
         }, undo: () => UncertainNotes = before);
+    }
+
+    /// <summary>The pane is opened or closed: shown at once and remembered by the core, whose reply
+    /// has the value stored (the old one when it could not be saved).</summary>
+    public void SetCorrectionsShown(bool on)
+    {
+        if (core is not { } asked)
+        {
+            return;
+        }
+        var before = CorrectionsShown;
+        CorrectionsShown = on;
+        _ = Ask(asked, Command.SetCorrectionsShown(on), CorrectionsShownSetting.From, stored => CorrectionsShown = stored.On, undo: () => CorrectionsShown = before);
     }
 
     private void Change(Command command)

@@ -141,6 +141,7 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual(new NotationStyleSetting("gould"), NotationStyleSetting.From(Reply.Parse(ReplyOf("set_notation_style"))));
         Assert.AreEqual(new UncertainNotesSetting(false), UncertainNotesSetting.From(Reply.Parse(ReplyOf("set_uncertain_notes"))));
         Assert.IsTrue(SheetSettings.From(Reply.Parse(ReplyOf("settings"))).UncertainNotes);
+        Assert.AreEqual(new CorrectionsShownSetting(true), CorrectionsShownSetting.From(Reply.Parse(ReplyOf("set_corrections_shown"))));
         var without = TrackCost.From(Reply.Parse(ReplyOf("song_without_cost")));
         Assert.AreEqual(8, without.Minutes);
         Assert.IsTrue(without.Download);
@@ -231,6 +232,7 @@ public sealed partial class ProtocolDocumentTests
             "play_without" => Command.PlayWithout,
             "export_song_without" => Command.ExportSongWithout(S("dest")),
             "set_uncertain_notes" => Command.SetUncertainNotes(B("on")),
+            "set_corrections_shown" => Command.SetCorrectionsShown(B("on")),
             "quit" => Command.Quit,
             _ => throw new AssertFailedException($"the client has no command \"{name}\""),
         };

@@ -1,187 +1,130 @@
 namespace Stickler.Core.Tests;
 
+/// <summary>The corrections pane open or closed is the core's setting <c>corrections_shown</c> (task 332,
+/// B3; before, the app's own <c>window.json</c>): the sheet's model reads it with the note size at
+/// start and sends a change, as it does for the row "Uncertain Notes".</summary>
 [TestClass]
 public sealed class WindowSettingsTests
 {
-    private static readonly string Sep = Path.DirectorySeparatorChar.ToString();
+    private const string Settings = "\"ok\": true, \"zoom\": 1.5, \"percent\": \"150%\", \"corrections_shown\": true";
+    private readonly Lock gate = new();
+    private readonly List<BridgeError> refusals = [];
 
-    private static string Folder()
-    {
-        var folder = Path.Combine(Path.GetTempPath(), "stickler-window-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        return folder;
-    }
+    private static Task<bool> Settled(Func<bool> condition) => Recorder.Eventually(condition, 10);
 
-    private static void Clean(string folder) => Directory.Delete(folder, recursive: true);
-
-    [TestMethod]
-    public void TheFileSitsInTheXdgConfigFolderWhenItIsSet()
-    {
-        var env = new Dictionary<string, string?>
+    private SheetModel Model() =>
+        new(work =>
         {
-            ["XDG_CONFIG_HOME"] = "cfg",
-            ["LOCALAPPDATA"] = "local",
-        };
-        Assert.AreEqual(Path.Combine("cfg", "stickler", "window.json"), WindowSettings.PathFor(env));
-    }
-
-    [TestMethod]
-    public void TheFileSitsUnderLocalAppDataWithoutAnXdgFolder()
-    {
-        var env = new Dictionary<string, string?> { ["XDG_CONFIG_HOME"] = "", ["LOCALAPPDATA"] = "local" };
-        Assert.AreEqual(Path.Combine("local", "Stickler", "config", "window.json"), WindowSettings.PathFor(env));
-    }
-
-    [TestMethod]
-    public void TheFileFallsBackToTheHomesAppDataLocal()
-    {
-        var withProfile = new Dictionary<string, string?> { ["USERPROFILE"] = "up", ["HOME"] = "h" };
-        Assert.AreEqual(
-            Path.Combine("up", "AppData", "Local", "Stickler", "config", "window.json"),
-            WindowSettings.PathFor(withProfile));
-        var withHome = new Dictionary<string, string?> { ["HOME"] = "h", ["LOCALAPPDATA"] = null };
-        Assert.AreEqual(
-            Path.Combine("h", "AppData", "Local", "Stickler", "config", "window.json"),
-            WindowSettings.PathFor(withHome));
-    }
-
-    [TestMethod]
-    public void WithoutAnyVariableTheSystemsHomeIsUsed()
-    {
-        var path = WindowSettings.PathFor(new Dictionary<string, string?>());
-        StringAssert.EndsWith(path, Sep + Path.Combine("AppData", "Local", "Stickler", "config", "window.json"));
-    }
-
-    [TestMethod]
-    public void WhatWasSavedIsLoadedAgain()
-    {
-        var folder = Folder();
-        try
-        {
-            var path = Path.Combine(folder, "window.json");
-            Assert.IsTrue(new WindowSettings(true).Save(path));
-            Assert.IsTrue(WindowSettings.Load(path).CorrectionsShown);
-            Assert.IsTrue(new WindowSettings(false).Save(path));
-            Assert.IsFalse(WindowSettings.Load(path).CorrectionsShown);
-        }
-        finally
-        {
-            Clean(folder);
-        }
-    }
-
-    [TestMethod]
-    public void AMissingFileGivesTheDefault()
-    {
-        var folder = Folder();
-        try
-        {
-            Assert.AreEqual(new WindowSettings(false), WindowSettings.Load(Path.Combine(folder, "none.json")));
-        }
-        finally
-        {
-            Clean(folder);
-        }
-    }
-
-    [TestMethod]
-    public void AFolderWhereTheFileShouldBeGivesTheDefault()
-    {
-        var folder = Folder();
-        try
-        {
-            Assert.AreEqual(new WindowSettings(false), WindowSettings.Load(folder));
-        }
-        finally
-        {
-            Clean(folder);
-        }
-    }
-
-    [TestMethod]
-    public void AnUnreadableFileGivesTheDefault()
-    {
-        foreach (var text in new[] { "", "{not json", "[true]", "{\"corrections_shown\": \"yes\"}", "{\"corrections_shown\": 1}", "{}" })
-        {
-            var folder = Folder();
-            try
+            lock (gate)
             {
-                var path = Path.Combine(folder, "window.json");
-                File.WriteAllText(path, text);
-                Assert.IsFalse(WindowSettings.Load(path).CorrectionsShown, text);
+                work();
             }
-            finally
+        }, TimeSpan.FromMilliseconds(50), error =>
+        {
+            lock (gate)
             {
-                Clean(folder);
+                refusals.Add(error);
             }
+        });
+
+    [TestMethod]
+    public void TheSettingsReplyCarriesTheFlagAndAnOlderOneMeansClosed()
+    {
+        var shown = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": true}"));
+        var hidden = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": false}"));
+        var absent = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\"}"));
+        Assert.IsTrue(shown.CorrectionsShown);
+        Assert.IsFalse(hidden.CorrectionsShown);
+        Assert.IsFalse(absent.CorrectionsShown);
+        Assert.AreEqual(1.0, shown.Zoom);
+        Assert.AreEqual("100%", shown.Percent);
+    }
+
+    [TestMethod]
+    public void TheCommandIsOneLineWithTheFlag()
+    {
+        Assert.AreEqual("{\"id\":4,\"cmd\":\"set_corrections_shown\",\"on\":true}", Command.SetCorrectionsShown(true).Line(4));
+        Assert.AreEqual("{\"id\":5,\"cmd\":\"set_corrections_shown\",\"on\":false}", Command.SetCorrectionsShown(false).Line(5));
+        Assert.DoesNotContain("\n", Command.SetCorrectionsShown(true).Line(6));
+    }
+
+    [TestMethod]
+    public void TheStoredValueIsReadFromTheReply()
+    {
+        Assert.AreEqual(new CorrectionsShownSetting(true), CorrectionsShownSetting.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"corrections_shown\": true}")));
+        Assert.AreEqual(new CorrectionsShownSetting(false), CorrectionsShownSetting.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"corrections_shown\": false}")));
+        Assert.Throws<UnreadableLineException>(() => CorrectionsShownSetting.From(Reply.Parse("{\"id\": 1, \"ok\": true}")));
+    }
+
+    [TestMethod]
+    public async Task ItIsClosedAtFirstAndComesFromTheSettingsAtStart()
+    {
+        var sheet = Model();
+        Assert.IsFalse(sheet.CorrectionsShown);
+        var core = new ScriptedCore();
+        sheet.Attach(core);
+        Assert.IsFalse(sheet.CorrectionsShown); // nothing is shown before the core has answered
+        core.Answer("settings", 0, Settings);
+        Assert.IsTrue(await Settled(() => sheet.CorrectionsShown));
+        Assert.AreEqual(1.5, sheet.Zoom);
+        Assert.AreEqual("150%", sheet.Percent);
+    }
+
+    [TestMethod]
+    public async Task AChoiceShowsAtOnceAndTheCoreRemembersIt()
+    {
+        var sheet = Model();
+        var core = new ScriptedCore();
+        sheet.Attach(core);
+        sheet.SetCorrectionsShown(true);
+        Assert.IsTrue(sheet.CorrectionsShown); // at once
+        Assert.AreEqual(1, core.Count("set_corrections_shown"));
+        Assert.AreEqual("{\"id\":0,\"cmd\":\"set_corrections_shown\",\"on\":true}", core.Sent.Last(line => line.Contains("set_corrections_shown", StringComparison.Ordinal)));
+        core.Answer("set_corrections_shown", 0, "\"ok\": true, \"corrections_shown\": true");
+        Assert.IsTrue(await Settled(() => sheet.CorrectionsShown));
+        sheet.SetCorrectionsShown(false);
+        Assert.IsFalse(sheet.CorrectionsShown);
+        Assert.AreEqual(2, core.Count("set_corrections_shown"));
+    }
+
+    [TestMethod]
+    public async Task AChoiceTheCoreCouldNotSaveComesBackAsTheStoredOne()
+    {
+        var sheet = Model();
+        var core = new ScriptedCore();
+        sheet.Attach(core);
+        sheet.SetCorrectionsShown(true);
+        core.Answer("set_corrections_shown", 0, "\"ok\": true, \"corrections_shown\": false");
+        Assert.IsTrue(await Settled(() => !sheet.CorrectionsShown));
+        lock (gate)
+        {
+            Assert.IsEmpty(refusals);
         }
     }
 
     [TestMethod]
-    public void UnknownFieldsAreIgnoredOnLoad()
+    public async Task ARefusedChoiceKeepsTheValueBeforeAndSaysWhy()
     {
-        var folder = Folder();
-        try
+        var sheet = Model();
+        var core = new ScriptedCore();
+        sheet.Attach(core);
+        sheet.SetCorrectionsShown(true);
+        core.Answer("set_corrections_shown", 0, "\"ok\": false, \"error\": {\"code\": \"bad_argument\", \"message\": \"No.\"}");
+        Assert.IsTrue(await Settled(() => !sheet.CorrectionsShown));
+        lock (gate)
         {
-            var path = Path.Combine(folder, "window.json");
-            File.WriteAllText(path, "{\"other\": [1], \"corrections_shown\": true}");
-            Assert.IsTrue(WindowSettings.Load(path).CorrectionsShown);
-        }
-        finally
-        {
-            Clean(folder);
+            Assert.AreEqual("No.", refusals.Single().Message);
         }
     }
 
     [TestMethod]
-    public void SaveCreatesTheFolderAndWritesTheField()
+    public void WithoutACoreNothingChanges()
     {
-        var folder = Folder();
-        try
-        {
-            var path = Path.Combine(folder, "a", "b", "window.json");
-            Assert.IsTrue(new WindowSettings(true).Save(path));
-            StringAssert.Contains(File.ReadAllText(path), "\"corrections_shown\": true");
-        }
-        finally
-        {
-            Clean(folder);
-        }
-    }
-
-    [TestMethod]
-    public void SaveReplacesAnExistingFileAndLeavesNoTemporaryFile()
-    {
-        var folder = Folder();
-        try
-        {
-            var path = Path.Combine(folder, "window.json");
-            File.WriteAllText(path, "{\"corrections_shown\": false, \"x\": 1}");
-            Assert.IsTrue(new WindowSettings(true).Save(path));
-            Assert.IsTrue(WindowSettings.Load(path).CorrectionsShown);
-            Assert.AreEqual(path, Directory.GetFiles(folder).Single());
-        }
-        finally
-        {
-            Clean(folder);
-        }
-    }
-
-    [TestMethod]
-    public void SaveToAnUnwritablePlaceReturnsFalse()
-    {
-        var folder = Folder();
-        try
-        {
-            var blocker = Path.Combine(folder, "file");
-            File.WriteAllText(blocker, "x");
-            Assert.IsFalse(new WindowSettings(true).Save(Path.Combine(blocker, "window.json")));
-            Assert.IsFalse(new WindowSettings(true).Save(folder));
-            Assert.AreEqual(blocker, Directory.GetFiles(folder).Single());
-        }
-        finally
-        {
-            Clean(folder);
-        }
+        var sheet = Model();
+        sheet.SetCorrectionsShown(true);
+        Assert.IsFalse(sheet.CorrectionsShown);
+        var core = new ScriptedCore();
+        sheet.Attach(core);
+        Assert.AreEqual(0, core.Count("set_corrections_shown"));
     }
 }

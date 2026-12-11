@@ -489,7 +489,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "percent": "100%"}
 ```
 
 ### `set_zoom`
@@ -721,6 +721,17 @@ a boolean `on` is `bad_argument`. The PDF (`a4_pages`) and the MusicXML never sh
 ```json
 {"id": 39, "cmd": "set_uncertain_notes", "on": false}
 {"id": 39, "ok": true, "uncertain_notes": false}
+```
+
+### `set_corrections_shown`
+
+Whether the Windows app's corrections pane is open (`on`): remembered for the next start, closed
+by default; the `settings` reply has it as `corrections_shown`. Not a boolean `on` is
+`bad_argument`.
+
+```json
+{"id": 40, "cmd": "set_corrections_shown", "on": true}
+{"id": 40, "ok": true, "corrections_shown": true}
 ```
 
 ### `quit`

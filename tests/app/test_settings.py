@@ -104,3 +104,12 @@ def test_try_update_saves_and_says_false_where_the_file_cannot_be_written(tmp_pa
     blocked = tmp_path / "file"
     blocked.write_text("not a folder")
     assert settings.try_update(blocked / "settings.json", zoom=1.5) is False
+
+
+def test_the_corrections_pane_is_closed_until_the_reader_opens_it(tmp_path):
+    store = tmp_path / "settings.json"
+    assert settings.load(store).corrections_shown is False
+    settings.update(store, corrections_shown=True)
+    assert settings.load(store).corrections_shown is True
+    store.write_text('{"corrections_shown": 1}', encoding="utf-8")
+    assert settings.load(store).corrections_shown is False

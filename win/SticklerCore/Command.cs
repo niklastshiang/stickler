@@ -66,6 +66,9 @@ public sealed class Command
     /// <summary><c>set_uncertain_notes</c>: whether the notes the model was not sure of are drawn paler.</summary>
     public static Command SetUncertainNotes(bool on) => new("set_uncertain_notes", ("on", on));
 
+    /// <summary><c>set_corrections_shown</c>: whether the corrections pane is open, kept for the next start.</summary>
+    public static Command SetCorrectionsShown(bool on) => new("set_corrections_shown", ("on", on));
+
     /// <summary><c>show_instrument</c>: the switch "Drums, Piano".</summary>
     public static Command ShowInstrument(Instrument instrument) =>
         new("show_instrument", ("instrument", Instruments.Wire(instrument)));

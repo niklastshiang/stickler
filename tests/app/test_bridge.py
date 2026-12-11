@@ -635,6 +635,7 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "notation_style": "compact",
         "piano_agreed": False,
         "uncertain_notes": True,
+        "corrections_shown": False,
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1223,6 +1224,14 @@ def test_the_check_at_start_is_turned_on_and_shows_a_release_once(running):
     assert running.events("update")[1]["result"]["show"] is False
     assert len(asked) == 2
     assert running.send("set_check_updates", on=False)["check_updates"] is False
+
+
+def test_the_corrections_pane_state_is_remembered(running):
+    assert running.send("set_corrections_shown", on=True)["corrections_shown"] is True
+    assert running.send("settings")["corrections_shown"] is True
+    assert running.send("set_corrections_shown", on=False)["corrections_shown"] is False
+    assert running.send("settings")["corrections_shown"] is False
+    assert running.send("set_corrections_shown")["error"]["code"] == "bad_argument"
 
 
 def test_the_update_commands_check_their_arguments(running):
