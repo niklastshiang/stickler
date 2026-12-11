@@ -33,7 +33,7 @@ cd "$work/ffmpeg-$FFMPEG_VERSION"
   --arch=x86_64 --target-os=mingw32 --cross-prefix="$host-" --enable-static --disable-shared \
   --extra-ldflags="-static -static-libgcc" \
   "${FFMPEG_FLAGS[@]}"
-make -j"$(nproc)" ffmpeg ffprobe >/dev/null
+make -j"$(nproc)" ffmpeg.exe ffprobe.exe >/dev/null
 
 for program in ffmpeg ffprobe; do
   "$host-strip" "$program.exe"
