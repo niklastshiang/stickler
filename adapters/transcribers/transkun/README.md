@@ -20,6 +20,8 @@ uv run stickler setup --adapter transkun
 
 transkun 2.0.1 declares packages that only its training and plots import: `ncls` (no wheel for Python 3.13+ or Windows, so it would need a C compiler), `sox`, `seaborn`, `matplotlib`, `tensorboard`, `torch-optimizer`. `[tool.uv] exclude-dependencies` leaves them out.
 
+`mir_eval` (and SciPy, which only it needs) are left out too (2026-12-11): `transkun.Evaluation` imports `mir_eval` at its top, and the model's module star-imports that, but only the metrics for training call it. `run.py` puts a stand-in module for `mir_eval` in `sys.modules` before the model loads; it raises if anything uses it. Traced on a whole song (`sys.modules` after a run): SciPy and mir_eval were loaded only by that import, and the notes of two songs are byte-identical to the run with both installed (SHA-256 of `piano.mid`). The environment is 111 MB smaller on disk (1021 MB to 910 MB) and the download 35 MB smaller (SciPy's wheel 34.1 MB, mir_eval, decorator).
+
 ## Measurements (2026-12-05, `piano-measure`, laptop CPU, `docs/piano/measure.md`)
 | Input | Note F1 (onset ±50 ms) | Time for a 4-minute song |
 |---|---|---|

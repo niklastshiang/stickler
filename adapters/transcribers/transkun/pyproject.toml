@@ -15,8 +15,12 @@ dependencies = [
 package = false
 # Declared by transkun 2.0.1, but only its training and plots import them. ncls has no wheel for
 # Python 3.13+ or Windows (it would need a C compiler, which the Flatpak runtime lacks), sox is
-# an sdist; the rest is weight. Inference imports none of them (checked 2026-12-06).
-exclude-dependencies = ["ncls", "sox", "seaborn", "matplotlib", "tensorboard", "torch-optimizer"]
+# an sdist; the rest is weight. Inference imports none of them (checked 2026-12-06). mir-eval
+# (and SciPy, which only it brings) is imported by transkun.Evaluation at its top but used only in
+# the metrics for training; run.py puts a stand-in for it in its place (checked 2026-12-11).
+exclude-dependencies = [
+    "ncls", "sox", "seaborn", "matplotlib", "tensorboard", "torch-optimizer", "mir-eval", "scipy",
+]
 
 [tool.uv.sources]
 stickler-adapter = { path = "../../_common", editable = true }

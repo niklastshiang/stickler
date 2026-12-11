@@ -9,8 +9,10 @@ one Acoustic Grand Piano track: a note per key press (pitch, onset, offset, velo
 sustain pedal as control 64, as Transkun gives them.
 """
 
+import sys
 from importlib import resources
 from pathlib import Path
+from types import ModuleType
 
 import moduleconf
 import soxr
@@ -22,7 +24,20 @@ from transkun.transcribe import readAudio
 VERSION = "transkun==2.0.1/pretrained-2.0"
 
 
+def leave_out_mir_eval() -> None:
+    """transkun's model module star-imports `transkun.Evaluation`, which imports mir_eval (and so
+    SciPy) at its top but uses them only in its metrics for training. A stand-in that raises when
+    something uses it keeps both out of the environment (about 35 MB to download)."""
+
+    class Absent(ModuleType):
+        def __getattr__(self, name: str) -> object:
+            raise AttributeError(f"mir_eval is not installed in this adapter (wanted {name})")
+
+    sys.modules.setdefault("mir_eval", Absent("mir_eval"))
+
+
 def load_model(device: str) -> torch.nn.Module:
+    leave_out_mir_eval()
     pretrained = resources.files("transkun") / "pretrained"
     conf = moduleconf.parseFromFile(str(pretrained / "2.0.conf"))
     transkun = conf["Model"].module.TransKun

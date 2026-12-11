@@ -110,3 +110,7 @@ equivalent:
     - {from: e311283e31dd8bb3837c480d5d4054d2ac57dd8b, to: 83418eb855a8e4fd317c6237504ce50c5d69021f}
     - {from: 83418eb855a8e4fd317c6237504ce50c5d69021f, to: 1e056b56c8ea5185e115873d6bc47e9cb983f69f}
     - {from: 1e056b56c8ea5185e115873d6bc47e9cb983f69f, to: ab2716b28ff3a09f3fffcac5a41fd757d0616fe0}
+  # 2026-12-11 (Task 333): transkun leaves mir_eval and SciPy out of its environment; the notes
+  # of two whole songs are byte-identical (SHA-256) before and after.
+  transkun:
+    - {from: 54e3124ff4c84fdea52d35830e2e82ebb387998a, to: 4ba6f6cc7b48fe720c2e01b1024921334520a320}
