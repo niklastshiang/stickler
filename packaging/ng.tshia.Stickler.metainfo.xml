@@ -26,8 +26,8 @@
     </ul>
     <p>
       Everything runs on your computer. On first start, Stickler asks to download its two
-      trained models once (about 2.2 GB). The model that detects the hits, ADTOF, is free for
-      non-commercial use only. The piano needs two more models (about 3.2 GB); Stickler asks
+      trained models once (about 1.8 GB). The model that detects the hits, ADTOF, is free for
+      non-commercial use only. The piano needs two more models (about 3 GB); Stickler asks
       before it downloads them.
     </p>
   </description>
@@ -115,7 +115,7 @@
         <p>The piano, beside the drums.</p>
         <ul>
           <li>A switch "Drums | Piano" writes the piano part of a band song on two staves, with its key signature and up to two voices per hand</li>
-          <li>The piano's two models are downloaded only when you first switch to it, after you agree (about 3.2 GB)</li>
+          <li>The piano's two models are downloaded only when you first switch to it, after you agree (about 3 GB)</li>
           <li>"Song · Notes · Both" plays the detected piano notes as tones; one set of corrections serves both sheets</li>
           <li>The piano as PDF or MusicXML, and the separated piano as FLAC or WAV</li>
           <li>Parts of a song counted at half or double tempo get the right number of bars, and the tempo mark gives the tempo most of the song is counted at</li>

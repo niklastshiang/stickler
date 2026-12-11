@@ -1,7 +1,7 @@
 # Installing Stickler on Windows
 
 You need Windows 11 on a PC with an Intel or AMD processor (x64), the internet during the
-installation, and about 4 GB free for the drums' models, about 3.2 GB more for the piano's. No
+installation, and about 4 GB free for the drums' models, about 3 GB more for the piano's. No
 administrator rights are needed, and Stickler brings what it needs along, except for two runtimes
 of Microsoft's that many PCs have already: the Windows App Runtime, which the installer fetches
 for you (see [Step by step](#step-by-step), step 3), and a Visual C++ runtime (see

@@ -292,14 +292,14 @@ def test_the_first_start_asks_then_downloads(monkeypatch):
         assert running.send("start")["ok"]
         consent = running.until("consent")
         assert consent["song"] is None and consent["can_agree"] and consent["can_not_now"]
-        assert consent["total_size"] == "2.2 GB"
+        assert consent["total_size"] == "1.8 GB"
         assert consent["check_updates"] is True  # the box on the welcome page, ticked at first
         assert consent["models"][0] == {
             "id": "adtof",
             "name": "ADTOF",
             "does": "detects the hits",
             "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).",
-            "size": "1.3 GB",
+            "size": "0.9 GB",
         }
         assert running.send("agree", check_updates=False)["ok"]
         from stickler_app import settings
@@ -423,7 +423,7 @@ def test_a_running_download_says_how_much_it_has(tmp_path):
     running_row = steps.row("environment:adtof", "running")
     state = session.SettingUp((running_row, *state.steps[1:]), state.job, grown=650_000_000)
     rows = bridge.encode(state)["steps"]
-    assert rows[0]["detail"] == "650 MB of 1.3 GB"
+    assert rows[0]["detail"] == "650 MB of 900 MB"
     assert rows[1]["detail"] == "Once; later songs use it too"  # waiting: its line stays
 
 
@@ -1264,8 +1264,8 @@ def test_the_piano_is_asked_for_downloaded_written_and_shown(monkeypatch, tmp_pa
     asked = running.until("consent")
     over = {"title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "seconds": 246.0}
     assert asked["instrument"] == "piano" and asked["open_song"] == over
-    assert [m["size"] for m in asked["models"]] == ["2.1 GB", "1.1 GB"]
-    assert asked["total_size"] == "3.2 GB"
+    assert [m["size"] for m in asked["models"]] == ["2 GB", "1 GB"]
+    assert asked["total_size"] == "3 GB"
     running.send("agree")
     assert wait(lambda: running.state().get("instrument") == "piano" and "sheet" in running.state())
     piano = running.state()

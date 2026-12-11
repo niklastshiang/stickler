@@ -1018,7 +1018,7 @@ def test_the_first_start_asks_then_downloads_then_shows_the_empty_window(monkeyp
     try:
         assert _wait(lambda: window.pages.get_visible_child_name() == "consent")
         labels = _labels(window.pages.get_child_by_name("consent"))
-        size = setup.total_size(["adtof", "beat_this"])  # "2.2 GB", "2,2 GB" by the locale
+        size = setup.total_size(["adtof", "beat_this"])  # "1.8 GB", "1,8 GB" by the locale
         assert f"Download {size}" in labels and "Not Now" in labels
         window.activate_action("win.setup-download", None)
         assert _wait(lambda: window.pages.get_visible_child_name() == "empty")

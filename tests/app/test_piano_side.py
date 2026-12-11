@@ -216,8 +216,8 @@ def test_nothing_is_downloaded_while_the_pc_lacks_something(monkeypatch, host, s
 
 
 def test_the_pianos_models_have_sizes_names_and_licences():
-    assert [setup.model_size(m) for m in MODELS] == ["2.1 GB", "1.1 GB"]
-    assert setup.total_size(MODELS) == "3.2 GB"
+    assert [setup.model_size(m) for m in MODELS] == ["2 GB", "1 GB"]
+    assert setup.total_size(MODELS) == "3 GB"
     assert [steps.model_name(m) for m in MODELS] == ["BS-RoFormer", "Transkun"]
     for model in MODELS:
         does, licence = setup.model_text(model)
@@ -599,7 +599,7 @@ def test_a_piano_track_gone_is_separated_again_after_its_cost_is_said(
     assert cost.minutes == 9 and cost.download
     assert cost.text == (
         "Separating the piano takes about 9 minutes on this computer. Before that, BS-RoFormer "
-        "is downloaded once (about 2.1 GB)."
+        "is downloaded once (about 2 GB)."
     )
     assert ctl.export_piano_track(tmp_path / "Eye (piano).wav")
     assert wait(lambda: ctl.state == piano)

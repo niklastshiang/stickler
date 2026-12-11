@@ -8,9 +8,9 @@ with Apple silicon and macOS 26; the installer on x64 Windows 11) needs none of 
 ffmpeg except in the `.deb` and `.rpm`, which take it, Python and GTK from the system (Ubuntu
 26.04 or newer, Fedora 44 or newer); the Mac app and the Windows app bring their own Python too, and on Windows the models need
 Microsoft's Visual C++ Redistributable, which the app links if it is missing; the Windows app's window needs
-Microsoft's Windows App Runtime 2.7, which the installer downloads (about 125 MB, so it needs the internet) where a PC lacks it. Its first start downloads the Fast models, ADTOF and Beat This! (about 2.2 GB on
+Microsoft's Windows App Runtime 2.7, which the installer downloads (about 125 MB, so it needs the internet) where a PC lacks it. Its first start downloads the Fast models, ADTOF and Beat This! (about 1.8 GB on
 Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano
-asks for its own two models the first time it is wanted (about 3.2 GB), takes about 10 minutes
+asks for its own two models the first time it is wanted (about 3 GB), takes about 10 minutes
 for a 4-minute song on the laptop (20 to 25 on a PC with 8 threads) and up to about 4 GB of memory. The Flatpak takes the GNOME 51
 runtime from Flathub. Installing on a Mac: [the guide](install-macos.md); on Windows: [the guide](install-windows.md).
 
@@ -34,10 +34,10 @@ Time for a 4-minute song on the laptop CPU; GPU figures in the table below.
 
 | Mode | Models | Time | RAM | Disk (environments + weights) |
 |---|---|---|---|---|
-| **Fast** | ADTOF, Beat This! | ~15 s | ~1 GB | ~2.2 GB |
-| **Quality** | + Demucs, MuScriptor medium | ~14 min | ~4 GB | ~5.6 GB |
+| **Fast** | ADTOF, Beat This! | ~15 s | ~1 GB | ~1.8 GB |
+| **Quality** | + Demucs, MuScriptor medium | ~14 min | ~4 GB | ~5.2 GB |
 | **Full benchmark** | all 7 models | several hours on the CPU (MDB: 23 songs, ~5 h) | ~4 GB | ~13 GB |
-| **Piano** (`stickler piano`; the apps' second side) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~4 GB | ~3.2 GB, plus Beat This! |
+| **Piano** (`stickler piano`; the apps' second side) | BS-RoFormer (piano), Transkun V2, Beat This! | ~10 min | ~4 GB | ~3 GB, plus Beat This! |
 
 Add a few GB for `uv`'s package cache and the result cache (`cache/`: stems and transcriptions,
 about 60 MB per song for the full matrix).

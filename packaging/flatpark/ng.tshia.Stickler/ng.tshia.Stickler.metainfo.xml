@@ -28,8 +28,8 @@
     </ul>
     <p>
       Everything runs on your computer. On first start, Stickler asks to download its two
-      trained models once (about 2.2 GB). The model that detects the hits, ADTOF, is free for
-      non-commercial use only. The piano needs two more models (about 3.2 GB); Stickler asks
+      trained models once (about 1.8 GB). The model that detects the hits, ADTOF, is free for
+      non-commercial use only. The piano needs two more models (about 3 GB); Stickler asks
       before it downloads them.
     </p>
     <p>

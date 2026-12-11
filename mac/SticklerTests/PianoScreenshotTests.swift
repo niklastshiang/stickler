@@ -85,10 +85,10 @@ extension ScreenshotTests {
         #""kind": "consent", \#(openSong)"models": [{"id": "roformer_piano", "#
             + #""name": "BS-RoFormer", "does": "separates the piano from the song", "#
             + #""licence": "Licence unknown", "#
-            + #""size": "2.1 GB"}, {"id": "transkun", "name": "Transkun", "#
+            + #""size": "2 GB"}, {"id": "transkun", "name": "Transkun", "#
             + #""does": "detects the notes", "#
             + #""licence": "Licence unknown", "#
-            + #""size": "1.1 GB"}], "total_size": "3.2 GB", "check_updates": true, "#
+            + #""size": "1 GB"}], "total_size": "3 GB", "check_updates": true, "#
             + #""can_agree": true, "can_not_now": true"#)
 
     /// The `pages` reply for the stand-in models' piano (scripts/bridge_stand_ins.py), 876

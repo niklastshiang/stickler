@@ -114,9 +114,9 @@ before the download; some are for non-commercial use only (see [`> LICENSE`](#-l
 | What | How much |
 |---|---|
 | System | Linux on x86_64 (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
-| Download on first start | about 2.2 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
+| Download on first start | about 1.8 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
 | First drum-track export | about 1.2 GB more (Demucs) |
-| The piano, when you first switch to it | about 3.2 GB more (BS-RoFormer and Transkun) |
+| The piano, when you first switch to it | about 3 GB more (BS-RoFormer and Transkun) |
 | Memory | about 1 GB while the drums are analysed, up to about 4 GB for the piano |
 | Also needed | no Python, `uv` or ffmpeg to install; on Windows Microsoft's Visual C++ Redistributable, if the PC lacks it (the app says so and links it); the Flatpak takes the GNOME 51 runtime from Flathub, the `.deb` and `.rpm` take Python, GTK and ffmpeg from the system |
 

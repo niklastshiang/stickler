@@ -1,7 +1,7 @@
 # Installing Stickler on a Mac
 
 You need a Mac with Apple silicon and macOS 26, and about 4 GB free for the drums' models,
-about 3.2 GB more for the piano's. Nothing
+about 3 GB more for the piano's. Nothing
 else is installed: Stickler brings what it needs along.
 
 The same steps on the website: <https://stickler.tshia.ng/install-mac.html> (online with

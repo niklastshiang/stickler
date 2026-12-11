@@ -206,7 +206,7 @@ def test_numbers_have_the_decimal_mark_of_the_texts_language(tmp_path, monkeypat
     assert i18n.language() == "de"
     assert setup.size_text(3.9e9) == "3,9 GB"
     assert setup.size_text(650e6) == "650 MB"
-    assert setup.total_size(["adtof", "beat_this"]) == "2,2 GB"
+    assert setup.total_size(["adtof", "beat_this"]) == "1,8 GB"
     assert "(about 1,2 GB)" in exports.drum_track_cost(246.0, download=True).text
     assert f"{i18n.number(12.5):n} / {i18n.number(2.0):.1f}" == "12,5 / 2,0"
     monkeypatch.setenv("LANGUAGE", "fr")

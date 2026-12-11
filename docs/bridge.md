@@ -167,7 +167,7 @@ every start" starts: ticked until the user has chosen (SPEC.md "Check for update
 sends the box with `agree` or `not_now`. The piano's consent has its own words and no box.
 
 ```json
-{"kind": "consent", "instrument": "drums", "open_song": null, "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "2.2 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "consent", "instrument": "drums", "open_song": null, "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "0.9 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "1.8 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setting_up`
@@ -176,7 +176,7 @@ The models are being downloaded (design screen 2). About twice a second, the run
 `detail` says how much it has downloaded.
 
 ```json
-{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 1.3 GB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 900 MB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setup_failed`

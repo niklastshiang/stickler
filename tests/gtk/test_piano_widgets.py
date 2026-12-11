@@ -86,7 +86,7 @@ def test_the_consent_stands_under_the_songs_header_with_its_playback(made):
     assert "The Piano Needs Two More Models" in labels and "Welcome to Stickler" not in labels
     assert "BS-RoFormer · separates the piano from the song" in labels
     assert labels.count("Licence unknown") == 2
-    assert {"2.1 GB", "1.1 GB", "about 3.2 GB", "Download 3.2 GB", "Not Now"} <= set(labels)
+    assert {"2 GB", "1 GB", "about 3 GB", "Download 3 GB", "Not Now"} <= set(labels)
     assert "Check for updates at every start" not in labels
     assert window.heading.get_title() == "Eye of the Tiger" and _side(window) == "piano"
     # the song goes on where it was, alone

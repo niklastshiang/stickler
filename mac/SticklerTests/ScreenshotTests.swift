@@ -158,11 +158,11 @@ final class ScreenshotTests: XCTestCase {
         + #""does": "detects the hits", "#
         + #""licence": "Its trained model is free for non-commercial use only "#
         + #"(CC BY-NC-SA 4.0).", "#
-        + #""size": "1.3 GB"}, {"id": "beat_this", "name": "Beat This!", "#
+        + #""size": "0.9 GB"}, {"id": "beat_this", "name": "Beat This!", "#
         + #""does": "finds the beat and the bars", "#
         + #""licence": "MIT licence. Its model comes from the JKU Linz server.", "#
         + #""size": "0.9 GB"}], "#
-        + #""total_size": "2.2 GB", "check_updates": true, "#
+        + #""total_size": "1.8 GB", "check_updates": true, "#
         + #""can_open": true, "can_close": false, "can_agree": true, "#
         + #""can_not_now": true}}"#
 

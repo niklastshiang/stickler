@@ -1261,7 +1261,7 @@ A drummer who never used a terminal starts Stickler, agrees once, waits a few mi
 analyse songs (design screens 1–3).
 
 1. First start: the consent page names both models, what each does, its size and licence
-   (ADTOF's model non-commercial only), the total on disk, and "Not Now" / "Download 2.2 GB".
+   (ADTOF's model non-commercial only), the total on disk, and "Not Now" / "Download 1.8 GB".
 2. The download shows each step and its progress; it can be cancelled and resumes later.
 3. A server that does not answer is named; "Try Again" goes on from where it failed.
 4. Afterwards the empty window appears and a song can be opened.
@@ -3986,7 +3986,7 @@ before it starts; no Settings window (appearance follows the system, zoom is in 
 - **First start as dialogs** (ContentDialog) in the middle of the window over the dimmed empty
   window, with the other apps' texts and step list. Windows' order of buttons: the main one on
   the left in the accent colour, the one that closes on the right, each as wide as the other
-  ("Download 2.2 GB" · "Not Now"; "Try Again" · "Later"); a single button ("Cancel") on the
+  ("Download 1.8 GB" · "Not Now"; "Try Again" · "Later"); a single button ("Cancel") on the
   right. The download shows a determinate progress bar, a running step a progress ring.
 - **Export menu** with one line per entry: Sheet Music (PDF)…, MusicXML…, Drum Track…, then Open
   With…. Windows' menu entries have a text, an icon and a key, no second line; the Mac's
@@ -4518,7 +4518,7 @@ playback with `win-playback`, the installer and "Uninstall Stickler…" with `wi
    - **Result placeholder** (until `win-sheet`): the grey desk with one centred line, as on
      the Mac. Never in a release: `win-package` requires `win-sheet`.
    - **Setup** (W1–W3) as ContentDialogs over the dimmed empty window: consent with the
-     models, their licences and sizes, "Download 2.2 GB" · "Not Now"; the download's step list
+     models, their licences and sizes, "Download 1.8 GB" · "Not Now"; the download's step list
      with a determinate progress bar and "Cancel"; a failed download naming the server,
      "Technical Details", "Try Again" · "Later". **How the models are started is open
      question 1** (the spike's outcome).
@@ -6978,8 +6978,8 @@ Windows apps. Who never switches notices nothing: no download, no waiting, the s
    middle width (up to 760) "Open" and "Export" become icons first, as the German labels beside the
    switch need 720.
 2. **The first switch asks before it downloads.** With models missing, the consent page names
-   BS-RoFormer (1.4 GB and 0.7 GB) and Transkun (1.1 GB), what each does and "Licence unknown" (owner,
-   2026-12-08, trying the app: shorter than "The licence of its trained model is not stated."), 3.2 GB
+   BS-RoFormer (1.3 GB and 0.7 GB, 2 GB together) and Transkun (1 GB), what each does and "Licence unknown" (owner,
+   2026-12-08, trying the app: shorter than "The licence of its trained model is not stated."), 3 GB
    together. Its heading is not "Welcome to Stickler", and it
    has no box for updates. "Not Now" and "Cancel" lead back to the drums' sheet; after the download the
    piano's analysis starts by itself. The consent of the first start does not count for it, and an
@@ -7183,7 +7183,7 @@ through `flatpak update` or their Software app, without downloading a file from 
    `sys.path`, a resolver that looks up one asset), tried locally as in scope 3, and pinned to
    release 18's archive once it is published. The PR that brings it to FlatPark is the owner's
    to open (boundaries). Its description names the same first download as the MetaInfo, about
-   2.2 GB for the drums (the PR #1984's "about 4 GB" was wrong), and about 3.2 GB more for the
+   1.8 GB for the drums (the PR #1984's "about 4 GB" was wrong), and about 3 GB more for the
    piano.
 
 **Decisions.**

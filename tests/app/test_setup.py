@@ -24,7 +24,7 @@ def test_the_steps_are_programs_for_each_model_then_their_own_downloads():
 
 def test_a_steps_progress_is_what_grew_against_its_size():
     assert setup.amount("weights:beat_this", 39_000_000) == "39 MB of 78 MB"
-    assert setup.amount("environment:adtof", 650_000_000) == "650 MB of 1.3 GB"
+    assert setup.amount("environment:adtof", 650_000_000) == "650 MB of 900 MB"
     assert setup.amount("weights:unknown", 10) == ""
 
 
@@ -76,8 +76,8 @@ def test_the_model_download_counts_its_own_files_not_the_free_space(tmp_path):
 
 
 def test_the_consent_lists_the_missing_models_with_their_sizes():
-    assert setup.model_size("adtof") == "1.3 GB" and setup.model_size("beat_this") == "0.9 GB"
-    assert setup.total_size(["adtof", "beat_this"]) == "2.2 GB"
+    assert setup.model_size("adtof") == "0.9 GB" and setup.model_size("beat_this") == "0.9 GB"
+    assert setup.total_size(["adtof", "beat_this"]) == "1.8 GB"
     assert setup.total_size(["beat_this"]) == "0.9 GB"
     assert "detects the hits" in setup.model_text("adtof")[0]
     assert "non-commercial" in setup.model_text("adtof")[1]
@@ -277,7 +277,7 @@ def test_only_the_running_step_shows_how_much_it_has_downloaded():
 def test_a_steps_amount_stays_within_zero_and_its_size():
     assert setup.amount("weights:beat_this", -5) == "0 MB of 78 MB"  # never below nothing
     assert setup.amount("weights:beat_this", 500_000_000) == "78 MB of 78 MB"  # never past it
-    assert setup.amount("environment:transkun", 0) == "0 MB of 1.1 GB"  # the piano's steps too
+    assert setup.amount("environment:transkun", 0) == "0 MB of 1 GB"  # the piano's steps too
 
 
 def test_sizes_are_written_in_megabytes_below_a_gigabyte():

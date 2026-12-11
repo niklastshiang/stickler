@@ -16,13 +16,13 @@ from stickler_app.i18n import N_, _, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
 SIZES = {
-    "environment:adtof": 1_300_000_000,  # its programs, the model included
+    "environment:adtof": 900_000_000,  # its programs, the model included
     "environment:beat_this": 800_000_000,
     "weights:beat_this": 78_000_000,
     # the piano's two (SPEC.md, module `piano-app`, scope 2)
-    "environment:roformer_piano": 1_400_000_000,
+    "environment:roformer_piano": 1_300_000_000,
     "weights:roformer_piano": 700_000_000,
-    "environment:transkun": 1_100_000_000,  # its programs, the model included
+    "environment:transkun": 1_000_000_000,  # its programs, the model included
 }
 DETAIL_LINES = 8
 
@@ -88,14 +88,14 @@ def rows(state: session.SettingUp) -> list[steps.StepRow]:
 
 
 def size_text(n: float) -> str:
-    """ "650 MB" or "1.3 GB", in the reader's language."""
+    """ "650 MB" or "0.9 GB", in the reader's language."""
     if n >= 1_000_000_000:
         return _("{size:n} GB").format(size=number(round(n / 1e9, 1)))
     return _("{size:n} MB").format(size=number(round(n / 1e6)))
 
 
 def amount(step_id: str, grown: int) -> str:
-    """ "650 MB of 1.3 GB" for a running step."""
+    """ "650 MB of 0.9 GB" for a running step."""
     size = SIZES.get(step_id)
     if size is None:
         return ""
