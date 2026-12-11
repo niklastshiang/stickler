@@ -66,6 +66,9 @@ equivalent:
     - {from: 0ba16318d529a94cc8a563be2f888286103c8739, to: 2d5b0b50cff8c0466b20a128c6aec9e6b7293a35}
     - {from: 2d5b0b50cff8c0466b20a128c6aec9e6b7293a35, to: fdeb5331754b22d016c5ab549881491b2ba5c94b}
     - {from: fdeb5331754b22d016c5ab549881491b2ba5c94b, to: f69679299cae5d184fb894f7dfdb20fc4aa8310c}
+    # 2026-12-11 (Task 327): the separation writes its progress to progress.json (Separator's
+    # callback); the stem of a 35 s clip is byte-identical (SHA-256), seeded as Demucs shifts at random.
+    - {from: f69679299cae5d184fb894f7dfdb20fc4aa8310c, to: bbfe2bd8aec70ba96980e19dab32aaaa32568231}
   muscriptor_l:
     - {from: 7dc00814b64f14a51892c18f463fe56f7fe0349f, to: 16924518469de5995e5be4ccc02c874761061337}
     - {from: 16924518469de5995e5be4ccc02c874761061337, to: f720fc1b301857161e2d8ea0c8477efa91be5506}
@@ -103,6 +106,9 @@ equivalent:
     # 2026-12-11 (Task 333): onnx, onnx2torch, torchvision, julius, scikit-learn, samplerate and
     # resampy out of the environment; the stems of two songs are byte-identical (SHA-256).
     - {from: d71b47f0b432c3661046e56465c1334f0a6eefed, to: f36422346fa28db5efc3841941f7c8c63d45352e}
+    # 2026-12-11 (Task 327): the chunks done go to progress.json through a counting tqdm; the stem
+    # of a 35 s clip is byte-identical (SHA-256).
+    - {from: f36422346fa28db5efc3841941f7c8c63d45352e, to: 244cb71f5be0739577297dc13da0bfbef6f38a98}
   drumsep_onset:
     - {from: db087b83385068ff632a2a06f4aab1585aa2d18a, to: 8170051ae6e8db607d87f25115aa88ff4530362d}
     - {from: 8170051ae6e8db607d87f25115aa88ff4530362d, to: 050f7c71cd298b0376d0af81d9a68e42b61f9904}

@@ -8,6 +8,7 @@ import json
 import math
 import os
 import struct
+import subprocess
 import wave
 from pathlib import Path
 
@@ -120,6 +121,40 @@ def test_separator_produces_a_stem(adapter_id, drum_clip, tmp_path):
         seconds = w.getnframes() / w.getframerate()
     assert seconds == pytest.approx(10.0, abs=0.1)
     _report(adapter_id, result)
+
+
+@pytest.mark.parametrize("adapter_id", ["demucs", "roformer_piano"])
+def test_separator_reports_how_far_it_is(adapter_id, drum_clip, tmp_path):
+    """The shares the app's bar shows (SPEC.md "Progress of a separation"): they only grow, the
+    last one is not far from the end, and no progress file is left in the result's folder."""
+    spec = adapters.discover(ROOT / "adapters")[adapter_id]
+    shares: list[float] = []
+    out = tmp_path / adapter_id
+    result = adapters.run_adapter(spec, drum_clip, out, device="cpu", on_progress=shares.append)
+    assert result.ok, result.error
+    assert shares == sorted(shares) and len(set(shares)) > 1, shares
+    assert shares[-1] > 0.8
+    assert not (out / adapters.PROGRESS_FILE).exists()
+
+
+def test_the_name_the_pianos_chunk_count_replaces_is_still_in_audio_separator(tmp_path):
+    """roformer_piano counts BS-RoFormer's chunks by replacing `tqdm` in audio-separator's MDXC
+    separator, which has no callback. After an update of the library this fails first."""
+    spec = adapters.discover(ROOT / "adapters")["roformer_piano"]
+    code = (
+        "import inspect, tqdm\n"
+        "from audio_separator.separator.architectures import mdxc_separator as m\n"
+        "assert m.tqdm is tqdm.tqdm, 'the module no longer has tqdm'\n"
+        "assert 'for start_idx in tqdm(chunk_starts)' in inspect.getsource(m.MDXCSeparator.demix)\n"
+    )
+    done = subprocess.run(
+        [*adapters.cpu_python(spec), "-c", code],
+        cwd=spec.path,
+        env=adapters.adapter_env(),
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
 
 
 def test_beat_tracker_finds_120_bpm(drum_clip, tmp_path):
