@@ -84,10 +84,11 @@ def test_without_downbeats_the_bars_are_regular_from_the_first_beat_and_the_last
     assert notation.bar_layout(even_beats(8), []).bars == [[0, 1, 2, 3], [4, 5, 6, 7]]
 
 
-def test_nearest_beat_is_the_index_of_the_closest_beat():
-    assert notation.nearest_beat([0.0, 1.0, 2.0], 1.4) == 1
-    assert notation.nearest_beat([0.0, 1.0, 2.0], 1.6) == 2
-    assert notation.nearest_beat([0.0, 1.0, 2.0], -3.0) == 0
+def test_a_downbeat_is_placed_on_the_index_of_the_closest_beat():
+    beats = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    assert notation.time_signature(beats, [0.4, 4.4, 8.6]) == (4, 4)
+    assert notation.time_signature(beats, [0.6, 3.6, 6.4]) == (3, 4)
+    assert notation.time_signature(beats, [-3.0, 3.1]) == (3, 4)
 
 
 def test_a_time_signature_ignores_downbeats_that_fall_on_the_same_beat():

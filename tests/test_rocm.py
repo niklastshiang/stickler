@@ -91,10 +91,12 @@ def test_gpu_without_rocm_env_fails_clearly(spec, tmp_path):
 
 
 def test_setup_rocm_builds_env_with_replaced_torch(spec, monkeypatch):
-    calls = []
+    calls, requirements = [], []
 
     def fake_run(cmd, **kw):
         calls.append(cmd)
+        if "-r" in cmd:
+            requirements.append(Path(cmd[cmd.index("-r") + 1]).read_text(encoding="utf-8"))
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -102,7 +104,8 @@ def test_setup_rocm_builds_env_with_replaced_torch(spec, monkeypatch):
     install = next(c for c in calls if c[:3] == ["uv", "pip", "install"])
     assert "torch[device-gfx1152]==2.12.0+rocm7.14.1" in install
     assert "https://repo.amd.com/rocm/whl-multi-arch/" in install
-    req = Path(install[install.index("-r") + 1]).read_text(encoding="utf-8")
+    assert not Path(install[install.index("-r") + 1]).exists()  # the temp file is removed
+    req = requirements[0]
     assert "torch==" not in req and "numpy" in req and "-e ../../_common" in req
 
 

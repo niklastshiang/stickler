@@ -206,3 +206,17 @@ def test_drum_options_are_refused_for_the_piano(fake, tmp_path, options):
 def test_an_unknown_instrument_is_refused(fake, tmp_path):
     with pytest.raises(ValueError, match="instrument"):
         api.notate(fake["audio"], instrument="guitar", cache_dir=tmp_path)
+
+
+def test_the_piano_sheet_takes_title_and_artist_from_the_tags_unless_given(
+    fake, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(api.audio, "tags", lambda p: {"title": "Tagged", "artist": "Band"})
+    sheet = api.notate(fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path)
+    xml = sheet.musicxml.read_text(encoding="utf-8")
+    assert "<work-title>Tagged</work-title>" in xml and ">Band</creator>" in xml
+    sheet = api.notate(
+        fake["audio"], instrument="piano", pdf=False, cache_dir=tmp_path, title="T", artist="A"
+    )
+    xml = sheet.musicxml.read_text(encoding="utf-8")
+    assert "<work-title>T</work-title>" in xml and ">A</creator>" in xml

@@ -61,33 +61,36 @@ def test_cuda_requirements_drop_the_cpu_torch(spec):
 
 def recorder(fail_indexes=()):
     calls = []
+    requirements = []  # the requirements file as it was when uv read it
 
     def fake_run(cmd, **kw):
         calls.append(cmd)
         if cmd[:2] == ["uv", "export"]:
             return subprocess.CompletedProcess(cmd, 0, EXPORT, "")
         if cmd[:3] == ["uv", "pip", "install"]:
+            requirements.append(Path(cmd[cmd.index("-r") + 1]).read_text(encoding="utf-8"))
             index = cmd[cmd.index("--index") + 1]
             if any(index.endswith(f) for f in fail_indexes):
                 return subprocess.CompletedProcess(cmd, 1, "", "no matching distribution")
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
-    return calls, fake_run
+    return calls, fake_run, requirements
 
 
 def test_setup_cuda_installs_locked_versions_with_cuda_torch(spec, monkeypatch):
-    calls, fake_run = recorder()
+    calls, fake_run, requirements = recorder()
     monkeypatch.setattr(subprocess, "run", fake_run)
     adapters.setup_adapter(spec, device="cuda")
     install = next(c for c in calls if c[:3] == ["uv", "pip", "install"])
     assert install[install.index("--index") + 1] == adapters.CUDA_INDEXES[0]
     assert "torch==2.8.0" in install and "torchaudio==2.8.0" in install
-    req = Path(install[install.index("-r") + 1]).read_text(encoding="utf-8")
+    assert not Path(install[install.index("-r") + 1]).exists()  # the temp file is removed
+    req = requirements[0]
     assert "numpy==2.1.0" in req and "torch==2.8.0+cpu" not in req
 
 
 def test_setup_cuda_falls_back_to_the_next_index(spec, monkeypatch):
-    calls, fake_run = recorder(fail_indexes=(adapters.CUDA_INDEXES[0][-5:],))
+    calls, fake_run, _ = recorder(fail_indexes=(adapters.CUDA_INDEXES[0][-5:],))
     monkeypatch.setattr(subprocess, "run", fake_run)
     adapters.setup_adapter(spec, device="cuda")
     used = [c[c.index("--index") + 1] for c in calls if c[:3] == ["uv", "pip", "install"]]
@@ -95,7 +98,7 @@ def test_setup_cuda_falls_back_to_the_next_index(spec, monkeypatch):
 
 
 def test_setup_cuda_fails_clearly_when_no_index_works(spec, monkeypatch):
-    calls, fake_run = recorder(fail_indexes=tuple(i[-5:] for i in adapters.CUDA_INDEXES))
+    calls, fake_run, _ = recorder(fail_indexes=tuple(i[-5:] for i in adapters.CUDA_INDEXES))
     monkeypatch.setattr(subprocess, "run", fake_run)
     with pytest.raises(RuntimeError, match="CUDA"):
         adapters.setup_adapter(spec, device="cuda")

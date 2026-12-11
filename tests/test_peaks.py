@@ -34,14 +34,6 @@ def test_plateau_without_onset_has_no_peak():
     assert peaks.pick(a, 0.2).size == 0
 
 
-def test_pick_all_maps_columns_to_pitches():
-    a = np.stack([act(f10=0.9), act(f50=0.9)], axis=1)
-    notes = peaks.pick_all(a, [0.3, 0.3], pitches=[35, 38], fps=100)
-    assert notes == [(0.10, 35), (0.50, 38)]
-    with pytest.raises(ValueError, match="thresholds"):
-        peaks.pick_all(a, [0.3], pitches=[35, 38])
-
-
 def test_a_column_vector_is_read_as_one_activation_curve():
     column = act(f30=0.9).reshape(-1, 1)
     assert peaks.pick(column, 0.3, fps=100).tolist() == [0.30]
@@ -85,6 +77,7 @@ def test_of_equal_neighbouring_peaks_the_first_is_kept():
     assert peaks.pick(a, 0.2).tolist() == [0.30, 0.60]
 
 
-def test_pick_all_uses_the_given_frame_rate():
-    a = np.stack([act(f10=0.9), act(f25=0.9)], axis=1)
-    assert peaks.pick_all(a, [0.3, 0.3], pitches=[35, 38], fps=50) == [(0.2, 35), (0.5, 38)]
+def test_pick_maps_frames_to_seconds_with_the_given_frame_rate():
+    assert peaks.pick(act(f10=0.9), 0.3, fps=100).tolist() == [0.10]
+    assert peaks.pick(act(f25=0.9), 0.3, fps=50).tolist() == [0.5]
+    assert peaks.pick(act(f25=0.9, f10=0.8), 0.3, fps=50).tolist() == [0.2, 0.5]

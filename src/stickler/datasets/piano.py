@@ -12,7 +12,6 @@ from stickler.piano_score import Notes, midi_events, notes_from_events
 AS_IS = "as is"  # the dataset says they fit
 PER_SONG = "per song"  # from the transcription of the song's own clean piano
 PER_SET = "per set"  # one value for the whole dataset, from all its clean pianos
-ALIGNMENTS = (AS_IS, PER_SONG, PER_SET)
 
 TOGETHER = 0.05  # seconds: a key that two pianos strike this close is one note on the sheet
 

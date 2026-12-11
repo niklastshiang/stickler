@@ -991,22 +991,34 @@ def render_notes(transcription: PianoTranscription, dest: Path) -> Path:
     return audio.write_wav(dest, np.tanh(raw * gain), CLICK_SR)
 
 
+def _stem_and_beats(
+    song: own.Song, registry: dict, cache_dir: Path, device: str, flag: bool
+) -> tuple[np.ndarray, np.ndarray, dict] | str:
+    """The song's cached Demucs stem and Beat This! beats as (frame times, band flux, the beats'
+    JSON), or the error of the step that failed. `flag` is cached_or_run's last argument."""
+    stem = runner.cached_or_run(registry["demucs"], song.audio, cache_dir, device, flag)
+    beats = runner.cached_or_run(registry["beat_this"], song.audio, cache_dir, device, flag)
+    for step in (stem, beats):
+        if not step.ok:
+            return step.error
+    times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
+    return times, flux, json.loads(beats.output.read_text(encoding="utf-8"))
+
+
 def _align_song(song: own.Song, registry: dict, cache_dir: Path, device: str) -> AlignReport:
     if not song.score.exists():
         return AlignReport(
             song.id, song.title, False, {}, [], 0.0, None, f"Score missing: {song.score}"
         )
-    stem = runner.cached_or_run(registry["demucs"], song.audio, cache_dir, device, True)
-    beats = runner.cached_or_run(registry["beat_this"], song.audio, cache_dir, device, True)
-    for step in (stem, beats):
-        if not step.ok:
-            return AlignReport(song.id, song.title, False, {}, [], 0.0, None, step.error)
-    times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
-    beat_times = np.array(json.loads(beats.output.read_text(encoding="utf-8"))["beats"])
-    result = align.align(align.read_score(song.score), beat_times, times, flux, song.exclude)
+    heard = _stem_and_beats(song, registry, cache_dir, device, True)
+    if isinstance(heard, str):
+        return AlignReport(song.id, song.title, False, {}, [], 0.0, None, heard)
+    times, flux, grid = heard
+    score = align.read_score(song.score)
+    result = align.align(score, np.array(grid["beats"]), times, flux, song.exclude)
     notes = [
         (float(t), p)
-        for t, (_, p) in zip(result.mapped_times, align.read_score(song.score).notes, strict=True)
+        for t, (_, p) in zip(result.mapped_times, score.notes, strict=True)
         if not np.isnan(t) and not any(a <= t < b for a, b in result.excluded)
     ]
     q = result.quality
@@ -1078,16 +1090,13 @@ def _bar_lines_song(song: own.Song, registry: dict, cache_dir: Path) -> BarLineR
 
     if not song.score.exists():
         return unusable(f"Score missing: {song.score}")
-    stem = runner.cached_or_run(registry["demucs"], song.audio, cache_dir, "auto", False)
-    found = runner.cached_or_run(registry["beat_this"], song.audio, cache_dir, "auto", False)
-    for step in (stem, found):
-        if not step.ok:
-            return unusable(step.error)
-    grid = json.loads(found.output.read_text(encoding="utf-8"))
+    heard = _stem_and_beats(song, registry, cache_dir, "auto", False)
+    if isinstance(heard, str):
+        return unusable(heard)
+    times, flux, grid = heard
     beats, downbeats = list(grid["beats"]), list(grid["downbeats"])
     score = align.read_score(song.score)
     score = align.on_beat_level(score, barlines.beat_quarters(score))
-    times, flux = onsets.band_flux(audio.load_mono(stem.output), 22050)
     result = align.align(score, np.array(beats), times, flux, song.exclude)
     ref = barlines.reference(score, result)
     beats, ones = one_level(beats, downbeats)  # as the sheet has them
@@ -1683,30 +1692,13 @@ def notate(
     t = _transcribe(audio_path, pipeline or mode, plan, registry, steps, device, cache_dir)
     target = out or audio_path.with_suffix(".musicxml")
 
-    def engrave() -> tuple[notation.Engraving, bool]:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        found = audio.tags(audio_path) if title is None or artist is None else {}
-        beats, downbeats = notation.corrected_grid(
-            *one_level(t.beats, t.downbeats),
-            tempo=fix.tempo,
-            beats_per_bar=fix.beats_per_bar,
-            first_downbeat=fix.first_downbeat,
-        )
-        engraving = notation.engrave(
-            t.hits,
-            beats,
-            downbeats,
-            title=title or found.get("title") or audio_path.stem,
-            artist=artist if artist is not None else found.get("artist", ""),
-            simplify_bars=fix.simplify,
-            repeats=fix.repeats,
-            divided_in=fix.divided_in,
-            style=style,
-            uncertain=t.uncertain,
-        )
-        target.write_text(engraving.musicxml, encoding="utf-8")
-        first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
-        return (engraving, first), False
+    def engrave() -> tuple[tuple[notation.Engraving, int], bool]:
+        def build(beats, downbeats, **common):
+            return notation.engrave(
+                t.hits, beats, downbeats, **common, style=style, uncertain=t.uncertain
+            )
+
+        return _write_sheet(target, audio_path, t, title, artist, fix, build), False
 
     e, first = steps.run(engrave)
     empty = empty_reason(t, e.notes)
@@ -1715,7 +1707,7 @@ def notate(
     written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar, marked)
     if not pdf:
         return Notation(target, None, None, t, *written)
-    pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
+    pdf_path, pdf_error = _pdf_step(steps, target)
     return Notation(target, pdf_path, pdf_error, t, *written)
 
 
@@ -1755,32 +1747,15 @@ def _notate_piano(
     target = out or audio_path.with_name(f"{audio_path.stem}.piano.musicxml")
 
     def engrave() -> tuple[tuple[notation.Engraving, int], bool]:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        found = audio.tags(audio_path) if title is None or artist is None else {}
-        beats, downbeats = notation.corrected_grid(
-            *one_level(t.beats, t.downbeats),
-            tempo=fix.tempo,
-            beats_per_bar=fix.beats_per_bar,
-            first_downbeat=fix.first_downbeat,
-        )
-        in_three = None
-        if beside is not None and fix.divided_in is None:
-            in_three = notation.divided_in_three(notation.quantize(beside.hits, beats))
-        engraving = piano_notation.engrave_piano(
-            t.notes,
-            t.pedal,
-            beats,
-            downbeats,
-            title=title or found.get("title") or audio_path.stem,
-            artist=artist if artist is not None else found.get("artist", ""),
-            simplify_bars=fix.simplify,
-            repeats=fix.repeats,
-            divided_in=fix.divided_in,
-            in_three=in_three,
-        )
-        target.write_text(engraving.musicxml, encoding="utf-8")
-        first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
-        return (engraving, first), False
+        def build(beats, downbeats, **common):
+            in_three = None
+            if beside is not None and fix.divided_in is None:
+                in_three = notation.divided_in_three(notation.quantize(beside.hits, beats))
+            return piano_notation.engrave_piano(
+                t.notes, t.pedal, beats, downbeats, **common, in_three=in_three
+            )
+
+        return _write_sheet(target, audio_path, t, title, artist, fix, build), False
 
     e, first = steps.run(engrave)
     empty = None if e.notes else "no_beat"
@@ -1790,8 +1765,47 @@ def _notate_piano(
     written = (bars, e.tempo, e.meter, first, empty, e.dotted, e.beats_per_bar)
     if not pdf:
         return Notation(target, None, None, t, *written)
-    pdf_path, pdf_error = steps.run(lambda: (_export_pdf(target), False))
+    pdf_path, pdf_error = _pdf_step(steps, target)
     return Notation(target, pdf_path, pdf_error, t, *written)
+
+
+def _write_sheet(
+    target: Path,
+    audio_path: Path,
+    t: SongTranscription | PianoTranscription,
+    title: str | None,
+    artist: str | None,
+    fix: Corrections,
+    build: Callable[..., notation.Engraving],
+) -> tuple[notation.Engraving, int]:
+    """The engrave step of both sheets: the corrected grid, title and artist (the file's tags
+    where not given), `build(beats, downbeats, **options)` for the engraving, the MusicXML file.
+    Returns the engraving and the number of the first written bar."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    found = audio.tags(audio_path) if title is None or artist is None else {}
+    beats, downbeats = notation.corrected_grid(
+        *one_level(t.beats, t.downbeats),
+        tempo=fix.tempo,
+        beats_per_bar=fix.beats_per_bar,
+        first_downbeat=fix.first_downbeat,
+    )
+    engraving = build(
+        beats,
+        downbeats,
+        title=title or found.get("title") or audio_path.stem,
+        artist=artist if artist is not None else found.get("artist", ""),
+        simplify_bars=fix.simplify,
+        repeats=fix.repeats,
+        divided_in=fix.divided_in,
+    )
+    target.write_text(engraving.musicxml, encoding="utf-8")
+    first = notation.bar_layout(beats, downbeats).first + 1 if downbeats and beats else 1
+    return engraving, first
+
+
+def _pdf_step(steps: _Steps, musicxml: Path) -> tuple[Path | None, str | None]:
+    """The planned pdf step: (PDF, None) or (None, why there is none); never cached."""
+    return steps.run(lambda: (_export_pdf(musicxml), False))
 
 
 def _export_pdf(musicxml: Path) -> tuple[Path | None, str | None]:
