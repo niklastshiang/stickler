@@ -20,6 +20,10 @@
 </p>
 
 <p align="center">
+  <a href="https://flatpark.org/apps/ng.tshia.Stickler/"><img src="https://flatpark.org/badges/get-it-on-flatpark.svg" height="56" alt="Get it on FlatPark" /></a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img src="docs/badges/facts-license.svg" alt="license: GPL-3.0-or-later" /></a>
   <img src="docs/badges/facts-python.svg" alt="python 3.12 · 3.15" />
   <img src="docs/badges/facts-coverage.svg" alt="coverage" />

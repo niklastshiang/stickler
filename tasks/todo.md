@@ -1983,6 +1983,7 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
     - **Measure before it goes in:** MDB labels ghost notes (`SDG`, `datasets/mdb.py:35`), so precision and recall of the ghost tier can be checked there; on the own songs the references' velocities are less reliable.
 
 - [ ] **ADTOF in the app stores: waiting for Mickaël Zehren's terms (owner, 2026-12-01)**
+  - Once Stickler is in the Microsoft Store: its "Get it from Microsoft" button at the top of the README, beside FlatPark's (owner, 2026-12-11).
   - Asked 2026-12-01 by e-mail: an exception for Stickler, which the owner wants to sell for a few dollars in the Mac App Store and the Microsoft Store (the Apple Developer Program costs 99 USD a year); the free version on GitHub stays as it is.
   - Answer the same day: they are working on the legal terms for commercial use of the model, keep the contact and will write back. No date given, so no answer is not a refusal.
   - A paid version needs more than ADTOF: Quality uses MuScriptor medium, whose weights are CC BY-NC too (ADR 0008), so a paid Quality needs its authors' permission as well, or the store version offers Fast only. The Microsoft Store also needs the SignPath signature (Task 219, application not sent yet).
