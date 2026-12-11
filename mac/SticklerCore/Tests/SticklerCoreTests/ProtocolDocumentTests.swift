@@ -203,30 +203,35 @@ let sampleCommands: [Command] = [
 
 /// The payload type of each command whose reply has more than `ok`: decoded, and its text
 /// fields compared with the document's.
+/// A reply's payload as `T`, its text fields compared with the document's.
+func decodes<T: Decodable>(_ type: T.Type) -> @Sendable (Reply, NSDictionary) throws -> Void {
+    { reply, documented in
+        expectDecoded(try reply.payload(type), as: documented, "\(type)")
+    }
+}
+
 let payloads: [String: @Sendable (Reply, NSDictionary) throws -> Void] = [
-    "pages": { _ = try $0.payload(Pages.self) },
-    "a4_pages": { expectDecoded(try $0.payload(A4Pages.self), as: $1, "a4_pages") },
-    "drum_track_cost": { expectDecoded(try $0.payload(TrackCost.self), as: $1, "cost") },
-    "piano_track_cost": { expectDecoded(try $0.payload(TrackCost.self), as: $1, "cost") },
-    "song_without_cost": { expectDecoded(try $0.payload(TrackCost.self), as: $1, "cost") },
-    "settings": { expectDecoded(try $0.payload(Settings.self), as: $1, "settings") },
-    "set_zoom": { expectDecoded(try $0.payload(Zoom.self), as: $1, "zoom") },
-    "zoom_in": { expectDecoded(try $0.payload(Zoom.self), as: $1, "zoom") },
-    "zoom_out": { expectDecoded(try $0.payload(Zoom.self), as: $1, "zoom") },
-    "actual_size": { expectDecoded(try $0.payload(Zoom.self), as: $1, "zoom") },
-    "removal_sizes": { expectDecoded(try $0.payload(RemovalSizes.self), as: $1, "removal") },
-    "uninstall_sizes": { expectDecoded(try $0.payload(UninstallSizes.self), as: $1, "uninstall") },
-    "backup_summary": { expectDecoded(try $0.payload(BackupSummary.self), as: $1, "backup") },
-    "jump": { _ = try $0.payload(Seconds.self) },
-    "step": { _ = try $0.payload(Seconds.self) },
-    "volumes": { _ = try $0.payload(Gains.self) },
-    "playable": { expectDecoded(try $0.payload(Playable.self), as: $1, "playable") },
-    "check_update": { _ = try $0.payload(Checking.self) },
-    "set_check_updates": { _ = try $0.payload(CheckUpdatesSetting.self) },
-    "set_notation_style": {
-        expectDecoded(try $0.payload(NotationStyleSetting.self), as: $1, "style")
-    },
-    "set_uncertain_notes": { _ = try $0.payload(UncertainNotesSetting.self) }
+    "pages": decodes(Pages.self),
+    "a4_pages": decodes(A4Pages.self),
+    "drum_track_cost": decodes(TrackCost.self),
+    "piano_track_cost": decodes(TrackCost.self),
+    "song_without_cost": decodes(TrackCost.self),
+    "settings": decodes(Settings.self),
+    "set_zoom": decodes(Zoom.self),
+    "zoom_in": decodes(Zoom.self),
+    "zoom_out": decodes(Zoom.self),
+    "actual_size": decodes(Zoom.self),
+    "removal_sizes": decodes(RemovalSizes.self),
+    "uninstall_sizes": decodes(UninstallSizes.self),
+    "backup_summary": decodes(BackupSummary.self),
+    "jump": decodes(Seconds.self),
+    "step": decodes(Seconds.self),
+    "volumes": decodes(Gains.self),
+    "playable": decodes(Playable.self),
+    "check_update": decodes(Checking.self),
+    "set_check_updates": decodes(CheckUpdatesSetting.self),
+    "set_notation_style": decodes(NotationStyleSetting.self),
+    "set_uncertain_notes": decodes(UncertainNotesSetting.self)
 ]
 
 @Test func everyReplyDecodesWithItsFields() throws {

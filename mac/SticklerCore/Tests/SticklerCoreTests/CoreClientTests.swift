@@ -136,7 +136,7 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
             if case .result = seen.states().last?.screen { true } else { false }
         })
         guard case .result(let result)? = seen.states().last?.screen else { return }
-        #expect(result.title == "Groove" && result.meter == [4, 4] && result.tempo == 120)
+        #expect(result.title == "Groove" && result.tempo == 120 && result.subtitle.contains("4/4"))
         let seqs = seen.events.compactMap { if case .event(let seq, _) = $0 { seq } else { nil } }
         #expect(seqs == Array(1...seqs.count))  // every event, in order
 
