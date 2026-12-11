@@ -5328,6 +5328,39 @@ download, as on the Mac), ARM64, CUDA.
   Signing is not open to individuals outside the US and Canada (read 2026-12-11). Signing does
   not lift SmartScreen's warning at once: reputation builds over downloads, also with EV
   (Microsoft Learn, "SmartScreen reputation", read 2026-12-11).
+
+  **How (Task 336, owner's yes 2026-12-11 after the trade-offs below; Microsoft Learn's
+  Windows App SDK deployment pages read 2026-12-11):**
+  1. `win/Stickler/Stickler.csproj`: `WindowsAppSDKSelfContained` false, `SelfContained` and
+     `WindowsPackageType=None` stay; the Bootstrapper's auto-initializer (on by default for an
+     unpackaged app) with `WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI`, so an
+     app started without the runtime says so instead of failing silently. `Microsoft.WindowsAppSDK`
+     2.7.0 to 2.7.2, the newest stable (2026-12-08).
+  2. The installer brings the runtime, it does not ship it (Microsoft's installer inside ours
+     would again put proprietary code into the signed package): a `[Code]` step finds whether
+     the Windows App Runtime 2.7 (x64) is registered for the user; if not, it downloads
+     `https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe` with Inno's
+     download page, checks it against the pinned SHA-256
+     `868f590fb7c3d714f00de4131b2c2b7108147fe3f52e4c6cb00a343918305f4f` (125,485,368 bytes;
+     Microsoft publishes none, ours computed twice on 2026-12-11) and its Authenticode signature
+     (valid, signer Microsoft Corporation), and runs it with `--quiet` as the user. Without
+     admin rights it installs for that user only. A failure stops the installation with the
+     reason and Microsoft's download page; silent installs take the same step.
+  3. The uninstaller leaves the runtime: other apps share it (Microsoft's guidance).
+  4. `scripts/win_bundle.sh`: the Windows App SDK's and the Windows ML runtime's files and
+     licences leave the folder; its required-file check and the licence collection follow; the
+     sizes are printed as before.
+  5. The release job's test installs on the runner as it is, so the installer's runtime step
+     runs there when the runner lacks the runtime (recorded either way), then starts the app
+     and removes it. `win.yml` gets the runtime where its tests start the app.
+  6. `docs/install-windows.md`, the website's Windows guide (English, German) and the
+     requirements name the runtime step (Microsoft's 125 MB download, internet needed);
+     `docs/signpath-application.md` loses the runtime rows and the open question.
+  **The trade-offs, accepted:** a PC without the runtime downloads Microsoft's 125 MB installer
+  during setup, so the whole download grows rather than shrinks; setup needs internet, as
+  the models do anyway. **Open until checked on real Windows:** what the runtime installer
+  does for a standard user without admin rights (the docs are indirect), and whether the
+  unused Windows ML runtime leaves the folder.
 - **No supported switch trims the app** (assumption 7, tried 2026-11-26):
   `SatelliteResourceLanguages` leaves the SDK's 88 translation folders, and the ML runtime has
   no opt-out but the component packages; both stay. The core's Python is pruned (128 to 87 MB);
