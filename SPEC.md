@@ -7352,6 +7352,8 @@ canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19�
 > machen, damit man weiß, wie der Stand ist?") and said "ja" to noting it with the
 > recommendation below, after release 18.
 
+> Built in Task 327 (2026-12-11), see "What was built" below.
+
 **Objective.** A separation that takes minutes shows how far it is, as the download does, instead
 of "about 8 minutes" and a spinning ring.
 
@@ -7371,6 +7373,29 @@ done); the download's bar comes from the setup, not from a running adapter.
 runner passes it on as a step's progress, and the three apps draw the bar they already have for
 downloads. Not a bar estimated from the time: it rests on the development laptop's pace
 (1.84 s per second of song) and would stand at 95 % on a slower computer or jump on a faster one.
+
+**What was built (Task 327).**
+- **Channel.** A separator writes `progress.json` (`{"done": n, "total": m}`, replaced whole) into
+  its output folder; `adapters.run_adapter` takes an `on_progress` callback and looks at the file
+  while it waits for the process (the loop that already looks at the cancel token), passes each
+  new share (0 to 1) on and removes the file when the run ends. No change to `adapters/_common`,
+  whose digest is part of every adapter's cache key: the writer is in each separator's own
+  `common.py` (`demucs`, `roformer_piano`).
+- **Steps.** `api.Step.share`: a running separation is reported again as `started`, each time
+  with its share (a consumer that only knows `started` and `done` is unaffected; the CLI prints a
+  step's line once). Cached results report nothing.
+- **Apps.** `steps.StepRow.progress` and the bridge's `progress` in every step row
+  (docs/bridge.md); GTK, Mac and Windows draw a linear bar under the running row that has one.
+  The steps page had no bar for a download before (only the line "650 MB of 1.3 GB"): the
+  download's rows now carry its share of the size in the same field, so one bar serves both.
+- **Demucs.** The Separator's callback, one report per segment of each of the bag's four models;
+  the total is `models * ceil(length / stride)`. With its random shift the song is up to half a
+  second longer, so a model may need one segment more than that: the count stops at the total.
+- **BS-RoFormer (piano).** `mdxc_separator.tqdm` replaced by `counting(...)` around the real
+  one, restored afterwards; `tests/test_adapter_smoke.py` (`-m adapters`) fails if the name or
+  the loop `for start_idx in tqdm(chunk_starts)` goes on an update.
+- **Drums' `roformer` adapter.** The apps never run it (the drum track is Demucs, the piano's
+  stem `roformer_piano`); it is only a benchmark separator and stays as it is.
 
 **Boundaries.**
 - **Always:** the stems stay byte for byte; the cache keys move only through a `{from, to}` pair
