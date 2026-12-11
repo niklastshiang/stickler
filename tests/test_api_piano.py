@@ -44,7 +44,7 @@ def fake(tmp_path, monkeypatch):
     beats.write_text(json.dumps({"beats": [0.0, 0.5, 1.0], "downbeats": [0.0]}), "utf-8")
     calls: list[tuple[str, object]] = []
 
-    def run(spec, source, cache, device, execute, timeout=None, cancel=None):
+    def run(spec, source, cache, device, execute, timeout=None, cancel=None, on_progress=None):
         calls.append((spec.id, source))
         out = {"separators": stem, "transcribers": midi_path, "beats": beats}[spec.stage]
         return adapters.AdapterResult(True, out, {}, None, cached=spec.id == "beat_this")

@@ -646,7 +646,7 @@ def _fake_pipeline(tmp_path, monkeypatch):
     )
     calls = []
 
-    def fake(spec, audio_in, cache, device, execute, timeout=None, cancel=None):
+    def fake(spec, audio_in, cache, device, execute, timeout=None, cancel=None, on_progress=None):
         calls.append((spec.id, audio_in))
         out = {"separators": stem, "transcribers": midi_path, "beats": beats}[spec.stage]
         return ad.AdapterResult(True, out, {}, None)
@@ -762,6 +762,27 @@ def test_fast_mode_reports_its_steps_in_order(tmp_path, monkeypatch):
         ("beats", "beat_this", "done", 2, 2),
     ]
     assert not any(s.cached for s in steps)
+
+
+def test_a_separation_reports_the_share_the_model_gives(tmp_path, monkeypatch):
+    audio, stem, _ = _fake_pipeline(tmp_path, monkeypatch)
+    inner = runner.cached_or_run
+
+    def reporting(spec, audio_in, cache, device, execute, timeout=None, cancel=None, **kw):
+        if spec.id == "demucs":
+            for share in (0.25, 0.5):
+                kw["on_progress"](share)
+        return inner(spec, audio_in, cache, device, execute, timeout, cancel, **kw)
+
+    monkeypatch.setattr(runner, "cached_or_run", reporting)
+    steps = []
+    api.transcribe_song(audio, cache_dir=tmp_path, drums=True, progress=steps.append)
+    assert [(s.id, s.state, s.share) for s in steps if s.id == "separate"] == [
+        ("separate", "started", None),
+        ("separate", "started", 0.25),
+        ("separate", "started", 0.5),
+        ("separate", "done", None),
+    ]
 
 
 def test_notate_announces_every_step_before_the_first_starts(tmp_path, monkeypatch):

@@ -342,7 +342,7 @@ def test_a_set_cancel_token_kills_the_group_and_raises_cancelled(popen):
 
 
 def _fake_group(monkeypatch, returncode=0, stderr="", create=(), meta=None):
-    def run_group(cmd, timeout, cancel):
+    def run_group(cmd, timeout, cancel, watch=None):
         out = Path(cmd[cmd.index("--out") + 1])
         for name in create:
             (out / name).write_bytes(b"x")
@@ -382,7 +382,7 @@ def test_a_cancelled_run_still_raises_when_its_folder_is_already_gone(tmp_path, 
     spec = _spec(tmp_path / "t")
     out = tmp_path / "out"
 
-    def cancelled(cmd, timeout, cancel):
+    def cancelled(cmd, timeout, cancel, watch=None):
         out.rmdir()
         raise adapters.Cancelled("cancelled")
 
@@ -699,3 +699,87 @@ def test_a_failing_cuda_step_names_the_adapter(tmp_path, uv, failing):
     uv.answer = lambda cmd: (1, "", "no good") if cmd[1] == failing else (0, "", "")
     with pytest.raises(RuntimeError, match=rf"Setup of t failed \(uv {failing}\)"):
         adapters._setup_cuda(spec)
+
+
+# --- the share of a running adapter (SPEC.md "Progress of a separation") ------------------
+
+
+def test_the_share_is_read_from_the_progress_file(tmp_path):
+    (tmp_path / "progress.json").write_text('{"done": 3, "total": 12}', encoding="utf-8")
+    assert adapters.read_progress(tmp_path) == 0.25
+
+
+@pytest.mark.parametrize(
+    "text",
+    [None, "", "{", "[]", '{"done": 1}', '{"done": "a", "total": 2}', '{"done": 1, "total": 0}'],
+)
+def test_no_share_without_a_readable_progress_file(tmp_path, text):
+    if text is not None:
+        (tmp_path / "progress.json").write_text(text, encoding="utf-8")
+    assert adapters.read_progress(tmp_path) is None
+
+
+def test_a_share_stays_within_zero_and_one(tmp_path):
+    (tmp_path / "progress.json").write_text('{"done": 9, "total": 4}', encoding="utf-8")
+    assert adapters.read_progress(tmp_path) == 1.0
+    (tmp_path / "progress.json").write_text('{"done": -1, "total": 4}', encoding="utf-8")
+    assert adapters.read_progress(tmp_path) == 0.0
+
+
+def test_the_watch_passes_each_new_share_once(tmp_path):
+    seen: list[float] = []
+    watch = adapters.progress_watch(tmp_path, seen.append)
+    watch()  # no file yet
+    (tmp_path / "progress.json").write_text('{"done": 1, "total": 4}', encoding="utf-8")
+    watch()
+    watch()  # unchanged
+    (tmp_path / "progress.json").write_text('{"done": 2, "total": 4}', encoding="utf-8")
+    watch()
+    assert seen == [0.25, 0.5]
+
+
+def test_a_watch_makes_the_wait_short_and_is_called_after_each_look(popen, monkeypatch):
+    _clock(monkeypatch, [0.0])
+    popen.script = [
+        subprocess.TimeoutExpired("prog", 0.25),
+        subprocess.TimeoutExpired("prog", 0.25),
+    ]
+    popen.script.append(("out", "err"))
+    looks: list[int] = []
+    done = adapters._run_group(["prog"], None, None, lambda: looks.append(1))
+    assert done is not None
+    assert popen.instances[0].timeouts == [adapters.PROGRESS_POLL] * 3
+    assert len(looks) == 2
+
+
+def test_a_run_reports_the_share_and_leaves_no_progress_file(tmp_path, monkeypatch):
+    spec = _spec(tmp_path / "t")
+    out = tmp_path / "out"
+    seen: list[float] = []
+
+    def run_group(cmd, timeout, cancel, watch=None):
+        (out / "drums.mid").write_bytes(b"x")
+        (out / "meta.json").write_text("{}", encoding="utf-8")
+        (out / "progress.json").write_text('{"done": 1, "total": 2}', encoding="utf-8")
+        watch()
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(adapters, "_run_group", run_group)
+    result = adapters.run_adapter(
+        spec, tmp_path / "in.wav", out, device="cpu", on_progress=seen.append
+    )
+    assert result.ok
+    assert seen == [0.5]
+    assert not (out / "progress.json").exists()
+
+
+def test_a_run_without_a_listener_does_not_watch(tmp_path, monkeypatch):
+    given = []
+
+    def run_group(cmd, timeout, cancel, watch=None):
+        given.append(watch)
+        return subprocess.CompletedProcess(cmd, 1, "", "")
+
+    monkeypatch.setattr(adapters, "_run_group", run_group)
+    adapters.run_adapter(_spec(tmp_path / "t"), tmp_path / "in.wav", tmp_path / "o", device="cpu")
+    assert given == [None]

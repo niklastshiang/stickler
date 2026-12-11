@@ -135,7 +135,7 @@ def models(tmp_path, monkeypatch):
     ran: list[str] = []
     stems = iter([b"the first stem", b"another stem"])
 
-    def run(spec, source, out_dir, device="auto", timeout=None, cancel=None):
+    def run(spec, source, out_dir, device="auto", timeout=None, cancel=None, on_progress=None):
         ran.append(spec.id)
         out_dir.mkdir(parents=True, exist_ok=True)
         if cancel is not None and cancel.is_set():

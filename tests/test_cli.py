@@ -291,6 +291,23 @@ def test_notate_prints_each_step(monkeypatch, tmp_path):
     assert "[2/2] engrave … done" in result.output
 
 
+def test_notate_prints_a_step_once_however_often_it_reports_its_share(monkeypatch, tmp_path):
+    from stickler.api import Notation, SongTranscription, Step
+
+    t = SongTranscription(tmp_path / "s.mp3", "fast", None, [0.0, 0.5], [0.0], [])
+
+    def fake_notate(audio, out=None, *, progress, **kw):
+        progress(Step("separate", 1, 1, "started", adapter="demucs"))
+        progress(Step("separate", 1, 1, "started", adapter="demucs", share=0.5))
+        progress(Step("separate", 1, 1, "done", adapter="demucs"))
+        return Notation(tmp_path / "s.musicxml", None, None, t)
+
+    monkeypatch.setattr(api, "notate", fake_notate)
+    result = CliRunner().invoke(cli.app, ["notate", str(tmp_path / "s.mp3"), "--no-pdf"])
+    assert result.exit_code == 0, result.output
+    assert result.output.count("[1/1] separate") == 1
+
+
 def test_setup_prints_each_step(monkeypatch):
     from stickler.api import Step
 

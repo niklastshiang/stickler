@@ -308,6 +308,8 @@ def bar_lines_cmd(song: Annotated[str | None, typer.Argument()] = None) -> None:
 
 def _print_step(step: api.Step) -> None:
     """`[2/4] transcribe (adtof) … done` as the step starts and ends."""
+    if step.share is not None:
+        return  # more of a running step: the line is already there
     if step.state == "started":
         model = f" ({step.adapter})" if step.adapter and step.adapter not in step.id else ""
         typer.echo(f"[{step.index}/{step.total}] {step.id}{model} …", nl=False)

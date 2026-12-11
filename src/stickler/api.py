@@ -1139,9 +1139,10 @@ def bar_lines(
 
 @dataclass(frozen=True)
 class Step:
-    """One step of an analysis, reported twice: `started`, then `done`. All steps of a call are
-    planned before the first one starts, so `total` never changes. Ids are stable and not
-    translated: separate, transcribe, beats, engrave, pdf."""
+    """One step of an analysis, reported as `started`, then `done`. A separation that reports
+    how far it is gets more `started` reports between them, each with its `share`. All steps of
+    a call are planned before the first one starts, so `total` never changes. Ids are stable and
+    not translated: separate, transcribe, beats, engrave, pdf."""
 
     id: str
     index: int  # 1-based
@@ -1149,6 +1150,7 @@ class Step:
     state: str  # "started" or "done"
     cached: bool = False  # done without computing anything
     adapter: str | None = None  # the model that runs, for model steps
+    share: float | None = None  # 0 to 1: how much of a running separation is done, as it says
 
 
 Progress = Callable[[Step], None]
@@ -1213,9 +1215,21 @@ class _Steps:
         self._report(step_id, adapter, "done", cached)
         return value
 
-    def _report(self, step_id: str, adapter: str | None, state: str, cached: bool) -> None:
+    def share(self, share: float) -> None:
+        """The running step is `share` (0 to 1) done."""
+        step_id, adapter = self.plan[self.done - 1]
+        self._report(step_id, adapter, "started", False, share)
+
+    def _report(
+        self,
+        step_id: str,
+        adapter: str | None,
+        state: str,
+        cached: bool,
+        share: float | None = None,
+    ) -> None:
         if self.progress is not None:
-            step = Step(step_id, self.done, len(self.plan), state, cached, adapter)
+            step = Step(step_id, self.done, len(self.plan), state, cached, adapter, share)
             self.progress(step)
 
 
@@ -1416,8 +1430,9 @@ def _step_runner(
 
     def run(adapter: str, source: Path) -> Path:
         def work() -> tuple[Path, bool]:
+            listening = {} if steps.progress is None else {"on_progress": steps.share}
             result = runner.cached_or_run(
-                registry[adapter], source, cache_dir, device, True, cancel=steps.cancel
+                registry[adapter], source, cache_dir, device, True, cancel=steps.cancel, **listening
             )
             return _result(result), result.cached
 

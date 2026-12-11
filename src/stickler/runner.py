@@ -283,7 +283,10 @@ def cached_or_run(
     execute: bool,
     timeout: Timeout = None,
     cancel: threading.Event | None = None,
+    on_progress: Callable[[float], None] | None = None,
 ) -> adapters.AdapterResult:
+    """The adapter's result from the cache, or run (`execute`). `on_progress` gets the share
+    (0 to 1) a running separator reports; a cached result reports nothing."""
     out_dir = cache_dir_for(cache, spec, audio)
     output, meta = out_dir / spec.expected_output, out_dir / "meta.json"
     if output.exists() and meta.exists():
@@ -298,8 +301,9 @@ def cached_or_run(
         model_input = audio_mod.readable(audio, cache)
     except RuntimeError as exc:
         return adapters.AdapterResult(False, None, None, f"{spec.id}: {exc}")
+    listening = {} if on_progress is None else {"on_progress": on_progress}
     return adapters.run_adapter(
-        spec, model_input, out_dir, device=device, timeout=limit, cancel=cancel
+        spec, model_input, out_dir, device=device, timeout=limit, cancel=cancel, **listening
     )
 
 

@@ -208,6 +208,36 @@ class Cancelled(Exception):
 
 
 CANCEL_POLL = 0.05  # seconds between looks at the cancel token while an adapter runs
+PROGRESS_POLL = 0.25  # seconds between looks at the progress file when nothing is cancelled
+# The file a separator writes into its output folder while it runs: {"done": n, "total": m}
+# (SPEC.md "Progress of a separation"). Removed when the run ends.
+PROGRESS_FILE = "progress.json"
+
+
+def read_progress(out_dir: Path) -> float | None:
+    """The share (0 to 1) a running adapter has reported in `out_dir`; None when it has not, or
+    the file cannot be read (it is replaced whole, but a reader may still lose a race)."""
+    try:
+        reported = json.loads((out_dir / PROGRESS_FILE).read_text(encoding="utf-8"))
+        done, total = float(reported["done"]), float(reported["total"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if total <= 0:
+        return None
+    return min(max(done / total, 0.0), 1.0)
+
+
+def progress_watch(out_dir: Path, on_progress: Callable[[float], None]) -> Callable[[], None]:
+    """A look at the progress file that passes a share on when it is new."""
+    last: list[float | None] = [None]
+
+    def watch() -> None:
+        share = read_progress(out_dir)
+        if share is not None and share != last[0]:
+            last[0] = share
+            on_progress(share)
+
+    return watch
 
 
 def _kill_group(
@@ -226,12 +256,16 @@ def _kill_group(
 
 
 def _run_group(
-    cmd: list[str], timeout: float | None, cancel: threading.Event | None = None
+    cmd: list[str],
+    timeout: float | None,
+    cancel: threading.Event | None = None,
+    watch: Callable[[], None] | None = None,
 ) -> subprocess.CompletedProcess | None:
     """Starts the adapter in its own process group (Windows has none: `start_new_session` does
     nothing there, and the tree below `uv` is ended instead). On timeout or cancel the whole
     group is killed: `uv run` starts the model as a grandchild process that would otherwise
-    keep running. Returns None on timeout, raises Cancelled on cancel."""
+    keep running. Returns None on timeout, raises Cancelled on cancel. `watch` is called between
+    the looks at the process (every PROGRESS_POLL seconds, every CANCEL_POLL with a token)."""
     deadline = None if timeout is None else time.monotonic() + timeout
     with subprocess.Popen(
         cmd,
@@ -249,8 +283,9 @@ def _run_group(
         while True:
             remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
             wait = remaining
-            if cancel is not None:
-                wait = CANCEL_POLL if remaining is None else min(CANCEL_POLL, remaining)
+            if cancel is not None or watch is not None:
+                poll = CANCEL_POLL if cancel is not None else PROGRESS_POLL
+                wait = poll if remaining is None else min(poll, remaining)
             try:
                 stdout, stderr = proc.communicate(timeout=wait)
                 break
@@ -261,6 +296,8 @@ def _run_group(
                 if deadline is not None and time.monotonic() >= deadline:
                     _kill_group(proc)
                     return None
+                if watch is not None:
+                    watch()
     return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
 
 
@@ -289,9 +326,11 @@ def run_adapter(
     device: str = "auto",
     timeout: float | None = None,
     cancel: threading.Event | None = None,
+    on_progress: Callable[[float], None] | None = None,
 ) -> AdapterResult:
     """Runs the adapter on `audio` into `out_dir`. A set `cancel` token kills it and raises
-    Cancelled; `out_dir` is then removed, so nothing half-written passes for a result."""
+    Cancelled; `out_dir` is then removed, so nothing half-written passes for a result.
+    `on_progress` gets the share (0 to 1) of the work a separator reports while it runs."""
     if device not in DEVICES:
         raise ValueError(f"device must be one of {DEVICES}, not {device!r}")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -311,11 +350,15 @@ def run_adapter(
     args = ["--in", str(audio), "--out", str(out_dir), "--device", device]
     cmd = [*python, str(spec.path / "run.py"), *args]
     log.info("%s: %s", spec.id, audio.name)
+    watch = None if on_progress is None else progress_watch(out_dir, on_progress)
+    (out_dir / PROGRESS_FILE).unlink(missing_ok=True)  # one of an earlier run
     try:
-        proc = _run_group(cmd, timeout, cancel)
+        proc = _run_group(cmd, timeout, cancel, watch)
     except Cancelled:
         shutil.rmtree(out_dir, ignore_errors=True)
         raise Cancelled(f"{spec.id}: cancelled") from None
+    finally:
+        (out_dir / PROGRESS_FILE).unlink(missing_ok=True)
     if proc is None:
         return _fail(out_dir, f"{spec.id}: time limit of {timeout} s exceeded")
     if proc.returncode != 0:
