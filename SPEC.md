@@ -7337,10 +7337,11 @@ canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19�
 
 ## Progress of a separation (after release 18; proposed 2026-12-10)
 
-> Status: **proposed**. The owner asked while the song without the drums was being made (2026-12-10:
-> "Kann man bei den langen Sachen eigentlich irgendwie einen Balken machen, damit man weiß, wie
-> der Stand ist?") and said "ja" to noting it with the recommendation below, after release 18.
-> Not approved for building yet: it changes adapters ("Ask first").
+> Status: **approved for release 19** (owner, 2026-12-11: "3. ja", the change to the Demucs and
+> RoFormer adapters included; Task 327). The owner asked while the song without the drums was
+> being made (2026-12-10: "Kann man bei den langen Sachen eigentlich irgendwie einen Balken
+> machen, damit man weiß, wie der Stand ist?") and said "ja" to noting it with the
+> recommendation below, after release 18.
 
 **Objective.** A separation that takes minutes shows how far it is, as the download does, instead
 of "about 8 minutes" and a spinning ring.
@@ -7365,7 +7366,8 @@ downloads. Not a bar estimated from the time: it rests on the development laptop
 **Boundaries.**
 - **Always:** the stems stay byte for byte; the cache keys move only through a `{from, to}` pair
   in `src/stickler/digests.yaml` (CLAUDE.md), so no separation is lost.
-- **Ask first:** the change to each adapter (this module asks it once, for Demucs and RoFormer).
+- **Ask first:** the change to each adapter (this module asks it once, for Demucs and RoFormer;
+  asked and granted 2026-12-11).
 - **Never:** a bar that only guesses.
 
 ## Decisions (ADRs)
