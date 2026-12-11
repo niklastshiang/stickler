@@ -1,10 +1,13 @@
 """A private copy of the fixture adapters for a test (see `copy_adapter_fixtures`)."""
 
 import functools
+import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from stickler.adapters import HARNESS_ONLY_ENV
 
 ADAPTER_FIXTURES = Path(__file__).parent / "fixtures" / "adapters"
 _IGNORED = shutil.ignore_patterns(".venv*", "__pycache__", "uv.lock", ".setup-done", "weights")
@@ -17,13 +20,18 @@ def _lock_files() -> dict[Path, bytes]:
     The cache key of an adapter covers its `uv.lock`, and the first `uv run` creates it. In a
     fresh copy the key would change between the first and the second run, so the copies get
     their locks up front (the file is not in git: it depends on the uv version)."""
+    # as the runner does: the harness's own interpreter (UV_PYTHON in CI's matrix) is not the
+    # fixtures' Python, and uv would refuse to lock for it
+    env = {k: v for k, v in os.environ.items() if k not in HARNESS_ONLY_ENV}
     with tempfile.TemporaryDirectory(prefix="stickler-locks-") as tmp:
         root = _copy_tree(Path(tmp))
         locks = {}
         for pyproject in sorted(root.glob("*/*/pyproject.toml")):
             folder = pyproject.parent
             for extra in (["--offline"], []):
-                done = subprocess.run(["uv", "lock", *extra], cwd=folder, capture_output=True)
+                done = subprocess.run(
+                    ["uv", "lock", *extra], cwd=folder, env=env, capture_output=True
+                )
                 if done.returncode == 0:
                     break
             done.check_returncode()
