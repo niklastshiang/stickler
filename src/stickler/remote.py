@@ -330,8 +330,8 @@ def run_remote(
         run([*ssh_command(host), f"bash -c {shlex.quote(script)}"], "run", token, True)
         run(cache_down, "cache download")
         downloaded = True
-        # Scores computed on the host: GPU cache entries count as local cache hits only after
-        # the device-independent cache migration (tasks: Task 20).
+        # Scores computed on the host: the cache keys do not depend on the device (Task 20), so
+        # the downloaded GPU entries are local cache hits.
         stem = Path(config).stem
         results = "results/" if stem == "benchmark" else f"results/{stem}/"  # see results_dir_for
         (root / results).mkdir(parents=True, exist_ok=True)

@@ -27,7 +27,7 @@ import tempfile
 import threading
 import time
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -346,38 +346,53 @@ def _check(cmd: list[str], spec: AdapterSpec, **kw) -> str:
     return proc.stdout
 
 
+@contextlib.contextmanager
+def _requirements_file(lines: list[str]) -> Iterator[Path]:
+    """A requirements file for `uv pip install -r`, removed again when the install is over."""
+    with tempfile.TemporaryDirectory(prefix="stickler-requirements-") as folder:
+        path = Path(folder) / "requirements.txt"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        yield path
+
+
+def _pip_install(python: Path, index: str, requirements: Path, packages: list[str]) -> list[str]:
+    """`uv pip install` of the requirements file and then `packages` from `index` into the
+    environment of `python`."""
+    return [
+        "uv",
+        "pip",
+        "install",
+        "--quiet",
+        "--python",
+        str(python),
+        "--index",
+        index,
+        "--index-strategy",
+        "unsafe-best-match",
+        "-r",
+        str(requirements),
+        *packages,
+    ]
+
+
+def _make_environment(spec: AdapterSpec, python: Path, name: str) -> None:
+    """`uv venv` of the adapter's Python as `name` in the adapter's folder, unless it exists."""
+    if not python.exists():
+        _check(
+            ["uv", "venv", "--quiet", "--python", adapter_python(spec.path), name],
+            spec,
+            cwd=spec.path,
+        )
+
+
 def _setup_rocm(spec: AdapterSpec) -> Path:
     cfg = rocm_config(spec)
     if cfg is None:
         raise RuntimeError(f"{spec.id} declares no ROCm packages ([tool.stickler.rocm])")
     python = _rocm_python(spec)
-    if not python.exists():
-        _check(
-            ["uv", "venv", "--quiet", "--python", adapter_python(spec.path), ROCM_ENV],
-            spec,
-            cwd=spec.path,
-        )
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
-        f.write("\n".join(rocm_requirements(spec, cfg.replace)) + "\n")
-    _check(
-        [
-            "uv",
-            "pip",
-            "install",
-            "--quiet",
-            "--python",
-            str(python),
-            "--index",
-            cfg.index,
-            "--index-strategy",
-            "unsafe-best-match",
-            "-r",
-            f.name,
-            *cfg.packages,
-        ],
-        spec,
-        cwd=spec.path,
-    )
+    _make_environment(spec, python, ROCM_ENV)
+    with _requirements_file(rocm_requirements(spec, cfg.replace)) as requirements:
+        _check(_pip_install(python, cfg.index, requirements, cfg.packages), spec, cwd=spec.path)
     return python
 
 
@@ -407,12 +422,7 @@ def cuda_requirements(export: str, replace: set[str]) -> list[str]:
 
 def _setup_cuda(spec: AdapterSpec) -> Path:
     python = _cuda_python(spec)
-    if not python.exists():
-        _check(
-            ["uv", "venv", "--quiet", "--python", adapter_python(spec.path), CUDA_ENV],
-            spec,
-            cwd=spec.path,
-        )
+    _make_environment(spec, python, CUDA_ENV)
     pins = cuda_pins(spec)
     export = _check(
         [
@@ -427,37 +437,21 @@ def _setup_cuda(spec: AdapterSpec) -> Path:
         spec,
     )
     replace = {p.split("==")[0] for p in pins}
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
-        f.write("\n".join(cuda_requirements(export, replace)) + "\n")
     errors = []
-    for index in CUDA_INDEXES:
-        cmd = [
-            "uv",
-            "pip",
-            "install",
-            "--quiet",
-            "--python",
-            str(python),
-            "--index",
-            index,
-            "--index-strategy",
-            "unsafe-best-match",
-            "-r",
-            f.name,
-            *pins,
-        ]
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            cwd=spec.path,
-            env=adapter_env(),
-        )
-        if proc.returncode == 0:
-            return python
-        errors.append(f"{index}: {proc.stderr.strip().splitlines()[-1:] or proc.returncode}")
+    with _requirements_file(cuda_requirements(export, replace)) as requirements:
+        for index in CUDA_INDEXES:
+            proc = subprocess.run(
+                _pip_install(python, index, requirements, pins),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=spec.path,
+                env=adapter_env(),
+            )
+            if proc.returncode == 0:
+                return python
+            errors.append(f"{index}: {proc.stderr.strip().splitlines()[-1:] or proc.returncode}")
     raise RuntimeError(f"CUDA setup of {spec.id} failed for {pins}: " + "; ".join(errors))
 
 

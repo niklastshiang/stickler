@@ -76,20 +76,6 @@ def text_encodings(monkeypatch) -> list[tuple[str, str, str | None]]:
     return seen
 
 
-@pytest.fixture
-def temp_files(monkeypatch) -> list[dict]:
-    """The keyword arguments of every NamedTemporaryFile the module opens."""
-    opened: list[dict] = []
-    real = adapters.tempfile.NamedTemporaryFile
-
-    def wrapper(*args, **kwargs):
-        opened.append(kwargs)
-        return real(*args, **kwargs)
-
-    monkeypatch.setattr(adapters.tempfile, "NamedTemporaryFile", wrapper)
-    return opened
-
-
 def _write_gpu_adapter(root: Path) -> adapters.AdapterSpec:
     spec = _spec(root)
     (spec.path / "pyproject.toml").write_text(
@@ -565,9 +551,7 @@ def test_cuda_requirements_never_drop_an_editable_line():
 PIP_HEAD = ["uv", "pip", "install", "--quiet", "--python"]
 
 
-def test_the_rocm_environment_is_made_with_the_adapters_python_then_filled(
-    tmp_path, uv, temp_files
-):
+def test_the_rocm_environment_is_made_with_the_adapters_python_then_filled(tmp_path, uv):
     spec = _write_gpu_adapter(tmp_path)
     (spec.path / ".python-version").write_text("3.14\n", encoding="utf-8")
     python = adapters._setup_rocm(spec)
@@ -590,7 +574,7 @@ def test_the_rocm_environment_is_made_with_the_adapters_python_then_filled(
     assert venv[1]["cwd"] == pip[1]["cwd"] == spec.path
     assert uv.requirements == ["numpy<3\nDemo[extra]==1\n-e ../local\n"]
     assert name.endswith(".txt")
-    assert temp_files == [{"suffix": ".txt", "delete": False, "encoding": "utf-8"}]
+    assert [Path(f).exists() for f in uv.files] == [False]  # no temp file is left behind
 
 
 def test_an_existing_rocm_environment_is_not_made_again(tmp_path, uv):
@@ -621,7 +605,7 @@ EXPORT = "torch==2.1.0 \\\n    --hash=sha256:abc\nnumpy==2.0.0\n# note\n-e ../lo
 
 
 def test_the_cuda_environment_is_exported_from_the_lock_and_filled_from_the_first_index(
-    tmp_path, uv, temp_files
+    tmp_path, uv
 ):
     spec = _write_gpu_adapter(tmp_path)
     uv.answer = _cuda_answer(EXPORT)
@@ -661,7 +645,7 @@ def test_the_cuda_environment_is_exported_from_the_lock_and_filled_from_the_firs
         "env": adapters.adapter_env(),
     }
     assert uv.requirements == ["--hash=sha256:abc\nnumpy==2.0.0\n-e ../local\n"]
-    assert temp_files == [{"suffix": ".txt", "delete": False, "encoding": "utf-8"}]
+    assert [Path(f).exists() for f in uv.files] == [False]  # no temp file is left behind
 
 
 def test_the_next_cuda_index_is_tried_when_one_fails(tmp_path, uv):
