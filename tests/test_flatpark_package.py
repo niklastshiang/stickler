@@ -136,7 +136,7 @@ def test_the_one_download_is_the_archive_of_the_runtimes_python_and_the_resolver
     # cp314 is the runtime's Python, in the archive's name, the resolver and the launcher's check
     assert manifest["runtime-version"] == "51" and "cp314" in lp.TARBALL_PYTHONS.values()
     tag = lp.TARBALL_PYTHONS["3.14"]
-    assert source["url"].rsplit("/", 1)[-1] == lp.archive_name("17", tag)
+    assert source["url"].rsplit("/", 1)[-1] == lp.archive_name("18", tag)
     resolver = (PACKAGE / "resolve-update.sh").read_text(encoding="utf-8")
     assert '"Stickler-${version}-x86_64-cp314.tar.gz"' in resolver
     assert lp.archive_name("${version}", tag) == "Stickler-${version}-x86_64-cp314.tar.gz"

@@ -96,12 +96,14 @@
   </keywords>
 
   <releases>
-    <release version="17" date="2026-12-10">
+    <release version="18" date="2026-12-11">
       <description>
-        <p>Ready for FlatPark, a Flatpak remote.</p>
+        <p>Your band, minus you: Stickler plays the song without your instrument.</p>
         <ul>
-          <li>Stickler installed as a Flatpak from a remote says that your Software app or "flatpak update" updates it, instead of naming a file to download</li>
-          <li>Stickler finds its translations and icons when its .deb is unpacked somewhere else than /usr</li>
+          <li>"Without Drums" and "Without Piano" beside "Song · Hits · Both" play the song without the instrument shown, so the part is yours to play</li>
+          <li>The song without the drums or the piano as FLAC or WAV</li>
+          <li>Drum notes Stickler is unsure about are paler on the screen, never in the PDF or MusicXML; "Uncertain Notes" in the corrections turns this off</li>
+          <li>The .deb and the .rpm are about 12 MB smaller</li>
         </ul>
       </description>
     </release>

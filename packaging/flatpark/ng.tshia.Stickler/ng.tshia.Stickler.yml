@@ -44,16 +44,15 @@ modules:
       - install -Dm644 fonts.conf /app/etc/stickler/fonts.conf
     sources:
       # The archive Stickler-<n>-x86_64-cp314.tar.gz: cp314 is the runtime's Python (the launcher
-      # refuses another). Release 17 has no archive: this pin is a placeholder for a work branch
-      # until release 18's (resolve-update.sh).
+      # refuses another). The pin moves with each release (resolve-update.sh).
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: stickler.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/niklastshiang/stickler/releases/download/v17/Stickler-17-x86_64-cp314.tar.gz
-        sha256: 95e05f0aeb4be17906f855705a08c381fa733615e3e1d7192857fbba3e0b8c77
-        size: 44289238
+        url: https://github.com/niklastshiang/stickler/releases/download/v18/Stickler-18-x86_64-cp314.tar.gz
+        sha256: a5e205331b66db9af5cd68f8bb49b07f8a8163ba29dcdb64c0261782048491a1
+        size: 42452883
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
