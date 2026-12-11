@@ -106,15 +106,22 @@ def sandbox_python(code: str, stdin: str | None = None, timeout: int = 300):
     return sandbox("--command=python3", APP_ID, "-I", "-c", boot, stdin=stdin, timeout=timeout)
 
 
+# The archive carries no .dist-info of Stickler itself, which the bridge's `hello` reads its
+# version from (only the Mac and Windows apps run the bridge); a stand-in on sys.path gives it.
 BOOT = (
-    "import runpy, sys; sys.dont_write_bytecode = True;"
-    f"sys.path[:0] = [{LIB!r}];"
+    "import os, runpy, sys; sys.dont_write_bytecode = True;"
+    f"sys.path[:0] = [{LIB!r}, os.environ['STICKLER_SHIM']];"
     "runpy.run_module('stickler_app.bridge', run_name='__main__')"
 )
 BRIDGE = (
-    "import json, subprocess, sys\n"
+    "import json, os, subprocess, sys, tempfile\n"
+    "shim = tempfile.mkdtemp()\n"
+    "os.mkdir(shim + '/stickler-0.dist-info')\n"
+    "meta = 'Metadata-Version: 2.1\\nName: stickler\\nVersion: 0\\n'\n"
+    "open(shim + '/stickler-0.dist-info/METADATA', 'w').write(meta)\n"
     f"p = subprocess.Popen([sys.executable, '-I', '-c', {BOOT!r}], stdin=subprocess.PIPE,\n"
-    "                     stdout=subprocess.PIPE, text=True, encoding='utf-8')\n"
+    "                     stdout=subprocess.PIPE, text=True, encoding='utf-8',\n"
+    "                     env=dict(os.environ, STICKLER_SHIM=shim))\n"
     "hello = json.loads(p.stdout.readline())\n"
     "p.stdin.write(json.dumps({'id': 1, 'cmd': 'quit'}) + '\\n'); p.stdin.flush()\n"
     "p.wait(30)\n"

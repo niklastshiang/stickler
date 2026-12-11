@@ -174,3 +174,7 @@ def test_the_programs_sent_to_the_sandbox_are_valid_python():
     for source in (fc.BRIDGE, fc.ENGRAVE, fc.BOOT):
         compile(source, "<sandbox>", "exec")
     assert "stickler_app.bridge" in fc.BOOT and fc.LIB in fc.BOOT
+
+
+def test_the_bridge_gets_a_stand_in_for_stickler_own_metadata():
+    assert "stickler-0.dist-info" in fc.BRIDGE and "STICKLER_SHIM" in fc.BOOT
