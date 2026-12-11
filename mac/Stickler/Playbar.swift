@@ -141,10 +141,14 @@ struct Playbar: View {
         Toggle(
             isOn: Binding(get: { playback.withoutOn }, set: { withoutChosen($0) })
         ) {
-            Label(LocalizedStringKey(playback.withoutTitle), systemImage: "waveform.slash")
+            if iconOnly {
+                Label(LocalizedStringKey(playback.withoutTitle), systemImage: "waveform.slash")
+                    .labelStyle(.iconOnly)
+            } else {
+                Text(LocalizedStringKey(playback.withoutTitle))
+            }
         }
         .toggleStyle(.button)
-        .labelStyle(iconOnly ? .iconOnly : .titleOnly)
         .tint(.accentColor)
         .fixedSize()
         .disabled(!playback.canWithout)
