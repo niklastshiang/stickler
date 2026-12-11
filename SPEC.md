@@ -5318,6 +5318,16 @@ download, as on the Mac), ARM64, CUDA.
   ways out are the owner's: ask SignPath first, ship the app framework-dependent (Microsoft's
   own runtime installer then brings the SDK), or drop the ML runtime by the SDK's component
   packages.
+  **Decided (owner, 2026-12-11): framework-dependent, then apply.** SignPath offers no channel
+  for questions before an application ("we generally don't discuss policy"), so the case is made
+  clean first: from release 19 the app uses the Windows App SDK framework-dependent, the
+  installer ships no Microsoft runtime (the Windows ML runtime goes with it), and the Windows
+  App Runtime comes from Microsoft at install time. .NET stays self-contained (MIT). The
+  application to SignPath follows with release 19 (Task 336, then Task 337); if SignPath
+  refuses, a Certum open-source certificate (49 EUR, cloud) is the fallback. Azure Artifact
+  Signing is not open to individuals outside the US and Canada (read 2026-12-11). Signing does
+  not lift SmartScreen's warning at once: reputation builds over downloads, also with EV
+  (Microsoft Learn, "SmartScreen reputation", read 2026-12-11).
 - **No supported switch trims the app** (assumption 7, tried 2026-11-26):
   `SatelliteResourceLanguages` leaves the SDK's 88 translation folders, and the ML runtime has
   no opt-out but the component packages; both stay. The core's Python is pruned (128 to 87 MB);
