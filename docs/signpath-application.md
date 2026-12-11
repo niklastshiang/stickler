@@ -6,9 +6,11 @@ application needs, written for the owner to submit (SPEC.md, module `win-package
 **after release 11 is out**, because the foundation signs only projects already released in
 the form to be signed).
 
-Conditions read on <https://signpath.org/terms> on 2026-11-26 and again on 2026-12-07; the form at
-<https://signpath.org/apply> read field by field on 2026-12-07 (nothing filled in or sent).
-**The application has not been sent.**
+Conditions read on <https://signpath.org/terms> on 2026-11-26, 2026-12-07 and 2026-12-11; the form
+at <https://signpath.org/apply> read field by field on 2026-12-07 (nothing filled in or sent).
+**The application has not been sent.** State on 2026-12-11: release 18 is published; the
+application is to go with **release 19**, the first release without a Microsoft runtime in the
+installer (Task 336), and is sent by the owner (Task 337).
 
 ## Before submitting
 
@@ -17,15 +19,21 @@ Conditions read on <https://signpath.org/terms> on 2026-11-26 and again on 2026-
 - [ ] **Reputation, a required field** ("links or information showing that your project is
       widely used or trusted": media coverage, blog posts, download statistics, discussions).
       The terms: "we require a certain verifiable reputation" for programs that people download
-      and run. On 2026-12-07 there is little to show: the repository is from 2026-11-12, with one
-      star, and the five Windows installers were downloaded 12 times together, our own checks
-      included. An application now may well be refused for this alone.
-- [ ] The website's home page and download section have the **code signing policy** below (the
-      terms ask for it on both; the form says of the download page that it "must mention that the
-      project uses the SignPath Foundation for code signing").
-- [ ] Multi-factor authentication is on for the owner's GitHub account (the repository) and
-      will be for the SignPath account.
-- [x] The Windows App SDK's runtime is not shipped any more (Task 336; "The Windows App Runtime" below).
+      and run. What there is on 2026-12-11 is under "Reputation" below; it is modest, so an
+      application may still be refused for this alone (fallback: Certum's open-source
+      certificate, SPEC.md `win-package`).
+- [x] The website's home page and the Windows install page have the **code signing policy**
+      below, worded as "applying" / "beantragt" (Task 337, in English and German; the terms ask
+      for it on the home page and the download pages; the form says of the download page that it
+      "must mention that the project uses the SignPath Foundation for code signing"). When the
+      Windows download card on the home page is worded for the signed installer, name SignPath
+      there too.
+- [x] Multi-factor authentication is on for the owner's GitHub account (the repository)
+      (owner, 2026-12-11). [ ] It is yet to be turned on for the SignPath account, once it exists.
+- [x] The Windows App SDK's runtime is not shipped any more (Task 336; "The Windows App Runtime"
+      below). The SDK's managed projection assemblies still are: see the note there and decide
+      whether the application says so.
+- [ ] Release 19 is published (the application goes with it).
 - [ ] The owner has read the Code of Conduct (the terms' page), which the form asks to agree to.
 
 ## The answers
@@ -45,16 +53,29 @@ project": the word alone does not, "Stickler drum sheet music" is the search to 
 
 **Wikipedia URL:** none
 
-**Tagline\*:** Stickler turns drum recordings into sheet music, on your own computer.
+**Tagline\*:** Stickler turns songs into sheet music, for the drums and the piano, on your own
+computer. (The README's: "Sheet music from your songs. Local, with open-source models.")
 
 **Category\*:** a list; the entry nearest to music or audio (its entries were not read)
 
-**Description\*:** Stickler turns drum recordings into sheet music. A drummer opens a song;
-open-source models transcribe the drums and find the beats, and Stickler writes the result as
-engraved sheet music, MusicXML and PDF. It runs on Linux, macOS and Windows, works on the user's
-own computer and needs no account.
+**Description\*:** Stickler turns songs into sheet music: the drums, and the piano on two
+staves. A musician opens a song; open-source models separate the instruments, transcribe the
+drums and the piano and find the beats, and Stickler writes the result as engraved sheet music,
+MusicXML and PDF, which it also plays back with the sounding bar marked. It runs on Linux, macOS
+and Windows, works on the user's own computer and needs no account.
 
-**Reputation\*:** the owner's to fill with what there is on that day (see above); nothing made up.
+**Reputation\*:** the owner's to fill with what there is on that day; nothing made up. Figures
+read on 2026-12-11 (to be read again on the day of sending):
+
+- GitHub: 1 star, 1 fork; the repository is from 2026-11-12, release 18 is the latest.
+- Downloads of the releases' files: 146 for the seven kinds an end user takes (Windows 20,
+  Mac 27, .deb 31, Flatpak 25, AppImage 25, .rpm 15, source archive 3); 191 over all assets,
+  counting the `.zsync` files and build inputs. Our own checks are included.
+- GitHub's traffic of the last 14 days: 65 views, 22 unique visitors; Google is the main
+  referrer (11 views), then github.com and mastodon.social.
+- Listed on FlatPark (<https://flatpark.org/apps/ng.tshia.Stickler/>, a Flatpak remote) since
+  release 17: an independent catalogue that reviews what it lists.
+- No media coverage, no Wikipedia page.
 
 **Maintainer Type:** an individual (a list)
 
@@ -63,7 +84,8 @@ own computer and needs no account.
 **First Name\*, Last Name\*, Email\*, Company Name:** the owner's own; they become the SignPath
 account
 
-**Primary Discovery Channel\*:** the owner's answer (a list)
+**Primary Discovery Channel\*:** the owner's answer (2026-12-11): through research by Claude
+(Anthropic's AI assistant), if the list has "other" or "search"; pick the nearest entry.
 
 **Boxes:** the Code of Conduct\* and storing the personal data\* are required; "other
 communications" is not.
@@ -84,7 +106,7 @@ runners, by the workflow `.github/workflows/release.yml` (job `windows`), from a
 |---|---|---|
 | Stickler (app and Python core) | GPL-3.0-or-later | this repository |
 | .NET runtime (self-contained) | MIT | Microsoft, NuGet |
-| Windows App SDK (its managed projections only; the runtime is Microsoft's, installed at install time, not shipped) | **Microsoft Software License Terms** (not OSI), see the note below | Microsoft, NuGet `Microsoft.WindowsAppSDK` 2.7.2 |
+| Windows App SDK (its managed projection assemblies only; the runtime is Microsoft's, installed at install time, not shipped) | **Microsoft Software License Terms** (not OSI), see the note below | Microsoft, NuGet `Microsoft.WindowsAppSDK` 2.7.2 |
 | WebView2 loader | BSD-3-Clause | Microsoft, NuGet `Microsoft.Web.WebView2` |
 | NAudio (`NAudio.Core`, `NAudio.Wasapi` 3.3.0: playback) and `System.Numerics.Tensors` | MIT | naudio/NAudio and Microsoft, NuGet |
 | Windows SDK projection (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) | Windows SDK licence (a link only, <https://aka.ms/WinSDKLicenseURL>) | Microsoft, NuGet `Microsoft.Windows.SDK.NET.Ref` |
@@ -105,15 +127,32 @@ the runtime's files and none of Windows ML's. (The app still carries the SDK's m
 projection assemblies, which its deps.json names; their licence goes into `core\licenses`.
 SignPath may still ask about them.)
 
+*Draft for the application, the owner's call whether to include it.* The terms say "The project
+may not contain any proprietary, non open-source component" but allow "System Libraries". Being
+open about it is safer than a reviewer finding the assemblies; the draft:
+
+> Stickler's installer contains no Microsoft runtime: the Windows App Runtime is downloaded from
+> Microsoft at install time, checked against its signature and installed separately. The app
+> still carries the Windows App SDK's managed projection assemblies (under Microsoft's licence),
+> which every WinUI 3 app needs: they are the thin interface layer through which a program
+> calls the platform's own components, which is what the GPLv3 (section 1) calls System
+> Libraries, and no part of Stickler's functionality is hidden in them. We state this openly and
+> will gladly discuss it.
+
+Whether they count as System Libraries is SignPath's to judge: they ship in the package, and
+the GPLv3's definition names what accompanies the operating system, so the argument is arguable,
+not certain.
+
 **Team and roles** (the terms ask for authors, reviewers and approvers):
 
 - Author, reviewer and approver: the project owner (GitHub `niklastshiang`), the only maintainer.
   The code is written by an AI assistant on the owner's instructions, as the README says; the
   owner decides what is built and approves every release.
 
-**Privacy:** Stickler sends no songs, results or settings anywhere and collects nothing. It goes
-online to download the models and the programs they run with, after asking (pypi.org,
-download.pytorch.org, GitHub, Hugging Face, JKU Linz), and, since release 12, to ask GitHub for
+**Privacy** (as the website's privacy page says): Stickler sends no songs, results or settings
+anywhere and collects nothing. It goes online to download the models and the programs they run
+with (the drums' and the piano's), after asking (pypi.org, download.pytorch.org, GitHub,
+Hugging Face, JKU Linz), and, since release 12, to ask GitHub for
 the newest release: on a click, and at every start while "Check for updates at every start" is
 ticked (ticked at first; a box in the installer and on the welcome page turns it off). That
 request carries the app's version.
@@ -127,11 +166,16 @@ project.
 
 ## The code signing policy (for the website)
 
-To go on the home page (a line in the footer) and in the download section, in English and
-German. The terms and the form want it there when the application is judged, but its first
-sentence is true only once SignPath signs. Proposal: shortly before submitting, publish it with
-"Stickler is applying to the SignPath Foundation for:" in front of that sentence ("Stickler
-beantragt bei der SignPath Foundation:"), and drop those words with the first signed release.
+**On the website since Task 337** (not yet published: the site goes out with release 19): a
+section "Code signing policy" / "Richtlinie zur Code-Signatur" at the end of the home page
+(`site/index.html`, `site/de/index.html`, after "About the author") and in the Windows install
+page (`site/install-windows.html`, `site/de/install-windows.html`, before "Removing it again"),
+worded as applying ("Stickler is applying to the SignPath Foundation ...", "Stickler beantragt
+...", nothing is signed yet). Where the draft below says SignPath signs, the page says it
+"would" sign. With the first signed release, the "applying" wording goes and the draft below
+stands. The page's privacy paragraph does not use the terms' sentence below word for word,
+because the update check is on by default and so is not "specifically requested"; it says what
+the app does and links the privacy page, which the terms allow as the other way.
 
 > **Code signing policy.** Free code signing provided by SignPath.io, certificate by SignPath
 > Foundation. Windows releases are built on GitHub-hosted runners from this repository's
@@ -142,7 +186,8 @@ beantragt bei der SignPath Foundation:"), and drop those words with the first si
 > agrees, and the check for updates can be switched off in the installer and in the app (see the
 > privacy page).
 
-(The privacy sentence is the terms' own, compared word for word on 2026-12-07.)
+(The privacy sentence is the terms' own, compared on 2026-12-07; see above why the site words it
+more exactly.)
 
 > **Richtlinie zur Code-Signatur.** Kostenlose Code-Signatur von SignPath.io, Zertifikat der
 > SignPath Foundation. Windows-Versionen werden auf GitHub-eigenen Runnern aus den
