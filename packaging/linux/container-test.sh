@@ -42,7 +42,7 @@ echo "== uninstall as the app does"
 python3 -I -B -c '
 import sys
 lib = "/usr/lib/stickler"
-sys.path[:0] = [lib, f"{lib}/python{sys.version_info[0]}.{sys.version_info[1]}"]  # as the launcher
+sys.path[:0] = [lib, f"{lib}/shared", f"{lib}/python{sys.version_info[0]}.{sys.version_info[1]}"]  # as the launcher
 from stickler_gtk.ui import packagekit
 reason = packagekit.remove_and_wait("stickler")
 sys.exit(f"PackageKit did not remove the package: {reason}" if reason else 0)

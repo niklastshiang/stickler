@@ -8,5 +8,6 @@ uv run ruff check .
 uv run ruff format --check .
 uv run python scripts/floor_guard.py
 if [[ "$stage" == "task" ]]; then
-  uv run pytest -q --cov --cov-fail-under=85
+  # -n auto: one worker per core (pytest-xdist); coverage is merged across the workers
+  uv run pytest -q -n auto --cov --cov-fail-under=85
 fi

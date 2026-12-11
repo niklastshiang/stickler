@@ -25,7 +25,7 @@ Checked by `uv run python scripts/floor_guard.py` (diff-based, exit 0 clean / 1 
 | Format | Zero files needing reformat | `uv run ruff format --check .` | every edit, CI |
 | Floor | Zero floor violations in the diff | `uv run python scripts/floor_guard.py` (CI: `--base` = the state before the push) | every edit, CI |
 | Tests | All tests pass | `uv run pytest -q` | task end, pre-commit, CI |
-| Coverage | `src/stickler`, `src/stickler_app` and `src/stickler_gtk` line coverage >= 85% (excluding `cli.py`, `stickler_gtk/main.py` and `stickler_gtk/ui/`) | `uv run pytest -q --cov --cov-fail-under=85` | task end, pre-commit, CI |
+| Coverage | `src/stickler`, `src/stickler_app` and `src/stickler_gtk` line coverage >= 85% (excluding `cli.py`, `stickler_gtk/main.py` and `stickler_gtk/ui/`) | `uv run pytest -q -n auto --cov --cov-fail-under=85` | task end, pre-commit, CI |
 | Swift lint | Zero SwiftLint findings with `--strict` (config `.swiftlint.yml`, SwiftLint pinned in CI) | `swiftlint --strict` | CI (`.github/workflows/mac.yml`) |
 | Swift tests | All XCTest and Swift Testing tests pass, `SticklerCore` on Linux and macOS | `swift test`, `xcodebuild test` | CI (`.github/workflows/mac.yml`) |
 | Swift coverage | `SticklerCore` and the app's models line coverage >= 85% (pure SwiftUI views excluded, as `stickler_gtk/ui/`); in the app target, the functions of its logic types (`Exports`, `Removal`, `Panels`, `SheetPDF`, `PageLoad`, `SheetHTML`, `ZoomMenu`, `Backups`, `Uninstalling`, `Player`, `ControlsMenu`, `CorrectionsMenu`, `StepsWords`, `ConsentWords`, `Without`) >= 85%, the AppKit-only `SystemAsking` and `RemovalQuestion` excluded | `scripts/swift_coverage.py`, `scripts/xccov_gate.py` | CI (`.github/workflows/mac.yml`) |

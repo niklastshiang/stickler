@@ -57,6 +57,12 @@ ARCHIVE_ADAPTERS = "share/stickler/adapters"
 ARCHIVE_FONTS = "share/fonts/stickler"
 FIXED_EPOCH = 1_767_225_600  # 2026-01-01, when SOURCE_DATE_EPOCH is not set
 SKIPPED = {"__pycache__", ".venv", "weights"}
+# What the app never runs from NumPy, relative to the folder the wheels are unpacked into. The
+# first pattern is scripts/mac_bundle_tools.py's (MAC_PRUNE, WINDOWS_PRUNE); the stubs, the
+# typing marker and f2py (Fortran wrapper tooling) come on top. The wheel's .dist-info stays,
+# with its licences; its RECORD still lists what was removed, which nothing reads at run time.
+NUMPY_PRUNE = ("numpy/**/tests", "numpy/**/*.pyi", "numpy/**/py.typed", "numpy/f2py")
+SHARED = "shared"  # in lib/stickler: the wheels that serve every Python minor version
 
 
 def _flatpak_deps():
@@ -153,6 +159,22 @@ def _unzip(wheel_files: list[Path], folder: Path) -> None:
     for wheel in wheel_files:
         with zipfile.ZipFile(wheel) as archive:
             archive.extractall(folder)
+    for pattern in NUMPY_PRUNE:
+        for path in sorted(folder.glob(pattern), reverse=True):
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+
+
+def is_portable(wheel: Path) -> bool:
+    """Whether the wheel's tags (name-version-python-abi-platform.whl) fit every Python 3 minor
+    version: pure Python (`py3-none-any`) or the stable ABI (`cp310-abi3-...`)."""
+    tags = wheel.stem.split("-")
+    if len(tags) < 5:
+        return False
+    python, abi, platform = tags[-3:]
+    return abi == "abi3" or (abi == "none" and platform == "any" and python.startswith("py3"))
 
 
 def _normalise_modes(tree: Path) -> None:
@@ -168,8 +190,13 @@ def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) 
         shutil.rmtree(tree)
     usr = tree / "usr"
     _stage_common(root, usr, uv)
+    lib = usr / "lib/stickler"
+    # a portable wheel the file of every Python names alike is unpacked once, for all of them
+    common = set.intersection(*map(set, wheel_files.values())) if wheel_files else set()
+    common = {w for w in common if is_portable(w)}
+    _unzip(sorted(common), lib / SHARED)
     for version, files in wheel_files.items():
-        _unzip(files, usr / f"lib/stickler/python{version}")
+        _unzip([w for w in files if w not in common], lib / f"python{version}")
     _install(root / "packaging/linux/stickler-gtk", usr / "bin/stickler-gtk", 0o755)
     _normalise_modes(tree)
 

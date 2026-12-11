@@ -185,7 +185,9 @@ def _staff_top(page):
 
 @pytest.mark.parametrize("artist", ["The Band", ""])
 def test_the_legend_sits_under_the_band_and_above_the_music(artist):
-    xml = _long(title="Groove Song", artist=artist)
+    xml = _long(
+        bars=16, title="Groove Song", artist=artist
+    )  # the placement is the same on any page count
     plain = engraving.a4_pages(xml)
     pages = engraving.a4_pages(xml, legend=_legend(xml))
     box = engraving.legend_box(pages[0])
@@ -197,7 +199,7 @@ def test_the_legend_sits_under_the_band_and_above_the_music(artist):
 
 
 def test_only_page_one_gets_the_legend_and_later_pages_keep_their_top_margin():
-    xml = _long(title="Groove Song", artist="The Band")
+    xml = _long(bars=60, title="Groove Song", artist="The Band")  # two pages are enough
     plain = engraving.a4_pages(xml)
     pages = engraving.a4_pages(xml, legend=_legend(xml))
     assert len(plain) >= 2 and len(pages) in (len(plain), len(plain) + 1)
