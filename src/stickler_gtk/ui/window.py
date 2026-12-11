@@ -5,7 +5,6 @@ the state, recent songs and notices it reports (SPEC.md, module `core-bridge`, s
 
 from __future__ import annotations
 
-import contextlib
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -484,8 +483,7 @@ class Window(Adw.ApplicationWindow):
         """Every song is shown at the chosen note size; the menu shows it."""
         self.zoom_label.set_label(zoom.percent(value))
         # unsaved, the size still works for this session; a toast on every zoom step would nag
-        with contextlib.suppress(OSError):
-            settings.update(settings.store_path(), zoom=value)
+        settings.try_update(settings.store_path(), zoom=value)
 
     def show_position(self, seconds: float) -> None:
         """Marks the bar sounding at `seconds` (for `playback`, which follows the song)."""

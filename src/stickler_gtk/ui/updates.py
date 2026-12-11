@@ -8,7 +8,6 @@ toast whose "Details" opens the same dialog without asking GitHub again."""
 
 from __future__ import annotations
 
-import contextlib
 import urllib.request
 from collections.abc import Callable
 
@@ -105,8 +104,8 @@ class UpdateDialog(Adw.AlertDialog):
 
     @staticmethod
     def _remember(box: Gtk.CheckButton) -> None:
-        with contextlib.suppress(OSError):  # unsaved, the box shows the old value next time
-            settings.update(settings.store_path(), check_updates=box.get_active())
+        # unsaved, the box shows the old value next time
+        settings.try_update(settings.store_path(), check_updates=box.get_active())
 
 
 def at_start(opener: Opener, shown: Callable[[updates.Check], None]) -> None:

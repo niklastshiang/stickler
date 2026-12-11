@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from stickler import api
-from stickler_app import paths
+from stickler_app import jsonfile, paths
 from stickler_app.i18n import N_, _
 
 DETECTED = api.Corrections()
@@ -202,10 +202,7 @@ def entries(store: Path) -> dict[str, dict]:
 
 
 def write_entries(store: Path, raw: dict[str, dict]) -> None:
-    store.parent.mkdir(parents=True, exist_ok=True)
-    part = store.with_suffix(".json.part")
-    part.write_text(json.dumps(raw, ensure_ascii=False, indent=1), encoding="utf-8")
-    part.replace(store)
+    jsonfile.write(store, raw, ensure_ascii=False)
 
 
 def remember(store: Path, song: Path, fix: api.Corrections, digest: str = "") -> None:

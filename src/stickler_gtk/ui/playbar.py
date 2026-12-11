@@ -4,7 +4,6 @@ The pipeline is loaded on the first play, so showing a result never waits for GS
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -264,8 +263,7 @@ class PlayBar(Gtk.Box):
         self._apply_volumes()
         song, hits = self.song_volume.get_value(), self.hits_volume.get_value()
         # unsaved, the volumes still work for this session
-        with contextlib.suppress(OSError):
-            settings.update(settings.store_path(), song_volume=song, hits_volume=hits)
+        settings.try_update(settings.store_path(), song_volume=song, hits_volume=hits)
 
     def _apply_volumes(self) -> None:
         if self.loaded:

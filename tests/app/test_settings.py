@@ -95,3 +95,12 @@ def test_uncertain_notes_are_on_until_the_reader_turns_them_off(tmp_path):
     for bad in ('{"uncertain_notes": 0}', '{"uncertain_notes": "no"}', '{"uncertain_notes": null}'):
         store.write_text(bad, encoding="utf-8")
         assert settings.load(store).uncertain_notes is True
+
+
+def test_try_update_saves_and_says_false_where_the_file_cannot_be_written(tmp_path):
+    store = tmp_path / "settings.json"
+    assert settings.try_update(store, zoom=1.5) is True
+    assert settings.load(store).zoom == 1.5
+    blocked = tmp_path / "file"
+    blocked.write_text("not a folder")
+    assert settings.try_update(blocked / "settings.json", zoom=1.5) is False

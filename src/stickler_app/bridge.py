@@ -591,9 +591,7 @@ class Bridge:
         """The note size for every song, remembered; unsaved it still holds for this run (the
         app keeps the value it is sent)."""
         new = change(settings.load(settings.store_path()).zoom)
-        try:
-            settings.update(settings.store_path(), zoom=new)
-        except OSError:
+        if not settings.try_update(settings.store_path(), zoom=new):
             log.warning("the note size could not be saved")
         return _zoom_reply(new)
 
@@ -627,9 +625,7 @@ class Bridge:
     @staticmethod
     def _set_check_updates(on: bool) -> dict[str, Any]:
         """Turns the check at start on or off and remembers it."""
-        try:
-            settings.update(settings.store_path(), check_updates=on)
-        except OSError:
+        if not settings.try_update(settings.store_path(), check_updates=on):
             log.warning("the check for updates could not be saved")
         return {"check_updates": on}
 
@@ -707,9 +703,7 @@ class Bridge:
         chosen = settings.load(settings.store_path())
         if changes:
             chosen = dataclasses.replace(chosen, **changes)
-            try:
-                settings.update(settings.store_path(), **changes)
-            except OSError:
+            if not settings.try_update(settings.store_path(), **changes):
                 log.warning("the volumes could not be saved")
         song, hits = playback.volumes(hear, song=chosen.song_volume, hits=chosen.hits_volume)
         return {"song": song, "hits": hits}

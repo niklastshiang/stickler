@@ -14,7 +14,6 @@ cancel token of its own."""
 
 from __future__ import annotations
 
-import contextlib
 import os
 import threading
 import time
@@ -292,8 +291,8 @@ class Controller:
                 agreed = {"piano_agreed": True}
             else:
                 agreed = {"setup_agreed": True, **_box(check_updates)}
-            with contextlib.suppress(OSError):  # unsaved, the download still runs now
-                settings.update(settings.store_path(), **agreed)
+            # unsaved, the download still runs now
+            settings.try_update(settings.store_path(), **agreed)
             self._start_setup(state.missing, state.song, state.previous)
             return True
 
@@ -308,8 +307,7 @@ class Controller:
                 self._go_back(self._state.previous)
                 return True
             if isinstance(self._state, session.Consent) and check_updates is not None:
-                with contextlib.suppress(OSError):
-                    settings.update(settings.store_path(), **_box(check_updates))
+                settings.try_update(settings.store_path(), **_box(check_updates))
             self._set(session.Empty())
             return True
 
@@ -541,10 +539,10 @@ class Controller:
                     self._recent = recent.load(self._recent_store)
                     self._post(RecentChanged(tuple(self._recent)))
                 else:
-                    with contextlib.suppress(OSError):  # asks again before the next download
-                        settings.update(
-                            settings.store_path(), setup_agreed=False, piano_agreed=False
-                        )
+                    # unsaved, it asks again before the next download all the same
+                    settings.try_update(
+                        settings.store_path(), setup_agreed=False, piano_agreed=False
+                    )
                 self._set(session.Empty())
                 self._notice(text)
 
