@@ -146,7 +146,7 @@ jobs:
       - name: FlatPark's own apply_extra check, at a pinned commit
         run: |
           # Only the script, what it sources and reads: FlatPark's layout (scripts/, config/,
-          # registry/<id>/) is rebuilt around the package copy, whose extra-data is a file:// URL
+          # registry/<id>/) is rebuilt around the package copy, whose extra-data is the runner's http URL
           # that the script fetches with curl and checks against the pinned sha256 and size.
           fp="$RUNNER_TEMP/fp"
           for f in scripts/check-apply-extra.sh scripts/lib/common.sh scripts/read-extra-data.mjs \
