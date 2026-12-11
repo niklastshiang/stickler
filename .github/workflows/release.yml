@@ -136,8 +136,6 @@ jobs:
             --base-url http://127.0.0.1:8099 \
             --package packaging/flatpark/ng.tshia.Stickler
           grep -A6 'BEGIN MANAGED' "$RUNNER_TEMP/fp/registry/ng.tshia.Stickler/ng.tshia.Stickler.yml"
-      - name: THROWAWAY break the launcher in the copy
-        run: sed -i 's#lib/stickler#lib/stickl#' "$RUNNER_TEMP/fp/registry/ng.tshia.Stickler/stickler-wrapper"
       - name: Build and install it (apply_extra runs)
         working-directory: ${{ runner.temp }}/fp/registry/ng.tshia.Stickler
         run: |
