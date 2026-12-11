@@ -550,3 +550,15 @@ def test_the_switch_hides_the_other_rows_only_where_the_browser_can():
     # outside the block the switch is hidden, so a browser without :has() shows every row
     systems = css[css.index("\n.systems {") :]
     assert "display: none" in systems[: systems.index("}")]
+
+
+@pytest.mark.parametrize("folder", ["", "de/"])
+def test_the_flatpak_row_names_flatpark_with_a_link_and_no_outside_request(folder):
+    """SPEC "FlatPark", scope 5: the Flatpak row has FlatPark's lines and a link to its page."""
+    html = (SITE / folder / "index.html").read_text(encoding="utf-8")
+    row = html[html.index("<h3>Flatpak</h3>") :]
+    row = row[: row.index("</li>")]
+    assert 'href="https://flatpark.org/apps/ng.tshia.Stickler/"' in row
+    assert 'data-copy="flatpark-command"' in row
+    assert "flatpak install --user flatpark ng.tshia.Stickler" in row
+    assert "<img" not in row

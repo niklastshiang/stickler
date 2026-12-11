@@ -579,6 +579,20 @@
           <li class="get-row">
             <div class="get-what"><h3>Flatpak</h3><p class="muted">Jedes Linux, am besten mit GNOME</p></div>
             <div class="get-how">
+              <p class="note">Von FlatPark, mit Updates über die Software-App: <a href="https://flatpark.org/apps/ng.tshia.Stickler/">Stickler auf FlatPark</a>.</p>
+              <div class="command">
+                <code id="flatpark-command">flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo &amp;&amp; flatpak install --user flatpark ng.tshia.Stickler</code>
+                <button type="button" hidden data-copy="flatpark-command" data-status="flatpark-command-status"
+                  data-done="Kopiert" data-failed="Kopieren ging nicht; markiere den Befehl stattdessen"
+                  aria-label="FlatPark-Befehl kopieren">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+                </svg>
+                </button>
+              </div>
+              <p class="visually-hidden" id="flatpark-command-status" role="status"></p>
+              <p class="note">Oder aus der Datei:</p>
               <div class="command">
                 <code id="flatpak-command">flatpak install --user <span data-name="flatpak">Stickler-17.flatpak</span></code>
                 <button type="button" hidden data-copy="flatpak-command" data-status="flatpak-command-status"
@@ -617,7 +631,7 @@
         </ul>
         <div class="get-after">
           <p class="note">Jeder Knopf lädt die Datei aus dem neuesten Release. Öffne sie mit der Software-App oder führe ihre Zeile im Terminal aus, im Ordner mit der heruntergeladenen Datei. Das AppImage braucht keine Installation: Rechtsklick, „Eigenschaften“, „Als Programm ausführbar“ einschalten, dann öffnen.</p>
-          <p class="note">Nimm nur einen Weg, nicht zusätzlich das Flatpak: Sonst steht Stickler zweimal im App-Menü. Der erste Start lädt einmal die Modelle herunter, etwa 2,2 GB.</p>
+          <p class="note">Nimm nur einen Weg, nicht zusätzlich das Flatpak: Sonst steht Stickler zweimal im App-Menü. Du wechselst von der Flatpak-Datei zu FlatPark? Es ist dieselbe App: Entferne zuerst die aus der Datei mit <code>flatpak uninstall --user ng.tshia.Stickler</code>; deine Modelle und Ergebnisse bleiben. Der erste Start lädt einmal die Modelle herunter, etwa 2,2 GB.</p>
         </div>
       </div>
     </section>

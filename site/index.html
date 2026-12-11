@@ -577,6 +577,20 @@
           <li class="get-row">
             <div class="get-what"><h3>Flatpak</h3><p class="muted">Any Linux, best on GNOME</p></div>
             <div class="get-how">
+              <p class="note">From FlatPark, with updates through the Software app: <a href="https://flatpark.org/apps/ng.tshia.Stickler/">Stickler on FlatPark</a>.</p>
+              <div class="command">
+                <code id="flatpark-command">flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo &amp;&amp; flatpak install --user flatpark ng.tshia.Stickler</code>
+                <button type="button" hidden data-copy="flatpark-command" data-status="flatpark-command-status"
+                  data-done="Copied" data-failed="Could not copy; select the command instead"
+                  aria-label="Copy the FlatPark command">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+                </svg>
+                </button>
+              </div>
+              <p class="visually-hidden" id="flatpark-command-status" role="status"></p>
+              <p class="note">Or from the file:</p>
               <div class="command">
                 <code id="flatpak-command">flatpak install --user <span data-name="flatpak">Stickler-17.flatpak</span></code>
                 <button type="button" hidden data-copy="flatpak-command" data-status="flatpak-command-status"
@@ -615,7 +629,7 @@
         </ul>
         <div class="get-after">
           <p class="note">Each button downloads the file from the newest release. Open it with the Software app, or run its line in a terminal, in the folder you downloaded it to. The AppImage needs no installing: right-click it, choose Properties, turn on “Executable as Program”, then open it.</p>
-          <p class="note">Use one of them, not the Flatpak as well: both would show up in the app menu. The first start downloads the models, about 2.2 GB, once.</p>
+          <p class="note">Use one of them, not the Flatpak as well: both would show up in the app menu. Switching from the Flatpak file to FlatPark? It is the same app: remove the file’s first with <code>flatpak uninstall --user ng.tshia.Stickler</code>; your models and results stay. The first start downloads the models, about 2.2 GB, once.</p>
         </div>
       </div>
     </section>

@@ -1,0 +1,19 @@
+# Tells FlatPark (flatpark.org, a Flatpak remote) that a release is published, so that it
+# builds Stickler's package from the release's Linux file (SPEC.md, module `flatpark`).
+# A workflow of its own, not a job in release.yml: that one runs on the tag and leaves a
+# draft; the owner publishes the release by hand with its notes, and that event only fires
+# here because it does not come from a workflow's own token. A FlatPark hiccup must never
+# fail a release, hence continue-on-error.
+name: flatpark
+on:
+  release:
+    types: [published]
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    continue-on-error: true
+    steps:
+      - uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1.0.2
+        with:
+          app-id: ng.tshia.Stickler

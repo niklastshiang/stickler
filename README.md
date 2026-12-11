@@ -52,8 +52,9 @@ about three in four hits match third-party transcriptions, and judged by ear abo
 songs with an acoustic piano; real recordings are harder.
 
 The desktop app is for musicians who never open a terminal: drop a song in, play along with the
-detected notes, export a PDF. It comes for Linux as a Flatpak, an AppImage, a `.deb` for Ubuntu
-and an `.rpm` for Fedora, and as a native app for the Mac and for Windows 11, see
+detected notes, export a PDF. It comes for Linux as a Flatpak (from FlatPark or as a file), an
+AppImage, a `.deb` for Ubuntu and an `.rpm` for Fedora, and as a native app for the Mac and for
+Windows 11, see
 [`> INSTALL THE APP`](#-install-the-app).
 
 I started Stickler as a test bench for a question that reading papers did not settle: which
@@ -119,12 +120,26 @@ sudo apt install ./Stickler-17_amd64.deb      # Ubuntu
 sudo dnf install ./Stickler-17.x86_64.rpm     # Fedora
 ```
 
-**Flatpak** (recommended on GNOME): download `Stickler-<version>.flatpak` and open it with GNOME
-Software, or install it in a terminal; the GNOME runtime comes from Flathub:
+**Flatpak** (recommended on GNOME): from [FlatPark](https://flatpark.org/apps/ng.tshia.Stickler/), a
+Flatpak remote, which brings updates through the Software app or `flatpak update`:
+
+[![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/ng.tshia.Stickler/)
+
+```bash
+flatpak remote-add --if-not-exists --user flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak install --user flatpark ng.tshia.Stickler
+```
+
+Or download `Stickler-<version>.flatpak` and open it with GNOME Software, or install it in a
+terminal; the GNOME runtime comes from Flathub:
 
 ```bash
 flatpak install --user Stickler-17.flatpak
 ```
+
+Both are the same app (same id). If you installed the `.flatpak` file, remove it first with
+`flatpak uninstall --user ng.tshia.Stickler` (without `--delete-data`, so the downloaded models and
+results stay).
 
 **AppImage** (any distribution): download `Stickler-<version>-x86_64.AppImage`, make it executable
 and start it.
@@ -164,7 +179,7 @@ from another folder. The models are downloaded again.
 Choose **Uninstall Stickler…** in the app's main menu (the Stickler menu on a Mac, File on
 Windows). It removes the app with its models and analyses; a box removes your settings, recent
 songs and corrections too. The AppImage and the Mac app move themselves to the Bin, the `.deb`
-and the `.rpm` ask for your password, Windows' own uninstaller removes the program; the Flatpak opens the Software app on Stickler's page, where you
+and the `.rpm` ask for your password, Windows' own uninstaller removes the program; the Flatpak (from FlatPark too) opens the Software app on Stickler's page, where you
 press Uninstall and choose whether its data goes too. To free the models' space but keep the app, choose
 **Remove Downloaded Models…** instead.
 
