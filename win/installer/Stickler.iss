@@ -154,6 +154,10 @@ const
   RuntimeFile = 'WindowsAppRuntimeInstall-x64.exe';
   RuntimePage = 'https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads';
   PowerShellOptions = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ';
+  { Windows PowerShell takes its modules from the system's own list: a Setup started from a
+    PowerShell 7 session (the release job's runner) hands down that one's list, and the
+    Security module (Get-AuthenticodeSignature) could not be loaded from it }
+  PowerShellModules = '$env:PSModulePath = [Environment]::GetEnvironmentVariable(''PSModulePath'', ''Machine''); ';
 
 var
   RuntimeDownload: TDownloadWizardPage;
@@ -168,7 +172,7 @@ begin
   Output := ExpandConstant('{tmp}\powershell-said.txt');
   DeleteFile(Output);
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    PowerShellOptions + '"& { ' + Script + ' } *>&1 | Out-File -Encoding ascii -LiteralPath ''' + Output + '''"', '', SW_HIDE,
+    PowerShellOptions + '"& { ' + PowerShellModules + Script + ' } *>&1 | Out-File -Encoding ascii -LiteralPath ''' + Output + '''"', '', SW_HIDE,
     ewWaitUntilTerminated, Code) then
     Code := -1;
   if not LoadStringFromFile(Output, Said) then
@@ -197,7 +201,7 @@ begin
   StringChangeEx(Path, '''', '''''', True);
   Result := PowerShell(
     '$s = Get-AuthenticodeSignature -LiteralPath ''' + Path + '''; ' +
-    'Write-Output (''signature '' + $s.Status + '', signer '' + $s.SignerCertificate.Subject); ' +
+    'Write-Output $env:PSModulePath; Write-Output (''signature '' + $s.Status + '', signer '' + $s.SignerCertificate.Subject); ' +
     'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ' +
     '''(^|, )CN=Microsoft Corporation(,|$)'') { exit 0 } else { exit 1 }');
 end;
