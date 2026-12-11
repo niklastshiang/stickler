@@ -22,7 +22,11 @@ function Test-Runtime {
 if (Test-Runtime) { Write-Host 'The Windows App Runtime 2.7.2 or newer is registered for this user.'; exit 0 }
 if ($Check) { Write-Host 'The Windows App Runtime 2.7.2 is not registered for this user.'; exit 1 }
 $file = Join-Path $env:RUNNER_TEMP 'WindowsAppRuntimeInstall-x64.exe'
-Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
+# A runner's download is cut off now and then: three tries, 10 s apart.
+foreach ($try in 1..3) {
+    try { Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing; break }
+    catch { if ($try -eq 3) { throw }; Write-Host "Download try $try failed: $($_.Exception.Message)"; Start-Sleep -Seconds 10 }
+}
 if ((Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -ne $sha256) { throw 'the runtime installer is not the pinned file' }
 $signature = Get-AuthenticodeSignature -LiteralPath $file
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )CN=Microsoft Corporation(,|$)') {

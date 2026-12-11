@@ -327,7 +327,8 @@ def test_another_song_stops_the_piano(monkeypatch, host, song, tmp_path, behind)
         ctl.show_instrument("drums")
     other = tmp_path / "other.flac"
     ctl.open(other)
-    previous = ctl.state.previous
+    page = next(s for s in host.states() if isinstance(s, session.Analysing) and s.song == other)
+    previous = page.previous
     assert isinstance(previous, session.Result) and previous.writing is None
     assert wait(lambda: fake.cancelled == [song])
     assert wait(lambda: isinstance(ctl.state, session.Result) and ctl.state.song == other)
