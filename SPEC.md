@@ -7043,9 +7043,18 @@ each answered as recommended:
 
 > Status: **approved** by the owner on 2026-12-09 ("Dann nehmen wir das so auf und implementieren
 > Flatpark vor Flathub"), after the evaluation in `tasks/todo.md`. ADR 0010. Tasks 313–318.
-> Scope 1 to 3 are built and in release 17 (2026-12-10); the pull request and what follows it
-> (scope 4 and 5) are open.
+> Scope 1 to 3 are built and in release 17 (2026-12-10). Scope 4: the pull request
+> (flatpark/flatpark#1984) was merged by FlatPark's core maintainer on 2026-12-11 and Stickler is
+> listed (`flatpark ng.tshia.Stickler//stable`, release 17). Scope 5 and 6 go into release 18
+> (owner, 2026-12-11: "die Vorschläge direkt für den kommenden Release angehen").
 > Changes module `packaging`, assumption 1: Flathub is no longer the next store.
+>
+> **Change 2026-12-11 (scope 6):** with the merge, FlatPark's maintainer suggested a download of
+> our own for the package instead of the `.deb` (one archive per Python, PyYAML inside, the
+> Python tag in its name, the wheels' `.dist-info` and uv's licences kept, an aarch64 archive
+> some day, one download size in the MetaInfo and the PR). Assumption 2 now describes that
+> archive; the `.deb` stays as it is for Ubuntu and Fedora. aarch64 is not part of it (decision 1
+> below).
 
 **Objective.** Someone on Linux installs Stickler from a Flatpak remote and gets every release
 through `flatpak update` or their Software app, without downloading a file from GitHub.
@@ -7056,16 +7065,30 @@ through `flatpak update` or their Software app, without downloading a file from 
    Linux download as `extra-data`, pinned by SHA-256 and size, fetched from GitHub at install
    time and unpacked by the package's `apply_extra`. AI-written apps and agent-written packages
    are allowed there; Flathub's rule against them (module `packaging`) does not apply.
-2. **The download is our `.deb`** (module `linux-packages`), on `org.gnome.Platform//51`, the
-   runtime of our own Flatpak: the runtime brings Python 3.14, PyGObject, GTK, libadwaita,
-   librsvg, GStreamer and ffmpeg, the `.deb` brings the app, its wheels for 3.14, `uv`, the
-   adapters' sources, Leipzig, icons and translations. The runtime lacks only PyYAML, which the
-   `.deb` takes from the system: its cp314 wheel from PyPI is a second `extra-data` (FlatPark
-   does this for other Python apps). Not the AppImage: it brings a second GTK and Python and
-   would not follow the runtime's updates.
+2. **The download is our Linux archive for one Python** (from release 18; scope 6), on
+   `org.gnome.Platform//51`, the runtime of our own Flatpak: the runtime brings Python 3.14,
+   PyGObject, GTK, libadwaita, librsvg, GStreamer and ffmpeg. The archive
+   `Stickler-<n>-x86_64-cp314.tar.gz`, a release asset built by `scripts/linux_packages.py` in
+   the same job as the `.deb`, brings everything else, under one top folder
+   `Stickler-<n>-x86_64-cp314/`:
+   - `lib/stickler/`: the app's packages and every wheel it needs for that Python, PyYAML
+     included, unpacked side by side with their `.dist-info` folders (one folder on `sys.path`;
+     `prefix()` finds `<prefix>/lib/stickler/stickler_app` as in the `.deb`);
+   - `lib/stickler/bin/uv`;
+   - `share/`: the adapters' sources, Leipzig, icons, translations, the MetaInfo and desktop
+     file, and the licences (ours and uv's MIT and Apache-2.0).
+
+   The Python tag is in the name. When GNOME's runtime moves to a new Python, the release
+   publishes an archive for each of the two Pythons for a release or two, so FlatPark can switch
+   the runtime and the asset in one PR (`TARBALL_PYTHONS` in `scripts/linux_packages.py`). Up to
+   release 17 the package unpacked the `.deb`, which carries two Pythons' wheels (3.14 and 3.15,
+   about 86 MB each) and takes PyYAML from the system, so its cp314 wheel from PyPI was a second
+   `extra-data` and the resolver read `uv.lock`; installed it took about 216 MB, the archive
+   about 130 MB. Not the AppImage: it brings a second GTK and Python and would not follow the
+   runtime's updates.
 3. **The package is ours**, kept in `packaging/flatpark/ng.tshia.Stickler/` as it goes to
    FlatPark's `registry/`: the manifest, `apply_extra`, the launcher, `flatpark.yml`, the
-   `resolve-update.sh` that finds the newest `.deb`. Its permissions are exactly our Flatpak's
+   `resolve-update.sh` that finds the newest archive. Its permissions are exactly our Flatpak's
    (a test compares them), and so are uv's settings. App id `ng.tshia.Stickler`, branch
    `stable`.
 4. **Two changes in the app:**
@@ -7081,8 +7104,13 @@ through `flatpak update` or their Software app, without downloading a file from 
    the runtime's configuration plus the unpacked font folder. Not a link under
    `/app/share/fonts`: a user of our own Flatpak has a fontconfig cache of that folder in
    `~/.var/app/ng.tshia.Stickler`, and it hid the link in the trial (2026-12-09).
-6. **Updates:** FlatPark checks our releases twice a day. Its `publish-action` in
-   `release.yml` makes it minutes; added once the package is listed.
+6. **Updates:** FlatPark checks our releases twice a day. Its `publish-action`
+   (flatpark/publish-action, pinned by commit) makes it minutes: a workflow of its own,
+   `.github/workflows/flatpark.yml`, on `release: published`, with `continue-on-error`, so a
+   FlatPark hiccup never fails a release. Not a job in `release.yml`: that runs on the tag and
+   leaves a draft, and FlatPark takes only a published release; we publish it by hand with the
+   notes (ADR 0006), which starts the workflow, as the event does not come from the workflow's
+   own token.
 7. **The submission** is a pull request to flatpark/flatpark from the owner's account, opened
    only on the owner's OK; the owner's own PR is the public "yes" that gives the
    "developer-approved" shield.
@@ -7096,8 +7124,24 @@ through `flatpak update` or their Software app, without downloading a file from 
    PDF.
 4. After the next release (which carries the app changes): the PR to FlatPark with the
    release's `.deb`.
-5. Once listed: `publish-action` in `release.yml`; the README, the website and the release
+5. Once listed: `publish-action` (assumption 6); the README, the website and the release
    notes name FlatPark beside the `.flatpak` file.
+6. **The archive** (assumption 2), in release 18: built and checked in the `linux-packages` job
+   (every wheel's files and `.dist-info` and uv's licences in it, the app imports from it with
+   the runner's Python 3.14 alone), attached to the release; the package switched to it (one
+   `extra-data`, an `apply_extra` that unpacks one tar, a launcher that puts one folder on
+   `sys.path`, a resolver that looks up one asset), tried locally as in scope 3, and pinned to
+   release 18's archive once it is published. The PR that brings it to FlatPark is the owner's
+   to open (boundaries). Its description names the same first download as the MetaInfo, about
+   2.2 GB for the drums (the PR #1984's "about 4 GB" was wrong), and about 3.2 GB more for the
+   piano.
+
+**Decisions.**
+1. **No aarch64 archive in release 18** (my proposal, 2026-12-11; the owner may overrule it):
+   Stickler has never run on ARM Linux. The app's wheels exist for it, but each model's
+   environment (`uv.lock` per adapter, PyTorch's indexes, the ADTOF and Transkun builds) would
+   have to be checked on ARM, and we have no ARM machine but CI's. A task of its own once the
+   owner wants it; then the resolver gets a second architecture.
 
 **Boundaries.**
 - **Always:** the package grants what our Flatpak grants, no more; pinned checksums.
