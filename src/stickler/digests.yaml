@@ -100,6 +100,9 @@ equivalent:
     - {from: 7f506a76d2d7d175ecde96bc855a74d321664e45, to: d7a2a1176f568fde54d46fbe79ade612e683ffc8}
   roformer_piano:
     - {from: 1c43002a264b8e9a229c6c86c56e799331016522, to: d71b47f0b432c3661046e56465c1334f0a6eefed}
+    # 2026-12-11 (Task 333): onnx, onnx2torch, torchvision, julius, scikit-learn, samplerate and
+    # resampy out of the environment; the stems of two songs are byte-identical (SHA-256).
+    - {from: d71b47f0b432c3661046e56465c1334f0a6eefed, to: f36422346fa28db5efc3841941f7c8c63d45352e}
   drumsep_onset:
     - {from: db087b83385068ff632a2a06f4aab1585aa2d18a, to: 8170051ae6e8db607d87f25115aa88ff4530362d}
     - {from: 8170051ae6e8db607d87f25115aa88ff4530362d, to: 050f7c71cd298b0376d0af81d9a68e42b61f9904}

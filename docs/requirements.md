@@ -53,8 +53,8 @@ about 60 MB per song for the full matrix).
 | MuScriptor medium | 0.9 GB | 1.2 GB | ~2.6 GB | 1.65 | 0.14 |
 | ADT_STR | 1.0 GB | 277 MB | ~0.7 GB (max 3.7) | 0.59 | 0.07 |
 | MuScriptor small (not in the default matrix) | 0.9 GB | 393 MB | ~1.0 GB | – | – |
-| BS-RoFormer for the piano (`roformer_piano`, one window) | 1.4 GB | 668 MB (none if the drums' BS-RoFormer is set up: the same file is copied) | ~3.2 GB (max 4.1) | 2.15 | – |
-| Transkun V2 (`transkun`, the piano) | 1.1 GB | 56 MB, in the package | ~1.5 GB | 0.33 | – |
+| BS-RoFormer for the piano (`roformer_piano`, one window) | 1.3 GB | 668 MB (none if the drums' BS-RoFormer is set up: the same file is copied) | ~3.2 GB (max 4.1) | 2.15 | – |
+| Transkun V2 (`transkun`, the piano) | 1.0 GB | 56 MB, in the package | ~1.5 GB | 0.33 | – |
 
 RTF (real-time factor) = processing time ÷ song length: 0.5 means a 4-minute song takes 2 minutes.
 GPU: RTX 4090 (5-min song) or RTX 3090 (ENST, incl. model loading). A GPU environment

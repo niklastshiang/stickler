@@ -15,7 +15,15 @@ dependencies = [
 package = false
 # audio-separator's Demucs models import diffq; RoFormer does not (checked 2026-12-06). diffq has
 # no wheel, only an sdist that needs a C compiler, which the Flatpak runtime lacks.
-exclude-dependencies = ["diffq", "diffq-fixed"]
+# Also left out (2026-12-11): what audio-separator declares but no import on RoFormer's path
+# reaches (traced with sys.modules over a whole separation, then run again without them, the
+# stem byte for byte the same): the MDX models' onnx and onnx2torch with the torchvision it
+# brings, the Demucs models' julius, scikit-learn (librosa imports it only in functions this path
+# does not call), and samplerate and resampy (librosa's other resamplers; soxr does it).
+exclude-dependencies = [
+    "diffq", "diffq-fixed", "onnx-weekly", "onnx2torch-py313", "torchvision", "julius",
+    "scikit-learn", "samplerate", "resampy",
+]
 
 [tool.uv.sources]
 stickler-adapter = { path = "../../_common", editable = true }
