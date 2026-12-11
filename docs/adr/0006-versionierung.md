@@ -60,3 +60,17 @@ Taaada announces every published release in the owner's Telegram channel (`.gith
 - ~~The notes fit one Telegram message: at most 3,500 characters of Markdown.~~ Superseded the same day (owner): Taaada announces only the title and the first paragraph, so the notes have no length rule.
 - The release has a catcher, the one thing it is about, said so that it tells and, where it fits, amuses: the title on GitHub is `Release <n>: <catcher>`, the first paragraph of the notes says the catcher in one or two sentences, and the README shows the latest release's catcher near its top, linked to the release.
 - Claude proposes the catcher and the first paragraph to the owner and settles both with him before the release; the rest of the notes Claude writes on its own.
+
+## Update 2026-12-11: after publishing, Stickler from FlatPark
+
+Release 18 reached FlatPark at once through the publish action, and FlatPark's package of the
+time (built on the `.deb`) did not start: release 18 had moved wheels into a folder its launcher
+did not know (flatpark/flatpark#2017, fixed by #2018). It was found by chance. From now on
+(owner, 2026-12-11):
+
+- Once flatpark.org lists the new release, Claude installs Stickler from the FlatPark remote as a
+  user does, in a Flatpak folder of its own (`FLATPAK_USER_DIR`), and drives a song through the
+  bridge in the sandbox (drums, MusicXML, A4 pages). A failure is reported to the owner at once.
+- Before publishing, the release workflow builds, installs and starts the FlatPark package with
+  the freshly built archive (Task 335, release 19); this step after publishing then checks what
+  only FlatPark's side can break.
