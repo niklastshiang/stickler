@@ -557,6 +557,160 @@ def as_written(
     return [(seconds(p.start), seconds(p.end), p.pitch) for p in placed]
 
 
+Staves = dict[int, tuple[list[Written], list[Written]]]
+
+
+def _staves(placed: list[Placed], spans: list[tuple[int, int]], beat: int) -> Staves:
+    """Each hand's two voices as written items: staff 1 the right hand, staff 2 the left."""
+    hands = split_hands(placed)
+    staves: Staves = {}
+    for staff, hand in ((1, hands.right), (2, hands.left)):
+        upper, lower = voices(hand, beat=beat)
+        staves[staff] = (
+            written(chords(upper, spans, beat=beat), spans, beat=beat),
+            written(chords(lower, spans, beat=beat), spans, beat=beat, fill_empty=False),
+        )
+    return staves
+
+
+@dataclass(frozen=True)
+class _Marks:
+    """What the items of the voices need on the page besides their notes: each pitch's name,
+    where an accidental is shown, the beam groups and the notes a tie ends on."""
+
+    names: dict[tuple[int, int], str]
+    shown: set[tuple[int, int]]
+    groups: dict[int, tuple[str | None, str | None]]
+    stopped: set[int]
+
+
+def _accidental_marks(
+    staves: Staves,
+    names: dict[tuple[int, int], str],
+    spans: list[tuple[int, int]],
+    key: spelling.Key,
+    beat: int,
+) -> tuple[set[tuple[int, int]], dict[int, tuple[str | None, str | None]], set[int]]:
+    signs = _key_alter(key)
+    shown: set[tuple[int, int]] = set()
+    groups: dict[int, tuple[str | None, str | None]] = {}
+    stopped: set[int] = set()
+    for upper, lower in staves.values():
+        entries = []
+        for voice in (upper, lower):
+            groups |= _beat_groups(voice, beat)
+            for before, after in zip(voice, voice[1:], strict=False):
+                if before.tied:
+                    stopped.add(id(after))
+            entries += [
+                (w, p, names[(w.onset, p)], id(w) in stopped) for w in voice for p in w.pitches
+            ]
+        shown |= _accidentals(entries, spans, signs)
+    return shown, groups, stopped
+
+
+@dataclass(frozen=True)
+class _Head:
+    """What the first bar says about the whole piece."""
+
+    key: spelling.Key
+    compound: bool
+    num: int
+    den: int
+    tempo: int
+    sounding: int  # the tempo in quarter notes per minute
+    pedal: bool  # "con Ped." under the first bar
+
+
+def _piano_time_xml(length: int, head: _Head) -> str:
+    over = (3 * length, 8) if head.compound else (length, head.den)
+    return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
+
+
+def _piano_measures(
+    layout: notation.BarLayout,
+    spans: list[tuple[int, int]],
+    staves: Staves,
+    marks: _Marks,
+    head: _Head,
+) -> list[notation._Measure]:
+    measures = []
+    written_length = head.num
+    for m, (bar, span) in enumerate(zip(layout.bars, spans, strict=True)):
+        body = []
+        attributes = ""
+        if m == 0:
+            body.append(
+                '<direction placement="above"><direction-type><metronome>'
+                f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if head.compound else ''}"
+                f"<per-minute>{head.tempo}</per-minute></metronome></direction-type>"
+                f'<staff>1</staff><sound tempo="{head.sounding}"/></direction>'
+            )
+            attributes = (
+                f"<divisions>{DIVISIONS}</divisions>"
+                f"<key><fifths>{head.key.fifths}</fifths><mode>{head.key.mode}</mode></key>"
+                f"{_piano_time_xml(head.num, head)}<staves>2</staves>"
+                '<clef number="1"><sign>G</sign><line>2</line></clef>'
+                '<clef number="2"><sign>F</sign><line>4</line></clef>'
+            )
+        elif len(bar) != written_length:
+            written_length = len(bar)
+            attributes = _piano_time_xml(len(bar), head)
+        if attributes:
+            body.insert(0, f"<attributes>{attributes}</attributes>")
+        if m == 0 and head.pedal:
+            body.append(
+                '<direction placement="below"><direction-type><words>con Ped.</words>'
+                "</direction-type><staff>2</staff></direction>"
+            )
+        parts = []
+        empty = True
+        for staff, (upper, lower) in staves.items():
+            here = [[w for w in v if span[0] <= w.start < span[1]] for v in (upper, lower)]
+            empty = empty and not any(w.pitches for v in here for w in v)
+            for v, items in enumerate(here):
+                if not items:
+                    continue
+                stem = ("up", "down")[v] if here[1] else None
+                parts.append(
+                    "".join(
+                        _item_xml(
+                            w,
+                            staff,
+                            VOICES[staff][v],
+                            stem,
+                            marks.names,
+                            marks.shown,
+                            marks.groups,
+                            id(w) in marks.stopped,
+                        )
+                        for w in items
+                    )
+                )
+        content = f"<backup><duration>{span[1] - span[0]}</duration></backup>".join(parts)
+        implicit = m == 0 and layout.pickup > 0
+        measures.append(notation._Measure(implicit, empty, "".join(body), content))
+    return measures
+
+
+def _piano_score(title: str, artist: str, out: list[str]) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+        '"http://www.musicxml.org/dtds/partwise.dtd">\n'
+        '<score-partwise version="4.0">'
+        f"<work><work-title>{escape(title)}</work-title></work>"
+        + (
+            f'<identification><creator type="composer">{escape(artist)}</creator></identification>'
+            if artist
+            else ""
+        )
+        + notation._credits(title, artist)
+        + '<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>'
+        f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
+    )
+
+
 def engrave_piano(
     notes: Sequence[Note],
     pedal: Sequence[tuple[float, float]],
@@ -590,88 +744,22 @@ def engrave_piano(
     key = spelling.estimate_key([(p.end - p.start, p.pitch) for p in placed])
     spelled = spelling.spell([(p.start, p.pitch) for p in placed], key=key)
     names = {(p.start, p.pitch): name for p, name in zip(placed, spelled, strict=True)}
-    hands = split_hands(placed)
-    staves: dict[int, tuple[list[Written], list[Written]]] = {}
-    for staff, hand in ((1, hands.right), (2, hands.left)):
-        upper, lower = voices(hand, beat=beat)
-        staves[staff] = (
-            written(chords(upper, spans, beat=beat), spans, beat=beat),
-            written(chords(lower, spans, beat=beat), spans, beat=beat, fill_empty=False),
-        )
-    signs = _key_alter(key)
-    shown: set[tuple[int, int]] = set()
-    groups: dict[int, tuple[str | None, str | None]] = {}
-    stopped: set[int] = set()
-    for upper, lower in staves.values():
-        entries = []
-        for voice in (upper, lower):
-            groups |= _beat_groups(voice, beat)
-            for before, after in zip(voice, voice[1:], strict=False):
-                if before.tied:
-                    stopped.add(id(after))
-            entries += [
-                (w, p, names[(w.onset, p)], id(w) in stopped) for w in voice for p in w.pitches
-            ]
-        shown |= _accidentals(entries, spans, signs)
+    staves = _staves(placed, spans, beat)
+    marks = _Marks(names, *_accidental_marks(staves, names, spans, key, beat))
     b = np.asarray(beats, dtype=float)
     pace = notation._tempo(np.asarray(counted, dtype=float))
     tempo = round(pace)
-    sounding = round(1.5 * pace) if compound else tempo
     num, den = layout.num, layout.den
-
-    def time_xml(length: int) -> str:
-        over = (3 * length, 8) if compound else (length, den)
-        return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
-
-    measures = []
-    written_length = num
-    for m, (bar, span) in enumerate(zip(layout.bars, spans, strict=True)):
-        body = []
-        attributes = ""
-        if m == 0:
-            body.append(
-                '<direction placement="above"><direction-type><metronome>'
-                f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if compound else ''}"
-                f"<per-minute>{tempo}</per-minute></metronome></direction-type>"
-                f'<staff>1</staff><sound tempo="{sounding}"/></direction>'
-            )
-            attributes = (
-                f"<divisions>{DIVISIONS}</divisions>"
-                f"<key><fifths>{key.fifths}</fifths><mode>{key.mode}</mode></key>"
-                f"{time_xml(num)}<staves>2</staves>"
-                '<clef number="1"><sign>G</sign><line>2</line></clef>'
-                '<clef number="2"><sign>F</sign><line>4</line></clef>'
-            )
-        elif len(bar) != written_length:
-            written_length = len(bar)
-            attributes = time_xml(len(bar))
-        if attributes:
-            body.insert(0, f"<attributes>{attributes}</attributes>")
-        if m == 0 and _pedal_share(pedal, beats) > PEDAL_SHARE:
-            body.append(
-                '<direction placement="below"><direction-type><words>con Ped.</words>'
-                "</direction-type><staff>2</staff></direction>"
-            )
-        parts = []
-        empty = True
-        for staff, (upper, lower) in staves.items():
-            here = [[w for w in v if span[0] <= w.start < span[1]] for v in (upper, lower)]
-            empty = empty and not any(w.pitches for v in here for w in v)
-            for v, items in enumerate(here):
-                if not items:
-                    continue
-                stem = ("up", "down")[v] if here[1] else None
-                parts.append(
-                    "".join(
-                        _item_xml(
-                            w, staff, VOICES[staff][v], stem, names, shown, groups, id(w) in stopped
-                        )
-                        for w in items
-                    )
-                )
-        content = f"<backup><duration>{span[1] - span[0]}</duration></backup>".join(parts)
-        implicit = m == 0 and layout.pickup > 0
-        measures.append(notation._Measure(implicit, empty, "".join(body), content))
+    head = _Head(
+        key=key,
+        compound=compound,
+        num=num,
+        den=den,
+        tempo=tempo,
+        sounding=round(1.5 * pace) if compound else tempo,
+        pedal=_pedal_share(pedal, beats) > PEDAL_SHARE,
+    )
+    measures = _piano_measures(layout, spans, staves, marks, head)
     out, written_bars = _with_repeats(measures, repeats, 0 if layout.pickup else 1)
     bar_map = [
         notation.BarTime(
@@ -679,21 +767,7 @@ def engrave_piano(
         )
         for m, bar in enumerate(layout.bars)
     ]
-    musicxml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
-        '"http://www.musicxml.org/dtds/partwise.dtd">\n'
-        '<score-partwise version="4.0">'
-        f"<work><work-title>{escape(title)}</work-title></work>"
-        + (
-            f'<identification><creator type="composer">{escape(artist)}</creator></identification>'
-            if artist
-            else ""
-        )
-        + notation._credits(title, artist)
-        + '<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>'
-        f'<part id="P1">{"".join(out)}</part></score-partwise>\n'
-    )
+    musicxml = _piano_score(title, artist, out)
     meter = (3 * num, 8) if compound else (num, den)
     return notation.Engraving(musicxml, bar_map, tempo, meter, len(placed), compound, beats_per_bar)
 

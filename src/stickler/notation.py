@@ -799,37 +799,26 @@ def _dotted_grid(beats: list[float], layout: BarLayout) -> tuple[list[float], li
     return kept, lines
 
 
-def engrave(
+@dataclass(frozen=True)
+class _Plan:
+    """What `engrave` decides before it writes anything: the notes on their grid, the bars, and
+    whether the song is written in compound time (SPEC.md "Compound time")."""
+
+    q: list[QNote]
+    layout: BarLayout
+    beats: list[float]  # the grid the notes sit on: the dotted quarters of a 6/8 song counted fast
+    compound: bool
+    beats_per_bar: int  # of the beats as the tracker gave them, before any regrouping
+
+
+def _plan(
     notes: list[tuple[float, int, int]],
     beats: list[float],
     downbeats: list[float],
-    *,
-    title: str = "",
-    artist: str = "",
-    min_velocity: int = 0,
-    ghost_velocity: int = 0,
-    simplify_bars: bool = False,
-    repeats: bool = False,
-    divided_in: int | None = None,
-    style: str = "compact",
-    uncertain: Collection[tuple[float, int]] = (),
-) -> Engraving:
-    """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
-    bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
-    readability, `simplify_bars` gives similar bars their common pattern (see simplify) and
-    `repeats` writes runs of equal bars or phrases once, between repeat signs. A song whose
-    beats divide in three, or that is counted in fast eighths, six to a bar, is written in
-    compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
-    what a beat divides in, instead of the detection. `style`: "compact", Stickler's own way of
-    writing drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat
-    signs, open hi-hat, l.v. ties, the rests of a bar of six quarters). `uncertain`: (time,
-    pitch) of the hits the model was not sure of; `marked` is the sheet with their notes named.
-    A note that stands for several hits (repeat signs) is uncertain when more than half are."""
-    if style not in STYLES:
-        raise ValueError(f"style must be one of {STYLES}, not {style!r}")
-    gould = style == "gould"
-    if divided_in not in DIVISIONS_IN:
-        raise ValueError(f"divided_in must be one of {DIVISIONS_IN}, not {divided_in!r}")
+    min_velocity: int,
+    divided_in: int | None,
+    uncertain: Collection[tuple[float, int]],
+) -> _Plan:
     q = quantize(notes, beats, min_velocity, uncertain=uncertain)
     layout = bar_layout(beats, downbeats)
     beats_per_bar = layout.num
@@ -837,29 +826,23 @@ def engrave(
     if divided_in is None and not compound and _counted_in_eighths(beats, layout):
         beats, downbeats = _dotted_grid(beats, layout)
         layout, compound = bar_layout(beats, downbeats), True
-    b = np.asarray(beats, dtype=float)
-    beat = COMPOUND_BEAT if compound else DIVISIONS
     if compound:
         q = quantize(notes, beats, min_velocity, COMPOUND_GRIDS, uncertain)
-    bars, pickup, num, den = layout.bars, layout.pickup, layout.num, layout.den
+    return _Plan(q, layout, beats, compound, beats_per_bar)
 
-    def time_xml(length: int) -> str:
-        over = (3 * length, 8) if compound else (length, den)
-        return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
 
-    if simplify_bars:
-        q = simplify(q, bars, n_beats=len(beats) - 1, beat=beat)
-    by_voice: dict[tuple[int, int], list[QNote]] = {}
-    for n in q:
-        by_voice.setdefault((voice_of(n.pitch, style), n.beat), []).append(n)
-    tempo = round(_tempo(b))
-    sounding = round(1.5 * _tempo(b)) if compound else tempo  # in quarter notes per minute
-    used = sorted({n.pitch for n in q})
+def _time_xml(length: int, den: int, *, compound: bool) -> str:
+    over = (3 * length, 8) if compound else (length, den)
+    return f"<time><beats>{over[0]}</beats><beat-type>{over[1]}</beat-type></time>"
 
-    # Readability: an empty bar is one whole-bar rest, a run of them one multi-measure rest
-    implicit_first = pickup > 0
+
+def _rest_runs(
+    bars: list[list[int]], by_voice: dict[tuple[int, int], list[QNote]], *, pickup: bool
+) -> tuple[list[bool], dict[int, int]]:
+    """Readability: an empty bar is one whole-bar rest, a run of them one multi-measure rest.
+    Returns which bars are empty and, for the first bar of each run, how long the run is."""
     empty = [
-        not (m == 0 and implicit_first) and not any((v, i) in by_voice for v in (1, 2) for i in bar)
+        not (m == 0 and pickup) and not any((v, i) in by_voice for v in (1, 2) for i in bar)
         for m, bar in enumerate(bars)
     ]
     # Bar 1 stays a rest of its own: the tempo mark stands over it, and a multi-measure rest's
@@ -873,62 +856,115 @@ def engrave(
         if run >= 2:
             multi_rest[m] = run
         m += max(run, 1)
+    return empty, multi_rest
+
+
+@dataclass(frozen=True)
+class _Style:
+    """What the measures are written with, apart from the notes themselves."""
+
+    gould: bool
+    compound: bool
+    beat: int  # divisions of a beat
+    num: int
+    den: int
+    tempo: int
+    sounding: int  # the tempo in quarter notes per minute
+    ghost_velocity: int
+
+
+def _measure_attributes(m: int, bar: list[int], written_length: int, style: _Style) -> str:
+    """The first bar's clef, key and time; a time signature where the bar length changes."""
+    if m == 0:
+        return (
+            f"<divisions>{DIVISIONS}</divisions><key><fifths>0</fifths></key>"
+            f"{_time_xml(style.num, style.den, compound=style.compound)}"
+            "<clef><sign>percussion</sign><line>2</line></clef>"
+        )
+    if len(bar) != written_length:  # a bar of another length, or the usual one again
+        return _time_xml(len(bar), style.den, compound=style.compound)
+    return ""
+
+
+def _tempo_mark(style: _Style) -> str:
+    return (
+        '<direction placement="above"><direction-type><metronome>'
+        f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if style.compound else ''}"
+        f"<per-minute>{style.tempo}</per-minute>"
+        f'</metronome></direction-type><sound tempo="{style.sounding}"/></direction>'
+    )
+
+
+def _measures(
+    bars: list[list[int]],
+    pickup: int,
+    by_voice: dict[tuple[int, int], list[QNote]],
+    empty: list[bool],
+    multi_rest: dict[int, int],
+    style: _Style,
+) -> tuple[list[_Measure], list[tuple[bool, ...]]]:
+    """Each song bar as XML, and per bar whether its n-th note or rest is uncertain."""
 
     def into_rest(voice: int) -> Callable[[int], bool]:
         """Whether the voice starts the beat after `i` with a rest (or the song ends)."""
         return lambda i: not any(h.position[0] == 0 for h in by_voice.get((voice, i + 1), []))
 
-    rings = {v: into_rest(v) if gould else None for v in (1, 2)}
+    rings = {v: into_rest(v) if style.gould else None for v in (1, 2)}
     measures = []
-    doubts: list[tuple[bool, ...]] = []  # per song bar: is its n-th note or rest uncertain?
-    written_length = num  # the bar length of the time signature in force
+    doubts: list[tuple[bool, ...]] = []
+    written_length = style.num  # the bar length of the time signature in force
     for m, bar in enumerate(bars):
         implicit = m == 0 and pickup > 0
         body = []
-        attributes = ""
-        if m == 0:
-            attributes += (
-                f"<divisions>{DIVISIONS}</divisions><key><fifths>0</fifths></key>"
-                f"{time_xml(num)}"
-                "<clef><sign>percussion</sign><line>2</line></clef>"
-            )
-        elif len(bar) != written_length:  # a bar of another length, or the usual one again
+        attributes = _measure_attributes(m, bar, written_length, style)
+        if m > 0 and len(bar) != written_length:
             written_length = len(bar)
-            attributes += time_xml(len(bar))
         if m in multi_rest:
             attributes += (
                 f"<measure-style><multiple-rest>{multi_rest[m]}</multiple-rest></measure-style>"
             )
         if m == 0:  # before the attributes: Verovio dropped a tempo mark that followed the
             # attributes of a bar starting a multi-measure rest (MusicXML allows either order)
-            body.append(
-                '<direction placement="above"><direction-type><metronome>'
-                f"<beat-unit>quarter</beat-unit>{'<beat-unit-dot/>' if compound else ''}"
-                f"<per-minute>{tempo}</per-minute>"
-                f'</metronome></direction-type><sound tempo="{sounding}"/></direction>'
-            )
+            body.append(_tempo_mark(style))
         if attributes:
             body.append(f"<attributes>{attributes}</attributes>")
         # half of a bar as one rest: of an even bar of quarters, of a 12/8 bar
-        merge = (len(bar) == 4 if compound else den == 4 and len(bar) % 2 == 0) and not implicit
+        half = len(bar) == 4 if style.compound else style.den == 4 and len(bar) % 2 == 0
+        merge = half and not implicit
         meta = "".join(body)
         body = []
         # after Gould a bar of drums alone is one part: no rest for the cymbals above it
-        drums_alone = gould and not any((1, i) in by_voice for i in bar)
+        drums_alone = style.gould and not any((1, i) in by_voice for i in bar)
         drums_alone = drums_alone and any((2, i) in by_voice for i in bar)
         for voice in (2,) if drums_alone else (1, 2):
             hits = {i: by_voice[(voice, i)] for i in bar if (voice, i) in by_voice}
             if voice == 2 and not drums_alone:
                 if not hits:
                     continue
-                body.append(f"<backup><duration>{len(bar) * beat}</duration></backup>")
+                body.append(f"<backup><duration>{len(bar) * style.beat}</duration></backup>")
             if not hits and not implicit:
-                body.append(_measure_rest_xml(len(bar) * beat, voice))
+                body.append(_measure_rest_xml(len(bar) * style.beat, voice))
                 continue
-            body.extend(_voice_xml(bar, hits, voice, ghost_velocity, merge, beat, rings[voice]))
+            body.extend(
+                _voice_xml(bar, hits, voice, style.ghost_velocity, merge, style.beat, rings[voice])
+            )
         content = "".join(body)
         doubts.append(tuple(p.startswith(_WEAK) for p in _NOTE_START.split(content)[1:]))
         measures.append(_Measure(implicit, empty[m], meta, content.replace(_WEAK, "")))
+    return measures, doubts
+
+
+def _written_bars(
+    measures: list[_Measure],
+    doubts: list[tuple[bool, ...]],
+    *,
+    repeats: bool,
+    gould: bool,
+    pickup: bool,
+) -> tuple[list[str], list[tuple[bool, ...]], list[int]]:
+    """The measures as written, with repeat signs where `repeats` finds runs of equal bars:
+    their XML, per written bar whether its n-th note or rest is uncertain, and per song bar the
+    number of its written bar."""
     blocks = _repeat_blocks(measures) if repeats else [(k, 1, 1) for k in range(len(measures))]
     out = []
     marks: list[tuple[bool, ...]] = []  # per written bar, as `doubts`
@@ -982,7 +1018,11 @@ def engrave(
             marks.append(mostly(k + t * length for t in range(times)))
             stop = ""
             number += 1
+    return out, marks, written
 
+
+def _score_xml(title: str, artist: str, used: list[int], body: list[str]) -> str:
+    """The MusicXML document around the written measures, one percussion part."""
     instruments = "".join(
         f'<score-instrument id="P1-I{p}"><instrument-name>GM {p}</instrument-name>'
         "</score-instrument>"
@@ -992,33 +1032,26 @@ def engrave(
         f"<midi-unpitched>{p + 1}</midi-unpitched></midi-instrument>"
         for p in used
     )
-    for k, run in multi_rest.items():  # empty bars are never inside repeat signs
-        for r in range(k + 1, k + run):
-            written[r] = written[k]
-    bar_map = [
-        BarTime(_beat_time(b, bar[0]), _beat_time(b, bar[-1] + 1), written[m])
-        for m, bar in enumerate(bars)
-    ]
-
-    def document(body: list[str]) -> str:
-        return (
-            '<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
-            '"http://www.musicxml.org/dtds/partwise.dtd">\n'
-            '<score-partwise version="4.0">'
-            f"<work><work-title>{escape(title)}</work-title></work>"
-            + (
-                '<identification><creator type="composer">'
-                f"{escape(artist)}</creator></identification>"
-                if artist
-                else ""
-            )
-            + _credits(title, artist)
-            + '<part-list><score-part id="P1"><part-name>Drumset</part-name>'
-            f"{instruments}</score-part></part-list>"
-            f'<part id="P1">{"".join(body)}</part></score-partwise>\n'
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+        '"http://www.musicxml.org/dtds/partwise.dtd">\n'
+        '<score-partwise version="4.0">'
+        f"<work><work-title>{escape(title)}</work-title></work>"
+        + (
+            f'<identification><creator type="composer">{escape(artist)}</creator></identification>'
+            if artist
+            else ""
         )
+        + _credits(title, artist)
+        + '<part-list><score-part id="P1"><part-name>Drumset</part-name>'
+        f"{instruments}</score-part></part-list>"
+        f'<part id="P1">{"".join(body)}</part></score-partwise>\n'
+    )
 
+
+def _with_uncertain_ids(out: list[str], marks: list[tuple[bool, ...]]) -> tuple[list[str], int]:
+    """The written bars with an id on each uncertain note, and how many there are."""
     names = count(1)
 
     def named(measure: str, flags: tuple[bool, ...]) -> str:
@@ -1028,17 +1061,86 @@ def engrave(
         return first + "".join(a + b for a, b in zip(opened, rest, strict=True))
 
     marked = [named(measure, flags) for measure, flags in zip(out, marks, strict=True)]
-    uncertain_notes = next(names) - 1
-    meter = (3 * num, 8) if compound else (num, den)
+    return marked, next(names) - 1
+
+
+def engrave(
+    notes: list[tuple[float, int, int]],
+    beats: list[float],
+    downbeats: list[float],
+    *,
+    title: str = "",
+    artist: str = "",
+    min_velocity: int = 0,
+    ghost_velocity: int = 0,
+    simplify_bars: bool = False,
+    repeats: bool = False,
+    divided_in: int | None = None,
+    style: str = "compact",
+    uncertain: Collection[tuple[float, int]] = (),
+) -> Engraving:
+    """MusicXML (partwise 4.0) with one percussion staff, and the bar map (BarTime per song
+    bar). Bars start at the downbeats; beats before the first downbeat form a pickup bar. For
+    readability, `simplify_bars` gives similar bars their common pattern (see simplify) and
+    `repeats` writes runs of equal bars or phrases once, between repeat signs. A song whose
+    beats divide in three, or that is counted in fast eighths, six to a bar, is written in
+    compound time (SPEC.md "Compound time"); `divided_in` (2 or 3) is the reader's word on
+    what a beat divides in, instead of the detection. `style`: "compact", Stickler's own way of
+    writing drums, or "gould" for the book's (SPEC.md "Notation after Gould": stems, bar-repeat
+    signs, open hi-hat, l.v. ties, the rests of a bar of six quarters). `uncertain`: (time,
+    pitch) of the hits the model was not sure of; `marked` is the sheet with their notes named.
+    A note that stands for several hits (repeat signs) is uncertain when more than half are.
+
+    In stages: the grid (`_plan`), the bars' rests, the measures, the repeat signs, the document."""
+    if style not in STYLES:
+        raise ValueError(f"style must be one of {STYLES}, not {style!r}")
+    if divided_in not in DIVISIONS_IN:
+        raise ValueError(f"divided_in must be one of {DIVISIONS_IN}, not {divided_in!r}")
+    plan = _plan(notes, beats, downbeats, min_velocity, divided_in, uncertain)
+    q, layout, beats, compound = plan.q, plan.layout, plan.beats, plan.compound
+    beat = COMPOUND_BEAT if compound else DIVISIONS
+    bars, pickup = layout.bars, layout.pickup
+    b = np.asarray(beats, dtype=float)
+    if simplify_bars:
+        q = simplify(q, bars, n_beats=len(beats) - 1, beat=beat)
+    by_voice: dict[tuple[int, int], list[QNote]] = {}
+    for n in q:
+        by_voice.setdefault((voice_of(n.pitch, style), n.beat), []).append(n)
+    tempo = round(_tempo(b))
+    wording = _Style(
+        gould=style == "gould",
+        compound=compound,
+        beat=beat,
+        num=layout.num,
+        den=layout.den,
+        tempo=tempo,
+        sounding=round(1.5 * _tempo(b)) if compound else tempo,
+        ghost_velocity=ghost_velocity,
+    )
+    empty, multi_rest = _rest_runs(bars, by_voice, pickup=pickup > 0)
+    measures, doubts = _measures(bars, pickup, by_voice, empty, multi_rest, wording)
+    out, marks, written = _written_bars(
+        measures, doubts, repeats=repeats, gould=wording.gould, pickup=pickup > 0
+    )
+    for k, run in multi_rest.items():  # empty bars are never inside repeat signs
+        for r in range(k + 1, k + run):
+            written[r] = written[k]
+    bar_map = [
+        BarTime(_beat_time(b, bar[0]), _beat_time(b, bar[-1] + 1), written[m])
+        for m, bar in enumerate(bars)
+    ]
+    used = sorted({n.pitch for n in q})
+    marked, uncertain_notes = _with_uncertain_ids(out, marks)
+    meter = (3 * layout.num, 8) if compound else (layout.num, layout.den)
     return Engraving(
-        document(out),
+        _score_xml(title, artist, used, out),
         bar_map,
         tempo,
         meter,
         len(q),
         compound,
-        beats_per_bar,
-        document(marked) if uncertain_notes else None,
+        plan.beats_per_bar,
+        _score_xml(title, artist, used, marked) if uncertain_notes else None,
         uncertain_notes,
     )
 
