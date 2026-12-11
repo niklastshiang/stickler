@@ -70,7 +70,8 @@ def test_main_prepares(tmp_path, capsys):
     archive.write_bytes(b"x")
     args = ["prepare", "--package", str(PACKAGE), "--archive", str(archive), "--base-url", URL]
     assert fc.main([*args, "--work", str(tmp_path / "w")]) == 0
-    assert capsys.readouterr().out.strip().endswith("registry/ng.tshia.Stickler")
+    printed = Path(capsys.readouterr().out.strip())
+    assert printed == tmp_path / "w" / "registry" / "ng.tshia.Stickler"
 
 
 def test_a_launcher_that_stops_at_gtk_passes_and_one_that_stops_earlier_does_not():
