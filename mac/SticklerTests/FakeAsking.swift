@@ -4,6 +4,13 @@ import SticklerCore
 @testable import Stickler
 
 /// The reader's answers, fixed by each test; what was asked is kept.
+/// One question before a separation, as the reader saw it.
+struct Separation {
+    let question: String
+    let cost: String
+    let action: String
+}
+
 @MainActor
 final class FakeAsking: Asking {
     var save: URL?
@@ -36,10 +43,10 @@ final class FakeAsking: Asking {
         return goOn
     }
 
-    private(set) var separations: [(question: String, cost: String, action: String)] = []
+    private(set) var separations: [Separation] = []
 
     func separation(_ question: String, cost: String, action: String) -> Bool {
-        separations.append((question, cost, action))
+        separations.append(Separation(question: question, cost: cost, action: action))
         return goOn
     }
 

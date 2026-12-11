@@ -10,7 +10,7 @@ struct ContentView: View {
     @AppStorage(CorrectionsMenu.shownKey) private var correctionsShown = false
 
     /// The page's least width beside an inspector: the playback controls at their narrowest
-    /// (`Playbar.Fit.narrowest`) with their margins, in every language. The window's own
+    /// (`Playbar.Fit.smallest`) with their margins, in every language. The window's own
     /// least width is `windowWidth`.
     static let minimumWidth = 480.0
 

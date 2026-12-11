@@ -177,13 +177,13 @@ public final class SheetModel {
     /// The switch "Uncertain Notes" (SPEC.md "Play without your instrument", decision 13), for
     /// every song: shown at once; the core replies with the value it stored (the old one when it
     /// could not save it), and the pages are drawn again, also the song's other side's.
-    public func setUncertainNotes(_ on: Bool) {
+    public func setUncertainNotes(_ wanted: Bool) {
         guard let core else { return }
         let before = uncertainNotes
-        uncertainNotes = on
+        uncertainNotes = wanted
         Task {
             do {
-                let reply = try await core.send(.setUncertainNotes(on))
+                let reply = try await core.send(.setUncertainNotes(wanted))
                 let stored = try reply.payload(UncertainNotesSetting.self)
                 guard core === self.core else { return }  // a core replaced meanwhile
                 uncertainNotes = stored.uncertainNotes

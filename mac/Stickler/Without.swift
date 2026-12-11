@@ -25,8 +25,8 @@ enum Without {
     /// The switch or the menu item was chosen. Off is at once; on asks what it costs: nothing
     /// to say when the file or the stem is there, otherwise the question M20 with the cost text
     /// (the core's, which says what follows). The switch turns on when the separation starts.
-    static func choose(_ on: Bool, _ model: AppModel) async {
-        guard on else {
+    static func choose(_ wanted: Bool, _ model: AppModel) async {
+        guard wanted else {
             model.playback.playWhole()
             return
         }
@@ -48,6 +48,6 @@ enum Without {
     static func binding(_ model: AppModel) -> Binding<Bool> {
         Binding(
             get: { model.playback.withoutOn },
-            set: { on in Task { await Without.choose(on, model) } })
+            set: { wanted in Task { await Without.choose(wanted, model) } })
     }
 }

@@ -16,17 +16,17 @@ func withoutEvent(
 }
 
 @MainActor
-func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
+func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
     let player = FakePlayer()
     let (harness, model) = try playing(player)
     try harness.core.emit(try playingResult(seq: 1))
     #expect(await settled { model.playback.canPlay })
-    return (player, harness, model)
+    return (player, (harness, model))
 }
 
 @MainActor @Suite struct PlayingWithoutTheInstrument {
     @Test func theSwitchFollowsTheSideShown() async throws {
-        let (_, harness, model) = try await withoutPlayer()
+        let (_, (harness, model)) = try await withoutPlayer()
         #expect(model.playback.canWithout && !model.playback.withoutOn)
         #expect(model.playback.withoutTitle == "Without Drums")
         try harness.core.show(2, SideResult(side: "piano").line)
@@ -35,7 +35,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func theSongSwapsToTheFileWhereItWasAndBack() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         player.position = 5
@@ -56,7 +56,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aFileThatCameBeforeThePlayIsLoadedByIt() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.playWithout()
         try harness.core.emit(withoutEvent(seq: 2))
         #expect(await settled { harness.core.actions.contains(.playWithout) })
@@ -66,7 +66,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aFileForAnotherSongOrSideOrNoWishIsIgnored() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         try harness.core.emit(withoutEvent(seq: 2))  // nobody asked
@@ -82,7 +82,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func onlyTheHitsDisableItAndItKeepsItsState() async throws {
-        let (_, harness, model) = try await withoutPlayer()
+        let (_, (harness, model)) = try await withoutPlayer()
         model.playback.playWithout()
         try harness.core.emit(withoutEvent(seq: 2))
         model.playback.setHear(.hits)
@@ -105,7 +105,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
         quiet.playback.playWithout()
         #expect(!quiet.playback.withoutOn)
 
-        let (_, harness, model) = try await withoutPlayer()
+        let (_, (harness, model)) = try await withoutPlayer()
         try harness.core.show(2, SideResult(writing: "piano", track: false).line)
         #expect(await settled { !model.playback.canWithout })
         try harness.core.show(3, SideResult().line)
@@ -115,7 +115,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func anotherSongOrTheOtherInstrumentPlaysTheWholeSongAgain() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         model.playback.playWithout()
@@ -135,7 +135,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func theOtherSideBeforeTheFileCameLeavesNothingToReload() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         model.playback.playWithout()
@@ -148,7 +148,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aRefusalTurnsItOffAndSaysWhy() async throws {
-        let (_, harness, model) = try await withoutPlayer()
+        let (_, (harness, model)) = try await withoutPlayer()
         harness.core.answer("play_without", with: refusal("Nicht jetzt."))
         model.playback.playWithout()
         #expect(await settled { !model.playback.withoutOn })
@@ -156,7 +156,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aNoticeWhileItIsMadeTurnsItOffButNotOnceItIsThere() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.playWithout()
         try harness.core.emit(#"{"event": "notice", "seq": 2, "text": "No.", "opens": null}"#)
         #expect(await settled { !model.playback.withoutOn })
@@ -169,7 +169,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aFileThePlayerCannotReadPlaysTheSongAsItWasAndSaysWhy() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         player.unreadable = ["/w/e.wav"]
         model.playback.playWithout()
         try harness.core.emit(withoutEvent(seq: 2))
@@ -182,7 +182,7 @@ func withoutPlayer() async throws -> (FakePlayer, Harness, AppModel) {
     }
 
     @Test func aFileThatBreaksWhilePlayingGoesBackToTheSong() async throws {
-        let (player, harness, model) = try await withoutPlayer()
+        let (player, (harness, model)) = try await withoutPlayer()
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         model.playback.playWithout()

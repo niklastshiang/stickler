@@ -295,9 +295,9 @@ public final class PlaybackModel {
 extension PlaybackModel {
     /// The core's new state: a new song starts stopped at 0; a correction of the same song goes
     /// on with its new bars, its other side with that side's notes, and a page of its piano with
-    /// the song alone; an export or a failure pauses; any other screen stops playback. Under the piano's
-    /// sheets (its consent, a failed download), which follow one of its pages, `drums` is heard
-    /// again.
+    /// the song alone; an export or a failure pauses; any other screen stops playback. Under the
+    /// piano's sheets (its consent, a failed download), which follow one of its pages, `drums`
+    /// is heard again.
     func show(_ state: AppState, drums: SongResult?) {
         switch (state.screen, state.openSong) {
         case (.result(let result), _):
@@ -310,20 +310,15 @@ extension PlaybackModel {
             showPage(page.song, open)
         case (.settingUp(let page), let open?):
             showPage(page.song ?? song, open)
-        case (.failed, _?):
-            // a failed analysis or export: nothing to hear or to leave out; as an export, the
-            // song pauses and stays loaded
+        case (.failed, _?), (.exporting, nil):
+            // a failed analysis or export: nothing to hear or to leave out; the song pauses and
+            // stays loaded
             onScreen = false
             if playing {
                 pause()
             }
         case (_, _?):
             break
-        case (.exporting, nil):
-            onScreen = false
-            if playing {
-                pause()
-            }
         default:
             forgetSong()
         }

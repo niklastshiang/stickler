@@ -20,13 +20,15 @@ struct Playbar: View {
     /// keeps one row and gives way as macOS's own controls do (owner, 2026-11-25): it leaves
     /// out, in turn, "Bar n of N" (the marker shows the bar, VoiceOver hears it with the
     /// position), then the time and the length, and then draws Song · Hits · Both as a pop-up
-    /// menu.
+    /// menu, and last the switch "Without Drums" as its icon alone (its words stay as its
+    /// tooltip and for VoiceOver).
     enum Fit: CaseIterable {
-        case full, noLabel, noTimes, narrowest
+        case full, noLabel, noTimes, menu, smallest
 
         var label: Bool { self == .full }
         var times: Bool { self == .full || self == .noLabel }
-        var segmented: Bool { self != .narrowest }
+        var segmented: Bool { self != .menu && self != .smallest }
+        var iconOnly: Bool { self == .smallest }
     }
 
     /// The song's widest "Bar n of N": the text keeps its width while the bars go by.
@@ -39,7 +41,8 @@ struct Playbar: View {
             row(.full)
             row(.noLabel)
             row(.noTimes)
-            row(.narrowest)
+            row(.menu)
+            row(.smallest)
         }
         .padding(.horizontal, 14)
         .frame(height: 52)
@@ -77,7 +80,7 @@ struct Playbar: View {
             }
             volume
             hear(segmented: fit.segmented)
-            without
+            without(iconOnly: fit.iconOnly)
         }
     }
 
@@ -134,13 +137,14 @@ struct Playbar: View {
 
     /// "Without Drums" beside Song · Hits · Both (M19): filled with the accent when on, grey
     /// while only the hits are heard (it keeps its state).
-    private var without: some View {
+    private func without(iconOnly: Bool) -> some View {
         Toggle(
             isOn: Binding(get: { playback.withoutOn }, set: { withoutChosen($0) })
         ) {
-            Text(LocalizedStringKey(playback.withoutTitle))
+            Label(LocalizedStringKey(playback.withoutTitle), systemImage: "waveform.slash")
         }
         .toggleStyle(.button)
+        .labelStyle(iconOnly ? .iconOnly : .titleOnly)
         .tint(.accentColor)
         .fixedSize()
         .disabled(!playback.canWithout)
@@ -172,8 +176,8 @@ struct PlaybackOverlay: View {
                 NoticeBar(model: model, notice: notice)
                     .clipShape(.rect(cornerRadius: 12))
             }
-            Playbar(playback: model.playback) { on in
-                Task { await Without.choose(on, model) }
+            Playbar(playback: model.playback) { wanted in
+                Task { await Without.choose(wanted, model) }
             }
         }
         .padding(.horizontal, 24)
