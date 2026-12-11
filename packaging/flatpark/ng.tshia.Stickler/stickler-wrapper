@@ -18,10 +18,15 @@ exec python3 -I -c '
 import sys
 
 app = sys.argv.pop(1)
-built = open(app + "/python-version", encoding="utf-8").read().strip()
+try:
+    built = open(app + "/python-version", encoding="utf-8").read().strip()
+except OSError:
+    raise SystemExit("Stickler: %s/python-version is missing; is the archive unpacked?" % app)
 running = "%d.%d" % sys.version_info[:2]
 if built != running:
-    raise SystemExit("Stickler: its archive was built for Python %s, the runtime has Python %s" % (built, running))
+    raise SystemExit(
+        "Stickler: its archive was built for Python %s, the runtime has Python %s" % (built, running)
+    )
 sys.dont_write_bytecode = True  # /app/extra is read-only once installed
 sys.path.insert(0, app)
 sys.argv[0] = "stickler-gtk"

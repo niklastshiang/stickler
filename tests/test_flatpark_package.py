@@ -225,6 +225,16 @@ def test_the_launcher_names_both_pythons_when_the_archive_was_built_for_another(
 
 
 @posix_only
+def test_the_launcher_says_so_when_the_archive_has_no_python_version(tmp_path):
+    (tmp_path / "stickler" / "lib" / "stickler").mkdir(parents=True)
+    done = subprocess.run(
+        ["sh", str(_launcher(tmp_path))], capture_output=True, text=True, check=False
+    )
+    assert done.returncode != 0
+    assert "python-version is missing" in done.stderr and "Traceback" not in done.stderr
+
+
+@posix_only
 @pytest.mark.skipif(
     shutil.which("bsdtar") is None, reason="apply_extra runs on the runtime's bsdtar"
 )
