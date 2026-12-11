@@ -62,6 +62,12 @@ extension ScreenshotTests {
         // where the web view is, the controls too, so they are shot again on their own
         try await shoot(model, "M10-playing")
         try await shootView(overlay(model), "M10-controls")
+        // the switch on (M19): the accent capsule; off again, as the canvas's next board has it
+        model.playback.playWithout()
+        XCTAssertTrue(model.playback.withoutOn)
+        try await shootView(overlay(model), "M10-controls-without")
+        model.playback.playWhole()
+        XCTAssertFalse(model.playback.withoutOn)
         model.playback.setHear(.hits)  // the canvas's dark board hears only the hits
         XCTAssertEqual(model.playback.hear, .hits)
         try await shootView(overlay(model), "M10-controls-hits")

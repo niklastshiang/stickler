@@ -135,8 +135,9 @@ struct Playbar: View {
         }
     }
 
-    /// "Without Drums" beside Song · Hits · Both (M19): filled with the accent when on, grey
-    /// while only the hits are heard (it keeps its state).
+    /// "Without Drums" beside Song · Hits · Both (M19): a grey capsule, filled with the accent
+    /// when on, greyed out while only the hits are heard (it keeps its state). The button style
+    /// is set here: without it macOS draws the switch as bare text when off.
     private func without(iconOnly: Bool) -> some View {
         Toggle(
             isOn: Binding(get: { playback.withoutOn }, set: { withoutChosen($0) })
@@ -149,6 +150,8 @@ struct Playbar: View {
             }
         }
         .toggleStyle(.button)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
         .tint(.accentColor)
         .fixedSize()
         .disabled(!playback.canWithout)
