@@ -14,7 +14,6 @@ cancel token of its own."""
 
 from __future__ import annotations
 
-import contextlib
 import os
 import threading
 import time
@@ -292,8 +291,8 @@ class Controller:
                 agreed = {"piano_agreed": True}
             else:
                 agreed = {"setup_agreed": True, **_box(check_updates)}
-            with contextlib.suppress(OSError):  # unsaved, the download still runs now
-                settings.update(settings.store_path(), **agreed)
+            # unsaved, the download still runs now
+            settings.try_update(settings.store_path(), **agreed)
             self._start_setup(state.missing, state.song, state.previous)
             return True
 
@@ -308,8 +307,7 @@ class Controller:
                 self._go_back(self._state.previous)
                 return True
             if isinstance(self._state, session.Consent) and check_updates is not None:
-                with contextlib.suppress(OSError):
-                    settings.update(settings.store_path(), **_box(check_updates))
+                settings.try_update(settings.store_path(), **_box(check_updates))
             self._set(session.Empty())
             return True
 
@@ -357,7 +355,7 @@ class Controller:
             result = self._state
             if not isinstance(result, session.Result) or result.instrument != "piano":
                 return None
-            if self._piano_stem(result.song) is not None:
+            if self._stem("piano", result.song) is not None:
                 return TrackCost(0, "", False)
             download = self._piano_separator_missing()
             pace = api.piano_pace(cache_dir=paths.results_cache())
@@ -377,7 +375,7 @@ class Controller:
                 return TrackCost(0, "", False)
             if result.instrument == "piano":
                 return self.piano_track_cost()  # nothing while the analysis's piano is there
-            if self._drum_stem(result.song) is not None:
+            if self._stem("drums", result.song) is not None:
                 return TrackCost(0, "", False)
             cost = self.drum_track_cost()
             if saving:
@@ -451,7 +449,7 @@ class Controller:
             result = self._exportable("piano")
             if result is None:
                 return False
-            stem = self._piano_stem(result.song)
+            stem = self._stem("piano", result.song)
             if stem is None:
                 cost = self.piano_track_cost()
                 about = steps.about(cost.minutes)
@@ -541,10 +539,10 @@ class Controller:
                     self._recent = recent.load(self._recent_store)
                     self._post(RecentChanged(tuple(self._recent)))
                 else:
-                    with contextlib.suppress(OSError):  # asks again before the next download
-                        settings.update(
-                            settings.store_path(), setup_agreed=False, piano_agreed=False
-                        )
+                    # unsaved, it asks again before the next download all the same
+                    settings.try_update(
+                        settings.store_path(), setup_agreed=False, piano_agreed=False
+                    )
                 self._set(session.Empty())
                 self._notice(text)
 
@@ -808,25 +806,13 @@ class Controller:
             self._set(session.correct(side, wanted))
             self._write_correction()
 
-    def _piano_stem(self, song: Path) -> Path | None:
-        try:
-            return api.piano_stem(
-                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
-            )
-        except OSError:  # the song is gone
-            return None
-
-    def _drum_stem(self, song: Path) -> Path | None:
-        try:
-            return api.drum_stem(
-                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
-            )
-        except OSError:  # the song is gone
-            return None
-
     def _stem(self, instrument: str, song: Path) -> Path | None:
         """The instrument's separated stem if it is on the disk."""
-        return self._piano_stem(song) if instrument == "piano" else self._drum_stem(song)
+        find = api.piano_stem if instrument == "piano" else api.drum_stem
+        try:
+            return find(song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root())
+        except OSError:  # the song is gone
+            return None
 
     def _piano_separator_missing(self) -> bool:
         missing = api.mode_ready(api.PIANO, adapters_root=paths.adapters_root())

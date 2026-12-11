@@ -8,9 +8,10 @@ import os
 import shutil
 import sys
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from stickler_app import session, steps
 from stickler_app.i18n import N_, _, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
@@ -23,7 +24,6 @@ SIZES = {
     "weights:roformer_piano": 700_000_000,
     "environment:transkun": 1_100_000_000,  # its programs, the model included
 }
-MOST = 0.99  # a step is full only when it reports done
 DETAIL_LINES = 8
 
 
@@ -78,11 +78,13 @@ def step_ids(missing: list[str], has_weights: Callable[[str], bool]) -> tuple[st
     return tuple(ids)
 
 
-def fraction(step_id: str, grown: int) -> float | None:
-    size = SIZES.get(step_id)
-    if size is None:
-        return None
-    return min(max(grown / size, 0.0), MOST)
+def rows(state: session.SettingUp) -> list[steps.StepRow]:
+    """The download's steps; the running one says how much it has downloaded."""
+    shown = []
+    for row in state.steps:
+        done = amount(row.id, state.grown) if row.state == "running" else ""
+        shown.append(replace(row, detail=done) if done else row)
+    return shown
 
 
 def size_text(n: float) -> str:
@@ -119,7 +121,7 @@ def details(error: str) -> str:
 def free_space(path: Path) -> int:
     """Free bytes on the disk that holds `path` (or its nearest existing parent). What a step
     used is the free space it took: cheap enough for twice a second, unlike walking uv's cache;
-    other programs writing at the same time make it a little off, hence MOST."""
+    other programs writing at the same time make it a little off."""
     while not path.exists() and path != path.parent:
         path = path.parent
     return shutil.disk_usage(path).free
@@ -177,14 +179,6 @@ def model_size(adapter: str) -> str:
 
 def total_size(missing: Iterable[str]) -> str:
     return _gb(sum(_model_bytes(a) for a in missing))
-
-
-def uv_cache(env: Mapping[str, str] = os.environ) -> Path:
-    """Where uv keeps what it downloads (its own rule: UV_CACHE_DIR, else the XDG cache)."""
-    if env.get("UV_CACHE_DIR"):
-        return Path(env["UV_CACHE_DIR"])
-    base = env.get("XDG_CACHE_HOME") or str(Path(env.get("HOME") or Path.home()) / ".cache")
-    return Path(base) / "uv"
 
 
 SKIPPED = {"__pycache__", ".venv", "weights", ".pytest_cache"}  # never shipped, never replaced

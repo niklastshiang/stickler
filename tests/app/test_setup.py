@@ -1,11 +1,12 @@
 """The setup assistant's decisions without GTK (SPEC.md, module `setup-assistant`)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from stickler import api
-from stickler_app import paths, settings, setup
+from stickler_app import paths, session, settings, setup, steps
 
 
 @pytest.mark.parametrize(
@@ -21,11 +22,7 @@ def test_the_steps_are_programs_for_each_model_then_their_own_downloads():
     assert ids == ("environment:adtof", "environment:beat_this", "weights:beat_this")
 
 
-def test_a_steps_progress_is_what_grew_against_its_size_and_never_full():
-    assert setup.fraction("weights:beat_this", 39_000_000) == pytest.approx(0.5)
-    assert setup.fraction("environment:adtof", 9_000_000_000) == 0.99
-    assert setup.fraction("environment:adtof", -5) == 0.0
-    assert setup.fraction("weights:unknown", 10) is None
+def test_a_steps_progress_is_what_grew_against_its_size():
     assert setup.amount("weights:beat_this", 39_000_000) == "39 MB of 78 MB"
     assert setup.amount("environment:adtof", 650_000_000) == "650 MB of 1.3 GB"
     assert setup.amount("weights:unknown", 10) == ""
@@ -87,9 +84,6 @@ def test_the_consent_lists_the_missing_models_with_their_sizes():
 
 
 def test_uvs_cache_and_the_adapters_folder_follow_the_environment(tmp_path):
-    assert setup.uv_cache({"UV_CACHE_DIR": "/c/uv"}) == Path("/c/uv")
-    assert setup.uv_cache({"XDG_CACHE_HOME": "/c", "HOME": "/h"}) == Path("/c/uv")
-    assert setup.uv_cache({"HOME": "/h"}) == Path("/h/.cache/uv")
     assert paths.adapters_root({"STICKLER_ADAPTERS": str(tmp_path)}) == tmp_path
     assert paths.adapters_root({}) == api.ADAPTERS_ROOT
 
@@ -271,3 +265,32 @@ def test_windows_without_any_variable_looks_in_c_windows():
 
 def test_the_real_check_changes_nothing_on_linux():
     assert setup.prerequisite() is None
+
+
+def test_only_the_running_step_shows_how_much_it_has_downloaded():
+    waiting = steps.row("environment:adtof")
+    running = steps.row("weights:beat_this", "running")
+    state = session.SettingUp((waiting, running), 1, grown=39_000_000)
+    assert setup.rows(state) == [waiting, replace(running, detail="39 MB of 78 MB")]
+
+
+def test_a_steps_amount_stays_within_zero_and_its_size():
+    assert setup.amount("weights:beat_this", -5) == "0 MB of 78 MB"  # never below nothing
+    assert setup.amount("weights:beat_this", 500_000_000) == "78 MB of 78 MB"  # never past it
+    assert setup.amount("environment:transkun", 0) == "0 MB of 1.1 GB"  # the piano's steps too
+
+
+def test_sizes_are_written_in_megabytes_below_a_gigabyte():
+    assert setup.size_text(650_000_000) == "650 MB"
+    assert setup.size_text(1_300_000_000) == "1.3 GB"
+
+
+def test_the_steps_of_nothing_missing_are_none_and_a_model_without_weights_has_one():
+    assert setup.step_ids([], has_weights=lambda _a: True) == ()
+    assert setup.step_ids(["adtof"], has_weights=lambda _a: False) == ("environment:adtof",)
+
+
+def test_a_running_step_of_unknown_size_keeps_its_own_detail():
+    running = steps.row("environment:unknown", "running")
+    state = session.SettingUp((running,), 1, grown=5_000_000)
+    assert setup.rows(state) == [running]

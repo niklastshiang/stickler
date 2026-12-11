@@ -9,7 +9,6 @@ names the release's file to take, and the dialog opens the release page."""
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import urllib.error
@@ -152,11 +151,11 @@ def check(
             if exc.code in (403, 429)
             else _("GitHub’s answer could not be read.")
         )
-        return _failed(current, reason)
+        return failed(current, reason)
     except (urllib.error.URLError, OSError):
-        return _failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
+        return failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
     except (ValueError, KeyError, TypeError):
-        return _failed(current, _("GitHub’s answer could not be read."))
+        return failed(current, _("GitHub’s answer could not be read."))
     if latest <= current:
         body = _("Stickler {version} is the newest release.").format(version=current)
         return Check("current", current, latest, url, _("Stickler Is Up to Date"), body, "")
@@ -174,7 +173,7 @@ def check(
     )
 
 
-def _failed(current: int, reason: str) -> Check:
+def failed(current: int, reason: str) -> Check:
     return Check("failed", current, None, RELEASES, _("Could Not Check for Updates"), reason, "")
 
 
@@ -193,6 +192,5 @@ def at_start(
     found = check(env, opener, current=current)
     fresh = found.status == "newer" and found.latest != chosen.update_shown
     if fresh:
-        with contextlib.suppress(OSError):  # unsaved, it is shown again next time
-            settings.update(store, update_shown=found.latest)
+        settings.try_update(store, update_shown=found.latest)  # unsaved, shown again next time
     return Check(**{**found.__dict__, "show": fresh})

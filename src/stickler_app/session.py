@@ -14,10 +14,10 @@ from pathlib import Path
 
 from stickler import api
 from stickler_app import analysis, steps
+from stickler_app.corrections import DETECTED
 from stickler_app.i18n import _
 
 _jobs = itertools.count(1)
-DETECTED = api.Corrections()  # nothing corrected
 INSTRUMENTS = ("drums", "piano")  # what the switch shows, in its order
 
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from stickler_app import paths
+from stickler_app import jsonfile, paths
 from stickler_app.i18n import _
 
 LIMIT = 10
@@ -73,15 +73,12 @@ def load(store: Path) -> list[Recent]:
 
 def save(store: Path, songs: list[Recent]) -> None:
     """Writes the list atomically (a half-written file would lose it)."""
-    store.parent.mkdir(parents=True, exist_ok=True)
     data = [
         {"path": str(s.path), "title": s.title, "artist": s.artist, "opened": s.opened.isoformat()}
         | ({"digest": s.digest} if s.digest else {})
         for s in songs
     ]
-    part = store.with_suffix(".json.part")
-    part.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    part.replace(store)
+    jsonfile.write(store, data, ensure_ascii=False)
 
 
 def _when(opened: date, today: date) -> str:

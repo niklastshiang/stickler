@@ -8,6 +8,7 @@ engraved scores and clicks (made again from the results), the user's songs and e
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -120,27 +121,26 @@ def _checked(src: Path) -> tuple[zipfile.ZipFile, dict]:
         z = zipfile.ZipFile(src)
     except (OSError, zipfile.BadZipFile) as exc:
         raise NotABackup(str(exc)) from exc
-    try:
-        meta = json.loads(z.read(META))
-        fmt, created = meta["format"], date.fromisoformat(meta["created"])
-    except (KeyError, ValueError, TypeError) as exc:
-        z.close()
-        raise NotABackup("not a Stickler backup") from exc
-    if not isinstance(fmt, int) or fmt > FORMAT:
-        z.close()
-        raise NotABackup("made by a newer Stickler")
-    infos = z.infolist()
-    if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_UNPACKED:
-        z.close()
-        raise NotABackup("too large to be a Stickler backup")
-    for name in z.namelist():
-        parts = PurePosixPath(name).parts
-        result = len(parts) >= 4 and parts[0] == RESULTS and not parts[1].startswith("_")
-        safe = name in (META, *STORES) or result
-        if not safe or ".." in parts or name.startswith("/"):
-            z.close()
-            raise NotABackup(f"an unexpected file: {name}")
-    meta["created"] = created
+    with contextlib.ExitStack() as opened:
+        opened.enter_context(z)  # closed again on every way out but the return
+        try:
+            meta = json.loads(z.read(META))
+            fmt, created = meta["format"], date.fromisoformat(meta["created"])
+        except (KeyError, ValueError, TypeError) as exc:
+            raise NotABackup("not a Stickler backup") from exc
+        if not isinstance(fmt, int) or fmt > FORMAT:
+            raise NotABackup("made by a newer Stickler")
+        infos = z.infolist()
+        if len(infos) > MAX_FILES or sum(i.file_size for i in infos) > MAX_UNPACKED:
+            raise NotABackup("too large to be a Stickler backup")
+        for name in z.namelist():
+            parts = PurePosixPath(name).parts
+            result = len(parts) >= 4 and parts[0] == RESULTS and not parts[1].startswith("_")
+            safe = name in (META, *STORES) or result
+            if not safe or ".." in parts or name.startswith("/"):
+                raise NotABackup(f"an unexpected file: {name}")
+        meta["created"] = created
+        opened.pop_all()
     return z, meta
 
 

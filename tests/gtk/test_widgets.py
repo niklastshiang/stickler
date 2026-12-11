@@ -342,7 +342,7 @@ def test_the_drum_track_export_runs_with_steps_and_returns_to_the_result(monkeyp
     assert window.export_box.get_visible()
     dest = tmp_path / "out" / "Eye of the Tiger (drums).flac"
     dest.parent.mkdir()
-    window._start_drums(window.state, dest, setup=False)
+    window.controller.export_drum_track(dest)
     assert window.pages.get_visible_child_name() == "analysing"
     assert window.analysing.get_title() == "Saving the Drum Track"
     assert _wait(lambda: window.pages.get_visible_child_name() == "result")

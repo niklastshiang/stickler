@@ -49,6 +49,14 @@ class Plan:
     keep_settings: bool = True
 
 
+def question(freed: str) -> str:
+    """The dialog's text for "Uninstall Stickler…" with the size it frees, written as the app
+    writes sizes."""
+    return _("This removes Stickler and frees {size}. Your songs and exports stay.").format(
+        size=freed
+    )
+
+
 def plan(env: Mapping[str, str] = os.environ, *, keep_settings: bool = True) -> Plan:
     kind = paths.packaged(env)
     if kind is None:
@@ -173,10 +181,9 @@ def remove(chosen: Plan, env: Mapping[str, str] = os.environ) -> None:
     """Deletes the plan's folders and files; what is already gone is fine. Kept settings forget
     the consent to download the models, as "Remove Downloaded Models…" does: a new install asks
     again before it downloads gigabytes."""
-    if chosen.kind not in (None, "flatpak") and chosen.keep_settings:
-        with contextlib.suppress(OSError):
-            if settings.store_path(env).exists():
-                settings.update(settings.store_path(env), setup_agreed=False)
+    keeps = chosen.kind not in (None, "flatpak") and chosen.keep_settings
+    if keeps and settings.store_path(env).exists():
+        settings.try_update(settings.store_path(env), setup_agreed=False)
     removal.remove(chosen.folders)
     for file in chosen.files:
         with contextlib.suppress(OSError):  # an entry the user cannot delete stays

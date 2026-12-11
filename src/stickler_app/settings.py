@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from stickler import notation
-from stickler_app import paths, zoom
+from stickler_app import jsonfile, paths, zoom
 
 APPEARANCES = ("system", "light", "dark")
 
@@ -75,10 +75,7 @@ def _number(value: object, lowest: float, highest: float, default: float) -> flo
 
 
 def save(store: Path, chosen: Settings) -> None:
-    store.parent.mkdir(parents=True, exist_ok=True)
-    part = store.with_suffix(".json.part")
-    part.write_text(json.dumps(asdict(chosen), indent=1), encoding="utf-8")
-    part.replace(store)
+    jsonfile.write(store, asdict(chosen))
 
 
 def update(store: Path, **changes) -> Settings:
@@ -86,3 +83,13 @@ def update(store: Path, **changes) -> Settings:
     chosen = replace(load(store), **changes)
     save(store, chosen)
     return chosen
+
+
+def try_update(store: Path, **changes) -> bool:
+    """`update`, for a setting that still holds for this run when it cannot be saved: False
+    then, instead of the error."""
+    try:
+        update(store, **changes)
+    except OSError:
+        return False
+    return True

@@ -11,6 +11,7 @@ from gi.repository import Adw, Gtk
 from stickler import api
 from stickler_app import corrections
 from stickler_app.i18n import _
+from stickler_gtk.ui.helpers import Quiet
 
 WIDTH = 340  # design screen 7
 
@@ -36,7 +37,7 @@ class CorrectionsPanel(Gtk.Box):
         self.fix = corrections.DETECTED
         self.beats_per_bar = 4
         self.first = 1
-        self._showing = False  # set while values are shown, so they are not reported back
+        self._showing = Quiet()  # on while values are shown, so they are not reported back
 
         self.tempo = Adw.ToggleGroup(valign=Gtk.Align.CENTER)
         self.tempo.update_property([Gtk.AccessibleProperty.LABEL], [_("Tempo")])
@@ -152,8 +153,7 @@ class CorrectionsPanel(Gtk.Box):
         """`fix` as the controls show it; `beats_per_bar` and `first_one` as engraved, for the
         values the reader has not set."""
         shown = corrections.controls(fix, beats_per_bar=beats_per_bar, first_one=first_one)
-        self._showing = True
-        try:
+        with self._showing:
             self.fix = fix
             self.beats_per_bar = shown.beats_per_bar
             self.first = shown.first_one
@@ -166,8 +166,6 @@ class CorrectionsPanel(Gtk.Box):
             self.simplify.set_active(shown.simplify)
             self.repeats.set_active(shown.repeats)
             self.back.set_sensitive(shown.corrected)
-        finally:
-            self._showing = False
 
     def show_instrument(self, instrument: str) -> None:
         """The notation style is the drums' alone; everything else is one set for the song."""
@@ -182,19 +180,13 @@ class CorrectionsPanel(Gtk.Box):
     def show_style(self, style: str) -> None:
         """The notation style as stored, for every song."""
         styles = [name for name, _label in corrections.NOTATION_STYLES]
-        self._showing = True
-        try:
+        with self._showing:
             self.notation.set_selected(styles.index(style))
-        finally:
-            self._showing = False
 
     def show_uncertain(self, on: bool) -> None:
         """Whether uncertain notes are drawn paler, as stored, for every song."""
-        self._showing = True
-        try:
+        with self._showing:
             self.uncertain.set_active(on)
-        finally:
-            self._showing = False
 
     # what the reader does
 
@@ -213,24 +205,25 @@ class CorrectionsPanel(Gtk.Box):
         self.show_values(fix, beats_per_bar=self.beats_per_bar, first_one=self.first)
         self.on_change(fix)
 
+    def _change(self, name: str, value: str | int | bool) -> None:
+        """One control's change, worked out by `corrections.change` from what the controls show."""
+        shown = corrections.controls(
+            self.fix, beats_per_bar=self.beats_per_bar, first_one=self.first
+        )
+        self._report(corrections.change(self.fix, name, value, shown=shown))
+
     def _tempo_changed(self) -> None:
-        self._report(corrections.with_tempo(self.fix, self.tempo.get_active_name() or "normal"))
+        self._change("tempo", self.tempo.get_active_name() or "normal")
 
     def _division_changed(self) -> None:
-        chosen = int(self.division.get_active_name() or corrections.AUTOMATIC)
-        self._report(corrections.with_division(self.fix, chosen))
+        self._change("divided_in", int(self.division.get_active_name() or corrections.AUTOMATIC))
 
     def _beats_changed(self) -> None:
-        beats = round(self.beats.get_value())
-        if beats != self.beats_per_bar:
-            self._report(corrections.with_beats(self.fix, beats))
+        self._change("beats_per_bar", round(self.beats.get_value()))
 
     def _move_first(self, by: int) -> None:
-        moved = corrections.with_first_one(
-            self.fix, self.first + by, beats_per_bar=self.beats_per_bar
-        )
-        self._report(moved)
+        self._change("first_one_by", by)
 
     def _switched(self) -> None:
-        fix = corrections.with_simplify(self.fix, self.simplify.get_active())
-        self._report(corrections.with_repeats(fix, self.repeats.get_active()))
+        self._change("simplify", self.simplify.get_active())
+        self._change("repeats", self.repeats.get_active())
