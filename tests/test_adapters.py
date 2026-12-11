@@ -12,12 +12,10 @@ from procs import Processes
 from stickler import adapters
 from stickler.midi import read_drum_notes
 
-FIXTURES = Path(__file__).parent / "fixtures" / "adapters"
 
-
-@pytest.fixture(scope="module")
-def registry():
-    return adapters.discover(FIXTURES)
+@pytest.fixture
+def registry(adapter_fixtures):
+    return adapters.discover(adapter_fixtures)
 
 
 def test_discover_finds_adapters_by_folder(registry):

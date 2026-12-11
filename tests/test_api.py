@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from adapter_fixtures import copy_adapter_fixtures
 
 from stickler import api, runner
 from stickler.datasets import mdb
@@ -69,8 +70,6 @@ def _bench(tmp_path, transcribers="[dummy]"):
 
 
 def _fake_mdb(monkeypatch, tmp_path):
-    from pathlib import Path
-
     from stickler.datasets import mdb as mdb_mod
 
     mix = tmp_path / "mix.wav"
@@ -79,7 +78,7 @@ def _fake_mdb(monkeypatch, tmp_path):
     ann.write_text("0.5 \t KD \n1.0 \t SD \n", encoding="utf-8")
     track = mdb_mod.Track(id="t", mix=mix, drums=None, annotation=ann)
     monkeypatch.setattr(mdb_mod, "tracks", lambda target: [track])
-    return Path(__file__).parent / "fixtures" / "adapters"
+    return copy_adapter_fixtures(tmp_path / "fixture-adapters")  # a copy: tests set adapters up
 
 
 def test_load_config_validates(tmp_path):
@@ -974,11 +973,10 @@ def test_a_correction_on_a_cached_song_starts_no_adapter(tmp_path, monkeypatch):
         assert len(result.transcription.hits) == 8
 
 
-def test_runner_says_when_a_result_comes_from_the_cache(tmp_path):
+def test_runner_says_when_a_result_comes_from_the_cache(tmp_path, adapter_fixtures):
     from stickler import adapters as ad
 
-    fixtures = Path(__file__).parent / "fixtures" / "adapters"
-    spec = ad.discover(fixtures)["dummy"]
+    spec = ad.discover(adapter_fixtures)["dummy"]
     audio = tmp_path / "in.wav"
     audio.write_bytes(b"x")
     first = runner.cached_or_run(spec, audio, tmp_path / "cache", "cpu", True)
@@ -1016,14 +1014,14 @@ def test_cancel_between_steps_stops_before_the_next_one(tmp_path, monkeypatch):
     assert not target.exists()
 
 
-def test_cancelling_a_running_model_leaves_no_cache_entry(tmp_path):
+def test_cancelling_a_running_model_leaves_no_cache_entry(tmp_path, adapter_fixtures):
     """Sleepy hangs; the token is set once its process runs. The call raises within a second,
     the step is never `done`, nothing is cached, and the next run starts the model again."""
     import time
 
     from stickler import adapters as ad
 
-    fixtures = Path(__file__).parent / "fixtures" / "adapters"
+    fixtures = adapter_fixtures
     audio = tmp_path / "song.wav"
     audio.write_bytes(b"x")
     spec = ad.discover(fixtures)["sleepy"]

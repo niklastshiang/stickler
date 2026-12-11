@@ -519,9 +519,6 @@ def test_listen_reports_a_missing_stem(monkeypatch):
     assert result.exit_code == 1 and "drum stem" in result.output
 
 
-FIXTURE_ADAPTERS = Path(__file__).parent / "fixtures" / "adapters"
-
-
 def _ctrl_c_when(pid_file: Path, seen: dict) -> None:
     """Presses Ctrl+C (SIGINT to this process) once the process writing `pid_file` runs."""
     import signal
@@ -539,17 +536,19 @@ def _ctrl_c_when(pid_file: Path, seen: dict) -> None:
     threading.Thread(target=press, daemon=True).start()
 
 
-def test_ctrl_c_cancels_notate_and_ends_the_model(monkeypatch, tmp_path, processes):
+def test_ctrl_c_cancels_notate_and_ends_the_model(
+    monkeypatch, tmp_path, processes, adapter_fixtures
+):
     import signal
 
     from stickler import adapters, runner
 
-    spec = adapters.discover(FIXTURE_ADAPTERS)["sleepy"]
+    spec = adapters.discover(adapter_fixtures)["sleepy"]
     adapters.setup_adapter(spec)
     song = tmp_path / "s.wav"
     song.write_bytes(b"x")
     real = api.notate
-    fixed = {"pipeline": "none+sleepy", "cache_dir": tmp_path, "adapters_root": FIXTURE_ADAPTERS}
+    fixed = {"pipeline": "none+sleepy", "cache_dir": tmp_path, "adapters_root": adapter_fixtures}
     monkeypatch.setattr(api, "notate", lambda a, o=None, **kw: real(a, o, **{**kw, **fixed}))
     seen = {}
     _ctrl_c_when(runner.cache_dir_for(tmp_path, spec, song) / "pid", seen)

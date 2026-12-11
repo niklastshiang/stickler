@@ -1,8 +1,10 @@
 """Shared test setup."""
 
 import os
+from pathlib import Path
 
 import pytest
+from adapter_fixtures import copy_adapter_fixtures
 from procs import Processes
 
 
@@ -17,3 +19,9 @@ def _isolate_from_outer_git(monkeypatch):
 @pytest.fixture
 def processes() -> type[Processes]:
     return Processes
+
+
+@pytest.fixture
+def adapter_fixtures(tmp_path_factory) -> Path:
+    """The adapters root of a private copy of `tests/fixtures/adapters`."""
+    return copy_adapter_fixtures(tmp_path_factory.mktemp("fixture-adapters"))

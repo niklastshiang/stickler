@@ -9,7 +9,6 @@ import pytest
 from stickler import adapters, runner
 from stickler.classes import load_schemes
 
-FIXTURES = Path(__file__).parent / "fixtures" / "adapters"
 SCHEMES = load_schemes(Path(__file__).resolve().parents[1] / "src" / "stickler" / "classes.yaml")
 
 
@@ -26,14 +25,14 @@ class FakeTrack:
 
 
 @pytest.fixture
-def setup(tmp_path):
+def setup(tmp_path, adapter_fixtures):
     mix = tmp_path / "song_mix.wav"
     mix.write_bytes(b"mix")
     stem = tmp_path / "song_drums.wav"
     stem.write_bytes(b"stem")
     return {
         "tracks": {"fake": [FakeTrack("song", mix, stem)]},
-        "registry": adapters.discover(FIXTURES),
+        "registry": adapters.discover(adapter_fixtures),
         "cache": tmp_path / "cache",
     }
 
@@ -270,10 +269,12 @@ def test_skipped_combinations_are_not_run(setup):
     assert [(r.separator, r.transcriber) for r in recs] == [("oracle", "dummy")]
 
 
-def test_other_formats_reach_the_adapter_as_flac_but_keep_their_cache_key(tmp_path, monkeypatch):
+def test_other_formats_reach_the_adapter_as_flac_but_keep_their_cache_key(
+    tmp_path, monkeypatch, adapter_fixtures
+):
     from stickler import audio
 
-    spec = adapters.discover(FIXTURES)["dummy"]
+    spec = adapters.discover(adapter_fixtures)["dummy"]
     song = tmp_path / "song.m4a"
     song.write_bytes(b"aac")
     decoded = tmp_path / "decoded.flac"
@@ -310,13 +311,15 @@ def test_cache_keys_do_not_depend_on_the_harness_python(tmp_path):
     assert runner.code_digest(spec) == "94c356b3b2e2c7a3315a85016ea21362ecc70041"  # Task 189
 
 
-def test_a_matrix_mixing_the_piano_and_the_drums_is_refused_before_anything_runs(setup):
+def test_a_matrix_mixing_the_piano_and_the_drums_is_refused_before_anything_runs(
+    setup, adapter_fixtures
+):
     root = setup["cache"].parent / "adapters"
     piano = root / "separators" / "psep"
     piano.mkdir(parents=True)
     (piano / "run.py").write_text("", encoding="utf-8")
     (piano / "pyproject.toml").write_text('[tool.stickler]\ninstrument = "piano"\n', "utf-8")
-    shutil.copytree(FIXTURES / "transcribers" / "dummy", root / "transcribers" / "dummy")
+    shutil.copytree(adapter_fixtures / "transcribers" / "dummy", root / "transcribers" / "dummy")
     setup["registry"] = adapters.discover(root)
     with pytest.raises(ValueError, match="psep separates the piano, dummy transcribes the drums"):
         run(setup, separators=("none", "psep"))

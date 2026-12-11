@@ -10,7 +10,6 @@ import pytest
 from stickler import adapters, runner
 from stickler.classes import load_schemes
 
-FIXTURES = Path(__file__).parent / "fixtures" / "adapters"
 SCHEMES = load_schemes(Path(__file__).resolve().parents[1] / "src" / "stickler" / "classes.yaml")
 
 
@@ -27,14 +26,14 @@ class FakeTrack:
 
 
 @pytest.fixture
-def setup(tmp_path):
+def setup(tmp_path, adapter_fixtures):
     mix = tmp_path / "song_mix.wav"
     mix.write_bytes(b"mix")
     stem = tmp_path / "song_drums.wav"
     stem.write_bytes(b"stem")
     return {
         "tracks": {"fake": [FakeTrack("song", mix, stem)]},
-        "registry": adapters.discover(FIXTURES),
+        "registry": adapters.discover(adapter_fixtures),
         "cache": tmp_path / "cache",
     }
 
