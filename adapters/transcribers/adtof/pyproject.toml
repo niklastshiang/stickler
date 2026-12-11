@@ -9,10 +9,16 @@ dependencies = [
     "torch>=2.1",
     "pretty_midi",
     "numpy",  # imported directly (activations.npz)
+    "soundfile",  # librosa_stand_in.py reads the audio with it ...
+    "soxr",  # ... and resamples with it, as librosa does
 ]
 
 [tool.uv]
 package = false
+# adtof-pytorch declares librosa, but imports it only for `load` and `stft`, which
+# librosa_stand_in.py provides; librosa brings llvmlite, numba, SciPy and scikit-learn (about
+# 300 MB on disk). Task 333, 2026-12-11.
+exclude-dependencies = ["librosa"]
 
 [tool.uv.sources]
 stickler-adapter = { path = "../../_common", editable = true }

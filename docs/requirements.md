@@ -46,7 +46,7 @@ about 60 MB per song for the full matrix).
 
 | Model | Environment (CPU) | Weights | Peak RAM (CPU) | RTF laptop CPU | RTF GPU |
 |---|---|---|---|---|---|
-| ADTOF | 1.3 GB | in the package | ~0.7 GB (max 1.6) | 0.03 | 0.02 |
+| ADTOF | 0.9 GB | in the package | ~0.7 GB (max 1.6) | 0.03 | 0.02 |
 | Beat This! | 0.8 GB | 78 MB | ~0.5 GB | ~0.03 | – |
 | Demucs `htdemucs_ft` | 0.9 GB | 321 MB | ~2.7 GB (max 4.0) | 1.84 | ~0.2 |
 | BS-RoFormer | 1.4 GB | 668 MB | ~2.4 GB (max 2.7) | 4.17 | 0.13 |

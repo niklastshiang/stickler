@@ -154,14 +154,13 @@ def test_a_chain_leads_from_each_listed_adapter_s_release_6_digest_to_today_s(tm
     drumsep_onset, sad, roformer_piano and transkun came after release 6; they are listed for a
     later edit only (Task 96, Task 298, Task 333), so they have no release 6 digest to reach."""
     registry = adapters.discover(ROOT / "adapters")
-    for spec_id in set(runner.load_equivalents()) - {
-        "drumsep_onset",
-        "sad",
-        "roformer_piano",
-        "transkun",
-    }:
+    later = {"drumsep_onset", "sad", "roformer_piano", "transkun"}
+    for spec_id in set(runner.load_equivalents()) - later - {"adtof"}:
         spec = registry[spec_id]
         assert _release6_digest(spec, tmp_path) in runner.equivalent_digests(spec), spec_id
+    # ADTOF's chain ends before Task 333: without librosa its activations differ in the fifth
+    # decimal place (a behaviour change), so nothing earlier is handed to today's code.
+    assert runner.equivalent_digests(registry["adtof"]) == ()
 
 
 def test_only_a_chain_that_ends_at_the_current_digest_counts(adapter, monkeypatch):
