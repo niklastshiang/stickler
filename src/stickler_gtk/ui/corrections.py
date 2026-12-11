@@ -11,6 +11,7 @@ from gi.repository import Adw, Gtk
 from stickler import api
 from stickler_app import corrections
 from stickler_app.i18n import _
+from stickler_gtk.ui.helpers import Quiet
 
 WIDTH = 340  # design screen 7
 
@@ -36,7 +37,7 @@ class CorrectionsPanel(Gtk.Box):
         self.fix = corrections.DETECTED
         self.beats_per_bar = 4
         self.first = 1
-        self._showing = False  # set while values are shown, so they are not reported back
+        self._showing = Quiet()  # on while values are shown, so they are not reported back
 
         self.tempo = Adw.ToggleGroup(valign=Gtk.Align.CENTER)
         self.tempo.update_property([Gtk.AccessibleProperty.LABEL], [_("Tempo")])
@@ -152,8 +153,7 @@ class CorrectionsPanel(Gtk.Box):
         """`fix` as the controls show it; `beats_per_bar` and `first_one` as engraved, for the
         values the reader has not set."""
         shown = corrections.controls(fix, beats_per_bar=beats_per_bar, first_one=first_one)
-        self._showing = True
-        try:
+        with self._showing:
             self.fix = fix
             self.beats_per_bar = shown.beats_per_bar
             self.first = shown.first_one
@@ -166,8 +166,6 @@ class CorrectionsPanel(Gtk.Box):
             self.simplify.set_active(shown.simplify)
             self.repeats.set_active(shown.repeats)
             self.back.set_sensitive(shown.corrected)
-        finally:
-            self._showing = False
 
     def show_instrument(self, instrument: str) -> None:
         """The notation style is the drums' alone; everything else is one set for the song."""
@@ -182,19 +180,13 @@ class CorrectionsPanel(Gtk.Box):
     def show_style(self, style: str) -> None:
         """The notation style as stored, for every song."""
         styles = [name for name, _label in corrections.NOTATION_STYLES]
-        self._showing = True
-        try:
+        with self._showing:
             self.notation.set_selected(styles.index(style))
-        finally:
-            self._showing = False
 
     def show_uncertain(self, on: bool) -> None:
         """Whether uncertain notes are drawn paler, as stored, for every song."""
-        self._showing = True
-        try:
+        with self._showing:
             self.uncertain.set_active(on)
-        finally:
-            self._showing = False
 
     # what the reader does
 

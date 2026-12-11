@@ -5,6 +5,7 @@ the state, recent songs and notices it reports (SPEC.md, module `core-bridge`, s
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from stickler_app.steps import StepRow
 from stickler_gtk.ui import corrections as corrections_ui
 from stickler_gtk.ui import menu, packagekit, pdf, worker
 from stickler_gtk.ui import setup as setup_ui
+from stickler_gtk.ui.helpers import Quiet, children
 from stickler_gtk.ui.playbar import PlayBar
 from stickler_gtk.ui.sheet import Sheet
 from stickler_gtk.ui.switch import InstrumentSwitch
@@ -78,12 +80,35 @@ def _empty_page(recent_songs: Gtk.Widget) -> Gtk.Widget:
     return page
 
 
-def _children(widget: Gtk.Widget) -> list[Gtk.Widget]:
-    found, child = [], widget.get_first_child()
-    while child is not None:
-        found.append(child)
-        child = child.get_next_sibling()
-    return found
+def _ask(
+    heading: str,
+    body: str,
+    accept: tuple[str, str],
+    on_accept: Callable[[], None],
+    *,
+    appearance: Adw.ResponseAppearance | None = None,
+    default: str | None = None,
+    on_cancel: Callable[[], None] | None = None,
+    extra_child: Gtk.Widget | None = None,
+) -> Adw.AlertDialog:
+    """A question with Cancel and one answer, `accept` (response id, label); Cancel is also
+    what closing it answers. Not shown yet."""
+    alert = Adw.AlertDialog(heading=heading, body=body, extra_child=extra_child)
+    alert.add_response("cancel", _("Cancel"))
+    alert.add_response(*accept)
+    if appearance is not None:
+        alert.set_response_appearance(accept[0], appearance)
+    alert.set_default_response(default or accept[0])
+    alert.set_close_response("cancel")
+
+    def answered(_alert: Adw.AlertDialog, answer: str) -> None:
+        if answer == accept[0]:
+            on_accept()
+        elif on_cancel is not None:
+            on_cancel()
+
+    alert.connect("response", answered)
+    return alert
 
 
 def _step_row(step: StepRow) -> Adw.ActionRow:
@@ -116,7 +141,7 @@ class Window(Adw.ApplicationWindow):
         # turned on for, and whether the file is still being made
         self._without_for: without.Shown | None = None
         self._without_pending = False
-        self._without_quiet = False  # set while the switch is set by the code, not the reader
+        self._without_quiet = Quiet()  # on while the code sets the switch, not the reader
         self.playbar.without.connect("toggled", self._without_toggled)
         self.zoom_label = Gtk.Label(label=zoom.percent(self.note_size))
         self.heading = Adw.WindowTitle(title=APP_NAME)
@@ -402,7 +427,7 @@ class Window(Adw.ApplicationWindow):
                 side = "piano" if title == without.export_entry("piano")[0] else "drums"
                 self.track_buttons.append((side, button))
         popover = Gtk.Popover(child=box)
-        for button in _children(box):
+        for button in children(box):
             button.connect("clicked", lambda _b: popover.popdown())
         return popover
 
@@ -574,21 +599,14 @@ class Window(Adw.ApplicationWindow):
         if asked is None:
             self._start_without(result)
             return
-        alert = Adw.AlertDialog(heading=asked.heading, body=asked.body)
-        alert.add_response("cancel", _("Cancel"))
-        alert.add_response("separate", asked.accept)
-        alert.set_response_appearance("separate", Adw.ResponseAppearance.SUGGESTED)
-        alert.set_default_response("separate")
-        alert.set_close_response("cancel")
-
-        def answered(_alert, answer: str) -> None:
-            if answer == "separate":
-                self._start_without(result)
-            else:
-                self._without_off()
-
-        alert.connect("response", answered)
-        alert.present(self)
+        _ask(
+            asked.heading,
+            asked.body,
+            ("separate", asked.accept),
+            lambda: self._start_without(result),
+            appearance=Adw.ResponseAppearance.SUGGESTED,
+            on_cancel=self._without_off,
+        ).present(self)
 
     def _start_without(self, result: session.Result) -> None:
         """The switch is on from the start of the separation; the file is played when it
@@ -604,11 +622,8 @@ class Window(Adw.ApplicationWindow):
         self._without_pending = False
         self.playbar.set_source(None)
         if self.playbar.without.get_active():
-            self._without_quiet = True
-            try:
+            with self._without_quiet:
                 self.playbar.without.set_active(False)
-            finally:
-                self._without_quiet = False
 
     def _without_arrived(self, event: controller.WithoutReady) -> None:
         self._without_pending = False
@@ -664,11 +679,14 @@ class Window(Adw.ApplicationWindow):
         cost = self.controller.drum_track_cost()
         if not isinstance(result, session.Result) or cost is None:
             return
-        name = exports.drum_track_name(result.song)
-        self._ask_for_track(
+        # the controller checks again whether a result is shown and whether Demucs is missing
+        # (the cost the dialog named is only what it saw then)
+        self._export_track(
             _("Save the Drum Track?"),
-            cost.text,
-            lambda: self._save_dialog(name, lambda dest: self._start_drums(result, dest)),
+            cost,
+            exports.drum_track_name(result.song),
+            self.controller.export_drum_track,
+            always_ask=True,
         )
 
     def export_piano(self) -> None:
@@ -677,15 +695,12 @@ class Window(Adw.ApplicationWindow):
         cost = self.controller.piano_track_cost()
         if not isinstance(result, session.Result) or cost is None:
             return
-
-        def choose() -> None:
-            name = exports.piano_track_name(result.song)
-            self._save_dialog(name, self.controller.export_piano_track)
-
-        if cost.minutes:
-            self._ask_for_track(_("Save the Piano Track?"), cost.text, choose)
-        else:
-            choose()
+        self._export_track(
+            _("Save the Piano Track?"),
+            cost,
+            exports.piano_track_name(result.song),
+            self.controller.export_piano_track,
+        )
 
     def export_without(self) -> None:
         """The song without the shown instrument: its track's question when a separation is
@@ -694,30 +709,38 @@ class Window(Adw.ApplicationWindow):
         cost = self.controller.without_cost(saving=True)
         if not isinstance(result, session.Result) or cost is None:
             return
+        self._export_track(
+            without.export_heading(result.instrument),
+            cost,
+            exports.song_without_name(result.song, result.instrument),
+            self.controller.export_song_without,
+        )
+
+    def _export_track(
+        self,
+        heading: str,
+        cost: controller.TrackCost,
+        name: str,
+        save: Callable[[Path], object],
+        *,
+        always_ask: bool = False,
+    ) -> None:
+        """The file chooser for an exported track, after the question what it costs: always
+        for the drums, for the others only when a separation is needed (`cost.minutes`)."""
 
         def choose() -> None:
-            name = exports.song_without_name(result.song, result.instrument)
-            self._save_dialog(name, self.controller.export_song_without)
+            self._save_dialog(name, save)
 
-        if cost.minutes:
-            self._ask_for_track(without.export_heading(result.instrument), cost.text, choose)
+        if always_ask or cost.minutes:
+            _ask(
+                heading,
+                cost.text,
+                ("save", _("Choose Where to Save…")),
+                choose,
+                appearance=Adw.ResponseAppearance.SUGGESTED,
+            ).present(self)
         else:
             choose()
-
-    def _ask_for_track(self, heading: str, cost: str, choose) -> None:
-        alert = Adw.AlertDialog(heading=heading, body=cost)
-        alert.add_response("cancel", _("Cancel"))
-        alert.add_response("save", _("Choose Where to Save…"))
-        alert.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
-        alert.set_default_response("save")
-        alert.connect("response", lambda _alert, answer: answer == "save" and choose())
-        alert.present(self)
-
-    def _start_drums(self, _result: session.Result, dest: Path, *, setup: bool = False) -> None:
-        """The dialog's answer for the result it was asked about. The controller checks again
-        whether a result is shown and whether Demucs is missing (`setup`, the cost the dialog
-        named, is only what it saw then)."""
-        self.controller.export_drum_track(dest)
 
     def _saved(self, text: str, dest: Path) -> None:
         toast = Adw.Toast(title=text, button_label=_("Open"), timeout=8)
@@ -832,19 +855,16 @@ class Window(Adw.ApplicationWindow):
             return removal.question(GLib.format_size(everything if all_of_it else models))
 
         also = Gtk.CheckButton(label=_("Also remove settings, recent songs and corrections"))
-        alert = Adw.AlertDialog(
-            heading=_("Remove Downloaded Models?"), body=body(False), extra_child=also
+        alert = _ask(
+            _("Remove Downloaded Models?"),
+            body(False),
+            ("remove", _("Remove")),
+            lambda: self.remove_models_now(also.get_active()),
+            appearance=Adw.ResponseAppearance.DESTRUCTIVE,
+            default="cancel",
+            extra_child=also,
         )
         also.connect("toggled", lambda b: alert.set_body(body(b.get_active())))
-        alert.add_response("cancel", _("Cancel"))
-        alert.add_response("remove", _("Remove"))
-        alert.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-        alert.set_default_response("cancel")
-        alert.set_close_response("cancel")
-        alert.connect(
-            "response",
-            lambda _a, answer: answer == "remove" and self.remove_models_now(also.get_active()),
-        )
         alert.present(self)
 
     def remove_models_now(self, everything: bool) -> None:
@@ -887,13 +907,9 @@ class Window(Adw.ApplicationWindow):
 
     def _restore_question(self, src: Path, summary: backup.Summary) -> None:
         body = backup.question(summary, GLib.format_size(summary.size))
-        alert = Adw.AlertDialog(heading=_("Restore Backup?"), body=body)
-        alert.add_response("cancel", _("Cancel"))
-        alert.add_response("restore", _("Restore"))
-        alert.set_default_response("restore")
-        alert.set_close_response("cancel")
-        alert.connect("response", lambda _a, answer: answer == "restore" and self.restore_now(src))
-        alert.present(self)
+        _ask(
+            _("Restore Backup?"), body, ("restore", _("Restore")), lambda: self.restore_now(src)
+        ).present(self)
 
     def restore_now(self, src: Path) -> None:
         if not self.controller.restore(src):
@@ -917,15 +933,12 @@ class Window(Adw.ApplicationWindow):
     ) -> Adw.AlertDialog:
         """The question with the size and the box (off). The Flatpak's has neither: the Software
         app it opens asks whether the data goes (owner, 2026-11-22)."""
+        also = None
         if keeping.kind == "flatpak":
-            alert = Adw.AlertDialog(
-                heading=_("Uninstall Stickler?"),
-                body=_(
-                    "The Software app opens on Stickler’s page. Uninstall it there; it asks"
-                    " whether Stickler’s data goes too."
-                ),
+            text = _(
+                "The Software app opens on Stickler’s page. Uninstall it there; it asks"
+                " whether Stickler’s data goes too."
             )
-            also = None
         else:
 
             def body(all_of_it: bool) -> str:
@@ -933,23 +946,19 @@ class Window(Adw.ApplicationWindow):
                     GLib.format_size((everything if all_of_it else keeping).size)
                 )
 
+            text = body(False)
             also = Gtk.CheckButton(label=_("Also remove my settings, recent songs and corrections"))
-            alert = Adw.AlertDialog(
-                heading=_("Uninstall Stickler?"), body=body(False), extra_child=also
-            )
-            also.connect("toggled", lambda b: alert.set_body(body(b.get_active())))
-        alert.add_response("cancel", _("Cancel"))
-        alert.add_response("uninstall", _("Uninstall"))
-        alert.set_response_appearance("uninstall", Adw.ResponseAppearance.DESTRUCTIVE)
-        alert.set_default_response("cancel")
-        alert.set_close_response("cancel")
-        alert.connect(
-            "response",
-            lambda _a, answer: (
-                answer == "uninstall"
-                and self.uninstall_now(everything if also and also.get_active() else keeping)
-            ),
+        alert = _ask(
+            _("Uninstall Stickler?"),
+            text,
+            ("uninstall", _("Uninstall")),
+            lambda: self.uninstall_now(everything if also and also.get_active() else keeping),
+            appearance=Adw.ResponseAppearance.DESTRUCTIVE,
+            default="cancel",
+            extra_child=also,
         )
+        if also is not None:
+            also.connect("toggled", lambda b: alert.set_body(body(b.get_active())))
         return alert
 
     def uninstall_now(self, chosen: uninstall.Plan) -> None:
@@ -1068,8 +1077,7 @@ class Window(Adw.ApplicationWindow):
     def _show_piano_page(self, state: session.State) -> None:
         """The header and the playback bar of the open song over a page of its piano."""
         drums = state.previous
-        self.heading.set_title(drums.title)
-        self.heading.set_subtitle(drums.subtitle)
+        self._title(drums.title, drums.subtitle)
         if session.plays(state):  # not where the piano failed: nothing to play or to leave out
             self.playbar.set_side(None, instrument="piano", notes=False)
             if self.playbar.bars:
@@ -1124,106 +1132,123 @@ class Window(Adw.ApplicationWindow):
         self.actions["uninstall"].set_enabled(can.remove_models)
         self.analysing.set_description("")
         if isinstance(state, session.Consent):
-            self.heading.set_title(APP_NAME)
-            self.heading.set_subtitle("")
-            asked = (state.instrument, *state.missing)
-            if self.consent.get_child() is None or self._consent_for != asked:
-                self._consent_for = asked
-                offered = updates.offered(settings.load(settings.store_path()))
-                self.check_updates.set_state(GLib.Variant.new_boolean(offered))
-                self.consent.set_child(setup_ui.consent_page(state.missing, state.instrument))
-            self.pages.set_visible_child_name("consent")
+            self._show_consent(state)
         elif isinstance(state, session.SetupFailed):
-            self.heading.set_title(APP_NAME)
-            self.heading.set_subtitle("")
-            page = setup_ui.error_page(
-                state.steps, setup.server(state.step), setup.details(state.details)
-            )
-            self.setup_error.set_child(page)
-            self.pages.set_visible_child_name("setup-error")
+            self._show_setup_failed(state)
         elif isinstance(state, session.SettingUp):
-            self.heading.set_title(APP_NAME)
-            self.heading.set_subtitle("")
-            self.analysing.set_title(_("Downloading the Models"))
-            if piano_page:
-                text = _(
-                    "You can go on with the drums. If this is interrupted, Stickler picks up "
-                    "where it stopped the next time you switch to the piano."
-                )
-            else:
-                text = _(
-                    "If this is interrupted, Stickler picks up where it stopped the next time "
-                    "you open it."
-                )
-            self.analysing.set_description(text)
-            self._show_steps(setup.rows(state))
+            self._show_setting_up(state, piano_page=piano_page)
         elif isinstance(state, session.Exporting):
-            self.heading.set_title(state.previous.title)
-            self.heading.set_subtitle(state.previous.subtitle)
-            self.analysing.set_title(without.steps_title(state.instrument, state.purpose))
-            self._show_steps(state.steps)
+            self._show_exporting(state)
         elif isinstance(state, session.Analysing):
-            self.heading.set_title(state.song.stem)
-            self.heading.set_subtitle("")
-            if piano_page:
-                self.analysing.set_title(_("Writing the Piano Part"))
-                self.analysing.set_description(
-                    _("You can go on with the drums. Stickler tells you when the piano is ready.")
-                )
-            else:
-                self.analysing.set_title(_("Writing the Drum Part"))
-            self._show_steps(state.steps)
+            self._show_analysing(state, piano_page=piano_page)
         elif isinstance(state, session.Result):
-            self.heading.set_title(state.title)
-            self.heading.set_subtitle(state.subtitle)
-            if state.notation is not self._shown:
-                corrected = state.info is self._shown_info  # same analysis, new notation
-                self._shown, self._shown_info = state.notation, state.info
-                if state.notation.empty:
-                    page = emptysheet.page(state.notation.empty, state.instrument)
-                    self.empty_sheet.set_title(page.title)
-                    self.empty_sheet.set_description(page.description)
-                    self.sheet_or_empty.set_visible_child_name("empty")
-                else:
-                    self.sheet_or_empty.set_visible_child_name("sheet")
-                    self._show_sheet(state)
-                if not corrected:
-                    self._without_off()
-                    self.playbar.set_song(
-                        state.song,
-                        paths.hits_path(state.song, instrument=state.instrument),
-                        state.info.seconds,
-                        state.notation.bars,
-                    )
-            # a correction or the other side: the music goes on, the marker follows the new bars
-            self.playbar.set_side(
-                paths.hits_path(state.song, instrument=state.instrument),
-                instrument=state.instrument,
-                notes=state.instrument == "drums" or not state.notation.empty,
-            )
-            if self.playbar.bars != state.notation.bars:
-                self.playbar.set_bars(state.notation.bars)
-            # offered until the piano is written or being written
-            no_drums = state.notation.empty == "no_drums"
-            self.write_piano.set_visible(no_drums and not state.writing and state.other is None)
-            self.panel.show_values(
-                state.wanted,
-                beats_per_bar=state.notation.beats_per_bar,
-                first_one=state.notation.first_downbeat,
-            )
-            self.pages.set_visible_child_name("result")
+            self._show_result(state)
         elif isinstance(state, session.Failed):
-            self.heading.set_title(state.song.stem)
-            self.heading.set_subtitle("")
-            self.error.set_title(state.title)
-            self.error.set_description(state.description)
-            self.error_details.set_label(state.details)
-            self.error_expander.set_expanded(False)
-            self.retry_button.set_visible(state.can_retry)
-            self.pages.set_visible_child_name("error")
+            self._show_failed(state)
         else:
-            self.heading.set_title(APP_NAME)
-            self.heading.set_subtitle("")
+            self._title(APP_NAME)
             self.pages.set_visible_child_name("empty")
         if piano_page:
             self._show_piano_page(state)
+
+    def _title(self, title: str, subtitle: str = "") -> None:
+        self.heading.set_title(title)
+        self.heading.set_subtitle(subtitle)
+
+    def _show_consent(self, state: session.Consent) -> None:
+        self._title(APP_NAME)
+        asked = (state.instrument, *state.missing)
+        if self.consent.get_child() is None or self._consent_for != asked:
+            self._consent_for = asked
+            offered = updates.offered(settings.load(settings.store_path()))
+            self.check_updates.set_state(GLib.Variant.new_boolean(offered))
+            self.consent.set_child(setup_ui.consent_page(state.missing, state.instrument))
+        self.pages.set_visible_child_name("consent")
+
+    def _show_setup_failed(self, state: session.SetupFailed) -> None:
+        self._title(APP_NAME)
+        page = setup_ui.error_page(
+            state.steps, setup.server(state.step), setup.details(state.details)
+        )
+        self.setup_error.set_child(page)
+        self.pages.set_visible_child_name("setup-error")
+
+    def _show_setting_up(self, state: session.SettingUp, *, piano_page: bool) -> None:
+        self._title(APP_NAME)
+        self.analysing.set_title(_("Downloading the Models"))
+        if piano_page:
+            text = _(
+                "You can go on with the drums. If this is interrupted, Stickler picks up "
+                "where it stopped the next time you switch to the piano."
+            )
+        else:
+            text = _(
+                "If this is interrupted, Stickler picks up where it stopped the next time "
+                "you open it."
+            )
+        self.analysing.set_description(text)
+        self._show_steps(setup.rows(state))
+
+    def _show_exporting(self, state: session.Exporting) -> None:
+        self._title(state.previous.title, state.previous.subtitle)
+        self.analysing.set_title(without.steps_title(state.instrument, state.purpose))
+        self._show_steps(state.steps)
+
+    def _show_analysing(self, state: session.Analysing, *, piano_page: bool) -> None:
+        self._title(state.song.stem)
+        if piano_page:
+            self.analysing.set_title(_("Writing the Piano Part"))
+            self.analysing.set_description(
+                _("You can go on with the drums. Stickler tells you when the piano is ready.")
+            )
+        else:
+            self.analysing.set_title(_("Writing the Drum Part"))
+        self._show_steps(state.steps)
+
+    def _show_result(self, state: session.Result) -> None:
+        self._title(state.title, state.subtitle)
+        if state.notation is not self._shown:
+            corrected = state.info is self._shown_info  # same analysis, new notation
+            self._shown, self._shown_info = state.notation, state.info
+            if state.notation.empty:
+                page = emptysheet.page(state.notation.empty, state.instrument)
+                self.empty_sheet.set_title(page.title)
+                self.empty_sheet.set_description(page.description)
+                self.sheet_or_empty.set_visible_child_name("empty")
+            else:
+                self.sheet_or_empty.set_visible_child_name("sheet")
+                self._show_sheet(state)
+            if not corrected:
+                self._without_off()
+                self.playbar.set_song(
+                    state.song,
+                    paths.hits_path(state.song, instrument=state.instrument),
+                    state.info.seconds,
+                    state.notation.bars,
+                )
+        # a correction or the other side: the music goes on, the marker follows the new bars
+        self.playbar.set_side(
+            paths.hits_path(state.song, instrument=state.instrument),
+            instrument=state.instrument,
+            notes=state.instrument == "drums" or not state.notation.empty,
+        )
+        if self.playbar.bars != state.notation.bars:
+            self.playbar.set_bars(state.notation.bars)
+        # offered until the piano is written or being written
+        no_drums = state.notation.empty == "no_drums"
+        self.write_piano.set_visible(no_drums and not state.writing and state.other is None)
+        self.panel.show_values(
+            state.wanted,
+            beats_per_bar=state.notation.beats_per_bar,
+            first_one=state.notation.first_downbeat,
+        )
+        self.pages.set_visible_child_name("result")
+
+    def _show_failed(self, state: session.Failed) -> None:
+        self._title(state.song.stem)
+        self.error.set_title(state.title)
+        self.error.set_description(state.description)
+        self.error_details.set_label(state.details)
+        self.error_expander.set_expanded(False)
+        self.retry_button.set_visible(state.can_retry)
+        self.pages.set_visible_child_name("error")

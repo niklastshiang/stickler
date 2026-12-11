@@ -8,6 +8,7 @@ from collections.abc import Callable
 from gi.repository import Adw, Gtk
 
 from stickler_app.i18n import N_, _
+from stickler_gtk.ui.helpers import Quiet
 
 # instrument → its name on the switch and its tooltip with the shortcut
 NAMES = {
@@ -26,7 +27,7 @@ class InstrumentSwitch(Adw.Bin):
         self.group = Adw.ToggleGroup(valign=Gtk.Align.CENTER, **group)
         super().__init__(child=self.group)
         self.on_choice = on_choice
-        self._showing = False  # set by the window, not by the reader
+        self._showing = Quiet()  # on while the window sets it, not the reader
         self.group.update_property([Gtk.AccessibleProperty.LABEL], [_("Instrument")])
         self.writing = Adw.Spinner(visible=False, tooltip_text=_("Being written"))
         for name, (label, hint) in NAMES.items():
@@ -42,11 +43,8 @@ class InstrumentSwitch(Adw.Bin):
 
     def show_side(self, instrument: str, *, writing: bool) -> None:
         """The side shown; `writing`: a ring beside "Piano" while it is being written."""
-        self._showing = True
-        try:
+        with self._showing:
             self.group.set_active_name(instrument)
-        finally:
-            self._showing = False
         self.writing.set_visible(writing)
 
     def _chosen(self) -> None:

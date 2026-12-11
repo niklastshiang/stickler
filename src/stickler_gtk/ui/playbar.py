@@ -12,6 +12,7 @@ from gi.repository import Adw, GLib, Gtk
 from stickler import api
 from stickler_app import playback, settings, without
 from stickler_app.i18n import _
+from stickler_gtk.ui.helpers import children
 from stickler_gtk.ui.player import Player
 
 TICK_MS = 50  # how often the time, the slider and the marker follow the song
@@ -85,7 +86,7 @@ class PlayBar(Gtk.Box):
             return
         self.narrow = narrow
         for row in self.rows:
-            for child in list(_children(row)):
+            for child in children(row):
                 row.remove(child)
         self.set_orientation(Gtk.Orientation.VERTICAL if narrow else Gtk.Orientation.HORIZONTAL)
         if narrow:
@@ -305,10 +306,3 @@ class PlayBar(Gtk.Box):
         self.time.set_label(playback.clock(seconds))
         self.bar.set_label(playback.bar_label(self.bars, seconds))
         self.on_position(seconds)
-
-
-def _children(widget: Gtk.Widget):
-    child = widget.get_first_child()
-    while child is not None:
-        yield child
-        child = child.get_next_sibling()
