@@ -161,11 +161,19 @@ var
 function PowerShell(Script: String): Boolean;
 var
   Code: Integer;
+  Output: String;
+  Said: AnsiString;
 begin
+  { what the script says goes into a file, and from it into Setup's log }
+  Output := ExpandConstant('{tmp}\powershell-said.txt');
+  DeleteFile(Output);
   if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    PowerShellOptions + '"' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    PowerShellOptions + '"& { ' + Script + ' } *>&1 | Out-File -Encoding ascii -LiteralPath ''' + Output + '''"', '', SW_HIDE,
+    ewWaitUntilTerminated, Code) then
     Code := -1;
-  Log(Format('PowerShell ended with exit code %d: %s', [Code, Script]));
+  if not LoadStringFromFile(Output, Said) then
+    Said := '';
+  Log(Format('PowerShell ended with exit code %d: %s%s', [Code, Script, #13#10 + Said]));
   Result := Code = 0;
 end;
 
@@ -189,6 +197,7 @@ begin
   StringChangeEx(Path, '''', '''''', True);
   Result := PowerShell(
     '$s = Get-AuthenticodeSignature -LiteralPath ''' + Path + '''; ' +
+    'Write-Output (''signature '' + $s.Status + '', signer '' + $s.SignerCertificate.Subject); ' +
     'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ' +
     '''(^|, )CN=Microsoft Corporation(,|$)'') { exit 0 } else { exit 1 }');
 end;
