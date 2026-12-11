@@ -38,11 +38,14 @@ def test_the_player_plays_both_sources_seeks_and_stops(tmp_path):
     song, hits = _wavs(tmp_path)
     ended, errors = [], []
     player = Player(sink="fakesink", on_end=lambda: ended.append(True), on_error=errors.append)
+    assert player.position() == 0.0  # nothing loaded yet
+    assert player.state() == Gst.State.NULL
     player.load(song, hits)
-    assert player.duration() == pytest.approx(4.0, abs=0.05)
     player.play()
     assert _settle(lambda: player.position() > 0.3)
     player.pause()
+    player.seek(-3.0)  # before the start is the start
+    assert player.position() == pytest.approx(0.0, abs=0.05)
     player.seek(2.0)
     assert player.position() == pytest.approx(2.0, abs=0.05)
     player.set_volumes(0.5, 0.0)

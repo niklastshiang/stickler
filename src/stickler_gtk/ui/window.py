@@ -210,7 +210,7 @@ class Window(Adw.ApplicationWindow):
         self.add_breakpoint(tight)
         self.add_breakpoint(icons)
         self.add_breakpoint(narrow)
-        self._tight, self._icons = tight, icons
+        self._tight = tight
         self.connect("notify::current-breakpoint", lambda *_a: self._fit_playbar())
 
         self.steps = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])

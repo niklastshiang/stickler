@@ -106,12 +106,6 @@ class Player:
         found, value = self.pipeline.query_position(Gst.Format.TIME)
         return value / Gst.SECOND if found else 0.0
 
-    def duration(self) -> float:
-        if self.pipeline is None:
-            return 0.0
-        found, value = self.pipeline.query_duration(Gst.Format.TIME)
-        return value / Gst.SECOND if found else 0.0
-
     def playing(self) -> bool:
         return self.state() == Gst.State.PLAYING
 
