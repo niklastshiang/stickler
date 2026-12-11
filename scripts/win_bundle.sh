@@ -28,6 +28,9 @@ PYTHON_BUILD=20261110
 PYTHON_SHA256=32b6cf90a03e2bc15fda8d2ab7ff78c4870f138887d612932650ce764efaab8f
 # gyan.dev's essentials build of ffmpeg 9.1 (static, GPLv3; the .sha256 next to the archive)
 FFMPEG_VERSION=9.1
+# the same file, byte for byte, as an asset of this repository's prerelease: gyan.dev refused
+# GitHub's runners with 503 for over an hour (2026-12-11, runs 48756985213 and 48769191627)
+FFMPEG_MIRROR="https://github.com/niklastshiang/stickler/releases/download/deps-ffmpeg-$FFMPEG_VERSION"
 FFMPEG_SHA256=b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd
 # uv's licence texts at that version (it is under either of them)
 UV_MIT_SHA256=860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c
@@ -62,9 +65,16 @@ mkdir -p "$core/bin"
 work=$(native "$(mktemp -d)")
 trap 'rm -rf "$work"' EXIT
 
-fetch() { # url, file, sha256
-  # best effort for revocation: a company proxy that inspects TLS hides the lists (owner's PC)
-  curl -fsSL --retry 3 --ssl-revoke-best-effort -o "$2" "$1"
+fetch() { # url, file, sha256[, a copy of the same file, taken when the url refuses]
+  local urls=("$1" ${4:+"$4"}) i retries
+  for i in "${!urls[@]}"; do
+    # no retries before a copy: a 503 from gyan.dev asks for ten minutes of waiting each time
+    retries=$((i + 1 < ${#urls[@]} ? 0 : 3))
+    # best effort for revocation: a company proxy that inspects TLS hides the lists (owner's PC)
+    curl -fsSL --retry "$retries" --ssl-revoke-best-effort -o "$2" "${urls[$i]}" && break
+    ((i + 1 < ${#urls[@]})) || return 1
+    echo "${urls[$i]} refused; taking ${urls[$i + 1]}"
+  done
   echo "$3  $2" | sha256sum -c - >/dev/null
 }
 
@@ -104,8 +114,9 @@ fetch "https://raw.githubusercontent.com/astral-sh/uv/$UV_VERSION/LICENSE-APACHE
   "$work/uv-LICENSE-APACHE" "$UV_APACHE_SHA256"
 
 echo "== ffmpeg $FFMPEG_VERSION"
-fetch "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$FFMPEG_VERSION-essentials_build.zip" \
-  "$work/ffmpeg.zip" "$FFMPEG_SHA256"
+ffmpeg_zip="ffmpeg-$FFMPEG_VERSION-essentials_build.zip"
+fetch "https://www.gyan.dev/ffmpeg/builds/packages/$ffmpeg_zip" "$work/ffmpeg.zip" \
+  "$FFMPEG_SHA256" "$FFMPEG_MIRROR/$ffmpeg_zip"
 unzip_to "$work/ffmpeg.zip" "$work/ffmpeg"
 ff="$work/ffmpeg/ffmpeg-$FFMPEG_VERSION-essentials_build"
 cp "$ff/bin/ffmpeg.exe" "$ff/bin/ffprobe.exe" "$core/bin/"

@@ -17,3 +17,8 @@ def test_a_flatpark_hiccup_does_not_fail_the_release_and_the_token_is_not_needed
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "continue-on-error: true" in text
     assert "permissions: {}" in text
+
+
+def test_only_the_apps_own_releases_are_announced():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "if: startsWith(github.event.release.tag_name, 'v')" in text

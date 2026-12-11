@@ -3806,7 +3806,10 @@ packaging (long paths, SmartScreen, `uv` under `%LOCALAPPDATA%`) and a failure t
   `win-package` starts).
 - **ffmpeg and ffprobe:** a static GPLv3 build pinned by version and SHA-256 (gyan.dev's
   versioned "essentials" archive, about 35 MB as `.7z`, or a dated BtbN build; chosen in
-  `win-package`). GPL fits Stickler's GPL-3.0-or-later.
+  `win-package`). GPL fits Stickler's GPL-3.0-or-later. The same archive, byte for byte, is
+  kept as an asset of the prerelease `deps-ffmpeg-9.1` in this repository; the release job
+  takes it when gyan.dev refuses GitHub's runners (503 for over an hour on 2026-12-11, owner's
+  yes the same day). Both are checked against the one pinned SHA-256.
 - Tests: MSTest with Microsoft.Testing.Platform and its code coverage (Cobertura).
 - The runners: `windows-2025` (Visual Studio 2022 17.14 with the Windows App SDK C# workload,
   Windows SDK 26100), free for a public repository.

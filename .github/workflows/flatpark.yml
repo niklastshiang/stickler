@@ -3,7 +3,8 @@
 # A workflow of its own, not a job in release.yml: that one runs on the tag and leaves a
 # draft; the owner publishes the release by hand with its notes, and that event only fires
 # here because it does not come from a workflow's own token. A FlatPark hiccup must never
-# fail a release, hence continue-on-error.
+# fail a release, hence continue-on-error. Only Stickler's own releases (v18, v19, ...): a
+# build input kept as a prerelease (deps-ffmpeg-9.1) is no release of the app.
 name: flatpark
 on:
   release:
@@ -11,6 +12,7 @@ on:
 permissions: {}
 jobs:
   publish:
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-26.04
     continue-on-error: true
     steps:
