@@ -167,3 +167,10 @@ def test_the_job_takes_the_fresh_archive_and_pins_flatparks_script_by_commit():
     assert len(commit) == 40 and set(commit) <= set("0123456789abcdef")
     for command in ("prepare", "launcher", "bridge"):
         assert f"flatpark_check.py {command}" in text
+
+
+def test_the_programs_sent_to_the_sandbox_are_valid_python():
+    """A syntax error in them only showed in CI once: compile them here."""
+    for source in (fc.BRIDGE, fc.ENGRAVE, fc.BOOT):
+        compile(source, "<sandbox>", "exec")
+    assert "stickler_app.bridge" in fc.BOOT and fc.LIB in fc.BOOT

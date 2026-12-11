@@ -106,12 +106,15 @@ def sandbox_python(code: str, stdin: str | None = None, timeout: int = 300):
     return sandbox("--command=python3", APP_ID, "-I", "-c", boot, stdin=stdin, timeout=timeout)
 
 
+BOOT = (
+    "import runpy, sys; sys.dont_write_bytecode = True;"
+    f"sys.path[:0] = [{LIB!r}];"
+    "runpy.run_module('stickler_app.bridge', run_name='__main__')"
+)
 BRIDGE = (
     "import json, subprocess, sys\n"
-    "p = subprocess.Popen([sys.executable, '-I', '-c', 'import runpy, sys; sys.dont_write_bytecode"
-    f' = True; sys.path[:0] = [{LIB!r}]; runpy.run_module("stickler_app.bridge",'
-    ' run_name="__main__")\'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,'
-    " encoding='utf-8')\n"
+    f"p = subprocess.Popen([sys.executable, '-I', '-c', {BOOT!r}], stdin=subprocess.PIPE,\n"
+    "                     stdout=subprocess.PIPE, text=True, encoding='utf-8')\n"
     "hello = json.loads(p.stdout.readline())\n"
     "p.stdin.write(json.dumps({'id': 1, 'cmd': 'quit'}) + '\\n'); p.stdin.flush()\n"
     "p.wait(30)\n"
