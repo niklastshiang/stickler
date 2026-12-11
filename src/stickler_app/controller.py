@@ -355,7 +355,7 @@ class Controller:
             result = self._state
             if not isinstance(result, session.Result) or result.instrument != "piano":
                 return None
-            if self._piano_stem(result.song) is not None:
+            if self._stem("piano", result.song) is not None:
                 return TrackCost(0, "", False)
             download = self._piano_separator_missing()
             pace = api.piano_pace(cache_dir=paths.results_cache())
@@ -375,7 +375,7 @@ class Controller:
                 return TrackCost(0, "", False)
             if result.instrument == "piano":
                 return self.piano_track_cost()  # nothing while the analysis's piano is there
-            if self._drum_stem(result.song) is not None:
+            if self._stem("drums", result.song) is not None:
                 return TrackCost(0, "", False)
             cost = self.drum_track_cost()
             if saving:
@@ -449,7 +449,7 @@ class Controller:
             result = self._exportable("piano")
             if result is None:
                 return False
-            stem = self._piano_stem(result.song)
+            stem = self._stem("piano", result.song)
             if stem is None:
                 cost = self.piano_track_cost()
                 about = steps.about(cost.minutes)
@@ -806,25 +806,13 @@ class Controller:
             self._set(session.correct(side, wanted))
             self._write_correction()
 
-    def _piano_stem(self, song: Path) -> Path | None:
-        try:
-            return api.piano_stem(
-                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
-            )
-        except OSError:  # the song is gone
-            return None
-
-    def _drum_stem(self, song: Path) -> Path | None:
-        try:
-            return api.drum_stem(
-                song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root()
-            )
-        except OSError:  # the song is gone
-            return None
-
     def _stem(self, instrument: str, song: Path) -> Path | None:
         """The instrument's separated stem if it is on the disk."""
-        return self._piano_stem(song) if instrument == "piano" else self._drum_stem(song)
+        find = api.piano_stem if instrument == "piano" else api.drum_stem
+        try:
+            return find(song, cache_dir=paths.results_cache(), adapters_root=paths.adapters_root())
+        except OSError:  # the song is gone
+            return None
 
     def _piano_separator_missing(self) -> bool:
         missing = api.mode_ready(api.PIANO, adapters_root=paths.adapters_root())
