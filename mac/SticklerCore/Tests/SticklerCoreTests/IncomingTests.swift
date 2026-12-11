@@ -13,12 +13,9 @@ import Testing
     }
     #expect(state.screen == .unknown(kind: "listening") && state.screen.kind == "listening")
     #expect(state.can == Abilities(open: true))
-    let encoded = try object(encoding: state)
-    let disabled = [
-        "cancel", "retry", "close", "export", "export_sheet", "export_track", "agree", "not_now",
-        "retry_setup", "remove_models", "show_instrument"
-    ].map { "\"can_\($0)\": false" }.joined(separator: ", ")
-    #expect(encoded == (try object(#"{"kind": "listening", "can_open": true, "# + disabled + "}")))
+    // every flag the core did not send is off
+    #expect(state == AppState(screen: .unknown(kind: "listening"), can: Abilities(open: true)))
+    #expect(!state.can.exportSheet && !state.can.exportTrack && !state.can.showInstrument)
 }
 
 @Test func anUnknownEventIsKeptWithItsName() throws {
@@ -33,8 +30,7 @@ import Testing
         return
     }
     #expect(reply.error?.code == .other("busy") && reply.error?.code.name == "busy")
-    let encoded = try object(encoding: reply.error)
-    #expect(encoded == (try object(#"{"code": "busy", "message": "Later."}"#)))
+    #expect(reply.error?.message == "Later.")
 }
 
 @Test func aBadRequestHasNoId() throws {

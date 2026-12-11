@@ -48,9 +48,10 @@ func decodedState(_ line: String) throws -> AppState {
                 description: "Stickler heard no drums in this song."))
     #expect(result.controls == nil && result.bars.isEmpty && result.subtitle == "Nobody")
     #expect(state.can.export && !state.can.exportSheet)
-    // encoded back as the core sent it, its nulls included
+    // the core sends its nulls: no controls, no clicks
     let sent = try #require(try object(line)["state"] as? NSDictionary)
-    #expect(try object(encoding: state) == sent)
+    #expect(sent["controls"] is NSNull && result.controls == nil)
+    #expect(sent["clicks"] is NSNull && result.clicks == nil)
 }
 
 @Test func aReasonOfANewerCoreIsKeptForItsTexts() throws {

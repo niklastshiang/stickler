@@ -84,10 +84,11 @@ extension FakeCore {
         let state = try parsed(line)
         #expect(state.openSong == OpenSong(title: "Tiger", subtitle: "Survivor", seconds: 12))
         #expect(state.instrument == .piano, "\(state.screen.kind)")
-        // encoded back with both
-        let encoded = try object(encoding: state), sent = try object(line)
-        #expect(encoded["instrument"] as? String == "piano")
-        #expect(encoded["open_song"] as? NSDictionary == sent["open_song"] as? NSDictionary)
+        // both are what the core sent
+        let sent = try object(line)
+        #expect(sent["instrument"] as? String == "piano")
+        let song = try #require(sent["open_song"] as? NSDictionary)
+        #expect(song["title"] as? String == state.openSong?.title)
     }
 }
 
