@@ -271,7 +271,7 @@ def test_only_the_running_step_shows_how_much_it_has_downloaded():
     waiting = steps.row("environment:adtof")
     running = steps.row("weights:beat_this", "running")
     state = session.SettingUp((waiting, running), 1, grown=39_000_000)
-    assert setup.rows(state) == [waiting, replace(running, detail="39 MB of 78 MB")]
+    assert setup.rows(state) == [waiting, replace(running, detail="39 MB of 78 MB", progress=0.5)]
 
 
 def test_a_steps_amount_stays_within_zero_and_its_size():

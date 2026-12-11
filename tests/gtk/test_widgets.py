@@ -2,6 +2,7 @@
 (`scripts/gtk.sh test`), not in the default run or CI."""
 
 import dataclasses
+import pathlib
 
 import pytest
 
@@ -1056,6 +1057,34 @@ def test_an_agreed_setup_goes_on_by_itself_and_can_be_cancelled(monkeypatch):
         assert _wait(lambda: window.state.steps[0].state == "running")
         window.activate_action("win.cancel", None)
         assert window.pages.get_visible_child_name() == "empty"
+    finally:
+        window.close()
+
+
+def test_a_running_step_that_knows_how_far_it_is_shows_a_bar_that_moves_in_place():
+    from stickler import api
+    from stickler_app import session
+    from stickler_gtk.ui.window import Window
+
+    window = Window()
+    try:
+        state = session.open_song(pathlib.Path("song.flac"), session.Empty())
+        started = api.Step("transcribe", 1, 3, "started", False, None)
+        window.show(session.on_step(state, state.job, started))
+        row = window.steps.get_row_at_index(0)
+        assert not hasattr(row, "bar")  # it does not know yet: only the spinner
+        shared = session.on_step(window.state, state.job, dataclasses.replace(started, share=0.25))
+        window.show(shared)
+        row = window.steps.get_row_at_index(0)  # the bar needs a row of its own
+        assert row.bar.get_fraction() == 0.25
+        window.show(
+            session.on_step(window.state, state.job, dataclasses.replace(started, share=0.5))
+        )
+        assert window.steps.get_row_at_index(0) is row  # the same row: its spinner runs on
+        assert row.bar.get_fraction() == 0.5
+        done = dataclasses.replace(started, state="done")
+        window.show(session.on_step(window.state, state.job, done))
+        assert not hasattr(window.steps.get_row_at_index(0), "bar")
     finally:
         window.close()
 

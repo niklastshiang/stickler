@@ -145,8 +145,13 @@ the `subtitle` of the drums' sheet and its length in `seconds`, e.g. `{"title": 
 no bars). For the drums `open_song` is `null`. An app that does not know these fields shows the
 drums alone, as before.
 
-A step row has `id` (stable, not translated), `label`, `detail` and `state` (`waiting`,
-`running` or `done`). Paths are absolute strings. `song` is `null` when no song waits.
+A step row has `id` (stable, not translated), `label`, `detail`, `state` (`waiting`,
+`running` or `done`) and `progress`: how far the running step is, from 0 to 1, for the app's bar
+under the row, or `null` when the step does not know (then only the ring turns). A separation
+reports it as the model works (Demucs by its segments, the piano's BS-RoFormer by its chunks), a
+download as the share of its size; a step that is waiting or done has `null`. A state is sent
+again each time `progress` moves. Paths are absolute strings. `song` is `null` when no song
+waits.
 
 ### `empty`
 
@@ -173,10 +178,10 @@ sends the box with `agree` or `not_now`. The piano's consent has its own words a
 ### `setting_up`
 
 The models are being downloaded (design screen 2). About twice a second, the running step's
-`detail` says how much it has downloaded.
+`detail` says how much it has downloaded and `progress` how much of its size that is.
 
 ```json
-{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "650 MB of 900 MB", "state": "running"}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "450 MB of 900 MB", "state": "running", "progress": 0.5}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setup_failed`
@@ -185,7 +190,7 @@ A download did not work (design screen 3). What finished stays done. `step` is t
 failed, `server` names who did not answer, and `details` holds the error's last lines.
 
 ```json
-{"kind": "setup_failed", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running"}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "setup_failed", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "running", "progress": null}], "step": "weights:beat_this", "server": "JKU Linz (cloud.cp.jku.at) and Stickler’s copy (github.com)", "details": "Beat This! model not downloaded. JKU Linz: 500", "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": true, "can_retry_setup": true, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `analysing`
@@ -194,7 +199,7 @@ A song is being written as sheet music. `name` is the file's name, shown until t
 the title.
 
 ```json
-{"kind": "analysing", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running"}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "analysing", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done", "progress": null}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running", "progress": null}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `result`
@@ -247,7 +252,7 @@ keeps the result's `title` and `subtitle`. `purpose` is `"track"` (the instrumen
 `dest` is the app's cache file, and a `without` event follows).
 
 ```json
-{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running"}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `failed`

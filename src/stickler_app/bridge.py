@@ -70,8 +70,11 @@ def _path(path: Path | None) -> str | None:
     return None if path is None else str(path)
 
 
-def _rows(rows) -> list[dict[str, str]]:
-    return [{"id": r.id, "label": r.label, "detail": r.detail, "state": r.state} for r in rows]
+def _rows(rows) -> list[dict[str, Any]]:
+    return [
+        {"id": r.id, "label": r.label, "detail": r.detail, "state": r.state, "progress": r.progress}
+        for r in rows
+    ]
 
 
 def _side(state: session.State) -> dict[str, Any]:

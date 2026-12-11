@@ -1,5 +1,6 @@
 """The window's decisions, without GTK: steps, states, where files go."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from stickler import api
@@ -35,6 +36,17 @@ def test_progress_moves_each_step_from_waiting_to_running_to_done():
     state = session.on_step(state, state.job, _step("transcribe", 1, 3, "done"))
     state = session.on_step(state, state.job, _step("beats", 2, 3, "started"))
     assert [r.state for r in state.steps] == ["done", "running", "waiting"]
+
+
+def test_a_running_step_shows_the_share_the_model_reports_until_it_is_done():
+    state = session.open_song(Path("song.flac"), session.Empty())
+    started = api.Step("transcribe", 1, 3, "started", False, None, 0.25)
+    state = session.on_step(state, state.job, started)
+    assert [r.progress for r in state.steps] == [0.25, None, None]
+    state = session.on_step(state, state.job, replace(started, share=0.5))
+    assert state.steps[0].progress == 0.5
+    state = session.on_step(state, state.job, replace(started, state="done", share=None))
+    assert state.steps[0].state == "done" and state.steps[0].progress is None
 
 
 def test_steps_the_plan_did_not_expect_are_added():

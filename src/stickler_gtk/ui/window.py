@@ -120,10 +120,20 @@ def _step_row(step: StepRow) -> Adw.ActionRow:
     elif step.state == "running":
         row.add_prefix(Adw.Spinner())
         row.add_css_class("property")
+        if step.progress is not None:  # a download or a separation that knows how far it is
+            row.bar = Gtk.ProgressBar(fraction=step.progress, valign=Gtk.Align.CENTER)
+            row.bar.set_size_request(120, -1)
+            row.add_suffix(row.bar)
     else:
         row.add_prefix(Gtk.Image(icon_name="content-loading-symbolic", opacity=0.4))
         row.add_suffix(Gtk.Label(label=_("Waiting"), css_classes=["dim-label"]))
     return row
+
+
+def _same_row(shown: StepRow, step: StepRow) -> bool:
+    """Whether the row drawn for `shown` can stay for `step`: the same state, and a bar that is
+    there in both or in neither (its fraction is set in place)."""
+    return shown.state == step.state and (shown.progress is None) == (step.progress is None)
 
 
 class Window(Adw.ApplicationWindow):
@@ -827,10 +837,12 @@ class Window(Adw.ApplicationWindow):
             shown = []
         kept = []
         for k, step in enumerate(rows):
-            if k < len(shown) and shown[k][0].state == step.state:
+            if k < len(shown) and _same_row(shown[k][0], step):
                 widget = shown[k][1]
                 if widget.get_subtitle() != step.detail:
                     widget.set_subtitle(step.detail)
+                if step.progress is not None:
+                    widget.bar.set_fraction(step.progress)
             else:
                 widget = _step_row(step)
                 if k < len(shown):

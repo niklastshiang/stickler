@@ -83,7 +83,9 @@ def rows(state: session.SettingUp) -> list[steps.StepRow]:
     shown = []
     for row in state.steps:
         done = amount(row.id, state.grown) if row.state == "running" else ""
-        shown.append(replace(row, detail=done) if done else row)
+        shown.append(
+            replace(row, detail=done, progress=share(row.id, state.grown)) if done else row
+        )
     return shown
 
 
@@ -92,6 +94,11 @@ def size_text(n: float) -> str:
     if n >= 1_000_000_000:
         return _("{size:n} GB").format(size=number(round(n / 1e9, 1)))
     return _("{size:n} MB").format(size=number(round(n / 1e6)))
+
+
+def share(step_id: str, grown: int) -> float:
+    """How much of a running step's size it has used (0 to 1); its size must be known."""
+    return min(max(grown, 0), SIZES[step_id]) / SIZES[step_id]
 
 
 def amount(step_id: str, grown: int) -> str:

@@ -233,6 +233,7 @@ def test_a_song_becomes_a_result_with_events_in_order(monkeypatch, tmp_path):
             "label": "Detect the hits",
             "detail": "Kick, snare, toms, hi-hat, cymbals",
             "state": "waiting",
+            "progress": None,
         }
         assert wait(lambda: len(running.events("recent")) == 2)
         assert running.events("recent")[-1]["rows"][0]["title"] == "Eye of the Tiger"
@@ -424,6 +425,7 @@ def test_a_running_download_says_how_much_it_has(tmp_path):
     state = session.SettingUp((running_row, *state.steps[1:]), state.job, grown=650_000_000)
     rows = bridge.encode(state)["steps"]
     assert rows[0]["detail"] == "650 MB of 900 MB"
+    assert rows[0]["progress"] == pytest.approx(650 / 900) and rows[1]["progress"] is None
     assert rows[1]["detail"] == "Once; later songs use it too"  # waiting: its line stays
 
 

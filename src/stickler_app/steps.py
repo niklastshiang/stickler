@@ -50,6 +50,7 @@ class StepRow:
     label: str
     detail: str
     state: str = "waiting"  # "waiting", "running" or "done"
+    progress: float | None = None  # 0 to 1 for a running step that knows how far it is
 
 
 def row(step_id: str, state: str = "waiting", instrument: str = "drums") -> StepRow:
@@ -113,6 +114,11 @@ def with_detail(rows: tuple[StepRow, ...], step_id: str, detail: str) -> tuple[S
     return tuple(replace(r, detail=detail) if r.id == step_id else r for r in rows)
 
 
+def _share(step: api.Step) -> float | None:
+    """How far a running step says it is; a finished one has no share."""
+    return step.share if step.state == "started" else None
+
+
 def report(rows: tuple[StepRow, ...], step: api.Step) -> tuple[StepRow, ...]:
     """The rows after a progress report; a step the plan did not expect is added."""
     state = "running" if step.state == "started" else "done"
@@ -121,7 +127,7 @@ def report(rows: tuple[StepRow, ...], step: api.Step) -> tuple[StepRow, ...]:
         current.append(row(step.id))
     if current[step.index - 1].id != step.id:
         current[step.index - 1] = row(step.id)
-    current[step.index - 1] = replace(current[step.index - 1], state=state)
+    current[step.index - 1] = replace(current[step.index - 1], state=state, progress=_share(step))
     return tuple(current)
 
 
@@ -129,4 +135,5 @@ def report_by_id(rows: tuple[StepRow, ...], step: api.Step) -> tuple[StepRow, ..
     """Like report, for a list that mixes calls (setup, then analysis): each call numbers its
     own steps, so rows follow the step id; steps not listed (cached ones) are left out."""
     state = "running" if step.state == "started" else "done"
-    return tuple(replace(r, state=state) if r.id == step.id else r for r in rows)
+    share = _share(step)
+    return tuple(replace(r, state=state, progress=share) if r.id == step.id else r for r in rows)
