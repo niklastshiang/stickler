@@ -362,7 +362,7 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_runtime.ps1 -Check
           $had = $LASTEXITCODE -eq 0
           "### Windows App Runtime 2.7.2 on the runner before the installer: $(if ($had) { 'present, so the installer skipped its download' } else { 'missing, so the installer downloaded and installed it' })" >> $env:GITHUB_STEP_SUMMARY
-          Get-AppxPackage -Name '*WindowsAppRuntime*', '*WinAppRuntime*' | Select-Object Name, Version, Architecture | Format-Table | Out-String | Write-Host
+          Get-AppxPackage -Name '*AppRuntime*' | Select-Object Name, Version, Architecture | Format-Table | Out-String | Write-Host
           exit 0
       - name: Installed, started and removed on the runner
         shell: pwsh
