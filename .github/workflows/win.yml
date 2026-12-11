@@ -6,7 +6,7 @@ name: win
 
 on:
   push:
-    branches: [main, "claude/win-*", "claude/bridge-*"]
+    branches: [main, "claude/win-*"]
     paths:
       - "win/**"
       - "docs/bridge.md"
