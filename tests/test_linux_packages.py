@@ -330,6 +330,80 @@ def test_the_deb_keeps_its_folders_per_python(tmp_path):
 
 
 @MSGFMT
+def test_the_deb_unpacks_a_portable_wheel_once_for_every_python(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    pure = _wheel(tmp_path / "mido-1.3.3-py3-none-any.whl", "mido")
+    abi3 = _wheel(tmp_path / "verovio-6.4-cp310-abi3-manylinux_2_17_x86_64.whl", "verovio")
+    wheels = {
+        v: [
+            pure,
+            abi3,
+            _wheel(tmp_path / f"numpy-2-cp3{v[-2:]}-cp3{v[-2:]}-linux_x86_64.whl", "numpy"),
+        ]
+        for v in ("3.14", "3.15")
+    }
+    lp.stage(ROOT, tmp_path / "deb", wheels, uv)
+    lib = tmp_path / "deb/usr/lib/stickler"
+    for portable in ("mido/__init__.py", "verovio/__init__.py", "mido-1.dist-info/METADATA"):
+        assert (lib / "shared" / portable).is_file(), portable
+        assert not (lib / "python3.14" / portable).exists()
+        assert not (lib / "python3.15" / portable).exists()
+    for version in ("3.14", "3.15"):  # NumPy's wheel is built for one Python
+        assert (lib / f"python{version}/numpy/__init__.py").is_file()
+        assert not (lib / "shared/numpy").exists()
+
+
+def test_a_wheel_is_portable_by_its_tags_not_by_its_name():
+    portable = lp.is_portable
+    assert portable(Path("mido-1.3.3-py3-none-any.whl"))
+    assert portable(Path("verovio-6.4.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"))
+    assert not portable(Path("numpy-2.5.4-cp314-cp314-manylinux_2_27_x86_64.whl"))
+    assert not portable(Path("numpy.whl"))
+    real = {w["url"].rsplit("/", 1)[-1] for t in ("cp314", "cp315") for w in lp.wheels(LOCK, t)}
+    assert {n.split("-")[0] for n in real if portable(Path(n))} == {"mido", "packaging", "verovio"}
+
+
+def _numpy_wheel(path: Path) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        for name in (
+            "numpy/__init__.py",
+            "numpy/__init__.pyi",
+            "numpy/py.typed",
+            "numpy/_core/multiarray.py",
+            "numpy/_core/multiarray.pyi",
+            "numpy/_core/tests/test_x.py",
+            "numpy/lib/tests/data/y.npy",
+            "numpy/f2py/__init__.py",
+            "numpy/f2py/tests/test_z.py",
+            "numpy-1.dist-info/METADATA",
+            "numpy-1.dist-info/RECORD",
+            "numpy.libs/libscipy_openblas.so",
+        ):
+            archive.writestr(name, "")
+    return path
+
+
+@MSGFMT
+def test_numpys_tests_stubs_and_f2py_stay_out_of_the_deb_and_the_archive(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    numpy = _numpy_wheel(tmp_path / "numpy.whl")
+    lp.stage(ROOT, tmp_path / "deb", {"3.14": [numpy]}, uv)
+    tree = tmp_path / "Stickler-9-x86_64-cp314"
+    lp.stage_archive(ROOT, tree, [numpy], uv, "3.14")
+    for folder in (tmp_path / "deb/usr/lib/stickler/python3.14", tree / "lib/stickler"):
+        left = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+        assert {p for p in left if p.startswith(("numpy/", "numpy-", "numpy."))} == {
+            "numpy/__init__.py",
+            "numpy/_core/multiarray.py",
+            "numpy-1.dist-info/METADATA",
+            "numpy-1.dist-info/RECORD",
+            "numpy.libs/libscipy_openblas.so",
+        }
+
+
+@MSGFMT
 def test_the_archive_is_reproducible_and_owned_by_nobody(tmp_path):
     tree = _archive_tree(tmp_path)
     first, second = tmp_path / "a" / "x.tar.gz", tmp_path / "b" / "x.tar.gz"

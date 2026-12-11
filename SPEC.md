@@ -3232,9 +3232,10 @@ AppImage stay for every other distribution.
    per family are written in the task and checked by installing into clean containers.
 4. **Python 3.14 and 3.15:** Ubuntu 26.04 and Fedora 44 have 3.14, Fedora 45 has 3.15 (its
    default since 2026-11-03). The app's own packages that the systems do not have (numpy,
-   mido, packaging, verovio) ship in `/usr/lib/stickler/` as wheels unpacked per Python minor
-   version (numpy 2.5.4 has cp315 wheels; verovio is abi3, mido and packaging pure Python); the
-   launcher puts the folder of the running Python on the path. PyYAML has no cp315 wheel yet
+   mido, packaging, verovio) ship in `/usr/lib/stickler/` as wheels: numpy unpacked per Python minor
+   version (numpy 2.5.4 has cp315 wheels), without its tests, stubs and f2py; verovio (abi3),
+   mido and packaging (pure Python) once in `shared/`, decided by the wheel's tags. The
+   launcher puts `shared/` and the folder of the running Python on the path. PyYAML has no cp315 wheel yet
    (6.0.3), so it comes from the system (`python3-yaml` / `python3-pyyaml`). The app's
    `requires-python` becomes `>=3.12,<3.16` and CI tests 3.15 too.
 5. **The models** stay on Python 3.14 as in the AppImage: the bundled `uv` downloads its own

@@ -24,7 +24,7 @@ def test_the_wheels_of_the_running_python_go_on_the_path(tmp_path):
     for version in ("3.14", "3.15"):
         (tmp_path / f"python{version}").mkdir()
     path, env = _launcher().prepare(tmp_path, (3, 15), {"PATH": "/usr/bin:/bin"})
-    assert path == [str(tmp_path), str(tmp_path / "python3.15")]
+    assert path == [str(tmp_path), str(tmp_path / "shared"), str(tmp_path / "python3.15")]
     assert env == {
         "STICKLER_PACKAGED": "system",
         "PATH": f"{tmp_path / 'bin'}{os.pathsep}/usr/bin:/bin",
