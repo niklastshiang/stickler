@@ -1,11 +1,12 @@
 """The setup assistant's decisions without GTK (SPEC.md, module `setup-assistant`)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from stickler import api
-from stickler_app import paths, settings, setup
+from stickler_app import paths, session, settings, setup, steps
 
 
 @pytest.mark.parametrize(
@@ -271,3 +272,10 @@ def test_windows_without_any_variable_looks_in_c_windows():
 
 def test_the_real_check_changes_nothing_on_linux():
     assert setup.prerequisite() is None
+
+
+def test_only_the_running_step_shows_how_much_it_has_downloaded():
+    waiting = steps.row("environment:adtof")
+    running = steps.row("weights:beat_this", "running")
+    state = session.SettingUp((waiting, running), 1, grown=39_000_000)
+    assert setup.rows(state) == [waiting, replace(running, detail="39 MB of 78 MB")]

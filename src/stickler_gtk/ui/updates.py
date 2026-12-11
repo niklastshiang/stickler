@@ -71,15 +71,7 @@ class UpdateDialog(Adw.AlertDialog):
 
     def _bug(self, _exc: BaseException) -> None:
         self.show_result(
-            updates.Check(
-                "failed",
-                updates.current_release(),
-                None,
-                updates.RELEASES,
-                _("Could Not Check for Updates"),
-                _("Something went wrong inside Stickler."),
-                "",
-            )
+            updates.failed(updates.current_release(), _("Something went wrong inside Stickler."))
         )
 
     def _responses(self, responses: dict[str, str], suggested: str | None = None) -> None:

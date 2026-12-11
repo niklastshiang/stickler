@@ -5,7 +5,6 @@ the state, recent songs and notices it reports (SPEC.md, module `core-bridge`, s
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -24,6 +23,7 @@ from stickler_app import (
     paths,
     playback,
     recent,
+    removal,
     session,
     settings,
     setup,
@@ -829,10 +829,7 @@ class Window(Adw.ApplicationWindow):
 
     def _ask_to_remove(self, models: int, everything: int) -> None:
         def body(all_of_it: bool) -> str:
-            freed = GLib.format_size(everything if all_of_it else models)
-            return _(
-                "This frees {size}. Stickler asks before it downloads the models again."
-            ).format(size=freed)
+            return removal.question(GLib.format_size(everything if all_of_it else models))
 
         also = Gtk.CheckButton(label=_("Also remove settings, recent songs and corrections"))
         alert = Adw.AlertDialog(
@@ -932,10 +929,9 @@ class Window(Adw.ApplicationWindow):
         else:
 
             def body(all_of_it: bool) -> str:
-                freed = GLib.format_size((everything if all_of_it else keeping).size)
-                return _(
-                    "This removes Stickler and frees {size}. Your songs and exports stay."
-                ).format(size=freed)
+                return uninstall.question(
+                    GLib.format_size((everything if all_of_it else keeping).size)
+                )
 
             also = Gtk.CheckButton(label=_("Also remove my settings, recent songs and corrections"))
             alert = Adw.AlertDialog(
@@ -1043,14 +1039,6 @@ class Window(Adw.ApplicationWindow):
             self.close()
 
     # the setup assistant (SPEC.md, module `setup-assistant`)
-
-    def _setup_rows(self, state: session.SettingUp):
-        """The running step shows how much it has downloaded."""
-        rows = []
-        for row in state.steps:
-            amount = setup.amount(row.id, state.grown) if row.state == "running" else ""
-            rows.append(replace(row, detail=amount) if amount else row)
-        return rows
 
     def _show_side(self, state: session.State) -> None:
         """Which side the switch, the menu, the export menu and the corrections show."""
@@ -1168,7 +1156,7 @@ class Window(Adw.ApplicationWindow):
                     "you open it."
                 )
             self.analysing.set_description(text)
-            self._show_steps(self._setup_rows(state))
+            self._show_steps(setup.rows(state))
         elif isinstance(state, session.Exporting):
             self.heading.set_title(state.previous.title)
             self.heading.set_subtitle(state.previous.subtitle)

@@ -8,9 +8,10 @@ import os
 import shutil
 import sys
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from stickler_app import session, steps
 from stickler_app.i18n import N_, _, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
@@ -83,6 +84,15 @@ def fraction(step_id: str, grown: int) -> float | None:
     if size is None:
         return None
     return min(max(grown / size, 0.0), MOST)
+
+
+def rows(state: session.SettingUp) -> list[steps.StepRow]:
+    """The download's steps; the running one says how much it has downloaded."""
+    shown = []
+    for row in state.steps:
+        done = amount(row.id, state.grown) if row.state == "running" else ""
+        shown.append(replace(row, detail=done) if done else row)
+    return shown
 
 
 def size_text(n: float) -> str:

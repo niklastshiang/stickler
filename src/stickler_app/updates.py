@@ -151,11 +151,11 @@ def check(
             if exc.code in (403, 429)
             else _("GitHub’s answer could not be read.")
         )
-        return _failed(current, reason)
+        return failed(current, reason)
     except (urllib.error.URLError, OSError):
-        return _failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
+        return failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
     except (ValueError, KeyError, TypeError):
-        return _failed(current, _("GitHub’s answer could not be read."))
+        return failed(current, _("GitHub’s answer could not be read."))
     if latest <= current:
         body = _("Stickler {version} is the newest release.").format(version=current)
         return Check("current", current, latest, url, _("Stickler Is Up to Date"), body, "")
@@ -173,7 +173,7 @@ def check(
     )
 
 
-def _failed(current: int, reason: str) -> Check:
+def failed(current: int, reason: str) -> Check:
     return Check("failed", current, None, RELEASES, _("Could Not Check for Updates"), reason, "")
 
 

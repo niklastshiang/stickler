@@ -34,6 +34,7 @@ from stickler_app import (
     paths,
     playback,
     recent,
+    removal,
     session,
     settings,
     setup,
@@ -105,12 +106,8 @@ def _consent(state: session.Consent) -> dict[str, Any]:
 
 
 def _setting_up(state: session.SettingUp) -> dict[str, Any]:
-    """The running step says how much it has downloaded, as the GTK window shows it."""
-    rows = []
-    for row in state.steps:
-        amount = setup.amount(row.id, state.grown) if row.state == "running" else ""
-        rows.append(dataclasses.replace(row, detail=amount) if amount else row)
-    return {**_side(state), "song": _path(state.song), "steps": _rows(rows)}
+    """The running step says how much it has downloaded (`setup.rows`)."""
+    return {**_side(state), "song": _path(state.song), "steps": _rows(setup.rows(state))}
 
 
 def _setup_failed(state: session.SetupFailed) -> dict[str, Any]:
@@ -747,16 +744,11 @@ class Bridge:
         keep = uninstall.plan(keep_settings=True).size
         everything = uninstall.plan(keep_settings=False).size
 
-        def text(size: int) -> str:
-            return _("This removes Stickler and frees {size}. Your songs and exports stay.").format(
-                size=setup.size_text(size)
-            )
-
         return {
             "keep": keep,
             "everything": everything,
-            "keep_text": text(keep),
-            "everything_text": text(everything),
+            "keep_text": uninstall.question(setup.size_text(keep)),
+            "everything_text": uninstall.question(setup.size_text(everything)),
         }
 
     def _uninstall(self, everything: bool) -> dict[str, Any]:
@@ -784,16 +776,11 @@ class Bridge:
         choice. Walks the folders: the reply can take a moment."""
         models, everything = self._ctl.removal_sizes()
 
-        def text(size: int) -> str:
-            return _(
-                "This frees {size}. Stickler asks before it downloads the models again."
-            ).format(size=setup.size_text(size))
-
         return {
             "models": models,
             "everything": everything,
-            "models_text": text(models),
-            "everything_text": text(everything),
+            "models_text": removal.question(setup.size_text(models)),
+            "everything_text": removal.question(setup.size_text(everything)),
         }
 
     # the writer side

@@ -49,6 +49,14 @@ class Plan:
     keep_settings: bool = True
 
 
+def question(freed: str) -> str:
+    """The dialog's text for "Uninstall Stickler…" with the size it frees, written as the app
+    writes sizes."""
+    return _("This removes Stickler and frees {size}. Your songs and exports stay.").format(
+        size=freed
+    )
+
+
 def plan(env: Mapping[str, str] = os.environ, *, keep_settings: bool = True) -> Plan:
     kind = paths.packaged(env)
     if kind is None:

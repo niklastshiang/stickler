@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from stickler_app import APP_ID, paths, settings
+from stickler_app.i18n import _
 
 
 def targets(env: Mapping[str, str] = os.environ, *, everything: bool) -> list[Path]:
@@ -34,6 +35,14 @@ def targets(env: Mapping[str, str] = os.environ, *, everything: bool) -> list[Pa
     ):
         chosen.append(sandbox_cache / "uv")
     return chosen
+
+
+def question(freed: str) -> str:
+    """The dialog's text for "Remove Downloaded Models…"; `freed` is the size, written as the
+    app writes sizes."""
+    return _("This frees {size}. Stickler asks before it downloads the models again.").format(
+        size=freed
+    )
 
 
 def size(folders: list[Path]) -> int:

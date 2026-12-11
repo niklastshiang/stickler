@@ -213,24 +213,25 @@ class CorrectionsPanel(Gtk.Box):
         self.show_values(fix, beats_per_bar=self.beats_per_bar, first_one=self.first)
         self.on_change(fix)
 
+    def _change(self, name: str, value: str | int | bool) -> None:
+        """One control's change, worked out by `corrections.change` from what the controls show."""
+        shown = corrections.controls(
+            self.fix, beats_per_bar=self.beats_per_bar, first_one=self.first
+        )
+        self._report(corrections.change(self.fix, name, value, shown=shown))
+
     def _tempo_changed(self) -> None:
-        self._report(corrections.with_tempo(self.fix, self.tempo.get_active_name() or "normal"))
+        self._change("tempo", self.tempo.get_active_name() or "normal")
 
     def _division_changed(self) -> None:
-        chosen = int(self.division.get_active_name() or corrections.AUTOMATIC)
-        self._report(corrections.with_division(self.fix, chosen))
+        self._change("divided_in", int(self.division.get_active_name() or corrections.AUTOMATIC))
 
     def _beats_changed(self) -> None:
-        beats = round(self.beats.get_value())
-        if beats != self.beats_per_bar:
-            self._report(corrections.with_beats(self.fix, beats))
+        self._change("beats_per_bar", round(self.beats.get_value()))
 
     def _move_first(self, by: int) -> None:
-        moved = corrections.with_first_one(
-            self.fix, self.first + by, beats_per_bar=self.beats_per_bar
-        )
-        self._report(moved)
+        self._change("first_one_by", by)
 
     def _switched(self) -> None:
-        fix = corrections.with_simplify(self.fix, self.simplify.get_active())
-        self._report(corrections.with_repeats(fix, self.repeats.get_active()))
+        self._change("simplify", self.simplify.get_active())
+        self._change("repeats", self.repeats.get_active())
