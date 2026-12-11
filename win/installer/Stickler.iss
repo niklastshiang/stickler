@@ -231,8 +231,9 @@ begin
     try
       RuntimeDownload.Download;
     except
-      Result := RuntimeFailure(FmtMessage(CustomMessage('RuntimeDownloadFailed'),
-        [GetExceptionMessage]));
+      { a line of its own must not begin with "[": Inno reads that as a section }
+      Result := RuntimeFailure(FmtMessage(
+        CustomMessage('RuntimeDownloadFailed'), [GetExceptionMessage]));
       Exit;
     end;
     Installer := ExpandConstant('{tmp}') + '\' + RuntimeFile;

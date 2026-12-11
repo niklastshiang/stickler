@@ -71,3 +71,14 @@ def test_the_release_job_records_whether_the_runner_had_the_runtime():
     assert "Windows App Runtime 2.7.2 on the runner before the installer" in workflow
     windows = (ROOT / ".github" / "workflows" / "win.yml").read_text(encoding="utf-8")
     assert windows.rindex("scripts/win_runtime.ps1") < windows.rindex("scripts/win_screens.ps1")
+
+
+def test_no_line_of_the_script_reads_as_a_section_tag():
+    """Inno reads a line that begins with "[" as a section (run 48803146703 stopped on one)."""
+    tags = {"Setup", "Languages", "InstallDelete", "Files", "Icons", "Tasks", "Run", "Code"}
+    tags |= {"UninstallDelete", "Messages", "CustomMessages"}
+    for number, line in enumerate(INSTALLER.splitlines(), 1):
+        if line.lstrip().startswith("["):
+            assert re.fullmatch(r"\[(\w+)\]", line.strip()), number
+            assert line.strip(" []") in tags, number
+            assert not line.startswith(" "), number
