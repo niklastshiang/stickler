@@ -1,6 +1,6 @@
 [project]
 name = "stickler"
-version = "17"  # sequential: +1 with every release (ADR 0006)
+version = "18"  # sequential: +1 with every release (ADR 0006)
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 description = "Sheet music from your songs, with a benchmark of open-source models"

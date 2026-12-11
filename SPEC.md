@@ -7165,6 +7165,9 @@ through `flatpak update` or their Software app, without downloading a file from 
 > (hannes-software.com: a mixer without the own instrument, and hits shown with their
 > confidence), and answered the four questions below the same day. The trial and the measurement
 > of the scope's first step still decide whether each part is built as written.
+> Built and in release 18 (2026-12-11), "Your band, minus you"; the owner's hand checks passed
+> the same day (GTK driven by Claude on the Bluefin laptop, the Mac switch on a real Mac by the
+> owner, playback heard by the owner).
 
 **Objective.** Someone who practises hears the song without the instrument they play, and sees
 which notes of the sheet Stickler is less sure of.

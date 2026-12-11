@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  Latest: <a href="https://github.com/niklastshiang/stickler/releases/tag/v18"><strong>Release 18: Your band, minus you</strong></a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img src="docs/badges/facts-license.svg" alt="license: GPL-3.0-or-later" /></a>
   <img src="docs/badges/facts-python.svg" alt="python 3.12 · 3.15" />
   <img src="docs/badges/facts-coverage.svg" alt="coverage" />
@@ -84,11 +88,15 @@ data and on real music, which counts more. The results are in [`> RESULTS`](#-re
 2. Wait about 15 seconds while it detects the hits, finds the beat and writes the notes.
 3. Play along: the bar that sounds is marked. Wrong tempo, meter or first beat, or a song in
    6/8? Fix it in the corrections sidebar, without analysing again. There, too: "Compact"
-   notation or Elaine Gould's *Behind Bars*.
+   notation or Elaine Gould's *Behind Bars*, and "Uncertain Notes": drum notes Stickler is
+   unsure about are paler on the screen, so you know where to listen twice.
 4. Switch to **Piano** in the header for the piano part. The first time, Stickler asks to
    download two more models; then the piano takes about 10 minutes, more on a slower computer.
    You can go on with the drums meanwhile.
-5. Export the sheet music as PDF or MusicXML, or the separated drum or piano track as FLAC or WAV.
+5. Play your part yourself: **Without Drums** or **Without Piano** plays the song without the
+   instrument shown. The first time for a song, Stickler separates it (several minutes).
+6. Export the sheet music as PDF or MusicXML, the separated drum or piano track, or the song
+   without it, as FLAC or WAV.
 
 ---
 
@@ -116,8 +124,8 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-17_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-17.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-18_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-18.x86_64.rpm     # Fedora
 ```
 
 **Flatpak** (recommended on GNOME): from [FlatPark](https://flatpark.org/apps/ng.tshia.Stickler/), a
@@ -134,7 +142,7 @@ Or download `Stickler-<version>.flatpak` and open it with GNOME Software, or ins
 terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-17.flatpak
+flatpak install --user Stickler-18.flatpak
 ```
 
 Both are the same app (same id). If you installed the `.flatpak` file, remove it first with
@@ -145,7 +153,7 @@ results stay).
 and start it.
 
 ```bash
-chmod +x Stickler-17-x86_64.AppImage && ./Stickler-17-x86_64.AppImage
+chmod +x Stickler-18-x86_64.AppImage && ./Stickler-18-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -344,7 +352,7 @@ Source, version and my own measurements are in each adapter's README.
 - [ ] Finer classes for the sheet music (open/closed hi-hat, ride/crash)
 
 <details>
-<summary><b>Done</b>: releases 1–17</summary>
+<summary><b>Done</b>: releases 1–18</summary>
 
 **Done**
 
@@ -464,6 +472,14 @@ Source, version and my own measurements are in each adapter's README.
 - [x] "Check for Updates…" in a Flatpak from a remote points to `flatpak update`
 - [x] **Release 17:** Ready for FlatPark
 
+**Release 18**
+
+- [x] Without Drums / Without Piano: the song plays without the instrument shown, and is saved without it as FLAC or WAV
+- [x] Uncertain notes: drum hits with a low certainty are paler on the screen, never in the PDF or MusicXML
+- [x] FlatPark installs Stickler from a Linux archive of its own (`Stickler-<n>-x86_64-cp314.tar.gz`), and hears of each release through its publish action
+- [x] Smaller `.deb` and `.rpm`, simpler code, and a test run of 40 seconds instead of 7 minutes
+- [x] **Release 18:** Your band, minus you
+
 </details>
 
 ---
@@ -559,7 +575,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI used</b>: 4,027 M tokens for release 17</summary>
+<summary><b>What the AI used</b>: 4,294 M tokens for release 18</summary>
 
 Claude Code logs the tokens of every response; [`scripts/ai_usage.py`](scripts/ai_usage.py) sums
 them. Every computer that works on Stickler records its days in [`docs/usage/`](docs/usage/), and
@@ -569,13 +585,13 @@ conversation so far, read again with every response.
 
 | Period | Model | Responses | Output tokens | Cache read | Tokens |
 |---|---|---:|---:|---:|---:|
-| 13 Nov–9 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue, the piano, FlatPark; Linux) | 6,551 | 5.4 M | 1,972 M | 1,993 M |
-| 14 Nov–10 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research, release 17; Linux) | 1,126 | 1.3 M | 248 M | 255 M |
-| 24 Nov–5 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 1,374 | 1.4 M | 184 M | 192 M |
+| 13 Nov–11 Dec 2026 | Claude Opus 5.5 (the work, reviews, French, the update check, the notation row, the icon and the night blue, the piano, FlatPark, release 18; Linux) | 7,078 | 5.7 M | 2,083 M | 2,105 M |
+| 14 Nov–10 Dec 2026 | Claude Fable 5.2 (the Windows playback and corrections, the bars, compound time, notation after Gould, research, release 17; Linux) | 1,284 | 1.4 M | 282 M | 289 M |
+| 24 Nov–11 Dec 2026 | Claude Sonnet 5.5 (subagents; Linux) | 2,434 | 2.1 M | 301 M | 313 M |
 | 19 Nov 2026 | Claude Fable 5.2 (on the Mac) | 610 | 0.63 M | 153 M | 155 M |
 | 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,019 | 1.1 M | 492 M | 498 M |
 | 18 Nov–9 Dec 2026 | Claude Opus 5.5 (on the Windows PC; the Windows app, the piano's benchmark) | 3,236 | 3.1 M | 918 M | 932 M |
-| | **Total, release 17** (about 119 hours active; 53 short Claude Haiku 5.5 responses included) | | | | **4,027 M** |
+| | **Total, release 18** (about 127 hours active; 56 short Claude Haiku 5.5 responses included) | | | | **4,294 M** |
 
 </details>
 
@@ -626,16 +642,16 @@ scripts/check.sh task
 {
   "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
-  "tests": 2755,
-  "app_widget_tests": 86,
+  "tests": 2886,
+  "app_widget_tests": 110,
   "smoke_tests_with_models": 14,
-  "mac_tests": 270,
-  "win_tests": 311,
+  "mac_tests": 304,
+  "win_tests": 342,
   "coverage_percent": 99,
   "coverage_minimum": 85,
   "adrs": 10,
-  "version": 17,
-  "status": "release 17: ready for FlatPark"
+  "version": 18,
+  "status": "release 18: your band, minus you"
 }
 ```
 
