@@ -170,11 +170,17 @@ extension ScreenshotTests {
             let (model, _) = try await sideModel([Self.sideResult("drums"), line])
             XCTAssertNil(SetupSheet(model.state), "no sheet holds the drums")
             XCTAssertTrue(model.showsSwitch && model.side == .piano)
-            XCTAssertTrue(ControlsMenu.enabled(model), "the song plays meanwhile")
-            let playback = model.playback
-            XCTAssertEqual(
-                ControlsMenu.hearing(playback).map { ControlsMenu.enabled($0.hear, playback) },
-                [true, false, false])
+            if name == "M16-failed" {
+                // a failed analysis pauses the song as an export does (e860fc6): no playback
+                // over the error page
+                XCTAssertFalse(ControlsMenu.enabled(model), "no playback under the failure")
+            } else {
+                XCTAssertTrue(ControlsMenu.enabled(model), "the song plays meanwhile")
+                let playback = model.playback
+                XCTAssertEqual(
+                    ControlsMenu.hearing(playback).map { ControlsMenu.enabled($0.hear, playback) },
+                    [true, false, false])
+            }
             XCTAssertFalse(CorrectionsMenu.enabled(model))
             XCTAssertEqual(model.subtitle, "Survivor · ♩ = 109 · 4/4")
             try await shoot(model, name)
