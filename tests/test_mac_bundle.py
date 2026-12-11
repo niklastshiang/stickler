@@ -479,3 +479,28 @@ def test_the_windows_apps_runtimes_bring_their_licences(tmp_path):
     (winui / "x.nuspec").unlink()
     with pytest.raises(ValueError, match="WinUI 2.7.0 ships no licence"):
         tools.app_licences(deps, packages, tmp_path / "notes")
+
+
+def test_a_package_the_app_does_not_carry_needs_no_licence(tmp_path):
+    """Module `win-package`, Task 336: the framework-dependent app compiles against the Windows
+    App SDK's native parts and Windows ML but ships none of their files, so none of their licences
+    goes into the folder either; a package with a managed projection still does."""
+    deps = tmp_path / "Stickler.deps.json"
+    libraries = {
+        "Stickler/1.0.0": {"type": "project"},
+        "Microsoft.WindowsAppSDK.WinUI/2.7.2": {"type": "package"},
+        "Microsoft.WindowsAppSDK.ML/2.7.2": {"type": "package"},
+        "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.15": {"type": "runtimepack"},
+    }
+    targets = {
+        ".NETCoreApp,Version=v10.0/win-x64": {
+            "Microsoft.WindowsAppSDK.WinUI/2.7.2": {"runtime": {"lib/Microsoft.WinUI.dll": {}}},
+            "Microsoft.WindowsAppSDK.ML/2.7.2": {"dependencies": {"x": "1"}},
+            "runtimepack.Microsoft.NETCore.App.Runtime.win-x64/10.0.15": {"native": {"a.dll": {}}},
+        }
+    }
+    deps.write_text(json.dumps({"libraries": libraries, "targets": targets}), encoding="utf-8")
+    assert tools.app_packages(deps) == [
+        ("Microsoft.WindowsAppSDK.WinUI", "2.7.2"),
+        ("Microsoft.NETCore.App.Runtime.win-x64", "10.0.15"),
+    ]

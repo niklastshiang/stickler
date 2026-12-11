@@ -354,6 +354,16 @@ jobs:
             win/installer/Stickler.iss
           setup="$RUNNER_TEMP/installer/Stickler-$version-setup.exe"
           echo "### The installer: $(basename "$setup"), $(du -h "$setup" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: The runner's Windows App Runtime, before the installer runs
+        # the installer brings the runtime where the PC lacks it (win/installer/Stickler.iss);
+        # whether this runner has it decides if that step runs below, so it is recorded
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_runtime.ps1 -Check
+          $had = $LASTEXITCODE -eq 0
+          "### Windows App Runtime 2.7.2 on the runner before the installer: $(if ($had) { 'present, so the installer skipped its download' } else { 'missing, so the installer downloaded and installed it' })" >> $env:GITHUB_STEP_SUMMARY
+          Get-AppxPackage -Name '*WindowsAppRuntime*', '*WinAppRuntime*' | Select-Object Name, Version, Architecture | Format-Table | Out-String | Write-Host
+          exit 0
       - name: Installed, started and removed on the runner
         shell: pwsh
         run: |
@@ -370,6 +380,8 @@ jobs:
           # per user, without a question (silently, as a test can)
           $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\install.log" -Wait -PassThru
           Check "the installer's exit code 0 ($($p.ExitCode))" ($p.ExitCode -eq 0)
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_runtime.ps1 -Check
+          Check 'the Windows App Runtime is registered after the installer' ($LASTEXITCODE -eq 0)
           foreach ($part in 'Stickler.exe', 'Stickler.ico', 'unins000.exe', 'core\bin\uv.exe', 'core\bin\ffmpeg.exe',
                    'core\bin\ffprobe.exe', 'core\python\python.exe', 'core\licenses\README.txt',
                    'core\python\share\stickler\adapters\transcribers\adtof\run.py',
@@ -470,6 +482,8 @@ jobs:
           for log in install uninstall-running uninstall; do
             echo "== $log"; cat "$RUNNER_TEMP/$log.log" 2>/dev/null | tail -n 40 || true
           done
+          echo "== the runtime step of the installer"
+          grep -iE "App Runtime|PowerShell|Microsoft's installer|download" "$RUNNER_TEMP/install.log" 2>/dev/null | cut -c1-400 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows

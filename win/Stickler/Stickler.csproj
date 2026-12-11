@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Windows app (SPEC.md, module `win-shell`): WinUI 3, unpackaged and self-contained
-       (the .NET and Windows App SDK runtimes next to the .exe, no MSIX), x64, Windows 11. -->
+  <!-- The Windows app (SPEC.md, module `win-shell`): WinUI 3, unpackaged, x64, Windows 11. The
+       .NET runtime sits next to the .exe (self-contained); the Windows App SDK does not: the
+       app is framework-dependent on Microsoft's Windows App Runtime, which the installer brings
+       at install time (module `win-package`, Task 336). -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -13,8 +15,11 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
+    <!-- WindowsPackageType=None turns the Bootstrapper's auto-initializer on; where the runtime
+         is missing it shows Microsoft's dialog (with the download) instead of failing silently -->
+    <WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>true</WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>
     <!-- LibraryImport generates its marshalling code (NativeMethods: GetDpiForWindow) -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- scripts/win_icon.py (SPEC.md, module `win-package`, scope 7) -->
@@ -26,7 +31,7 @@
     <DefineConstants>$(DefineConstants);INSTALLED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <!-- the sound device and Media Foundation's reader (module win-playback); the mixing is SticklerAudio's -->
     <PackageReference Include="NAudio.Wasapi" Version="[3.3.0]" />
   </ItemGroup>

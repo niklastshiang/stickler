@@ -1001,6 +1001,50 @@ msgid ""
 "yourself: {folders}"
 msgstr ""
 
+#. Translators: Windows installer, the title of the page that downloads Microsoft's Windows
+#. App Runtime (about 125 MB), which Stickler's window needs and which many PCs lack
+#: src/stickler_app/win_texts.py:70
+msgid "Downloading Microsoft’s Windows App Runtime"
+msgstr ""
+
+#. Translators: Windows installer, under that title; the runtime is shared with other apps
+#: src/stickler_app/win_texts.py:70
+msgid "Stickler needs this component from Microsoft. Other apps share it, so it stays when Stickler is removed."
+msgstr ""
+
+#. Translators: Windows installer, while Microsoft's installer for that runtime runs
+#: src/stickler_app/win_texts.py:70
+msgid "Installing Microsoft’s Windows App Runtime…"
+msgstr ""
+
+#. Translators: Windows installer, when the runtime could not be installed and Stickler's
+#. installation stops; {reason} is one of the three sentences below, {page} is Microsoft's
+#. download page (a web address)
+#: src/stickler_app/win_texts.py:70
+#, python-brace-format
+msgid "Stickler needs Microsoft’s Windows App Runtime, and it could not be installed. {reason}\n\nInstall it yourself from {page}, then run Stickler’s installer again."
+msgstr ""
+
+#. Translators: Windows installer, a reason in the text above; {error} is the system's own
+#. message
+#: src/stickler_app/win_texts.py:70
+#, python-brace-format
+msgid "The download failed: {error}"
+msgstr ""
+
+#. Translators: Windows installer, a reason in the text above: the downloaded file is not
+#. signed by Microsoft, so it is not run
+#: src/stickler_app/win_texts.py:70
+msgid "The downloaded file is not signed by Microsoft."
+msgstr ""
+
+#. Translators: Windows installer, a reason in the text above; {code} is Microsoft's
+#. installer's exit code, a number
+#: src/stickler_app/win_texts.py:70
+#, python-brace-format
+msgid "Microsoft’s installer stopped with the code {code}."
+msgstr ""
+
 #. Translators: Windows app, beside a turning ring after "Uninstall" was chosen, until the
 #. models and the other files are deleted (up to a few minutes)
 #: src/stickler_app/win_texts.py:71

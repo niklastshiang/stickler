@@ -220,6 +220,9 @@ LOCALISED = {
     "https://support.apple.com/guide/mac-help/mh40616/mac": (
         "https://support.apple.com/de-de/guide/mac-help/mh40616/mac"
     ),
+    "https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads": (
+        "https://learn.microsoft.com/de-de/windows/apps/windows-app-sdk/downloads"
+    ),
     "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation": (
         "https://learn.microsoft.com/de-de/windows/apps/package-and-deploy/smartscreen-reputation"
     ),

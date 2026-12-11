@@ -42,24 +42,33 @@ OWN = ("uv", "ffmpeg", "stickler", "python-libraries")
 WINDOWS_OWN = (*OWN, "naudio", "leipzig")
 NEVER = (".venv", "weights", "__pycache__", ".pytest_cache", ".setup-done")
 NEVER_SUFFIXES = (".pyc", ".ckpt", ".pth", ".safetensors")
+SHIPPED_ASSETS = ("runtime", "native", "resources")
 NOTICES = ("LICENSE", "LICENCE", "THIRD-PARTY-NOTICES", "NOTICE")
 
 
 def app_packages(deps: Path) -> list[tuple[str, str]]:
     """(name, version) of every NuGet package and runtime pack the Windows app's
-    `Stickler.deps.json` names."""
-    libraries = json.loads(deps.read_text(encoding="utf-8"))["libraries"]
+    `Stickler.deps.json` names and whose files the app carries: a package the app only compiles
+    against (the framework-dependent Windows App SDK's native parts, Windows ML) has no runtime,
+    native or resource files in the targets and ships nothing, so it needs no licence here."""
+    data = json.loads(deps.read_text(encoding="utf-8"))
+    targets: dict[str, dict] = {}
+    for target in data.get("targets", {}).values():
+        targets.update(target)
     found = []
-    for key, entry in sorted(libraries.items()):
-        if entry.get("type") in ("package", "runtimepack"):
-            name, _, version = key.removeprefix("runtimepack.").partition("/")
-            found.append((name, version))
+    for key, entry in sorted(data["libraries"].items()):
+        if entry.get("type") not in ("package", "runtimepack"):
+            continue
+        if targets and not any(targets.get(key, {}).get(k) for k in SHIPPED_ASSETS):
+            continue
+        name, _, version = key.removeprefix("runtimepack.").partition("/")
+        found.append((name, version))
     return found
 
 
 def app_licences(deps: Path, packages: Path, notes: Path) -> list[str]:
-    """The licences of what the Windows app's self-contained build carries (the .NET runtime,
-    the Windows App SDK and what it pulls in, the Windows SDK's projection, WebView2's loader),
+    """The licences of what the Windows app's build carries (the self-contained .NET runtime, the
+    Windows App SDK's managed projections, the Windows SDK's projection, WebView2's loader),
     as `name=file` pairs for `licenses`: every NuGet package and runtime pack its
     `Stickler.deps.json` names, from the NuGet folder it was restored into. A package that has
     only a licence link in its .nuspec gets a note with the link, written into `notes`; one

@@ -6,6 +6,10 @@
 ; Per user without administrator rights, into %LOCALAPPDATA%\Programs\Stickler; a Start menu
 ; entry, a desktop icon and an entry in Settings > Apps. Its texts beyond Inno's own come from
 ; po/ through scripts/winstrings.py (Messages.iss).
+;
+; The app is framework-dependent on the Windows App SDK (SPEC.md, `win-package`, Task 336): the
+; installer does not ship Microsoft's Windows App Runtime but fetches it when the PC lacks it
+; (the [Code] section, "The Windows App Runtime"). The uninstaller leaves it: other apps share it.
 #ifndef Layout
   #error Pass /DLayout=<the folder scripts/win_bundle.sh made>
 #endif
@@ -134,6 +138,123 @@ begin
   end;
 end;
 
+{ The Windows App Runtime (SPEC.md, `win-package`, Task 336). Stickler's window is a WinUI 3
+  app built against the Windows App SDK 2.7.2, framework-dependent: it starts only where the
+  runtime's framework package (Microsoft.WindowsAppRuntime.2, x64, version 2.7.2.0 or newer, the
+  version the app asks the Bootstrapper for) and its lifetime manager (DDLM) are registered for
+  the user. Where they are not, Setup downloads Microsoft's own installer, checks it, runs it
+  quietly and stops with the reason if that fails. Microsoft's installer is never part of
+  Stickler's. Package names and versions are those of the SDK's WindowsAppSDK-VersionInfo.json
+  and of the runtime's MSIX manifests (the NuGet package Microsoft.WindowsAppSDK.Runtime 2.7.2).
+  Deployment: https://learn.microsoft.com/windows/apps/windows-app-sdk/deploy-unpackaged-apps }
+const
+  RuntimeUrl = 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe';
+  { Microsoft publishes none; computed twice on 2026-12-11 (125,485,368 bytes) }
+  RuntimeSha256 = '868f590fb7c3d714f00de4131b2c2b7108147fe3f52e4c6cb00a343918305f4f';
+  RuntimeFile = 'WindowsAppRuntimeInstall-x64.exe';
+  RuntimePage = 'https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads';
+  PowerShellOptions = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ';
+
+var
+  RuntimeDownload: TDownloadWizardPage;
+
+function PowerShell(Script: String): Boolean;
+var
+  Code: Integer;
+begin
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    PowerShellOptions + '"' + Script + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  Log(Format('PowerShell ended with exit code %d: %s', [Code, Script]));
+  Result := Code = 0;
+end;
+
+{ Whether the framework package and the lifetime manager are registered for this user. Only the
+  user's own registrations count (Get-AppxPackage without -AllUsers), as the app's start sees
+  them; Microsoft's installer registers for all users when it runs elevated, and for the user
+  when it does not. }
+function RuntimeInstalled(): Boolean;
+begin
+  Result := PowerShell(
+    '$min = [version]''2.7.2.0''; ' +
+    'function Has($name) { @(Get-AppxPackage -Name $name | Where-Object { ' +
+    '$_.Architecture -eq ''X64'' -and $_.Version -ge $min }).Count -gt 0 }; ' +
+    'if ((Has ''Microsoft.WindowsAppRuntime.2'') -and (Has ''Microsoft.WinAppRuntime.DDLM.2.*-x6'')) ' +
+    '{ exit 0 } else { exit 1 }');
+end;
+
+{ The download is Microsoft's: valid Authenticode signature, signer Microsoft Corporation }
+function RuntimeSigned(Path: String): Boolean;
+begin
+  StringChangeEx(Path, '''', '''''', True);
+  Result := PowerShell(
+    '$s = Get-AuthenticodeSignature -LiteralPath ''' + Path + '''; ' +
+    'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ' +
+    '''(^|, )CN=Microsoft Corporation(,|$)'') { exit 0 } else { exit 1 }');
+end;
+
+function OnRuntimeProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  Result := True;
+end;
+
+procedure InitializeWizard();
+begin
+  RuntimeDownload := CreateDownloadPage(CustomMessage('RuntimeTitle'),
+    CustomMessage('RuntimeWhy'), @OnRuntimeProgress);
+  RuntimeDownload.ShowBaseNameInsteadOfUrl := True;
+end;
+
+function RuntimeFailure(Reason: String): String;
+begin
+  Log('The Windows App Runtime could not be installed: ' + Reason);
+  Result := FmtMessage(CustomMessage('RuntimeFailed'), [Reason, RuntimePage]);
+end;
+
+{ Runs for silent installs too. A non-empty result stops Setup with that text. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Installer: String;
+  Code: Integer;
+begin
+  Result := '';
+  if RuntimeInstalled() then
+  begin
+    Log('The Windows App Runtime 2.7.2 or newer is registered for this user.');
+    Exit;
+  end;
+  Log('The Windows App Runtime 2.7.2 is not registered for this user: downloading ' + RuntimeUrl);
+  RuntimeDownload.Clear;
+  RuntimeDownload.Add(RuntimeUrl, RuntimeFile, RuntimeSha256);
+  RuntimeDownload.Show;
+  try
+    try
+      RuntimeDownload.Download;
+    except
+      Result := RuntimeFailure(FmtMessage(CustomMessage('RuntimeDownloadFailed'),
+        [GetExceptionMessage]));
+      Exit;
+    end;
+    Installer := ExpandConstant('{tmp}') + '\' + RuntimeFile;
+    if not RuntimeSigned(Installer) then
+    begin
+      Result := RuntimeFailure(CustomMessage('RuntimeNotSigned'));
+      Exit;
+    end;
+    RuntimeDownload.SetText(CustomMessage('RuntimeInstalling'), '');
+    RuntimeDownload.ProgressBar.Style := npbstMarquee;
+    if not Exec(Installer, '--quiet', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Code := -1;
+    Log(Format('Microsoft''s installer ended with exit code %d (0x%x)', [Code, Code]));
+    { Not the code alone: a user without administrator rights may get 0x80070005 (the system-wide
+      step was not possible) although the runtime was installed for the user }
+    if (Code <> 0) and not RuntimeInstalled() then
+      Result := RuntimeFailure(FmtMessage(CustomMessage('RuntimeStopped'), [IntToStr(Code)]));
+  finally
+    RuntimeDownload.Hide;
+  end;
+end;
+
 function SetEnvironmentVariable(Name, Value: String): Boolean;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
@@ -159,8 +280,8 @@ end;
 function Still(Folder: String): String;
 begin
   Result := '';
-  if DirExists(ExpandConstant('{localappdata}\Stickler\') + Folder) then
-    Result := #13#10 + ExpandConstant('{localappdata}\Stickler\') + Folder;
+  if DirExists(ExpandConstant('{localappdata}\Stickler'') + Folder) then
+    Result := #13#10 + ExpandConstant('{localappdata}\Stickler'') + Folder;
 end;
 
 function NotRemoved(): String;

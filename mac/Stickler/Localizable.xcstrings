@@ -2257,6 +2257,30 @@
         }
       }
     },
+    "Downloading Microsoft’s Windows App Runtime" : {
+      "comment" : "Translators: Windows installer, the title of the page that downloads Microsoft's Windows App Runtime (about 125 MB), which Stickler's window needs and which many PCs lack",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft Windows App Runtime wird heruntergeladen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargando el Windows App Runtime de Microsoft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement du Windows App Runtime de Microsoft"
+          }
+        }
+      }
+    },
     "Downloading the Models" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2906,6 +2930,30 @@
         }
       }
     },
+    "Installing Microsoft’s Windows App Runtime…" : {
+      "comment" : "Translators: Windows installer, while Microsoft's installer for that runtime runs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft Windows App Runtime wird installiert …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando el Windows App Runtime de Microsoft…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation du Windows App Runtime de Microsoft…"
+          }
+        }
+      }
+    },
     "Instrument" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3294,6 +3342,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de créer le morceau « %1$@ » sans piano."
+          }
+        }
+      }
+    },
+    "Microsoft’s installer stopped with the code %1$@." : {
+      "comment" : "Translators: Windows installer, a reason in the text above; {code} is Microsoft's installer's exit code, a number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Installationsprogramm von Microsoft hat mit dem Code %1$@ geendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El instalador de Microsoft terminó con el código %1$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installateur de Microsoft s’est arrêté avec le code %1$@."
           }
         }
       }
@@ -6429,6 +6501,30 @@
         }
       }
     },
+    "Stickler needs Microsoft’s Windows App Runtime, and it could not be installed. %1$@\n\nInstall it yourself from %2$@, then run Stickler’s installer again." : {
+      "comment" : "Translators: Windows installer, when the runtime could not be installed and Stickler's installation stops; {reason} is one of the three sentences below, {page} is Microsoft's download page (a web address)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler braucht Microsofts Windows App Runtime, und es ließ sich nicht installieren. %1$@\n\nInstalliere es selbst von %2$@ und starte dann Sticklers Installationsprogramm erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler necesita el Windows App Runtime de Microsoft, y no se pudo instalar. %1$@\n\nInstálalo tú mismo desde %2$@ y vuelve a ejecutar el instalador de Stickler."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a besoin du Windows App Runtime de Microsoft, qui n’a pas pu être installé. %1$@\n\nInstallez-le vous-même depuis %2$@, puis relancez l’installateur de Stickler."
+          }
+        }
+      }
+    },
     "Stickler needs Windows 11 on a PC with an Intel or AMD processor (x64)." : {
       "comment" : "Translators: Windows installer, shown on Windows 10 or a PC with an ARM processor, where it installs nothing (SPEC.md, module `win-package`)",
       "extractionState" : "manual",
@@ -6449,6 +6545,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler nécessite Windows 11 sur un PC équipé d’un processeur Intel ou AMD (x64)."
+          }
+        }
+      }
+    },
+    "Stickler needs this component from Microsoft. Other apps share it, so it stays when Stickler is removed." : {
+      "comment" : "Translators: Windows installer, under that title; the runtime is shared with other apps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler braucht diese Komponente von Microsoft. Andere Apps nutzen sie mit, deshalb bleibt sie, wenn Stickler entfernt wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler necesita este componente de Microsoft. Otras aplicaciones lo comparten, así que se queda cuando se quita Stickler."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a besoin de ce composant de Microsoft. D’autres applications le partagent : il reste quand Stickler est supprimé."
           }
         }
       }
@@ -6843,6 +6963,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La correction n’a pas fonctionné : %1$@"
+          }
+        }
+      }
+    },
+    "The download failed: %1$@" : {
+      "comment" : "Translators: Windows installer, a reason in the text above; {error} is the system's own message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download ist fehlgeschlagen: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La descarga falló: %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement a échoué : %1$@"
+          }
+        }
+      }
+    },
+    "The downloaded file is not signed by Microsoft." : {
+      "comment" : "Translators: Windows installer, a reason in the text above: the downloaded file is not signed by Microsoft, so it is not run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die heruntergeladene Datei ist nicht von Microsoft signiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo descargado no está firmado por Microsoft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier téléchargé n’est pas signé par Microsoft."
           }
         }
       }

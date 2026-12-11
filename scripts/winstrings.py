@@ -63,6 +63,32 @@ INSTALLER_TEXTS = (
             "{folders}",
         ),
     ),
+    # the Windows App Runtime the installer brings (SPEC.md `win-package`, Task 336)
+    ("CustomMessages", "RuntimeTitle", ("Downloading Microsoft’s Windows App Runtime",)),
+    (
+        "CustomMessages",
+        "RuntimeWhy",
+        (
+            "Stickler needs this component from Microsoft. Other apps share it, so it stays "
+            "when Stickler is removed.",
+        ),
+    ),
+    ("CustomMessages", "RuntimeInstalling", ("Installing Microsoft’s Windows App Runtime…",)),
+    (
+        "CustomMessages",
+        "RuntimeFailed",
+        (
+            "Stickler needs Microsoft’s Windows App Runtime, and it could not be installed. "
+            "{reason}\n\nInstall it yourself from {page}, then run Stickler’s installer again.",
+        ),
+    ),
+    ("CustomMessages", "RuntimeDownloadFailed", ("The download failed: {error}",)),
+    ("CustomMessages", "RuntimeNotSigned", ("The downloaded file is not signed by Microsoft.",)),
+    (
+        "CustomMessages",
+        "RuntimeStopped",
+        ("Microsoft’s installer stopped with the code {code}.",),
+    ),
 )
 
 

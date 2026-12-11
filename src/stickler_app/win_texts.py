@@ -66,6 +66,32 @@ TEXTS = (
         "Not all of Stickler’s data could be removed. You can delete what is left yourself: "
         "{folders}"
     ),
+    # Translators: Windows installer, the title of the page that downloads Microsoft's Windows
+    # App Runtime (about 125 MB), which Stickler's window needs and which many PCs lack
+    N_("Downloading Microsoft’s Windows App Runtime"),
+    # Translators: Windows installer, under that title; the runtime is shared with other apps
+    N_(
+        "Stickler needs this component from Microsoft. Other apps share it, so it stays when "
+        "Stickler is removed."
+    ),
+    # Translators: Windows installer, while Microsoft's installer for that runtime runs
+    N_("Installing Microsoft’s Windows App Runtime…"),
+    # Translators: Windows installer, when the runtime could not be installed and Stickler's
+    # installation stops; {reason} is one of the three sentences below, {page} is Microsoft's
+    # download page (a web address)
+    N_(
+        "Stickler needs Microsoft’s Windows App Runtime, and it could not be installed. "
+        "{reason}\n\nInstall it yourself from {page}, then run Stickler’s installer again."
+    ),
+    # Translators: Windows installer, a reason in the text above; {error} is the system's own
+    # message
+    N_("The download failed: {error}"),
+    # Translators: Windows installer, a reason in the text above: the downloaded file is not
+    # signed by Microsoft, so it is not run
+    N_("The downloaded file is not signed by Microsoft."),
+    # Translators: Windows installer, a reason in the text above; {code} is Microsoft's installer's
+    # exit code, a number
+    N_("Microsoft’s installer stopped with the code {code}."),
     # Translators: Windows app, beside a turning ring after "Uninstall" was chosen, until the
     # models and the other files are deleted (up to a few minutes)
     N_("Removing Stickler’s data…"),

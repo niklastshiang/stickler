@@ -25,7 +25,7 @@ Conditions read on <https://signpath.org/terms> on 2026-11-26 and again on 2026-
       project uses the SignPath Foundation for code signing").
 - [ ] Multi-factor authentication is on for the owner's GitHub account (the repository) and
       will be for the SignPath account.
-- [ ] The Windows App SDK's runtime settled ("Open before submitting" below).
+- [x] The Windows App SDK's runtime is not shipped any more (Task 336; "The Windows App Runtime" below).
 - [ ] The owner has read the Code of Conduct (the terms' page), which the form asks to agree to.
 
 ## The answers
@@ -84,8 +84,7 @@ runners, by the workflow `.github/workflows/release.yml` (job `windows`), from a
 |---|---|---|
 | Stickler (app and Python core) | GPL-3.0-or-later | this repository |
 | .NET runtime (self-contained) | MIT | Microsoft, NuGet |
-| Windows App SDK runtime (self-contained: WinUI, its resources) | **Microsoft Software License Terms** (not OSI) | Microsoft, NuGet `Microsoft.WindowsAppSDK` 2.7.0 |
-| Windows ML runtime (`onnxruntime.dll`, `DirectML.dll`, pulled in by the SDK, unused) | **Microsoft Software License Terms** (not OSI) | Microsoft, NuGet `Microsoft.Windows.AI.MachineLearning` |
+| Windows App SDK (its managed projections only; the runtime is Microsoft's, installed at install time, not shipped) | **Microsoft Software License Terms** (not OSI), see the note below | Microsoft, NuGet `Microsoft.WindowsAppSDK` 2.7.2 |
 | WebView2 loader | BSD-3-Clause | Microsoft, NuGet `Microsoft.Web.WebView2` |
 | NAudio (`NAudio.Core`, `NAudio.Wasapi` 3.3.0: playback) and `System.Numerics.Tensors` | MIT | naudio/NAudio and Microsoft, NuGet |
 | Windows SDK projection (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) | Windows SDK licence (a link only, <https://aka.ms/WinSDKLicenseURL>) | Microsoft, NuGet `Microsoft.Windows.SDK.NET.Ref` |
@@ -98,18 +97,13 @@ The model weights are **not** shipped: the app downloads them only after the use
 with its own licence, which the app names (some are for non-commercial use only). ffmpeg and
 the Python packages are unsigned upstream programs, which the terms allow to be bundled.
 
-**Open before submitting (found 2026-11-26, the owner's decision):** the terms forbid a
-"proprietary, non open-source component", and the self-contained Windows App SDK (with the
-Windows ML runtime it pulls in) is Microsoft's proprietary, redistributable runtime. The terms
-make one exception (read 2026-12-07): "you may include System Libraries in signed packages", as
-section 1 of the GPL v3 defines them. That definition asks for something that comes in the normal
-form of packaging a major component of the operating system (kernel, window system) and serves
-only to use the program with it. WinUI's runtime is Windows' own interface library, which speaks
-for it; it is delivered apart from Windows, which speaks against it; the ML runtime, unused, fits
-worst. Only SignPath can say. Ways to a clearer case, each a change of its own: ask SignPath
-before applying; ship the app framework-dependent (the runtime then comes from Microsoft's own
-installer, not from Stickler's), which also drops the 41 MB of the ML runtime; or reference the
-SDK's component packages instead of its metapackage, which drops the ML runtime only.
+**The Windows App Runtime (decided 2026-12-11, Task 336):** the installer ships no Microsoft
+runtime. The app is framework-dependent on the Windows App SDK: where a PC lacks Microsoft's
+Windows App Runtime 2.7, the installer downloads Microsoft's own installer at install time,
+checks its SHA-256 and its Microsoft signature, and runs it. Stickler's package holds none of
+the runtime's files and none of Windows ML's. (The app still carries the SDK's managed
+projection assemblies, which its deps.json names; their licence goes into `core\licenses`.
+SignPath may still ask about them.)
 
 **Team and roles** (the terms ask for authors, reviewers and approvers):
 

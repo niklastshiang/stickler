@@ -15,6 +15,7 @@ on:
       - "scripts/winstrings.py"
       - "scripts/cobertura_gate.py"
       - "scripts/win_screens.ps1"
+      - "scripts/win_runtime.ps1"
       - "scripts/bridge_stand_ins.py"
       - "scripts/check_pdf.py"
       - "packaging/fonts/Leipzig.ttf"
@@ -104,6 +105,9 @@ jobs:
         run: >
           uv run python scripts/cobertura_gate.py "$RUNNER_TEMP/audio.cobertura.xml"
           --include "win/SticklerAudio/*.cs" --exclude "/obj/*"
+      - name: Microsoft's Windows App Runtime (the app is framework-dependent on it)
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_runtime.ps1
       - name: Screenshots, light and dark
         shell: pwsh
         run: >

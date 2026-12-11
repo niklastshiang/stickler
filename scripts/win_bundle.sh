@@ -1,7 +1,9 @@
 #!/bin/bash
 # Assembles the folder the Windows installer installs (SPEC.md, module `win-package`, scope 1):
 #
-#   <layout>/Stickler.exe …             the app, built self-contained for the installer
+#   <layout>/Stickler.exe …             the app, built for the installer: .NET self-contained, the
+#                                       Windows App SDK framework-dependent (its runtime comes from
+#                                       Microsoft at install time, win/installer/Stickler.iss)
 #   <layout>/core/bin/uv.exe, ffmpeg.exe, ffprobe.exe
 #   <layout>/core/python/               a relocatable Python with the core's packages and sources
 #   <layout>/core/python/share/stickler/adapters   the adapters' sources (no environments, no weights)
@@ -81,7 +83,7 @@ fetch() { # url, file, sha256[, a copy of the same file, taken when the url refu
 echo "== the app"
 # built, not published: `dotnet publish` of the unpackaged WinUI app leaves out its own
 # resources (Stickler.pri and the compiled XAML), and the installed app ended at once on the
-# runner (run 45807640975); the self-contained build's folder is the one win.yml starts.
+# runner (run 45807640975); the build's folder is the one win.yml starts.
 # The version as the installer's (VersionInfoVersion), without the commit .NET would append:
 # SignPath wants one product version in every signed file (docs/signpath-application.md)
 "${DOTNET:-dotnet}" build win/Stickler/Stickler.csproj -c Release -p:Platform=x64 \
@@ -155,7 +157,8 @@ tool prune "$core/python"
 echo "Python: $before MB → $(du -sm "$core/python" | cut -f1) MB"
 
 echo "== licences"
-# the app's runtimes too: .NET, the Windows App SDK (Microsoft's own terms), WebView2's loader;
+# the app's runtimes too: .NET, what of the Windows App SDK the app still carries (its managed
+# projections, Microsoft's own terms; the runtime itself is not shipped), WebView2's loader;
 # NAudio's packages carry only a link to the MIT licence, so its text (with the copyright line
 # the licence asks to keep) comes from this repository, copied from NAudio's at tag v3.3.0
 packages=$("${DOTNET:-dotnet}" nuget locals global-packages --list | sed -n 's/^global-packages: //p' | tr -d '\r')
@@ -172,8 +175,14 @@ echo "== nothing missing, nothing too much"
 tool check "$core"
 # the pruned Python still runs the core's entry points (a pattern too wide once took threading)
 "$py" -I -B -c 'import stickler_app.bridge, stickler_app.uninstall'
-for part in Stickler.exe Stickler.ico Stickler.pri App.xbf MainWindow.xbf Strings/en.json Leipzig.ttf; do
+for part in Stickler.exe Stickler.ico Stickler.pri App.xbf MainWindow.xbf Strings/en.json Leipzig.ttf \
+  Microsoft.WindowsAppRuntime.Bootstrap.dll; do
   test -f "$layout/$part" || { echo "missing: $part" >&2; exit 1; }
+done
+# the Windows App Runtime and Windows ML come from Microsoft at install time, never in this folder
+for part in onnxruntime.dll DirectML.dll Microsoft.UI.Xaml.dll Microsoft.WindowsAppRuntime.dll \
+  Microsoft.Windows.AI.MachineLearning.dll; do
+  test ! -e "$layout/$part" || { echo "not to be shipped: $part" >&2; exit 1; }
 done
 
 echo "== sizes"

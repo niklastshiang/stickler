@@ -7,7 +7,8 @@ on rented NVIDIA GPUs. How the commands work: [CLI guide](cli.md).
 with Apple silicon and macOS 26; the installer on x64 Windows 11) needs none of the software below: it brings `uv` along, and
 ffmpeg except in the `.deb` and `.rpm`, which take it, Python and GTK from the system (Ubuntu
 26.04 or newer, Fedora 44 or newer); the Mac app and the Windows app bring their own Python too, and on Windows the models need
-Microsoft's Visual C++ Redistributable, which the app links if it is missing. Its first start downloads the Fast models, ADTOF and Beat This! (about 2.2 GB on
+Microsoft's Visual C++ Redistributable, which the app links if it is missing; the Windows app's window needs
+Microsoft's Windows App Runtime 2.7, which the installer downloads (about 125 MB, so it needs the internet) where a PC lacks it. Its first start downloads the Fast models, ADTOF and Beat This! (about 2.2 GB on
 Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano
 asks for its own two models the first time it is wanted (about 3.2 GB), takes about 10 minutes
 for a 4-minute song on the laptop (20 to 25 on a PC with 8 threads) and up to about 4 GB of memory. The Flatpak takes the GNOME 51
