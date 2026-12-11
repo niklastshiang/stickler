@@ -201,7 +201,7 @@ begin
   StringChangeEx(Path, '''', '''''', True);
   Result := PowerShell(
     '$s = Get-AuthenticodeSignature -LiteralPath ''' + Path + '''; ' +
-    'Write-Output $env:PSModulePath; Write-Output (''signature '' + $s.Status + '', signer '' + $s.SignerCertificate.Subject); ' +
+    'Write-Output (''signature '' + $s.Status + '', signer '' + $s.SignerCertificate.Subject); ' +
     'if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ' +
     '''(^|, )CN=Microsoft Corporation(,|$)'') { exit 0 } else { exit 1 }');
 end;
