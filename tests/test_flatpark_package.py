@@ -1,12 +1,15 @@
 """The FlatPark package (SPEC.md, module `flatpark`; ADR 0010): it stays in step with Stickler's
-own Flatpak, its `.deb` and its MetaInfo, so a change there cannot leave it behind unnoticed."""
+own Flatpak, our Linux archive and its MetaInfo, so a change there cannot leave it behind
+unnoticed."""
 
+import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
-import tomllib
+import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -16,6 +19,10 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packaging" / "flatpark" / "ng.tshia.Stickler"
 OURS = ROOT / "packaging" / "flatpak" / "ng.tshia.Stickler.yml"
+
+_spec = importlib.util.spec_from_file_location("linux_packages", ROOT / "scripts/linux_packages.py")
+lp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(lp)
 
 
 def _yaml(path: Path) -> dict:
@@ -44,19 +51,22 @@ def test_it_grants_what_our_flatpak_grants_and_runs_on_its_runtime():
             assert env[name] == value, name
 
 
-def test_the_models_sources_are_where_apply_extra_leaves_the_debs_tree():
-    """apply_extra moves the .deb's usr tree to /app/extra/stickler; the .deb puts the models'
-    sources under usr/share/stickler and the app under usr/lib/stickler (packaging/nfpm.yaml)."""
+def test_the_models_sources_are_where_apply_extra_leaves_the_archives_tree():
+    """apply_extra strips the archive's top folder and leaves the rest at /app/extra/stickler;
+    the folders are named by scripts/linux_packages.py, which builds the archive."""
     env = _env(_yaml(PACKAGE / "ng.tshia.Stickler.yml")["finish-args"])
-    nfpm = (ROOT / "packaging" / "nfpm.yaml").read_text(encoding="utf-8")
-    assert "dst: /usr/share/stickler\n" in nfpm and "dst: /usr/lib/stickler\n" in nfpm
     unpack = (PACKAGE / "apply_extra.sh").read_text(encoding="utf-8")
-    assert "mv stage/usr stickler\n" in unpack
-    assert env["STICKLER_ADAPTER_SOURCES"] == "/app/extra/stickler/share/stickler/adapters"
-    assert "app=/app/extra/stickler/lib/stickler\n" in (PACKAGE / "stickler-wrapper").read_text()
+    assert "mkdir stickler\n" in unpack and "--strip-components=1 -xf stickler.tar.gz" in unpack
+    assert "-C stickler\n" in unpack
+    for needed in (f"{lp.ARCHIVE_APP}/stickler_gtk/main.py", f"{lp.ARCHIVE_APP}/bin/uv"):
+        assert needed in unpack
+    assert f"{lp.ARCHIVE_APP}/yaml/__init__.py" in unpack and lp.ARCHIVE_ADAPTERS in unpack
+    adapters = env["STICKLER_ADAPTER_SOURCES"]
+    assert adapters == f"/app/extra/stickler/{lp.ARCHIVE_ADAPTERS}"
+    wrapper = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
+    assert f"app=/app/extra/stickler/{lp.ARCHIVE_APP}\n" in wrapper
     fonts = (PACKAGE / "fonts.conf").read_text(encoding="utf-8")
-    assert "<dir>/app/extra/stickler/share/fonts/stickler</dir>" in fonts
-    assert "dst: /usr/share/fonts/stickler\n" in nfpm
+    assert f"<dir>/app/extra/stickler/{lp.ARCHIVE_FONTS}</dir>" in fonts
 
 
 def test_every_file_of_the_package_is_built_in_and_the_copies_are_ours():
@@ -108,24 +118,31 @@ def test_the_metainfo_is_ours_with_the_release_it_pins():
     assert theirs_paragraphs[: len(ours_paragraphs)] == ours_paragraphs
     (release,) = theirs.find("releases")
     version = release.get("version")
-    deb = _extra_data()["stickler.deb"]["url"]
-    assert deb.endswith(f"/v{version}/Stickler-{version}_amd64.deb")
+    archive = _extra_data()["stickler.tar.gz"]["url"]
+    assert archive.endswith(f"/v{version}/{lp.archive_name(version, 'cp314')}")
     same = [r for r in ours.find("releases") if r.get("version") == version]
     assert same and same[0].get("date") == release.get("date")
 
 
-def test_the_resolver_picks_the_debs_name_and_pyyaml_from_the_lock():
+def test_the_one_download_is_the_archive_of_the_runtimes_python_and_the_resolver_finds_it():
+    manifest = _yaml(PACKAGE / "ng.tshia.Stickler.yml")
+    assert list(_extra_data()) == ["stickler.tar.gz"]  # one source: no .deb, no PyYAML wheel
+    source = _extra_data()["stickler.tar.gz"]
+    assert source["only-arches"] == ["x86_64"]
+    assert re.fullmatch(r"[0-9a-f]{64}", source["sha256"]) and source["size"] > 0
+    managed = (PACKAGE / "ng.tshia.Stickler.yml").read_text(encoding="utf-8")
+    assert managed.index("# BEGIN MANAGED EXTRA-DATA") < managed.index("stickler.tar.gz")
+    assert managed.index("stickler.tar.gz") < managed.index("# END MANAGED EXTRA-DATA")
+    # cp314 is the runtime's Python, in the archive's name, the resolver and the launcher's check
+    assert manifest["runtime-version"] == "51" and "cp314" in lp.TARBALL_PYTHONS.values()
+    tag = lp.TARBALL_PYTHONS["3.14"]
+    assert source["url"].rsplit("/", 1)[-1] == lp.archive_name("17", tag)
     resolver = (PACKAGE / "resolve-update.sh").read_text(encoding="utf-8")
-    linux = (ROOT / "scripts" / "linux_packages.py").read_text(encoding="utf-8")
-    assert 'f"Stickler-{version}_amd64.deb"' in linux
-    assert '"Stickler-${version}_amd64.deb"' in resolver
-    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
-    (pyyaml,) = [p["version"] for p in lock["package"] if p["name"] == "pyyaml"]
-    wheel = _extra_data()["pyyaml.whl"]["url"]
-    assert f"/pyyaml-{pyyaml}-cp314-cp314-manylinux" in wheel and wheel.endswith("x86_64.whl")
-    python = (ROOT / "packaging" / "nfpm.yaml").read_text(encoding="utf-8")
-    assert re.search(r"python3 \(>= 3\.14\)", python)  # cp314: the runtime's and the .deb's
-    assert "cp314-cp314" in resolver
+    assert '"Stickler-${version}-x86_64-cp314.tar.gz"' in resolver
+    assert lp.archive_name("${version}", tag) == "Stickler-${version}-x86_64-cp314.tar.gz"
+    assert '{filename: "stickler.tar.gz", url: $u}' in resolver
+    assert "uv.lock" not in resolver and "pypi" not in resolver.lower()
+    assert '[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$url" ]' in resolver
 
 
 posix_only = pytest.mark.skipif(
@@ -134,21 +151,32 @@ posix_only = pytest.mark.skipif(
 )
 
 
+def _launcher(tmp_path: Path) -> Path:
+    launcher = tmp_path / "stickler-gtk"
+    text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
+    assert "/app/extra/" in text
+    launcher.write_text(text.replace("/app/extra/", f"{tmp_path}/"), encoding="utf-8")
+    return launcher
+
+
+def _running() -> str:
+    return f"{sys.version_info[0]}.{sys.version_info[1]}"
+
+
 @posix_only
-def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_environment(
+def test_the_launcher_starts_the_app_and_leaves_its_folder_out_of_the_models_environment(
     tmp_path,
 ):
     """The models run on Pythons of their own (the piano's separator on 3.12): with the app's
     wheels in PYTHONPATH they import its numpy, built for the runtime's Python, and fail. So
-    the launcher puts the folders on sys.path, as the .deb's own does, and exports none; nor
-    does the app's "no bytecode" reach them."""
+    the launcher puts the one folder on sys.path and exports none; nor does the app's "no
+    bytecode" reach them."""
     app = tmp_path / "stickler" / "lib" / "stickler"
-    wheels = app / f"python{sys.version_info[0]}.{sys.version_info[1]}"
-    for folder, module in ((app / "stickler_gtk", "__init__"), (wheels, "a_wheel")):
-        folder.mkdir(parents=True)
-        (folder / f"{module}.py").write_text("", encoding="utf-8")
-    (tmp_path / "pyyaml").mkdir()
-    (tmp_path / "pyyaml" / "yaml.py").write_text("", encoding="utf-8")
+    (app / "stickler_gtk").mkdir(parents=True)
+    (app / "stickler_gtk" / "__init__.py").write_text("", encoding="utf-8")
+    (app / "a_wheel.py").write_text("", encoding="utf-8")
+    (app / "yaml.py").write_text("", encoding="utf-8")
+    (app / "python-version").write_text(f"{_running()}\n", encoding="utf-8")
     (app / "stickler_gtk" / "main.py").write_text(
         "import json, os, subprocess, sys\n"
         "import a_wheel, yaml\n"
@@ -158,23 +186,25 @@ def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_en
         "    child = child.stdout.strip()\n"
         "    print(json.dumps({'argv': sys.argv, 'path': os.environ['PATH'], 'child': child,\n"
         "        'yaml': yaml.__file__, 'bytecode': sys.dont_write_bytecode,\n"
+        "        'sys_path': sys.path,\n"
         "        'python': sorted(k for k in os.environ if k.startswith('PYTHON'))}))\n"
         "    return 0\n",
         encoding="utf-8",
     )
-    launcher = tmp_path / "stickler-gtk"
-    text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
-    assert "/app/extra/" in text
-    launcher.write_text(text.replace("/app/extra/", f"{tmp_path}/"), encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
     done = subprocess.run(
-        ["sh", str(launcher), "song.mp3"], capture_output=True, text=True, env=env, check=False
+        ["sh", str(_launcher(tmp_path)), "song.mp3"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
     )
     assert done.returncode == 0, done.stderr
     seen = json.loads(done.stdout)
     assert seen["argv"] == ["stickler-gtk", "song.mp3"]
     assert seen["path"].split(os.pathsep)[0] == str(app / "bin")  # uv
-    assert seen["yaml"] == str(tmp_path / "pyyaml" / "yaml.py")
+    assert seen["yaml"] == str(app / "yaml.py")
+    assert seen["sys_path"][0] == str(app)  # the one folder
     assert seen["bytecode"] is True  # /app/extra is read-only
     assert seen["python"] == []
     assert seen["child"] == "False"
@@ -183,12 +213,57 @@ def test_the_launcher_starts_the_app_and_leaves_its_folders_out_of_the_models_en
 
 
 @posix_only
-def test_the_launcher_says_which_python_the_deb_has_no_wheels_for(tmp_path):
-    (tmp_path / "stickler" / "lib" / "stickler").mkdir(parents=True)
-    launcher = tmp_path / "stickler-gtk"
-    text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")
-    launcher.write_text(text.replace("/app/extra/", f"{tmp_path}/"), encoding="utf-8")
-    done = subprocess.run(["sh", str(launcher)], capture_output=True, text=True, check=False)
+def test_the_launcher_names_both_pythons_when_the_archive_was_built_for_another(tmp_path):
+    app = tmp_path / "stickler" / "lib" / "stickler"
+    app.mkdir(parents=True)
+    (app / "python-version").write_text("2.7\n", encoding="utf-8")
+    done = subprocess.run(
+        ["sh", str(_launcher(tmp_path))], capture_output=True, text=True, check=False
+    )
     assert done.returncode != 0
-    version = f"{sys.version_info[0]}.{sys.version_info[1]}"
-    assert f"no wheels for Python {version}" in done.stderr
+    assert "built for Python 2.7" in done.stderr and f"Python {_running()}" in done.stderr
+
+
+@posix_only
+@pytest.mark.skipif(
+    shutil.which("bsdtar") is None, reason="apply_extra runs on the runtime's bsdtar"
+)
+@pytest.mark.skipif(shutil.which("msgfmt") is None, reason="the archive's locale files need msgfmt")
+def test_apply_extra_unpacks_an_archive_built_by_linux_packages(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    fake = tmp_path / "wheels"
+    fake.mkdir()
+    files = []
+    for module, dist in (("numpy", "numpy"), ("yaml", "pyyaml")):
+        wheel = fake / f"{dist}.whl"
+        with zipfile.ZipFile(wheel, "w") as archive:
+            archive.writestr(f"{module}/__init__.py", "")
+            archive.writestr(f"{dist}-1.dist-info/METADATA", "Name: x\n")
+        files.append(wheel)
+    tree = tmp_path / lp.archive_folder("9", "cp314")
+    lp.stage_archive(ROOT, tree, files, uv, "3.14")
+    extra = tmp_path / "extra"
+    extra.mkdir()
+    lp.write_archive(tree, extra / "stickler.tar.gz")
+    run = ["sh", str(PACKAGE / "apply_extra.sh")]
+    done = subprocess.run(
+        run, capture_output=True, text=True, env={**os.environ, "EXTRA_ROOT": str(extra)}
+    )
+    assert done.returncode == 0, done.stderr
+    for needed in (
+        f"{lp.ARCHIVE_APP}/stickler_gtk/main.py",
+        f"{lp.ARCHIVE_APP}/bin/uv",
+        f"{lp.ARCHIVE_APP}/yaml/__init__.py",
+        f"{lp.ARCHIVE_ADAPTERS}/_common/pyproject.toml",
+        f"{lp.ARCHIVE_FONTS}/Leipzig.ttf",
+    ):
+        assert (extra / "stickler" / needed).is_file(), needed
+    assert not (extra / "stickler.tar.gz").exists()  # the download is removed
+    # a tree without PyYAML is refused, and says which file it lacks
+    shutil.rmtree(tree / lp.ARCHIVE_APP / "yaml")
+    lp.write_archive(tree, extra / "stickler.tar.gz")
+    done = subprocess.run(
+        run, capture_output=True, text=True, env={**os.environ, "EXTRA_ROOT": str(extra)}
+    )
+    assert done.returncode != 0 and "yaml/__init__.py" in done.stderr

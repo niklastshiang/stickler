@@ -3,9 +3,11 @@ Python minor version, the staged tree, the pins, and the dependencies of both fo
 
 import importlib.util
 import re
+import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -32,10 +34,11 @@ def test_each_python_gets_its_own_wheels_and_pyyaml_comes_from_the_system():
         assert not any(n.lower().startswith("pyyaml") for n in names)
 
 
-def _wheel(path: Path, package: str) -> Path:
+def _wheel(path: Path, package: str, dist: str | None = None) -> Path:
+    """A wheel of one module; `dist` is the distribution's name where it differs (PyYAML)."""
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(f"{package}/__init__.py", "")
-        archive.writestr(f"{package}-1.dist-info/METADATA", "Name: x\n")
+        archive.writestr(f"{dist or package}-1.dist-info/METADATA", "Name: x\n")
     return path
 
 
@@ -235,3 +238,130 @@ def test_the_appimage_ships_uvs_licences_next_to_its_binary():
     for name in ("LICENSE-MIT", "LICENSE-APACHE"):
         assert f"share/licenses/stickler/uv/{name}" in script  # the "must be there" check
         assert (ROOT / "packaging/licenses/uv" / name).is_file()
+
+
+# The archive for FlatPark's package (SPEC.md, module `flatpark`, scope 6)
+
+MSGFMT = pytest.mark.skipif(
+    sys.platform == "win32", reason="stages the locale files with msgfmt (GNU gettext)"
+)
+
+
+def _archive_tree(tmp_path: Path, python: str = "3.14") -> Path:
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    files = [
+        _wheel(tmp_path / f"{name}.whl", name) for name in ("numpy", "mido", "packaging", "verovio")
+    ]
+    files.append(_wheel(tmp_path / "pyyaml.whl", "yaml", "pyyaml"))
+    tree = tmp_path / "Stickler-9-x86_64-cp314"
+    lp.stage_archive(ROOT, tree, files, uv, python)
+    return tree
+
+
+def test_the_archive_is_one_python_and_has_pyyaml_the_deb_takes_from_the_system():
+    assert lp.TARBALL_PYTHONS == {"3.14": "cp314"}
+    names = [w["url"].rsplit("/", 1)[-1] for w in lp.wheels(LOCK, "cp314", lp.ARCHIVE_PACKAGES)]
+    assert len(names) == 5, names
+    assert any(n.lower().startswith("pyyaml-") and "-cp314-cp314-" in n for n in names)
+    assert not any("cp315" in n for n in names)
+
+
+def test_the_archive_is_named_for_the_version_and_the_python_tag():
+    assert lp.archive_name("9", "cp314") == "Stickler-9-x86_64-cp314.tar.gz"
+    assert lp.archive_folder("9", "cp314") == "Stickler-9-x86_64-cp314"
+
+
+@MSGFMT
+def test_the_archive_tree_has_the_apps_files_and_every_wheel_side_by_side(tmp_path):
+    tree = _archive_tree(tmp_path)
+    for needed in (
+        "lib/stickler/stickler_gtk/main.py",
+        "lib/stickler/stickler_app/paths.py",
+        "lib/stickler/stickler/api.py",
+        "lib/stickler/numpy/__init__.py",
+        "lib/stickler/yaml/__init__.py",
+        "lib/stickler/pyyaml-1.dist-info/METADATA",
+        "lib/stickler/numpy-1.dist-info/METADATA",
+        "lib/stickler/bin/uv",
+        "share/stickler/adapters/_common/pyproject.toml",
+        "share/stickler/adapters/transcribers/adtof/run.py",
+        "share/fonts/stickler/Leipzig.ttf",
+        "share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg",
+        "share/applications/ng.tshia.Stickler.desktop",
+        "share/metainfo/ng.tshia.Stickler.metainfo.xml",
+        "share/licenses/stickler/LICENSE",
+        "share/licenses/stickler/uv/LICENSE-MIT",
+        "share/licenses/stickler/uv/LICENSE-APACHE",
+        "share/locale/de/LC_MESSAGES/stickler.mo",
+    ):
+        assert (tree / needed).is_file(), needed
+    assert (tree / "lib/stickler/python-version").read_text(encoding="utf-8") == "3.14\n"
+    assert not (tree / "bin").exists()  # the .deb's launcher hardcodes /usr
+    assert not list((tree / "lib/stickler").glob("python3.*"))
+    assert (tree / "lib/stickler/bin/uv").stat().st_mode & stat.S_IXOTH
+    modes = {p.stat().st_mode & 0o777 for p in [tree, *tree.rglob("*")]}
+    assert modes <= {0o644, 0o755}, sorted(oct(m) for m in modes)
+
+
+@MSGFMT
+def test_the_archives_share_is_what_the_deb_has_under_usr_share(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    lp.stage(ROOT, tmp_path / "deb", {}, uv)
+    tree = _archive_tree(tmp_path)
+
+    def files(base: Path) -> set[str]:
+        return {p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file()}
+
+    assert files(tree / "share") == files(tmp_path / "deb/usr/share")
+
+
+@MSGFMT
+def test_the_deb_keeps_its_folders_per_python(tmp_path):
+    uv = tmp_path / "uv"
+    uv.write_text("uv", encoding="utf-8")
+    wheels = {v: [_wheel(tmp_path / f"n{v}.whl", "numpy")] for v in ("3.14", "3.15")}
+    lp.stage(ROOT, tmp_path / "deb", wheels, uv)
+    lib = tmp_path / "deb/usr/lib/stickler"
+    assert (lib / "python3.14/numpy/__init__.py").is_file()
+    assert (lib / "python3.15/numpy/__init__.py").is_file()
+    assert not (lib / "python-version").exists() and not (lib / "numpy").exists()
+
+
+@MSGFMT
+def test_the_archive_is_reproducible_and_owned_by_nobody(tmp_path):
+    tree = _archive_tree(tmp_path)
+    first, second = tmp_path / "a" / "x.tar.gz", tmp_path / "b" / "x.tar.gz"
+    lp.write_archive(tree, first, epoch=1_700_000_000)
+    for path in tree.rglob("*"):  # a later build touches every file
+        path.touch()
+    lp.write_archive(tree, second, epoch=1_700_000_000)
+    assert first.read_bytes() == second.read_bytes()
+    with tarfile.open(first) as tar:
+        members = tar.getmembers()
+    names = [m.name for m in members]
+    assert names[0] == tree.name and names == sorted(names)
+    assert all(m.name == tree.name or m.name.startswith(tree.name + "/") for m in members)
+    for m in members:
+        assert (m.uid, m.gid, m.uname, m.gname, m.mtime) == (0, 0, "", "", 1_700_000_000)
+    assert first.read_bytes()[4:8] == b"\0\0\0\0"  # gzip's header carries no time
+
+
+def test_the_archive_epoch_is_source_date_epoch_or_a_fixed_day(monkeypatch):
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1234")
+    assert lp.archive_epoch() == 1234
+    monkeypatch.delenv("SOURCE_DATE_EPOCH")
+    assert lp.archive_epoch() == lp.FIXED_EPOCH
+
+
+@MSGFMT
+def test_the_check_names_a_missing_dist_info_and_a_missing_licence(tmp_path):
+    tree = _archive_tree(tmp_path)
+    assert lp.archive_problems(tree, "3.14") == []
+    for info in (tree / "lib/stickler").glob("pyyaml-*.dist-info"):
+        shutil.rmtree(info)
+    (tree / "share/licenses/stickler/uv/LICENSE-MIT").unlink()
+    problems = " ".join(lp.archive_problems(tree, "3.14"))
+    assert "pyyaml" in problems and "LICENSE-MIT" in problems
+    assert any("3.15" in p for p in lp.archive_problems(tree, "3.15"))

@@ -1,4 +1,4 @@
-"""Builds Stickler's `.deb` and `.rpm` (SPEC.md, module `linux-packages`).
+"""Builds Stickler's `.deb`, `.rpm` and Linux archive (SPEC.md, module `linux-packages`).
 
 The system brings Python, GTK, libadwaita, GStreamer, ffmpeg and PyYAML (packaging/nfpm.yaml);
 the packages bring the app, the wheels from uv.lock the systems lack (one folder per Python
@@ -6,18 +6,28 @@ minor version: Ubuntu 26.04 and Fedora 44 have 3.14, Fedora 45 has 3.15), uv, th
 sources (no environments, no weights) and the files every desktop app installs. Every download
 is pinned by version and SHA-256.
 
-    uv run python scripts/linux_packages.py build     # dist/Stickler-<v>_amd64.deb and .rpm
-    uv run python scripts/linux_packages.py test      # both in clean containers (podman)
+The archive `Stickler-<v>-x86_64-cp314.tar.gz` is for FlatPark's package (module `flatpark`):
+one Python, every wheel including PyYAML unpacked beside the app, uv and `share/`, under one
+top folder, reproducible, and no launcher (the package brings its own).
+
+    uv run python scripts/linux_packages.py build     # dist/Stickler-<v>_amd64.deb, .rpm, .tar.gz
+    uv run python scripts/linux_packages.py test      # the archive imported with this Python, the
+                                                      # packages in clean containers (podman)
+    uv run python scripts/linux_packages.py check-archive <archive> [python]
 """
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import importlib.util
+import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import tomllib
 import urllib.request
 import zipfile
@@ -35,6 +45,17 @@ NFPM_SHA256 = "2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7"
 # what the app imports that the systems do not have; PyYAML is the system's (no cp315 wheel)
 PACKAGES = ["numpy", "mido", "packaging", "verovio"]
 PYTHONS = {"3.14": "cp314", "3.15": "cp315"}
+# One archive per entry, for FlatPark's runtime (org.gnome.Platform//51: Python 3.14). When GNOME's
+# runtime moves to a new Python, list both for a release or two, so FlatPark can switch the
+# runtime and the asset in one PR.
+TARBALL_PYTHONS = {"3.14": "cp314"}
+# the archive takes PyYAML from PyPI's wheel too: the runtime lacks it
+ARCHIVE_PACKAGES = [*PACKAGES, "pyyaml"]
+# the archive's layout, which the FlatPark package (packaging/flatpark/) unpacks and finds again
+ARCHIVE_APP = "lib/stickler"
+ARCHIVE_ADAPTERS = "share/stickler/adapters"
+ARCHIVE_FONTS = "share/fonts/stickler"
+FIXED_EPOCH = 1_767_225_600  # 2026-01-01, when SOURCE_DATE_EPOCH is not set
 SKIPPED = {"__pycache__", ".venv", "weights"}
 
 
@@ -45,15 +66,23 @@ def _flatpak_deps():
     return module
 
 
-def wheels(lock: Path, python_tag: str) -> list[dict]:
+def wheels(lock: Path, python_tag: str, packages: list[str] = PACKAGES) -> list[dict]:
     """The locked wheel (URL and hash) of each package for CPython `python_tag` on x86_64."""
     locked = {p["name"]: p for p in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]}
     pick = _flatpak_deps().pick
-    return [pick(locked[name].get("wheels", []), python_tag) for name in PACKAGES]
+    return [pick(locked[name].get("wheels", []), python_tag) for name in packages]
 
 
 def file_name(kind: str, version: str) -> str:
     return f"Stickler-{version}_amd64.deb" if kind == "deb" else f"Stickler-{version}.x86_64.rpm"
+
+
+def archive_name(version: str, python_tag: str) -> str:
+    return f"{archive_folder(version, python_tag)}.tar.gz"
+
+
+def archive_folder(version: str, python_tag: str) -> str:
+    return f"Stickler-{version}-x86_64-{python_tag}"
 
 
 def adapter_files(root: Path) -> list[Path]:
@@ -80,29 +109,20 @@ def _install(source: Path, target: Path, mode: int = 0o644) -> None:
     target.chmod(mode)
 
 
-def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) -> None:
-    """Lays out the installed files under `tree`/usr, as nFPM packs them."""
-    if tree.exists():
-        shutil.rmtree(tree)
-    usr = tree / "usr"
-    lib = usr / "lib/stickler"
+def _stage_common(root: Path, prefix: Path, uv: Path) -> None:
+    """What the `.deb` (prefix `usr`) and the archive (its top folder) share: the app's packages,
+    uv with its licences, the adapters' sources and the files every desktop app installs."""
+    lib = prefix / "lib/stickler"
     for package in ("stickler", "stickler_app", "stickler_gtk"):
         _copy_tree(root / "src" / package, lib / package)
-    for version, files in wheel_files.items():
-        folder = lib / f"python{version}"
-        folder.mkdir(parents=True)
-        for wheel in files:
-            with zipfile.ZipFile(wheel) as archive:
-                archive.extractall(folder)
-        # the .dist-info folders stay: they carry the wheels' licence texts (NumPy's include
-        # OpenBLAS and gfortran); they are not importable, so the imports do not change
     _install(uv, lib / "bin/uv", 0o755)
     for name in ("LICENSE-MIT", "LICENSE-APACHE"):  # Astral's archive ships neither
-        _install(root / "packaging/licenses/uv" / name, usr / "share/licenses/stickler/uv" / name)
-    _install(root / "packaging/linux/stickler-gtk", usr / "bin/stickler-gtk", 0o755)
+        _install(
+            root / "packaging/licenses/uv" / name, prefix / "share/licenses/stickler/uv" / name
+        )
     for relative in adapter_files(root):
         if not SKIPPED.intersection(relative.parts):
-            _install(root / relative, usr / "share/stickler" / relative)
+            _install(root / relative, prefix / "share/stickler" / relative)
     share = {
         "packaging/fonts/Leipzig.ttf": "fonts/stickler/Leipzig.ttf",
         "packaging/icons/ng.tshia.Stickler.svg": (
@@ -119,15 +139,153 @@ def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) 
         "LICENSE": "licenses/stickler/LICENSE",
     }
     for source, target in share.items():
-        _install(root / source, usr / "share" / target)
+        _install(root / source, prefix / "share" / target)
     for po in sorted((root / "po").glob("*.po")):
-        mo = usr / "share/locale" / po.stem / "LC_MESSAGES/stickler.mo"
+        mo = prefix / "share/locale" / po.stem / "LC_MESSAGES/stickler.mo"
         mo.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["msgfmt", "--check", "-o", str(mo), str(po)], check=True)
+
+
+def _unzip(wheel_files: list[Path], folder: Path) -> None:
+    """The wheels' files in `folder`; their .dist-info folders stay: they carry the licence texts
+    (NumPy's include OpenBLAS and gfortran) and are not importable, so the imports do not change."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for wheel in wheel_files:
+        with zipfile.ZipFile(wheel) as archive:
+            archive.extractall(folder)
+
+
+def _normalise_modes(tree: Path) -> None:
     # the builder's umask must not reach the package (a umask of 002 made files group-writable)
     for path in [tree, *tree.rglob("*")]:
         executable = path.is_dir() or path.stat().st_mode & 0o100
         path.chmod(0o755 if executable else 0o644)
+
+
+def stage(root: Path, tree: Path, wheel_files: dict[str, list[Path]], uv: Path) -> None:
+    """Lays out the installed files under `tree`/usr, as nFPM packs them."""
+    if tree.exists():
+        shutil.rmtree(tree)
+    usr = tree / "usr"
+    _stage_common(root, usr, uv)
+    for version, files in wheel_files.items():
+        _unzip(files, usr / f"lib/stickler/python{version}")
+    _install(root / "packaging/linux/stickler-gtk", usr / "bin/stickler-gtk", 0o755)
+    _normalise_modes(tree)
+
+
+def stage_archive(root: Path, tree: Path, wheel_files: list[Path], uv: Path, python: str) -> None:
+    """Lays out the archive's top folder `tree`: the same files as the `.deb`, but the wheels of
+    the one Python beside the app's packages (one folder on sys.path), the Python minor in
+    `lib/stickler/python-version`, and no `bin/stickler-gtk`: its launcher hardcodes /usr."""
+    if tree.exists():
+        shutil.rmtree(tree)
+    _stage_common(root, tree, uv)
+    _unzip(wheel_files, tree / ARCHIVE_APP)
+    (tree / ARCHIVE_APP / "python-version").write_text(f"{python}\n", encoding="utf-8")
+    _normalise_modes(tree)
+
+
+def archive_epoch() -> int:
+    return int(os.environ.get("SOURCE_DATE_EPOCH", FIXED_EPOCH))
+
+
+def write_archive(tree: Path, target: Path, epoch: int | None = None) -> None:
+    """`tree` as a `.tar.gz` below its own name, the same bytes whenever and wherever it is
+    built: sorted entries, one fixed time, owner 0 without names, gzip's header without a time."""
+    epoch = archive_epoch() if epoch is None else epoch
+    target.parent.mkdir(parents=True, exist_ok=True)
+    paths = {tree.name: tree}
+    paths.update({f"{tree.name}/{p.relative_to(tree).as_posix()}": p for p in tree.rglob("*")})
+    with (
+        target.open("wb") as raw,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as gz,
+        tarfile.open(fileobj=gz, mode="w", format=tarfile.GNU_FORMAT) as tar,
+    ):
+        for name in sorted(paths):
+            path = paths[name]
+            info = tarfile.TarInfo(name)
+            info.mtime = epoch
+            info.mode = path.stat().st_mode & 0o777
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            if path.is_dir():
+                info.type = tarfile.DIRTYPE
+                tar.addfile(info)
+            else:
+                info.size = path.stat().st_size
+                with path.open("rb") as content:
+                    tar.addfile(info, content)
+
+
+def archive_problems(tree: Path, python: str) -> list[str]:
+    """What the unpacked archive lacks to run on Python `python`: its wheels' .dist-info folders,
+    uv and its two licences, the app's main module and the adapters' sources."""
+    problems = []
+    built = (tree / ARCHIVE_APP / "python-version").read_text(encoding="utf-8").strip()
+    if built != python:
+        problems.append(f"built for Python {built}, run with Python {python}")
+    lib = tree / ARCHIVE_APP
+    for name in ARCHIVE_PACKAGES:
+        pattern = re.compile(rf"{re.escape(name)}-[^-]+\.dist-info", re.IGNORECASE)
+        if not any(pattern.fullmatch(p.name) for p in lib.glob("*.dist-info")):
+            problems.append(f"no .dist-info for {name}")
+    for needed in (
+        f"{ARCHIVE_APP}/stickler_gtk/main.py",
+        f"{ARCHIVE_APP}/bin/uv",
+        ARCHIVE_ADAPTERS,
+        "share/licenses/stickler/LICENSE",
+        "share/licenses/stickler/uv/LICENSE-MIT",
+        "share/licenses/stickler/uv/LICENSE-APACHE",
+    ):
+        if not (tree / needed).exists():
+            problems.append(f"missing: {needed}")
+    return problems
+
+
+# run by the check with `python -I`, so only the archive's folder is on sys.path: the app's
+# modules that need no GTK, and what the wheels bring
+_IMPORT_CHECK = """
+import importlib, pkgutil, sys
+SKIP = {"stickler.cli", "stickler.__main__"}
+sys.path.insert(0, sys.argv[1])
+for name in ("numpy", "verovio", "mido", "yaml", "packaging"):
+    importlib.import_module(name)
+for package in ("stickler", "stickler_app"):
+    root = importlib.import_module(package)
+    for module in pkgutil.walk_packages(root.__path__, package + "."):
+        if module.name not in SKIP:  # the command line is the developers' (typer), not the app's
+            importlib.import_module(module.name)
+import yaml
+assert yaml.__file__.startswith(sys.argv[1]), yaml.__file__
+"""
+
+
+def check_archive(archive: Path, python: str = sys.executable) -> None:
+    """Unpacks `archive` and imports the app from it alone with `python`; exits on a problem."""
+    version = subprocess.run(
+        [python, "-I", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    with tempfile.TemporaryDirectory() as work:
+        with tarfile.open(archive) as tar:
+            tar.extractall(work, filter="data")
+        (tree,) = Path(work).iterdir()
+        problems = archive_problems(tree, version)
+        if not problems:
+            done = subprocess.run(
+                [python, "-I", "-c", _IMPORT_CHECK, str(tree / ARCHIVE_APP)],
+                capture_output=True,
+                text=True,
+                cwd=work,
+            )
+            if done.returncode:
+                problems.append(f"the import failed:\n{done.stderr}")
+    if problems:
+        sys.exit(f"{archive.name}: " + "; ".join(problems))
+    print(f"{archive.name}: imports with Python {version} alone")
 
 
 def _download(url: str, sha256: str, folder: Path) -> Path:
@@ -177,6 +335,17 @@ def build() -> list[Path]:
     nfpm = _unpack(nfpm_archive, "nfpm", downloads / "nfpm")
     stage(ROOT, ROOT / STAGE, wheel_files, uv)
     built = []
+    for python, tag in TARBALL_PYTHONS.items():
+        files = [
+            _download(w["url"], w["hash"].removeprefix("sha256:"), downloads / "wheels")
+            for w in wheels(ROOT / "uv.lock", tag, ARCHIVE_PACKAGES)
+        ]
+        tree = ROOT / "dist/archive-stage" / archive_folder(version, tag)
+        stage_archive(ROOT, tree, files, uv, python)
+        target = ROOT / "dist" / archive_name(version, tag)
+        write_archive(tree, target)
+        print(f"{target.relative_to(ROOT)}  {target.stat().st_size / 1e6:.1f} MB")
+        built.append(target)
     for kind in ("deb", "rpm"):
         target = ROOT / "dist" / file_name(kind, version)
         target.unlink(missing_ok=True)
@@ -224,11 +393,14 @@ def container_command(image: str, family: str, package: Path, clips: Path) -> li
 
 
 def test(packages: list[Path]) -> int:
-    """Installs, starts and removes each package in its clean containers; 0 if all pass."""
+    """Imports the archives with this Python, then installs, starts and removes each package in
+    its clean containers; 0 if all pass."""
+    for archive in (p for p in packages if p.name.endswith(".tar.gz")):
+        check_archive(archive)
     clips = ROOT / "dist/clips"
     shutil.rmtree(clips, ignore_errors=True)
     clips.mkdir(parents=True)
-    by_family = {p.suffix.removeprefix("."): p for p in packages}
+    by_family = {p.suffix.removeprefix("."): p for p in packages if p.suffix in (".deb", ".rpm")}
     failed = []
     for image, family in CONTAINERS:
         print(f"== {image}", flush=True)
@@ -245,6 +417,9 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[1:] == ["test"]:
         return test(build())
+    if argv[1:2] == ["check-archive"] and len(argv) in (3, 4):
+        check_archive(Path(argv[2]), *argv[3:])
+        return 0
     print(__doc__, file=sys.stderr)
     return 2
 

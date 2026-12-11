@@ -1,7 +1,6 @@
 # A .flatpak, an AppImage (SPEC.md, module `packaging`), the Mac image (module `mac-package`),
-# a .deb and .rpm (module `linux-packages`) and the Windows installer (module `win-package`) for
-# every release. A release tag (vN) attaches them
-# to its release (made as a draft if it
+# a .deb, .rpm and tar.gz (module `linux-packages`) and the Windows installer (module `win-package`)
+# for every release. A release tag (vN) attaches them to its release (made as a draft if it
 # does not exist yet); a manual run only builds them, as artifacts to try.
 name: release
 
@@ -75,7 +74,8 @@ jobs:
           if-no-files-found: error
 
   # The .deb and .rpm, each installed, started and removed again in clean Ubuntu 26.04, Fedora
-  # 44 and Fedora 45 containers before it is kept (SPEC.md, module `linux-packages`).
+  # 44 and Fedora 45 containers before it is kept (SPEC.md, module `linux-packages`), and the
+  # archive of FlatPark's package (module `flatpark`).
   linux-packages:
     runs-on: ubuntu-26.04
     steps:
@@ -86,7 +86,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gettext podman
-      - name: Build and test in the containers
+      # also builds the archive for FlatPark's package and imports the app from it alone with
+      # the runner's Python (3.14, the archive's), before the containers start
+      - name: Build, check the archive and test in the containers
         run: python3 scripts/linux_packages.py test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -94,6 +96,7 @@ jobs:
           path: |
             dist/Stickler-*.deb
             dist/Stickler-*.rpm
+            dist/Stickler-*.tar.gz
           if-no-files-found: error
 
   # The Mac app with its core, ad-hoc signed, in a plain image (SPEC.md, module `mac-package`,

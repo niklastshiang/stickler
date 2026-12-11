@@ -33,7 +33,7 @@
       before it downloads them.
     </p>
     <p>
-      This package installs Stickler's official .deb from its GitHub release, unmodified, on
+      This package installs Stickler's own Linux archive from its GitHub release, unmodified, on
       the GNOME runtime. Its packaging is kept in Stickler's own repository by its developer.
     </p>
   </description>

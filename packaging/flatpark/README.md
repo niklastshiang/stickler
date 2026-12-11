@@ -4,23 +4,24 @@
 remote that wraps a developer's official Linux download (SPEC.md, module `flatpark`; ADR 0010).
 It goes to `registry/ng.tshia.Stickler/` in
 [flatpark/flatpark](https://github.com/flatpark/flatpark) as it is, and
-`tests/test_flatpark_package.py` keeps it in step with our own Flatpak, `.deb` and MetaInfo.
+`tests/test_flatpark_package.py` keeps it in step with our own Flatpak, Linux archive and MetaInfo.
 
-- `ng.tshia.Stickler.yml`: the manifest. It pins a release's `.deb` and PyYAML's wheel as
-  `extra-data` in the managed block, which FlatPark's update rewrites for every release.
-- `apply_extra.sh`: unpacks both at install time to `/app/extra/stickler` and
-  `/app/extra/pyyaml`.
-- `stickler-wrapper`: starts the app from there, as the `.deb`'s own launcher does.
-- `resolve-update.sh`: the newest release's `.deb`, and the PyYAML that release's `uv.lock`
-  pins.
+- `ng.tshia.Stickler.yml`: the manifest. It pins a release's archive
+  `Stickler-<n>-x86_64-cp314.tar.gz` (`scripts/linux_packages.py`) as its one `extra-data` in
+  the managed block, which FlatPark's update rewrites for every release. cp314 is the runtime's
+  Python.
+- `apply_extra.sh`: unpacks the archive at install time to `/app/extra/stickler`.
+- `stickler-wrapper`: starts the app from there, with the archive's one `lib/stickler` folder
+  on `sys.path`; it refuses a runtime whose Python is not the one the archive was built for.
+- `resolve-update.sh`: the newest release's archive.
 - `fonts.conf`, the desktop file, the icons and the MetaInfo: built in, as Flatpak exports
   nothing from extra-data.
 
 ## Trying it locally
 
-With a `.deb` built from this commit (`uv run python scripts/linux_packages.py build`), served
+With an archive built from this commit (`uv run python scripts/linux_packages.py build`), served
 by `python3 -m http.server 8765 --bind 127.0.0.1` from `dist/`, and a copy of the package whose
-`stickler.deb` source points at `http://127.0.0.1:8765/Stickler-<n>_amd64.deb` with that file's
+`stickler.tar.gz` source points at `http://127.0.0.1:8765/Stickler-<n>-x86_64-cp314.tar.gz` with that file's
 `sha256` and `size`:
 
 ```sh
