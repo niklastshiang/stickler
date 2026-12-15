@@ -1,0 +1,10 @@
+name: Question, idea or thanks
+description: Anything you want to ask or say about Stickler.
+labels: [question]
+body:
+  - type: textarea
+    attributes:
+      label: Your question, idea or thanks
+      description: For a question, say which app you use (Linux, Mac, Windows) and its version, if it matters.
+    validations:
+      required: true

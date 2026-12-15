@@ -1,6 +1,6 @@
 # The owner's reply to jing2uo on flatpark/flatpark#1984
 
-To be posted by the owner once release 18 is published (the archive is then a public release
+Posted by the owner on 2026-12-11. It was to be posted once release 18 is published (the archive is then a public release
 asset). Owner, 2026-12-11: "schreib mir, wann ich posten kann. und gib mir dann nochmal den Text".
 
 ---

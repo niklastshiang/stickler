@@ -11,8 +11,9 @@ not part of that.
 - **Model suggestions:** an open-source drum separation or transcription model worth testing,
   with a link, its licence and how actively it is maintained.
 - **Results on your music:** how Fast or Quality did on songs you know, what went wrong.
+- **Questions, ideas and thanks:** there is a form for them, and a blank issue is fine too.
 
-Use the [issue forms](../../issues/new/choose); security problems go privately, see
+Start [here](../../issues/new/choose); security problems go privately, see
 [`SECURITY.md`](SECURITY.md). This is a hobby project: there are no guaranteed
 response times.
 
