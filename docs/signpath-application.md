@@ -8,9 +8,9 @@ the form to be signed).
 
 Conditions read on <https://signpath.org/terms> on 2026-11-26, 2026-12-07 and 2026-12-11; the form
 at <https://signpath.org/apply> read field by field on 2026-12-07 (nothing filled in or sent).
-**The application has not been sent.** State on 2026-12-11: release 18 is published; the
-application is to go with **release 19**, the first release without a Microsoft runtime in the
-installer (Task 336), and is sent by the owner (Task 337).
+**The application has not been sent.** State on 2026-12-15: **release 19** is
+published, the first release without a Microsoft runtime in the installer (Task 336), so the
+application can go; the owner sends it (Task 337).
 
 ## Before submitting
 
@@ -19,7 +19,7 @@ installer (Task 336), and is sent by the owner (Task 337).
 - [ ] **Reputation, a required field** ("links or information showing that your project is
       widely used or trusted": media coverage, blog posts, download statistics, discussions).
       The terms: "we require a certain verifiable reputation" for programs that people download
-      and run. What there is on 2026-12-11 is under "Reputation" below; it is modest, so an
+      and run. What there is on 2026-12-15 is under "Reputation" below; it is modest, so an
       application may still be refused for this alone (fallback: Certum's open-source
       certificate, SPEC.md `win-package`).
 - [x] The website's home page and the Windows install page have the **code signing policy**
@@ -33,7 +33,7 @@ installer (Task 336), and is sent by the owner (Task 337).
 - [x] The Windows App SDK's runtime is not shipped any more (Task 336; "The Windows App Runtime"
       below). The SDK's managed projection assemblies still are: the application says so
       (owner, 2026-12-15), with the paragraph in the note there.
-- [ ] Release 19 is published (the application goes with it).
+- [x] Release 19 is published (2026-12-15; the application goes with it).
 - [ ] The owner has read the Code of Conduct (the terms' page), which the form asks to agree to.
 
 ## The answers
@@ -65,14 +65,14 @@ MusicXML and PDF, which it also plays back with the sounding bar marked. It runs
 and Windows, works on the user's own computer and needs no account.
 
 **Reputation\*:** the owner's to fill with what there is on that day; nothing made up. Figures
-read on 2026-12-11 (to be read again on the day of sending):
+read on 2026-12-15, the day of release 19 (to be read again if it is sent later):
 
-- GitHub: 1 star, 1 fork; the repository is from 2026-11-12, release 18 is the latest.
-- Downloads of the releases' files: 146 for the seven kinds an end user takes (Windows 20,
-  Mac 27, .deb 31, Flatpak 25, AppImage 25, .rpm 15, source archive 3); 191 over all assets,
-  counting the `.zsync` files and build inputs. Our own checks are included.
-- GitHub's traffic of the last 14 days: 65 views, 22 unique visitors; Google is the main
-  referrer (11 views), then github.com and mastodon.social.
+- GitHub: 1 star, 2 forks; the repository is from 2026-11-12, release 19 is the latest.
+- Downloads of the releases' files: 182 for the seven kinds an end user takes (Windows 31,
+  Mac 31, .deb 36, Flatpak 28, AppImage 27, .rpm 15, FlatPark's Linux archive 14); 215 over all
+  assets, counting the `.zsync` files. Our own checks are included.
+- GitHub's traffic of the last 14 days: 63 views, 20 unique visitors; Google is the main
+  referrer (10 views), then chatgpt.com and github.com.
 - Listed on FlatPark (<https://flatpark.org/apps/ng.tshia.Stickler/>, a Flatpak remote) since
   release 17: an independent catalogue that reviews what it lists.
 - No media coverage, no Wikipedia page.
