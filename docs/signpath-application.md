@@ -31,8 +31,8 @@ installer (Task 336), and is sent by the owner (Task 337).
 - [x] Multi-factor authentication is on for the owner's GitHub account (the repository)
       (owner, 2026-12-11). [ ] It is yet to be turned on for the SignPath account, once it exists.
 - [x] The Windows App SDK's runtime is not shipped any more (Task 336; "The Windows App Runtime"
-      below). The SDK's managed projection assemblies still are: see the note there and decide
-      whether the application says so.
+      below). The SDK's managed projection assemblies still are: the application says so
+      (owner, 2026-12-15), with the paragraph in the note there.
 - [ ] Release 19 is published (the application goes with it).
 - [ ] The owner has read the Code of Conduct (the terms' page), which the form asks to agree to.
 
@@ -127,9 +127,9 @@ the runtime's files and none of Windows ML's. (The app still carries the SDK's m
 projection assemblies, which its deps.json names; their licence goes into `core\licenses`.
 SignPath may still ask about them.)
 
-*Draft for the application, the owner's call whether to include it.* The terms say "The project
+*Goes into the application (owner, 2026-12-15).* The terms say "The project
 may not contain any proprietary, non open-source component" but allow "System Libraries". Being
-open about it is safer than a reviewer finding the assemblies; the draft:
+open about it is safer than a reviewer finding the assemblies; the paragraph:
 
 > Stickler's installer contains no Microsoft runtime: the Windows App Runtime is downloaded from
 > Microsoft at install time, checked against its signature and installed separately. The app

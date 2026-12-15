@@ -3813,7 +3813,8 @@ packaging (long paths, SmartScreen, `uv` under `%LOCALAPPDATA%`) and a failure t
   installer; dropping ffprobe alone would have saved only half and needed core changes). The
   build is tried on a Windows runner with a clip of every format the app names
   (`scripts/mac_ffmpeg_test.sh`). The prerelease `deps-ffmpeg-9.1` holding gyan.dev's archive
-  is no longer used.
+  was deleted with its tag on 2026-12-15 (owner), so the tag `v18` can no longer be rebuilt
+  where gyan.dev refuses the runner.
 - Tests: MSTest with Microsoft.Testing.Platform and its code coverage (Cobertura).
 - The runners: `windows-2025` (Visual Studio 2022 17.14 with the Windows App SDK C# workload,
   Windows SDK 26100), free for a public repository.
