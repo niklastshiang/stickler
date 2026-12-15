@@ -7595,7 +7595,8 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
 2. **The few results Windows made up to release 18 stay** (cut by 9.1, 12 ms off on about 0.7 % of
    songs, until a song's results are removed). No `digests.yaml` pair applies and the cache key
    does not change. The `_decoded` copy gets a recipe number in its name (`<sha>.v2.flac`), so the
-   old copies made by 9.1 are not used; they stay on disk unless cleaned.
+   old copies made by 9.1 are not used; they are deleted when a new copy is made in the same
+   folder. The copies for playback (`playable`) follow the same rule.
 3. **Players.** Media Foundation, Core Audio and GStreamer are not measured: Core Audio probably
    honours Apple's tag (inferred), the others unknown. After the fix the clicks sit on the old
    timeline; a player that cuts 528 samples plays such a file 12 ms early against them. Measure on
