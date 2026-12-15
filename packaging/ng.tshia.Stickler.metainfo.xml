@@ -90,6 +90,16 @@
   </keywords>
 
   <releases>
+    <release version="19" date="2026-12-15">
+      <description>
+        <p>Stickler went on a diet: smaller downloads, and a bar that shows how far a separation is.</p>
+        <ul>
+          <li>While Stickler takes the drums or the piano out of a song, a bar shows how far it is</li>
+          <li>The models are about 180 MB less to download on a new install</li>
+          <li>The Windows installer is less than half the size; it fetches Microsoft's Windows App Runtime where a PC lacks it</li>
+        </ul>
+      </description>
+    </release>
     <release version="18" date="2026-12-11">
       <description>
         <p>Your band, minus you: Stickler plays the song without your instrument.</p>

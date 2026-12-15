@@ -10,8 +10,8 @@ authors:
     family-names: Tshiang Tshiananga
 repository-code: "https://github.com/niklastshiang/stickler"
 license: GPL-3.0-or-later
-version: "18"
-date-released: "2026-12-11"
+version: "19"
+date-released: "2026-12-15"
 keywords:
   - automatic drum transcription
   - automatic piano transcription

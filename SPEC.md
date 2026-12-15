@@ -7362,7 +7362,7 @@ canvases and copied to `docs/design/`: GTK 20–23, Mac M19–M22, Windows W19�
 > machen, damit man weiß, wie der Stand ist?") and said "ja" to noting it with the
 > recommendation below, after release 18.
 
-> Built in Task 327 (2026-12-11), see "What was built" below.
+> Built in Task 327 (2026-12-11), in release 19; see "What was built" below.
 
 **Objective.** A separation that takes minutes shows how far it is, as the download does, instead
 of "about 8 minutes" and a spinning ring.
