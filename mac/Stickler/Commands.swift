@@ -19,7 +19,11 @@ struct SticklerCommands: Commands {
             Button("Check for Updates…") {
                 Task { await model.checkForUpdates() }
             }
-            .disabled(model.phase != .running)
+            .disabled(model.phase != .running || model.newsSheet != nil)
+            Button("What’s New…") {
+                Task { await model.whatsNew() }
+            }
+            .disabled(!model.canAskNews)
             Divider()
             Button("Back Up…") { Backups.backUp(model) }
                 .disabled(model.phase != .running)

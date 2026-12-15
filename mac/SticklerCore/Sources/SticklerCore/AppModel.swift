@@ -45,6 +45,12 @@ public final class AppModel {
     public private(set) var update: UpdateDialog?
     /// "Check at every start", as the core stores it.
     public private(set) var checkUpdates = false
+    /// The running release has news (`hello`): the menu entry "What's New…" is on.
+    public private(set) var hasNews = false
+    /// The What's New window while there is one (SPEC.md "What's New after an update").
+    public internal(set) var newsSheet: News?
+    /// The window's box, changed at once.
+    public internal(set) var newsOn = false
     /// The core's language (`hello`).
     public private(set) var language: String?
     /// The sheet music of the shown result (module `mac-sheet`).
@@ -84,6 +90,12 @@ public final class AppModel {
     private var listener: Task<Void, Never>?
     private var outbox: AsyncStream<Command>.Continuation?  // commands, in the reader's order
     private var lastSeq = 0
+    /// An `open` was sent and no state but the empty one has come since: the core may call the
+    /// page empty although a song is on its way, so a `window` event must not open the sheet.
+    var songOnItsWay = false
+    /// The news that came as a window while a song was on its way: its notice waits for the
+    /// song's result.
+    var heldNews: News?
     /// The open song's drums, also while a page of its piano is shown.
     private(set) var drums: SongResult?
 
@@ -117,9 +129,10 @@ public final class AppModel {
     // the core
 
     /// At launch: the app's core starts. The folder an earlier build asked for is forgotten.
-    public func launch() {
+    /// `song`: a file handed over at launch (double click, Open With), opened after `start`.
+    public func launch(song: String? = nil) {
         defaults.removeObject(forKey: Self.formerFolderKey)
-        startCore(makeCore(languages))
+        startCore(makeCore(languages), song: song)
     }
 
     /// "Start Again" on the stopped page: a new core.
@@ -149,7 +162,7 @@ public final class AppModel {
         case ended(CoreEnd)
     }
 
-    private func startCore(_ next: any Core) {
+    private func startCore(_ next: any Core, song: String? = nil) {
         // a core still running is let go and told to quit, politely and in the background:
         // two cores would share the same settings, recent songs and cache
         if let old = letGo() {
@@ -161,6 +174,10 @@ public final class AppModel {
         lastSeq = 0
         notice = nil
         update = nil
+        hasNews = false
+        newsSheet = nil
+        songOnItsWay = false
+        heldNews = nil
         phase = .running
         sheet.attach(next)
         playback.attach(next)
@@ -179,6 +196,7 @@ public final class AppModel {
                 do {
                     _ = try await next.send(command)
                 } catch {
+                    if case .open = command { self?.openRefused() }
                     self?.refused(error)
                 }
             }
@@ -190,6 +208,7 @@ public final class AppModel {
                 feed.finish()
             })
         send(.start)
+        if let song { open(song) }  // after `start`, as the core reads them in order
         send(.checkUpdate(atStart: true))  // the core asks only when the reader turned it on
     }
 
@@ -198,6 +217,7 @@ public final class AppModel {
         switch signal {
         case .incoming(.hello(let hello)):
             language = hello.language
+            hasNews = hello.hasNews
         case .incoming(.event(let seq, let event)):
             guard seq > lastSeq else { return }  // a late event
             lastSeq = seq
@@ -217,12 +237,14 @@ public final class AppModel {
             state = next
             sheet.show(next)
             playback.show(next, drums: drums)
+            stateChanged()
         case .recent(let rows): recent = rows
         case .notice(let next):
             notice = next
             playback.noticeCame()
         case .without(let ready): playback.withoutReady(ready)
         case .update(let atStart, let result): updated(result, atStart: atStart)
+        case .news(let form, let news): came(news, as: form)
         case .unknown: break
         }
     }
@@ -259,7 +281,10 @@ public final class AppModel {
 
     // what the reader does: one command each
 
-    public func open(_ path: String) { send(.open(path: path)) }
+    public func open(_ path: String) {
+        songOnItsWay = true
+        send(.open(path: path))
+    }
     public func cancel() { send(.cancel) }
     public func retry() { send(.retry) }
     public func close() { send(.close) }
@@ -321,53 +346,13 @@ public final class AppModel {
     }
 }
 
-// the questions that wait for their answer
-
-extension AppModel {
-    /// What saving the drum track costs, for the alert before it starts.
-    public func drumTrackCost() async -> TrackCost? {
-        await ask(.drumTrackCost, TrackCost.self)
-    }
-
-    /// What saving the piano track costs: usually nothing.
-    public func pianoTrackCost() async -> TrackCost? {
-        await ask(.pianoTrackCost, TrackCost.self)
-    }
-
-    /// The PDF's pages and title.
-    public func a4Pages() async -> A4Pages? {
-        await ask(.a4Pages, A4Pages.self)
-    }
-
-    /// What a backup holds and the restore's question; nil (with the core's reason as the
-    /// notice) when the file is no backup.
-    public func backupSummary(of path: String) async -> BackupSummary? {
-        await ask(.backupSummary(src: path), BackupSummary.self)
-    }
-
-    /// What "Uninstall Stickler…" frees, for its dialog.
-    public func uninstallSizes() async -> UninstallSizes? {
-        await ask(.uninstallSizes, UninstallSizes.self)
-    }
-
-    /// Removes Stickler's folders through the core; true once they are gone (the core replies
-    /// after it removed them), false when it refused (with its reason as the notice).
-    public func uninstall(everything: Bool) async -> Bool {
-        await ask(.uninstall(everything: everything), Done.self) != nil
-    }
-
-    /// What "Remove Downloaded Models…" frees, for its dialog.
-    public func removalSizes() async -> RemovalSizes? {
-        await ask(.removalSizes, RemovalSizes.self)
-    }
-}
-
 // Check for Updates…
 
 extension AppModel {
     /// Stickler › "Check for Updates…": the dialog opens at once and the core asks GitHub; its
     /// result arrives as an event. Also "Try Again".
     public func checkForUpdates() async {
+        guard newsSheet == nil else { return }  // never two sheets
         update = .checking
         if let settings = await ask(.settings, Settings.self) {
             checkUpdates = settings.checkUpdates
@@ -380,6 +365,7 @@ extension AppModel {
 
     /// The notice's "Details": the dialog with the result the notice told of, asking nobody.
     public func showUpdate(_ result: UpdateResult) {
+        guard newsSheet == nil else { return }
         update = .result(result)
         dismissNotice()
     }

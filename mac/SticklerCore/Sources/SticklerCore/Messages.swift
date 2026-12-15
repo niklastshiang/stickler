@@ -63,6 +63,10 @@ public enum Incoming: Equatable, Sendable {
         case "update":
             let update = try decoder.decode(UpdateEvent.self, from: line)
             return .update(atStart: update.atStart, update.result)
+        case "news":
+            let news = try decoder.decode(NewsEvent.self, from: line)
+            guard let form = NewsForm(rawValue: news.form) else { return .unknown(name: name) }
+            return .news(form: form, news.news)
         default: return .unknown(name: name)
         }
     }
@@ -77,6 +81,11 @@ public enum Incoming: Equatable, Sendable {
 
     private struct RecentEvent: Decodable { let rows: [RecentRow] }
 
+    private struct NewsEvent: Decodable {
+        let form: String
+        let news: News
+    }
+
     private struct UpdateEvent: Decodable {
         let atStart: Bool
         let result: UpdateResult
@@ -88,6 +97,19 @@ public struct Hello: Decodable, Equatable, Sendable {
     public var `protocol`: Int
     public var version: String
     public var language: String
+    /// The running release has news: the menu entry "What's New…" is on. A core that does not
+    /// say so has none.
+    public var hasNews: Bool
+
+    private enum CodingKeys: String, CodingKey { case `protocol`, version, language, hasNews }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        `protocol` = try container.decode(Int.self, forKey: .protocol)
+        version = try container.decode(String.self, forKey: .version)
+        language = try container.decode(String.self, forKey: .language)
+        hasNews = try container.decodeIfPresent(Bool.self, forKey: .hasNews) ?? false
+    }
 }
 
 public enum Event: Equatable, Sendable {
@@ -98,6 +120,8 @@ public enum Event: Equatable, Sendable {
     case update(atStart: Bool, UpdateResult)
     /// The song without the shown instrument is ready to play (the answer to `play_without`).
     case without(WithoutReady)
+    /// What's New is due and the core is quiet (SPEC.md "What's New after an update").
+    case news(form: NewsForm, News)
     /// An event this client does not know (a core from a newer release).
     case unknown(name: String)
 }
@@ -132,14 +156,18 @@ public struct Notice: Decodable, Equatable, Sendable {
     public var opens: String?
     public var shows: Instrument?
     public var details: UpdateResult?
+    /// The news the notice tells of (the app's own), which its "Show" opens.
+    public var news: News?
 
     public init(
-        text: String, opens: String?, shows: Instrument? = nil, details: UpdateResult? = nil
+        text: String, opens: String?, shows: Instrument? = nil, details: UpdateResult? = nil,
+        news: News? = nil
     ) {
         self.text = text
         self.opens = opens
         self.shows = shows
         self.details = details
+        self.news = news
     }
 
     private enum CodingKeys: String, CodingKey { case text, opens, shows }
