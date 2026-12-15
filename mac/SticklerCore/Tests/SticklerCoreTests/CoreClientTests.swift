@@ -38,7 +38,7 @@ struct StandIns: Decodable, Sendable {
         process.currentDirectoryURL = repository
         let out = Pipe()
         process.standardOutput = out
-        try process.run()
+        try CoreClient.spawning.withLock { try process.run() }
         let data = out.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         return try JSONDecoder().decode(StandIns.self, from: data)
@@ -108,7 +108,7 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
         pgrep.arguments = ["pgrep", "-P", "\(uvPID)"]
         let out = Pipe()
         pgrep.standardOutput = out
-        guard (try? pgrep.run()) != nil else { return false }
+        guard (try? CoreClient.spawning.withLock { try pgrep.run() }) != nil else { return false }
         pgrep.waitUntilExit()
         let text = String(bytes: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)
         found = text?.split(separator: "\n").first.flatMap { Int32($0) }

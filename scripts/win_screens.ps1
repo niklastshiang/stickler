@@ -13,6 +13,8 @@
 # Windows' own dialog cannot be driven by a script (owner, 2026-11-26). W12, a sheet without
 # notes, is the same song from a stand-in that hears no drums. W14 to W18 (module `piano-app`)
 # are its piano: the consent, the steps, the drums meanwhile, the notice, the sheet, the empty pages.
+# W19 (module `whats-new`) is What's New: its window over the empty page, the box saved at once, and
+# the notice of a song handed over at launch.
 param(
     [Parameter(Mandatory = $true)][string]$App,
     [Parameter(Mandatory = $true)][string]$Out,
@@ -32,6 +34,9 @@ param(
     [string]$Show = "Show",
     [string]$WritePiano = "Write the Piano",
     [string]$NoPiano = "No Piano Found",
+    # the words of What's New's window in Windows' display language (the core's: "Continue", the box)
+    [string]$Continue = "Continue",
+    [string]$NewsBox = "Show what" + [char]0x2019 + "s new after an update",
     # leave out the sheet's screens (they set up the stand-in models first)
     [switch]$NoSheet,
     # only the sheet's screens (on a PC whose models are there, no consent comes)
@@ -329,6 +334,57 @@ function Save-Piano($look, $standIns) {
     }
 }
 
+# W19: What's New, at the first start after an update (the models agreed to, news_seen below the release)
+function Save-News($look, $standIns) {
+    foreach ($form in "window", "notice") {
+        New-Home $standIns
+        $config = "$dataHome\config\stickler"
+        New-Item -ItemType Directory -Force $config | Out-Null
+        [IO.File]::WriteAllText("$config\settings.json", '{"setup_agreed": true, "news_seen": 1}')  # UTF-8 without a BOM
+        $env:STICKLER_ADAPTERS = $standIns.models
+        # the notice form: a song handed over at launch, so the window waits for its result
+        $given = if ($form -eq "notice") { @("`"$($standIns.song)`"") } else { $null }
+        $process = if ($given) { Start-Process -FilePath $App -ArgumentList $given -PassThru } else { Start-Process -FilePath $App -PassThru }
+        try {
+            if ($form -eq "window") {
+                $closer = Find-Named $process $Continue 120
+                Start-Sleep -Seconds 2
+                Save-Window $process "W19-news-window-$look"
+                # the box is saved at once: unticked, the settings say so before the window is closed
+                Invoke-Element (Find-Named $process $NewsBox)
+                Start-Sleep -Seconds 2
+                $saved = Get-Content -Raw "$config\settings.json" | ConvertFrom-Json
+                "whats_new after unticking: $($saved.whats_new)"
+                if ($saved.whats_new -ne $false) { throw "the box was not saved" }
+                if ($look -eq "light") { Save-Window $process "W19-news-unticked-$look" }
+                Invoke-Element $closer
+                Start-Sleep -Seconds 2
+                if ((Get-Names $process).ContainsKey($Continue)) { throw "Continue did not close the window" }
+            }
+            else {
+                $show = Find-Named $process $Show 180
+                Start-Sleep -Seconds 1
+                if ((Get-Names $process).ContainsKey($Continue)) { throw "the window opened over the song" }
+                Save-Window $process "W19-news-notice-$look"
+                Invoke-Element $show
+                Find-Named $process $Continue 20 | Out-Null
+                Start-Sleep -Seconds 2
+                Save-Window $process "W19-news-from-notice-$look"
+            }
+        }
+        catch {
+            "names now: " + (((Get-Names $process).Keys | Sort-Object) -join " | ")
+            Save-Window $process "W19-news-$form-$look-failed"
+            throw
+        }
+        finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:STICKLER_ADAPTERS -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 $before = (Get-ItemProperty $theme -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme
 try {
@@ -354,6 +410,7 @@ try {
                 Save-EmptySheet $look.Name $standIns
             }
             Save-Piano $look.Name $standIns
+            if (-not $PianoOnly -and -not $SheetOnly) { Save-News $look.Name $standIns }
         }
     }
 }

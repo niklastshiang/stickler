@@ -35,6 +35,10 @@ public sealed class AppModel : INotifyPropertyChanged
     private string? language;
     private string? version;
     private ResultScreen? drums; // the open song's drums, also while a page of its piano is shown
+    private bool hasNews;
+    private NewsContent? news;
+    private NewsContent? held; // News' window, kept until the song coming has its result on screen
+    private bool songComing; // an open was sent and no state has answered it yet
 
     /// <summary><paramref name="makeCore"/> builds a core for the reader's languages;
     /// <paramref name="post"/> runs work on the window's thread, in order (the dispatcher queue);
@@ -76,6 +80,20 @@ public sealed class AppModel : INotifyPropertyChanged
 
     /// <summary>A check for updates answered (<c>update</c>), from the menu or at start.</summary>
     public event Action<UpdateEvent>? UpdateArrived;
+
+    /// <summary>What's New's window is to open now (SPEC.md "What's New after an update"): the
+    /// core said so, no song is on its way and <see cref="DialogOpen"/> is false.</summary>
+    public event Action<NewsContent>? NewsWindow;
+
+    /// <summary>Whether a dialog is on screen: WinUI throws when a second ContentDialog opens, so
+    /// then What's New comes as a notice with "Show" instead of a window. Set by the window.</summary>
+    public Func<bool>? DialogOpen { get; set; }
+
+    /// <summary>The running release has news (<c>hello</c>): the menu entry "What's New…" is enabled.</summary>
+    public bool HasNews { get => hasNews; private set => Set(ref hasNews, value); }
+
+    /// <summary>The news the core sent or the menu asked for, kept so "Show" needs no second request.</summary>
+    public NewsContent? News => news;
 
     public Phase Phase
     {
@@ -165,6 +183,14 @@ public sealed class AppModel : INotifyPropertyChanged
     /// <summary>At launch: the app's core starts.</summary>
     public void Launch() => StartCore(makeCore(languages));
 
+    /// <summary>At launch with a song handed over (double click, "Open With"): `start`, then `open`
+    /// as a separate command, so What's New knows a song is coming (see <see cref="NewsArrived"/>).</summary>
+    public void Launch(string song)
+    {
+        Launch();
+        Open(song);
+    }
+
     /// <summary>"Start Again" on the stopped page: a new core.</summary>
     public void StartAgain() => StartCore(makeCore(languages));
 
@@ -190,6 +216,10 @@ public sealed class AppModel : INotifyPropertyChanged
         core = next;
         lastSeq = 0;
         drums = null;
+        held = null;
+        songComing = false;
+        news = null;
+        HasNews = false;
         State = AppState.Empty;
         Notice = null;
         End = null;
@@ -234,12 +264,14 @@ public sealed class AppModel : INotifyPropertyChanged
             case HelloLine hello:
                 Language = hello.Hello.Language;
                 Version = hello.Hello.Version;
+                HasNews = hello.Hello.HasNews;
                 break;
             case StateEvent e when Fresh(e.Seq):
                 Remember(e.State.Screen);
                 State = e.State;
                 Sheet.Show(e.State.Screen);
                 Playback.Show(Result ?? e.State.Screen); // under the piano's dialogs the drums
+                ShowHeldNews();
                 break;
             case RecentEvent e when Fresh(e.Seq):
                 Recent = e.Rows;
@@ -257,11 +289,53 @@ public sealed class AppModel : INotifyPropertyChanged
                 }
                 UpdateArrived?.Invoke(e);
                 break;
+            case NewsEvent e when Fresh(e.Seq):
+                NewsArrived(e);
+                break;
             case UnknownEvent e:
                 Fresh(e.Seq);
                 break;
             default:
                 break; // a late event, or a reply (they go to their SendAsync)
+        }
+    }
+
+    /// <summary>What's New (decision 5): a notice's form is shown as it is. A window is not opened
+    /// while a song is on its way (`start` and `open` are separate commands, so the core may have
+    /// answered before it read the `open`: the song's result comes first) nor over another dialog:
+    /// it is kept and becomes the notice once a result is on screen, or the notice at once.</summary>
+    private void NewsArrived(NewsEvent e)
+    {
+        news = e.News;
+        if (e.Form == NewsForm.Notice || (!songComing && DialogOpen?.Invoke() == true))
+        {
+            Notice = NewsNotice(e.News);
+        }
+        else if (songComing)
+        {
+            held = e.News;
+        }
+        else
+        {
+            NewsWindow?.Invoke(e.News);
+        }
+    }
+
+    private static Notice NewsNotice(NewsContent shown) => new(shown.Notice, null, News: shown);
+
+    /// <summary>A song's answer ends the wait; a result with nothing being written behind it
+    /// brings the held notice (as the core's own rule for the notice form). A failed song and the
+    /// empty page after it keep waiting for a later result.</summary>
+    private void ShowHeldNews()
+    {
+        if (State.Screen is not EmptyScreen)
+        {
+            songComing = false;
+        }
+        if (held is { } shown && State.Screen is ResultScreen { Writing: null })
+        {
+            held = null;
+            Notice = NewsNotice(shown);
         }
     }
 
@@ -310,7 +384,11 @@ public sealed class AppModel : INotifyPropertyChanged
 
     // what the reader does: one command each
 
-    public void Open(string path) => Send(Command.Open(path));
+    public void Open(string path)
+    {
+        songComing = true;
+        Send(Command.Open(path));
+    }
 
     public void Cancel()
     {
@@ -386,6 +464,25 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void SetCheckUpdates(bool on) => Send(Command.SetCheckUpdates(on));
 
+    /// <summary>Help › "What's New…": the running release's news, always for the window; null when
+    /// the core has none or cannot be asked.</summary>
+    public async Task<NewsContent?> WhatsNewAsync()
+    {
+        var asked = (await AskAsync(Command.WhatsNew, NewsReply.From).ConfigureAwait(true))?.News;
+        news = asked ?? news;
+        return asked;
+    }
+
+    /// <summary>The window's box, remembered at once. Returns what the core stored (the old value
+    /// when it could not save or be asked), also kept in <see cref="News"/>.</summary>
+    public async Task<bool> SetWhatsNewAsync(bool on)
+    {
+        var stored = (await AskAsync(Command.SetWhatsNew(on), WhatsNewSetting.From).ConfigureAwait(true))?.On;
+        var now = stored ?? news?.On ?? on;
+        news = news is null ? null : news with { On = now };
+        return now;
+    }
+
     /// <summary>A notice of the app's own, shown like the core's.</summary>
     public void Tell(Notice note) => Notice = note;
 
@@ -450,6 +547,7 @@ public sealed class AppModel : INotifyPropertyChanged
     {
         if (ReferenceEquals(source, core))
         {
+            songComing = false; // a refused `open` brings no state
             Notice = new Notice(refusal.Error.Message, null);
         }
     }

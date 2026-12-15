@@ -15,7 +15,8 @@ import Testing
         player.endsAtOnce = true
         model.playback.toggle()
         #expect(await settled { player.loads.count == 1 })
-        try await Task.sleep(for: .milliseconds(30))
+        // the play has run to its end (it seeks to 12, plays, and ends at once)
+        #expect(await settled { player.seeks == [12] })
         #expect(!model.playback.playing, "nothing was left to play")
         player.endsAtOnce = false
         model.playback.toggle()

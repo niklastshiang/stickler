@@ -80,9 +80,7 @@ let patientCore = """
         #expect(model.phase == .stopped(CoreEnd(
             reason: .notStarted("parts of it are missing"),
             details: ["missing: \(ffprobe.path)"])))
-        try Data("#!/bin/sh\n".utf8).write(to: ffprobe)
-        try FileManager.default.setAttributes(
-            [.posixPermissions: 0o755], ofItemAtPath: ffprobe.path)
+        try writeProgram("#!/bin/sh\n", to: ffprobe)
         model.startAgain()
         #expect(await settled(tries: 2000) { model.language == "en" })  // its hello came
         #expect(model.phase == .running)

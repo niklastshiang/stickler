@@ -9,7 +9,43 @@ public static class BridgeProtocol
 }
 
 /// <summary>The core's first line.</summary>
-public sealed record Hello(int Protocol, string Version, string Language);
+public sealed record Hello(int Protocol, string Version, string Language, bool HasNews = false);
+
+/// <summary>What the What's New window says (<c>news</c> event and <c>whats_new</c> reply,
+/// <c>docs/bridge.md</c>), translated by the core and shown as it is: the title is also the
+/// notice's text, <c>On</c> is the box.</summary>
+public sealed record NewsContent(
+    int Release,
+    string Title,
+    string Headline,
+    IReadOnlyList<string> Items,
+    string Checkbox,
+    bool On,
+    string Button,
+    string Notice,
+    string NoticeButton)
+{
+    internal static NewsContent Read(JsonElement s) => new(
+        Json.Int(s, "release"),
+        Json.Str(s, "title"),
+        Json.Str(s, "headline"),
+        Json.List(s, "items", item => item.ValueKind == JsonValueKind.String ? item.GetString()! : throw new UnreadableLineException("a news item is not text")),
+        Json.Str(s, "checkbox"),
+        Json.Bool(s, "on"),
+        Json.Str(s, "button"),
+        Json.Str(s, "notice"),
+        Json.Str(s, "notice_button"));
+}
+
+/// <summary>Where the core says What's New belongs (<c>form</c> of the <c>news</c> event).</summary>
+public enum NewsForm
+{
+    /// <summary>The empty page is shown: the window opens over it.</summary>
+    Window,
+
+    /// <summary>A song's result is shown: a notice with "Show" first.</summary>
+    Notice,
+}
 
 /// <summary>A recent song (<c>recent</c>): a missing one can only be removed.</summary>
 public sealed record RecentRow(string Path, string Title, string Detail, bool Missing)
@@ -20,8 +56,9 @@ public sealed record RecentRow(string Path, string Title, string Detail, bool Mi
 
 /// <summary>A short message (the flyout after saving, other notes); <c>Opens</c> a file just saved;
 /// <c>Update</c> a newer release, whose "Details" open the update dialog without asking again;
-/// <c>Shows</c> the side the message is about ("The piano part is ready"), to switch to.</summary>
-public sealed record Notice(string Text, string? Opens, UpdateResult? Update = null, Instrument? Shows = null);
+/// <c>Shows</c> the side the message is about ("The piano part is ready"), to switch to;
+/// <c>News</c> the What's New window its "Show" opens.</summary>
+public sealed record Notice(string Text, string? Opens, UpdateResult? Update = null, Instrument? Shows = null, NewsContent? News = null);
 
 /// <summary>The result of a check for updates (<c>update</c> event, <c>docs/bridge.md</c>); the
 /// texts are translated by the core and shown as they are.</summary>
@@ -84,7 +121,7 @@ public abstract record Incoming
             if (name == "hello")
             {
                 // only the protocol is needed to tell a core of another release
-                return new HelloLine(new Hello(Json.Int(root, "protocol"), Json.OptStr(root, "version") ?? "", Json.OptStr(root, "language") ?? ""));
+                return new HelloLine(new Hello(Json.Int(root, "protocol"), Json.OptStr(root, "version") ?? "", Json.OptStr(root, "language") ?? "", Json.Flag(root, "has_news")));
             }
             var seq = Json.OptInt(root, "seq") ?? 0;
             return name switch
@@ -96,6 +133,15 @@ public abstract record Incoming
                 "without" => new WithoutEvent(
                     seq, Json.Str(root, "song"), Instruments.Read(root, "instrument") ?? Instrument.Drums, Json.Str(root, "path")),
                 "update" => new UpdateEvent(seq, Json.Flag(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
+                "news" when Json.Has(root, "news") => new NewsEvent(
+                    seq,
+                    Json.Str(root, "form") switch
+                    {
+                        "window" => NewsForm.Window,
+                        "notice" => NewsForm.Notice,
+                        var other => throw new UnreadableLineException($"a news form \"{other}\""),
+                    },
+                    NewsContent.Read(Json.Field(root, "news"))),
                 _ => new UnknownEvent(seq, name),
             };
         }
@@ -117,6 +163,10 @@ public sealed record NoticeEvent(int Seq, Notice Notice) : Incoming;
 
 /// <summary>The answer to <c>check_update</c>, which came later; <c>AtStart</c> repeats the command's flag.</summary>
 public sealed record UpdateEvent(int Seq, bool AtStart, UpdateResult Result) : Incoming;
+
+/// <summary>What's New is due and the core is quiet (release 20): the window over the empty page, or a
+/// notice for a song's result. Sent at most once per start.</summary>
+public sealed record NewsEvent(int Seq, NewsForm Form, NewsContent News) : Incoming;
 
 /// <summary>The song without the instrument is ready to play (release 18): made for <c>Song</c> and
 /// <c>Instrument</c>, a WAV in the app's cache; played only while that song and side are shown.</summary>
@@ -291,6 +341,19 @@ public sealed record Gains(double Song, double Hits)
 public sealed record Playable(string Path)
 {
     public static Playable From(Reply reply) => new(Json.Str(reply.Fields, "path"));
+}
+
+/// <summary><c>whats_new</c>: the running release's news for the menu entry; null for a release without.</summary>
+public sealed record NewsReply(NewsContent? News)
+{
+    public static NewsReply From(Reply reply) =>
+        new(Json.Has(reply.Fields, "news") ? NewsContent.Read(Json.Field(reply.Fields, "news")) : null);
+}
+
+/// <summary><c>set_whats_new</c>: the value now stored (the old one when it could not be saved).</summary>
+public sealed record WhatsNewSetting(bool On)
+{
+    public static WhatsNewSetting From(Reply reply) => new(Json.Bool(reply.Fields, "whats_new"));
 }
 
 /// <summary><c>check_update</c>: whether the core asks (false: at start with the option off).</summary>

@@ -7,6 +7,15 @@ import Testing
 // or in a development build the checkout named by `STICKLER_CHECKOUT`. The bundles here are
 // made up: folders with the parts' names, their Python a shell script.
 
+/// Writes an executable file. No process starts while it is open for writing: a child forked
+/// then keeps the descriptor until its exec, and starting the file fails with ETXTBSY.
+func writeProgram(_ script: String, to file: URL) throws {
+    try CoreClient.spawning.withLock {
+        try Data(script.utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+    }
+}
+
 /// A made-up app's `Contents/Resources` with a core whose Python is `script`.
 func madeUpBundle(
     python script: String = "#!/bin/sh\n", without left: [String] = []
@@ -21,8 +30,7 @@ func madeUpBundle(
     }
     for program in ["python/bin/python3", "bin/uv", "bin/ffmpeg", "bin/ffprobe"] {
         let file = core.appendingPathComponent(program)
-        try Data((program.hasSuffix("python3") ? script : "#!/bin/sh\n").utf8).write(to: file)
-        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        try writeProgram(program.hasSuffix("python3") ? script : "#!/bin/sh\n", to: file)
     }
     try Data("Stickler ships these parts.\n".utf8)
         .write(to: core.appendingPathComponent("licenses/README.txt"))
