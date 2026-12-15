@@ -1,0 +1,112 @@
+# TEMPORARY (Task 346c, SPEC.md module `same-audio`): where does each player start an MP3 against
+# our own decode? Only on the branch claude/measure-346c (none of the other workflows runs for it:
+# check/win/models-windows on main and claude/win-*, mac on main and claude/mac-*, models-macos on
+# main, site only for its own paths, release for tags). Never merged into main.
+name: measure-346c
+
+on:
+  push:
+    branches: [claude/measure-346c]
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg lame
+      - name: The test MP3s and our decodes of them
+        run: |
+          ffmpeg -version | head -n 1
+          lame --version | head -n 1
+          uv run --no-project --with numpy python scripts/measure346c.py gen "$RUNNER_TEMP/m"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/m
+          if-no-files-found: error
+
+  gstreamer:
+    needs: make
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/m
+      - name: GStreamer
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-libav
+      - name: Measure
+        run: |
+          gst-launch-1.0 --version | head -n 2
+          GST_DEBUG=GST_ELEMENT_FACTORY:4 gst-launch-1.0 -q uridecodebin uri="file://$RUNNER_TEMP/m/mp3/plain.mp3" ! fakesink 2>&1 | grep -io 'mpg123audiodec\|avdec_mp3[a-z]*' | sort | uniq -c
+          v=$(gst-launch-1.0 --version | sed -n 's/^GStreamer //p')
+          uv run --no-project --with numpy python scripts/measure346c.py gst "$RUNNER_TEMP/m" "ci-ubuntu-gst$v-dec44" 44100
+          uv run --no-project --with numpy python scripts/measure346c.py gst "$RUNNER_TEMP/m" "ci-ubuntu-gst$v-app48" 48000
+          uv run --no-project --with numpy python scripts/measure346c.py correlate "$RUNNER_TEMP/m" "ci-ubuntu-gst$v-dec44" "ci-ubuntu-gst$v-app48"
+
+  windows:
+    needs: make
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/m
+      - name: Media Foundation here
+        shell: pwsh
+        run: |
+          (Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber) | Format-List
+          Get-Item "$env:WINDIR\System32\mfplat.dll", "$env:WINDIR\System32\mf.dll", "$env:WINDIR\System32\mp3dmod.dll" -ErrorAction Continue | Select-Object Name, VersionInfo | Format-List
+      - name: Read every MP3 as the app does
+        run: dotnet run --project scripts/measure346c/win -c Release -- "$RUNNER_TEMP/m/mp3" "$RUNNER_TEMP/m/players/win-media-foundation"
+      - name: Offsets
+        run: uv run --no-project --with numpy python scripts/measure346c.py correlate "$RUNNER_TEMP/m" win-media-foundation
+
+  mac:
+    needs: make
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fixtures
+          path: ${{ runner.temp }}/m
+      - name: Xcode 26.6
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sw_vers
+          swift --version
+      - name: Read every MP3 as the app plays it
+        run: |
+          swiftc -O -swift-version 5 scripts/measure346c/mac/main.swift -o "$RUNNER_TEMP/measure"
+          "$RUNNER_TEMP/measure" "$RUNNER_TEMP/m/mp3" "$RUNNER_TEMP/m/players"
+      - name: Offsets
+        run: uv run --no-project --with numpy python scripts/measure346c.py correlate "$RUNNER_TEMP/m" mac-avaudiofile mac-engine
