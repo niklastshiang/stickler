@@ -18,7 +18,9 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = new MainWindow();
+        // a song handed over (double click, "Open With") is the first argument
+        var song = System.Environment.GetCommandLineArgs().Skip(1).FirstOrDefault(File.Exists);
+        window = new MainWindow(song);
         // the title bar's and the taskbar's icon (SPEC.md, module `win-package`, scope 7)
         window.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Stickler.ico"));
         window.Activate();

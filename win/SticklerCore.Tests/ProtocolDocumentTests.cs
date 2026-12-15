@@ -35,18 +35,11 @@ public sealed partial class ProtocolDocumentTests
         }
     }
 
-    /// <summary>What the document names and the Windows app does not draw yet (What's New, task
-    /// 342f): its event reads as an unknown one and is ignored, its commands are not sent.</summary>
-    private static readonly string[] NotYetDrawn = ["news", "whats_new", "set_whats_new"];
-
     [TestMethod]
     public void EveryEventReadsAsItsKind()
     {
-        var all = Blocks().Where(b => b.Section == "Events").ToList();
-        var events = all.Where(b => !NotYetDrawn.Contains(b.Heading)).SelectMany(b => b.Lines).ToList();
-        Assert.HasCount(6, events);
-        var ignored = Incoming.Parse(all.Single(b => b.Heading == "news").Lines.Single());
-        Assert.AreEqual("news", ((UnknownEvent)ignored).Name);
+        var events = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).ToList();
+        Assert.HasCount(7, events);
         foreach (var line in events)
         {
             var incoming = Incoming.Parse(line);
@@ -86,7 +79,7 @@ public sealed partial class ProtocolDocumentTests
     [TestMethod]
     public void EveryCommandIsTheDocumentsLineAndItsReplyReads()
     {
-        var commands = Blocks().Where(b => b.Section == "Commands" && !NotYetDrawn.Contains(b.Heading)).ToList();
+        var commands = Blocks().Where(b => b.Section == "Commands").ToList();
         Assert.IsGreaterThanOrEqualTo(30, commands.Count);
         foreach (var (_, name, lines) in commands)
         {
@@ -140,6 +133,16 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual(new SheetSettings(1.0, "100%"), SheetSettings.From(Reply.Parse(ReplyOf("settings"))));
         Assert.AreEqual(new UpdateAsked(true), UpdateAsked.From(Reply.Parse(ReplyOf("check_update"))));
         Assert.AreEqual(new UpdateSettings(false), UpdateSettings.From(Reply.Parse(ReplyOf("settings"))));
+        var shown = NewsReply.From(Reply.Parse(ReplyOf("whats_new"))).News!;
+        Assert.AreEqual(20, shown.Release);
+        Assert.AreEqual(2, shown.Items.Count);
+        Assert.AreEqual("Show", shown.NoticeButton);
+        Assert.AreEqual(new WhatsNewSetting(false), WhatsNewSetting.From(Reply.Parse(ReplyOf("set_whats_new"))));
+        var news = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<NewsEvent>().Single();
+        Assert.AreEqual(NewsForm.Window, news.Form);
+        Assert.AreEqual(shown.Title, news.News.Title); // the reply is the same object as the event's
+        CollectionAssert.AreEqual(shown.Items.ToArray(), news.News.Items.ToArray());
+        Assert.IsTrue(Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<HelloLine>().Single().Hello.HasNews);
         var update = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<UpdateEvent>().Single();
         Assert.AreEqual(UpdateStatus.Newer, update.Result.Status);
         Assert.AreEqual("Stickler 12 is available", update.Result.Notice);
@@ -234,6 +237,8 @@ public sealed partial class ProtocolDocumentTests
             "correct" when S("tempo") == "half" => Command.Correct(Correction.HalfTempo),
             "check_update" => Command.CheckUpdate(B("at_start")),
             "set_check_updates" => Command.SetCheckUpdates(B("on")),
+            "whats_new" => Command.WhatsNew,
+            "set_whats_new" => Command.SetWhatsNew(B("on")),
             "set_notation_style" => Command.SetNotationStyle(S("style")),
             "song_without_cost" => Command.SongWithoutCost(OptB("saving") ?? false),
             "play_without" => Command.PlayWithout,

@@ -95,6 +95,12 @@ public sealed class Command
 
     public static Command SetCheckUpdates(bool on) => new("set_check_updates", ("on", on));
 
+    /// <summary><c>whats_new</c> (release 20): the running release's news, for the menu entry.</summary>
+    public static Command WhatsNew { get; } = new("whats_new");
+
+    /// <summary><c>set_whats_new</c>: the box "Show what's new after an update".</summary>
+    public static Command SetWhatsNew(bool on) => new("set_whats_new", ("on", on));
+
     /// <summary><c>set_notation_style</c>: how drums are written, for every song ("compact" or "gould").</summary>
     public static Command SetNotationStyle(string style) => new("set_notation_style", ("style", style));
 
