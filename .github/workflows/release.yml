@@ -599,4 +599,5 @@ jobs:
               --title "Release ${TAG#v}" --notes "Release notes follow."
           fi
           rm -f files/*.png # the Windows job's screenshot is for the run, not the release
+          rm -f files/ffmpeg* files/ffprobe* # the windows-ffmpeg job's, already in the installer
           gh release upload "$TAG" files/* --repo "$GITHUB_REPOSITORY" --clobber
