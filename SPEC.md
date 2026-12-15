@@ -7182,7 +7182,8 @@ through `flatpak update` or their Software app, without downloading a file from 
 4. After the next release (which carries the app changes): the PR to FlatPark with the
    release's `.deb`.
 5. Once listed: `publish-action` (assumption 6); the README, the website and the release
-   notes name FlatPark beside the `.flatpak` file.
+   notes name FlatPark beside the `.flatpak` file. Since 2026-12-15 (owner) the button of the
+   website's Flatpak row leads to FlatPark; the file is a link beside its command.
 6. **The archive** (assumption 2), in release 18: built and checked in the `linux-packages` job
    (every wheel's files and `.dist-info` and uv's licences in it, the app imports from it with
    the runner's Python 3.14 alone), attached to the release; the package switched to it (one
