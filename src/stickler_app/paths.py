@@ -11,7 +11,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-from stickler import api
+from stickler import api, audio
 from stickler_app import APP_ID
 
 AUDIO_SUFFIXES = {".mp3", ".flac", ".wav", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".aif", ".aiff"}
@@ -93,7 +93,7 @@ def playable_path(song: Path, env: Mapping[str, str] = os.environ) -> Path:
     """A FLAC copy of a song the Mac app cannot play itself, named by the song's content, so
     another song saved at the same place is not played from the old one's copy."""
     name = song_digest(song) or score_path(song, env).stem
-    return cache_home(env) / "playable" / f"{name}.flac"
+    return cache_home(env) / "playable" / f"{name}{audio.COPY_SUFFIX}"
 
 
 def packaged(env: Mapping[str, str] = os.environ) -> str | None:

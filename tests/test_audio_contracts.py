@@ -116,9 +116,43 @@ def test_a_decoded_copy_is_named_by_the_sha1_of_the_input(tmp_path, monkeypatch)
     flac = audio.readable(song, tmp_path / "cache")
     assert (
         flac
-        == tmp_path / "cache" / "_decoded" / f"{hashlib.sha1(b'some aac bytes').hexdigest()}.flac"
+        == tmp_path
+        / "cache"
+        / "_decoded"
+        / f"{hashlib.sha1(b'some aac bytes').hexdigest()}.v{audio.DECODE_RECIPE}.flac"
     )
     assert flac.exists()
+
+
+def test_copies_made_before_the_recipe_are_deleted_when_a_new_one_is_made(tmp_path, monkeypatch):
+    """A copy without the recipe number may be cut by an ffmpeg 9.1; it is only a cache, so it
+    goes (a partial one of a decode in progress and the current copies stay)."""
+    Tools(monkeypatch, ffmpeg=done("ffmpeg"))
+    folder = tmp_path / "cache" / "_decoded"
+    folder.mkdir(parents=True)
+    old = [folder / ("a" * 40 + ".flac"), folder / ("b" * 40 + ".v1.flac")]
+    kept = [folder / ("c" * 40 + ".v2.flac"), folder / ("d" * 40 + ".v2.part.flac")]
+    for f in [*old, *kept]:
+        f.write_bytes(b"x")
+    (folder / "notes.txt").write_bytes(b"x")
+    song = tmp_path / "song.m4a"
+    song.write_bytes(b"aac")
+    made = audio.readable(song, tmp_path / "cache")
+    assert not any(f.exists() for f in old)
+    assert all(f.exists() for f in kept) and (folder / "notes.txt").exists() and made.exists()
+    audio.drop_old_copies(tmp_path / "missing")  # no folder: nothing to do
+
+
+def test_ffmpeg_is_told_to_start_behind_the_tag_only_when_there_is_one(tmp_path, monkeypatch):
+    tools = Tools(monkeypatch, ffmpeg=done("ffmpeg"))
+    plain, tagged = tmp_path / "a.m4a", tmp_path / "b.m4a"
+    plain.write_bytes(b"aac")
+    tagged.write_bytes(b"ID3\x03\x00\x00\x00\x00\x00\x05" + b"x" * 5 + b"aac")
+    audio.readable(plain, tmp_path / "cache")
+    audio.readable(tagged, tmp_path / "cache")
+    first, second = (cmd for cmd, _ in tools.calls)
+    assert "-skip_initial_bytes" not in first
+    assert second[second.index("-skip_initial_bytes") :][:3] == ["-skip_initial_bytes", "15", "-i"]
 
 
 def test_a_second_input_decodes_into_the_already_existing_decoded_folder(tmp_path, monkeypatch):

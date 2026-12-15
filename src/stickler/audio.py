@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -13,10 +14,18 @@ from pathlib import Path
 import numpy as np
 
 # Formats every model adapter reads itself (libsndfile, checked on 2026-11-13 with all models).
-# Anything else ffmpeg can decode (M4A/AAC, WMA, …) is converted to FLAC first. MP3 too:
-# libsndfile gives up on some (a Lyrics3 tag, a damaged frame) where ffmpeg goes on.
+# Anything else ffmpeg can decode (M4A/AAC, WMA, …) is converted to FLAC first. MP3 too (since
+# 2026-11-15): libsndfile gives up on some (a Lyrics3 tag, a damaged frame) where ffmpeg goes on.
+# So an MP3's samples are always ffmpeg's, never libsndfile's: the models and the adapters' own
+# soundfile reads only ever see WAV/FLAC/OGG/…, and one ffmpeg version's decode is another's only
+# if every call that decodes a song says the same (skip_id3).
 MODEL_READABLE = {".wav", ".flac", ".ogg", ".oga", ".opus", ".aiff", ".aif"}
 DECODED_DIR = "_decoded"
+# Part of the name of a decoded or playable copy: 2 since ffmpeg 9.1's MP3 demuxer began to cut
+# the samples an Apple "iTunSMPB" tag names, which every decode now ignores (skip_id3). A copy
+# without this number was made by an ffmpeg that may have cut, and is never used again.
+DECODE_RECIPE = 2
+COPY_SUFFIX = f".v{DECODE_RECIPE}.flac"
 
 
 def media_tool(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
@@ -28,6 +37,45 @@ def media_tool(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, env={**os.environ, "LC_ALL": "C"}, **kwargs)
 
 
+def skip_id3(path: Path) -> list[str]:
+    """The ffmpeg input option that starts decoding behind the ID3v2 tag(s) at the start of
+    `path`, `[]` if there is none. Without it ffmpeg 9.1 reads an MP3's "iTunSMPB" tag and
+    cuts the samples it names (and 9.0 does not), so a song's timeline would depend on the
+    ffmpeg version; behind the tag, a Xing/LAME header in the first frame still counts. For
+    decoding only: titles, artists and covers are read from the whole file (tags, ffprobe).
+    A tag that is damaged, or longer than the file, or a file that cannot be read, is left to
+    ffmpeg as before."""
+    offset = 0
+    try:
+        with path.open("rb") as f:
+            end = f.seek(0, os.SEEK_END)
+            while True:
+                f.seek(offset)
+                head = f.read(10)
+                if len(head) < 10 or head[:3] != b"ID3" or head[3] not in (2, 3, 4):
+                    break
+                if head[4] == 0xFF or any(b & 0x80 for b in head[6:10]):
+                    break
+                size = 10 + sum((b & 0x7F) << (7 * (3 - i)) for i, b in enumerate(head[6:10]))
+                if head[3] == 4 and head[5] & 0x10:  # ID3v2.4 footer flag: a 10-byte footer
+                    size += 10
+                if offset + size >= end:  # nothing behind it, or cut short
+                    break
+                offset += size
+    except OSError:  # no such file: ffmpeg says so, as it did before
+        return []
+    return ["-skip_initial_bytes", str(offset)] if offset else []
+
+
+def drop_old_copies(folder: Path) -> None:
+    """Deletes the FLAC copies in `folder` made before the current recipe (no `COPY_SUFFIX`
+    in their names); a partial one of a decode in progress stays. They are only a cache."""
+    for old in folder.glob("*.flac") if folder.is_dir() else ():
+        if not old.name.endswith(COPY_SUFFIX) and ".part." not in old.name:
+            with contextlib.suppress(OSError):
+                old.unlink()
+
+
 def readable(path: Path, cache: Path) -> Path:
     """`path` itself if every model reads its format, else a FLAC copy in cache/_decoded/
     (named by the input's content, decoded once). RuntimeError if ffmpeg cannot decode it."""
@@ -35,12 +83,14 @@ def readable(path: Path, cache: Path) -> Path:
         return path
     with path.open("rb") as f:
         digest = hashlib.file_digest(f, "sha1").hexdigest()
-    out = cache / DECODED_DIR / f"{digest}.flac"
+    out = cache / DECODED_DIR / f"{digest}{COPY_SUFFIX}"
     if out.exists():
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
+    drop_old_copies(out.parent)
     tmp = out.with_suffix(".part.flac")
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:a:0", "-c:a", "flac"]
+    cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(path), "-i", str(path)]
+    cmd += ["-map", "0:a:0", "-c:a", "flac"]
     proc = media_tool(
         [*cmd, str(tmp)], capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
@@ -75,7 +125,8 @@ def load_mono(path: Path, sr: int = 22050) -> np.ndarray:
         encoding="utf-8",
         errors="replace",
     )
-    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-ar", str(sr), "-f", "f32le", "-"]
+    cmd = ["ffmpeg", "-v", "error", *skip_id3(path), "-i", str(path)]
+    cmd += ["-ar", str(sr), "-f", "f32le", "-"]
     proc = media_tool(cmd, capture_output=True)
     # first integer only: with csv output, some MP3s (side data) yield "2," instead of "2"
     found = re.match(r"\s*(\d+)", info.stdout or "")
@@ -106,7 +157,8 @@ def stream_format(path: Path) -> tuple[int, int]:
 
 def load(path: Path, sr: int, channels: int) -> np.ndarray:
     """Decodes any audio via ffmpeg to float32 (samples, channels) at sample rate `sr`."""
-    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-ac", str(channels)]
+    cmd = ["ffmpeg", "-v", "error", *skip_id3(path), "-i", str(path)]
+    cmd += ["-map", "0:a:0", "-ac", str(channels)]
     proc = media_tool([*cmd, "-ar", str(sr), "-f", "f32le", "-"], capture_output=True)
     if proc.returncode != 0 or not proc.stdout:
         detail = proc.stderr.decode(errors="replace").strip() or "no audio"

@@ -8,7 +8,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 from stickler import api
-from stickler.audio import media_tool
+from stickler.audio import drop_old_copies, media_tool, skip_id3
 from stickler_app.i18n import _
 
 HEAR = ("song", "hits", "both")  # design screen 6: Song / Hits / Both
@@ -69,13 +69,16 @@ def _label(number: int, total: int) -> str:
 
 
 def playable(song: Path, dest: Path) -> Path:
-    """A FLAC copy of `song` at `dest`, decoded once with ffmpeg, for a player that cannot
-    read the song's own format. RuntimeError, and nothing left behind, when ffmpeg cannot."""
+    """A FLAC copy of `song` at `dest` (paths.playable_path), decoded once with ffmpeg, for a
+    player that cannot read the song's own format. RuntimeError, and nothing left behind, when
+    ffmpeg cannot."""
     if dest.exists():
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
+    drop_old_copies(dest.parent)  # the folder is the app's own: copies made before the recipe
     part = dest.with_suffix(".part.flac")
-    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(song), "-map", "0:a:0", "-c:a", "flac"]
+    cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(song), "-i", str(song)]
+    cmd += ["-map", "0:a:0", "-c:a", "flac"]
     proc = media_tool([*cmd, str(part)], capture_output=True, text=True)
     if proc.returncode != 0:
         part.unlink(missing_ok=True)

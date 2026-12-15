@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from stickler import api
+from stickler import api, audio
 from stickler_app import paths, playback
 
 # 6 song bars of 2 s; written bars 1 2 1 2 (a repeated phrase), then 3, then 4
@@ -69,11 +69,14 @@ def test_a_playable_copy_goes_to_the_apps_cache_named_by_the_songs_content(tmp_p
     song.write_bytes(b"first")
     copy = paths.playable_path(song, env)
     assert copy.parent == tmp_path / "cache" / "stickler" / "playable" and copy.suffix == ".flac"
-    assert copy.stem == paths.song_digest(song)
+    assert copy.name == f"{paths.song_digest(song)}{audio.COPY_SUFFIX}"
     song.write_bytes(b"another song at the same place")
     assert paths.playable_path(song, env) != copy  # not the old song's copy
     gone = tmp_path / "Gone.ogg"  # unreadable: named by its place, ffmpeg then says why
-    assert paths.playable_path(gone, env).stem == paths.score_path(gone, env).stem
+    assert (
+        paths.playable_path(gone, env).name
+        == f"{paths.score_path(gone, env).stem}{audio.COPY_SUFFIX}"
+    )
 
 
 def _tone(path: Path) -> None:
@@ -87,7 +90,7 @@ def _tone(path: Path) -> None:
 
 
 def test_a_song_is_decoded_to_flac_once(tmp_path):
-    song, dest = tmp_path / "song.wav", tmp_path / "playable" / "song.flac"
+    song, dest = tmp_path / "song.wav", tmp_path / "playable" / "song.v2.flac"
     _tone(song)
     assert playback.playable(song, dest) == dest
     assert dest.read_bytes()[:4] == b"fLaC"
@@ -96,8 +99,17 @@ def test_a_song_is_decoded_to_flac_once(tmp_path):
     assert not list(dest.parent.glob("*.part*"))
 
 
+def test_a_playable_copy_made_before_the_recipe_is_deleted(tmp_path):
+    song, folder = tmp_path / "song.wav", tmp_path / "playable"
+    _tone(song)
+    folder.mkdir()
+    (folder / "abc.flac").write_bytes(b"cut by an ffmpeg 9.1")
+    playback.playable(song, folder / f"abc{audio.COPY_SUFFIX}")
+    assert [p.name for p in folder.iterdir()] == [f"abc{audio.COPY_SUFFIX}"]
+
+
 def test_a_song_that_cannot_be_decoded_leaves_nothing(tmp_path):
-    song, dest = tmp_path / "song.wav", tmp_path / "playable" / "song.flac"
+    song, dest = tmp_path / "song.wav", tmp_path / "playable" / "song.v2.flac"
     song.write_bytes(b"not a sound")
     with pytest.raises(RuntimeError, match="song.wav"):
         playback.playable(song, dest)

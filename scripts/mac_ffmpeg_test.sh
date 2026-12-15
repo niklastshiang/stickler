@@ -36,6 +36,17 @@ for clip in "$clips"/clip.*; do
   case "$seconds" in 1.9* | 2.0*) ;; *) echo "wrong length" >&2; exit 1 ;; esac
   test "$samples" -gt 150000 # 2 s at 22050 Hz, 4 bytes a sample
 done
+# An MP3 with an Apple "iTunSMPB" tag (ffmpeg 9.1 would cut the samples it names): decoded behind
+# the tag, as audio.skip_id3 does, all 20 silent frames come out, whatever this ffmpeg's version.
+# The tag is an ID3v2.3 one of 75 bytes (10 + a 65-byte TXXX frame).
+{
+  printf 'ID3\003\000\000\000\000\000\101'
+  printf 'TXXX\000\000\000\067\000\000\000iTunSMPB\000 00000000 00000210 000003E8 0000000000005408\000'
+  for _ in $(seq 20); do printf '\377\373\220\000'; head -c 413 /dev/zero; done
+} >"$clips/tagged.mp3"
+bytes=$(ffmpeg -v error -skip_initial_bytes 75 -i "$clips/tagged.mp3" -map 0:a:0 -ac 2 -ar 44100 -f f32le - | wc -c)
+echo "tagged.mp3: $bytes bytes of samples (23040 frames: 184320)"
+test "$bytes" -eq 184320
 # the drum track's two formats, and a song's tags
 ffmpeg -v error -y -i "$clips/clip.flac" "$clips/out.wav"
 ffmpeg -v error -y -i "$clips/clip.wav" "$clips/out.flac"

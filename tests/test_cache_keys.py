@@ -1,11 +1,12 @@
 """Cache keys cover everything that defines an adapter's behaviour, and results stored under an
 equivalent earlier digest (src/stickler/digests.yaml) are found and renamed, not recomputed."""
 
+import hashlib
 from pathlib import Path
 
 import pytest
 
-from stickler import adapters, runner
+from stickler import adapters, audio, runner
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +32,24 @@ def adapter(tmp_path) -> adapters.AdapterSpec:
         encoding="utf-8",
     )
     return adapters.AdapterSpec(id="x", stage="transcribers", path=path)
+
+
+def test_a_results_key_is_of_the_original_file_not_of_its_decoded_copy(
+    adapter, tmp_path, monkeypatch
+):
+    """The recipe number of the decoded copies (audio.DECODE_RECIPE) is not in any key, and a
+    comment in the adapter's run.py is not either: no result is recomputed by it."""
+    song = tmp_path / "song.mp3"
+    song.write_bytes(b"ID3 and frames")
+    sha1 = hashlib.sha1(b"ID3 and frames").hexdigest()
+    before = runner.cache_dir_for(tmp_path / "cache", adapter, song)
+    assert before.name == runner.cache_key(adapter, sha1)
+    monkeypatch.setattr(audio, "DECODE_RECIPE", 3)
+    monkeypatch.setattr(audio, "COPY_SUFFIX", ".v3.flac")
+    (adapter.path / "run.py").write_text(
+        "# Audio is loaded with soundfile.\nfrom helper import g\nimport os\n", encoding="utf-8"
+    )
+    assert runner.cache_dir_for(tmp_path / "cache", adapter, song) == before
 
 
 def test_a_helper_module_is_part_of_the_key(adapter):

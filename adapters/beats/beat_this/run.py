@@ -2,7 +2,8 @@
 
 Official API `beat_this.inference.Audio2Beats` with the default checkpoint `final0` and the
 minimal postprocessor (the authors' recommendation; the DBN needs madmom and assumes a fixed
-time signature). Audio is loaded with soundfile (MP3/FLAC/WAV) and mixed down to mono.
+time signature). Audio is loaded with soundfile and mixed down to mono: an MP3 or M4A never gets
+here as such, the runner passes the FLAC copy that ffmpeg made of it (audio.readable).
 Output: beats.json = {"beats": [...], "downbeats": [...]}.
 """
 
