@@ -37,6 +37,7 @@ from stickler_app.i18n import _
 from stickler_app.steps import StepRow
 from stickler_gtk.ui import corrections as corrections_ui
 from stickler_gtk.ui import menu, packagekit, pdf, worker
+from stickler_gtk.ui import news as news_ui
 from stickler_gtk.ui import setup as setup_ui
 from stickler_gtk.ui.helpers import Quiet, children
 from stickler_gtk.ui.playbar import PlayBar
@@ -394,6 +395,8 @@ class Window(Adw.ApplicationWindow):
         self.add_action(self.check_updates)
         self.connect("close-request", self._on_close)
         self._side_toast: Adw.Toast | None = None  # "The piano part is ready", for this song
+        self.news_toast: Adw.Toast | None = None  # What's New's notice, over a song's result
+        self.news_dialog: news_ui.NewsDialog | None = None
         self._consent_for: tuple[str, ...] = ()
         self._step_rows: list[tuple[StepRow, Adw.ActionRow]] = []  # what the step list shows
         self.show(self.state)
@@ -779,6 +782,8 @@ class Window(Adw.ApplicationWindow):
             self._without_arrived(event)
         elif isinstance(event, controller.RecentChanged):
             self._show_recent()
+        elif isinstance(event, controller.News):
+            self._news_arrived(event)
         elif event.opens is not None:
             self._saved(event.text, event.opens)
         elif event.shows is not None:
@@ -790,6 +795,23 @@ class Window(Adw.ApplicationWindow):
             if self._without_pending:  # the song without it could not be made
                 self._without_off()
             self.toast(event.text)
+
+    def _news_arrived(self, event: controller.News) -> None:
+        """What's New: the window over the empty page, or a notice whose "Show" opens it."""
+        shown = event.news
+        if event.form == "window":
+            self.news_dialog = self._present_news(shown)
+            return
+        self.news_toast = toast = Adw.Toast(
+            title=shown["notice"], button_label=shown["notice_button"], timeout=10
+        )
+        toast.connect("button-clicked", lambda _t: self._present_news(shown))
+        self.toasts.add_toast(toast)
+
+    def _present_news(self, shown: dict) -> news_ui.NewsDialog:
+        self.news_dialog = dialog = news_ui.NewsDialog(shown)
+        dialog.present(self)
+        return dialog
 
     def _show_recent(self) -> None:
         for row in self.recent_rows:

@@ -35,11 +35,18 @@ public sealed partial class ProtocolDocumentTests
         }
     }
 
+    /// <summary>What the document names and the Windows app does not draw yet (What's New, task
+    /// 342f): its event reads as an unknown one and is ignored, its commands are not sent.</summary>
+    private static readonly string[] NotYetDrawn = ["news", "whats_new", "set_whats_new"];
+
     [TestMethod]
     public void EveryEventReadsAsItsKind()
     {
-        var events = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).ToList();
+        var all = Blocks().Where(b => b.Section == "Events").ToList();
+        var events = all.Where(b => !NotYetDrawn.Contains(b.Heading)).SelectMany(b => b.Lines).ToList();
         Assert.HasCount(6, events);
+        var ignored = Incoming.Parse(all.Single(b => b.Heading == "news").Lines.Single());
+        Assert.AreEqual("news", ((UnknownEvent)ignored).Name);
         foreach (var line in events)
         {
             var incoming = Incoming.Parse(line);
@@ -79,7 +86,7 @@ public sealed partial class ProtocolDocumentTests
     [TestMethod]
     public void EveryCommandIsTheDocumentsLineAndItsReplyReads()
     {
-        var commands = Blocks().Where(b => b.Section == "Commands").ToList();
+        var commands = Blocks().Where(b => b.Section == "Commands" && !NotYetDrawn.Contains(b.Heading)).ToList();
         Assert.IsGreaterThanOrEqualTo(30, commands.Count);
         foreach (var (_, name, lines) in commands)
         {

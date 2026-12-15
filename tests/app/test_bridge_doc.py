@@ -51,14 +51,16 @@ def test_the_document_names_every_command_and_each_example_is_its_own():
 
 
 def test_the_document_names_every_event():
-    assert set(SECTIONS["Events"]) == {"hello", "state", "recent", "notice", "update", "without"}
+    events = {"hello", "state", "recent", "notice", "update", "without", "news"}
+    assert set(SECTIONS["Events"]) == events
     keys = {
-        "hello": {"event", "protocol", "version", "language"},
+        "hello": {"event", "protocol", "version", "language", "has_news"},
         "state": {"event", "seq", "state"},
         "recent": {"event", "seq", "rows"},
         "notice": {"event", "seq", "text", "opens", "shows"},
         "update": {"event", "seq", "at_start", "result"},
         "without": {"event", "seq", "song", "instrument", "path"},
+        "news": {"event", "seq", "form", "news"},
     }
     for name, text in SECTIONS["Events"].items():
         (example,) = _examples(text)

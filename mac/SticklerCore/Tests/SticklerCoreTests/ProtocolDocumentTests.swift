@@ -77,6 +77,10 @@ func documentSections(under top: String) throws -> Set<String> {
     return names
 }
 
+/// What the document names and the Mac app does not draw yet (What's New, task 342e): its
+/// event is read as an unknown one and ignored, and its commands are not sent.
+let notYetDrawn: Set<String> = ["news", "whats_new", "set_whats_new"]
+
 @Test func everyStateDecodesToItsKindAndSaysWhatTheDocumentSays() throws {
     let states = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"kind""#) }
     #expect(states.count == 8)
@@ -112,7 +116,14 @@ func documentSections(under top: String) throws -> Set<String> {
 @Test func everyEventDecodesWithItsSequenceNumber() throws {
     let events = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"event""#) }
     var names: Set<String> = []
-    for line in events {
+    // the event of What's New is ignored for now, as any event the app does not know
+    let newsLine = try #require(events.first { $0.contains(#""event": "news""#) })
+    guard case .event(_, .unknown(let ignoredName)) = try Incoming(line: Data(newsLine.utf8)) else {
+        Issue.record("the news event should read as unknown for now")
+        return
+    }
+    #expect(ignoredName == "news")
+    for line in events where !line.contains(#""event": "news""#) {
         let dict = try object(line)
         switch try Incoming(line: Data(line.utf8)) {
         case .hello(let hello):
@@ -152,7 +163,7 @@ func documentSections(under top: String) throws -> Set<String> {
             Issue.record("an event read as a reply: \(line)")
         }
     }
-    #expect(names == (try documentSections(under: "Events")))
+    #expect(names == (try documentSections(under: "Events")).subtracting(notYetDrawn))
 }
 
 /// The commands as the documents' examples write them.
@@ -184,11 +195,12 @@ let windowsOnly: Set<String> = ["set_corrections_shown"]
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
     let commands = try documentExamples().flatMap(\.lines).filter { $0.contains(#""cmd""#) }
     let documented = try documentSections(under: "Commands").subtracting(windowsOnly)
+        .subtracting(notYetDrawn)
     #expect(Set(sampleCommands.map(\.name)) == documented)
     for line in commands {
         let dict = try object(line)
         let name = try #require(dict["cmd"] as? String)
-        guard !windowsOnly.contains(name) else { continue }
+        guard !windowsOnly.contains(name), !notYetDrawn.contains(name) else { continue }
         let command = try #require(sampleCommands.first { $0.name == name })
         let id = try #require(dict["id"] as? Int)
         let written = try #require(

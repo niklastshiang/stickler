@@ -8141,6 +8141,29 @@
         }
       }
     },
+    "What’s New…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ist neu …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés…"
+          }
+        }
+      }
+    },
     "While Stickler takes the drums or the piano out of a song, a bar shows how far it is" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -13,6 +13,7 @@ import stickler_app
 from stickler_app import APP_ID, settings, updates
 from stickler_app.i18n import _
 from stickler_gtk.ui import menu
+from stickler_gtk.ui import news as news_ui
 from stickler_gtk.ui import updates as updates_ui
 from stickler_gtk.ui.window import Window
 
@@ -71,10 +72,13 @@ class Application(Adw.Application):
             ("shortcuts", lambda: menu.shortcuts_dialog().present(self.get_active_window())),
             ("about", lambda: menu.about_dialog().present(self.get_active_window())),
             ("check-updates", self.check_updates),
+            ("whats-new", lambda: news_ui.whats_new(self.get_active_window())),
             ("quit", self._quit),
         ):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _a, _p, run=run: run())
+            if name == "whats-new":
+                action.set_enabled(news_ui.available())  # greyed out for a release of fixes
             self.add_action(action)
         for action, keys in ACCELS.items():
             self.set_accels_for_action(action, keys)

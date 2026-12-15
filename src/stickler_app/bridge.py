@@ -31,6 +31,7 @@ from stickler_app import (
     emptysheet,
     engraving,
     i18n,
+    news,
     paths,
     playback,
     recent,
@@ -445,6 +446,8 @@ class Bridge:
             "set_notation_style": self._set_notation_style,
             "set_uncertain_notes": self._set_uncertain_notes,
             "set_corrections_shown": lambda c: self._set_corrections_shown(_flag(c, "on")),
+            "whats_new": lambda _c: {"news": news.payload(settings.store_path())},
+            "set_whats_new": lambda c: self._set_whats_new(_flag(c, "on")),
             "quit": lambda _c: {},
         }
 
@@ -654,6 +657,14 @@ class Bridge:
             log.warning("the corrections pane's state could not be saved")
         return {"corrections_shown": on}
 
+    @staticmethod
+    def _set_whats_new(on: bool) -> dict[str, Any]:
+        """The box "Show what's new after an update", remembered at once; the reply has the
+        value now stored: the old one when it could not be saved."""
+        if not settings.try_update(settings.store_path(), whats_new=on):
+            log.warning("the box for what's new could not be saved")
+        return {"whats_new": settings.load(settings.store_path()).whats_new}
+
     def _jump(self, command: dict[str, Any]) -> dict[str, Any]:
         """Where a click on a written bar goes from `at` (SPEC.md "Mac playback", scope 1);
         null when the song never plays it."""
@@ -804,6 +815,8 @@ class Bridge:
             self._outbox.put("recent", event.songs)
         elif isinstance(event, controller.WithoutReady):
             self._outbox.put("without", event)
+        elif isinstance(event, controller.News):
+            self._outbox.put("news", event)
         else:
             self._outbox.put("notice", event)
 
@@ -828,6 +841,8 @@ class Bridge:
         elif kind == "without":
             line["song"], line["instrument"] = str(payload.song), payload.instrument
             line["path"] = str(payload.path)
+        elif kind == "news":
+            line["form"], line["news"] = payload.form, payload.news
         elif kind == "update":
             found, at_start = payload
             line["at_start"], line["result"] = at_start, found.encode()
@@ -844,6 +859,7 @@ def hello() -> dict[str, Any]:
         "protocol": PROTOCOL,
         "version": metadata.version("stickler"),
         "language": info.get("language") or "en",
+        "has_news": bool(news.ITEMS),  # enables the menu entry "What's New…"
     }
 
 

@@ -105,6 +105,7 @@ def main_menu(zoom_label: Gtk.Label, *, removable: bool = False) -> Gtk.MenuButt
     items.append(_("Keyboard Shortcuts"), "app.shortcuts")
     items.append(_("About Stickler"), "app.about")
     items.append(_("Check for Updates…"), "app.check-updates")
+    items.append(_("What’s New…"), "app.whats-new")
     sides = Gio.Menu()
     for instrument, (name, _hint) in switch.NAMES.items():
         sides.append(_(name), f"win.instrument::{instrument}")

@@ -29,6 +29,7 @@ from stickler_app import (
     corrections,
     emptysheet,
     exports,
+    news,
     paths,
     recent,
     removal,
@@ -89,7 +90,17 @@ class WithoutReady:
     path: Path
 
 
-Event = Changed | RecentChanged | Notice | WithoutReady
+@dataclass(frozen=True)
+class News:
+    """What's New is due and the app is quiet (SPEC.md "What's New after an update"): `form` is
+    "window" (the empty page is shown) or "notice" (a song's result is shown, so a notice with
+    "Show" first); `news` is `news.payload`, which the host keeps for "Show"."""
+
+    form: str
+    news: dict[str, Any]
+
+
+Event = Changed | RecentChanged | Notice | WithoutReady | News
 
 
 class Controller:
@@ -110,6 +121,10 @@ class Controller:
         self._sampling: threading.Event | None = None  # set to stop measuring a download
         self._grown: Callable[[], int] = lambda: 0  # what the running setup step has added
         self._removing = False  # models being removed
+        # What's New: asked once at `start`, sent at the first quiet moment, once per start
+        self._news_due = False
+        self._checked = False  # the start's model check has ended
+        self._song_opened = False  # a song was opened this start: a notice, never a window
 
     @property
     def state(self) -> session.State:
@@ -254,6 +269,9 @@ class Controller:
         packaged app first copies its shipped adapters' sources into its models folder. Leads
         to the consent, the download (agreed before, interrupted) or stays empty."""
         root = paths.adapters_root()
+        with self._lock:
+            # before the reader can agree to the download: a first install is no update
+            self._news_due = news.due(settings.store_path())
 
         def check() -> list[str]:
             shipped = paths.adapter_sources()
@@ -262,7 +280,9 @@ class Controller:
             return api.mode_ready(adapters_root=root)
 
         def checked(missing: list[str]) -> None:
+            self._checked = True
             if not isinstance(self._state, session.Empty):
+                self._tell_news()  # a song the reader opened meanwhile may be shown already
                 return  # the reader has started something meanwhile
             agreed = settings.load(settings.store_path()).setup_agreed
             page = setup.start_page(missing, agreed=agreed)
@@ -272,6 +292,8 @@ class Controller:
                 self._set(session.consent(tuple(missing)))
             elif page == "download":
                 self._start_setup(tuple(missing), None)
+            else:
+                self._tell_news()
 
         self._run(
             check,
@@ -646,6 +668,7 @@ class Controller:
         if self._closed:
             return
         self._stop_all()
+        self._song_opened = True
         self._token = token = api.CancelToken()
         job, song, style = state.job, state.song, _style()
         self._set(state)
@@ -988,6 +1011,28 @@ class Controller:
         if state is not self._state:
             self._state = state
             self._post(Changed(state))
+            self._tell_news()
+
+    def _tell_news(self) -> None:
+        """Sends What's New at the first quiet moment, once: the window over the empty page, or
+        (once a song was opened this start) a notice with the result of a song that is shown
+        and not being corrected or written. Never over the consent, a setup, its failure or an
+        analysis. A failed song, and the empty page after it, wait for a later result."""
+        if not (self._news_due and self._checked) or self._closed:
+            return
+        state = self._state
+        if isinstance(state, session.Empty) and not self._song_opened:
+            form = "window"
+        elif isinstance(state, session.Result) and state.pending is None and state.writing is None:
+            form = "notice"
+        else:
+            return
+        store = settings.store_path()
+        shown = news.payload(store)
+        self._news_due = False
+        if shown is not None:
+            news.sent(store)
+            self._post(News(form, shown))
 
     def _notice(self, text: str, opens: Path | None = None, shows: str | None = None) -> None:
         self._post(Notice(text, opens, shows))

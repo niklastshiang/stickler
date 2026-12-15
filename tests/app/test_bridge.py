@@ -115,6 +115,7 @@ def test_the_bridge_says_hello_then_sends_the_state_and_the_recent_songs(running
         "protocol": 1,
         "version": stickler.__version__,  # the release's number, not one frozen here
         "language": "en",
+        "has_news": True,
     }
     assert state["event"] == "state" and state["seq"] == 1
     assert state["state"] == {

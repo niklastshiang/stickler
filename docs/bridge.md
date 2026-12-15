@@ -58,10 +58,12 @@ event is ever dropped.
 
 ### `hello`
 
-The first line. `language` is the catalogue found, `en` without one.
+The first line. `language` is the catalogue found, `en` without one. `has_news` says whether the
+running release has news to show (SPEC.md "What's New after an update"): it enables the menu
+entry "What's New…". An app that does not know the field reads it as `false`.
 
 ```json
-{"event": "hello", "protocol": 1, "version": "19", "language": "de"}
+{"event": "hello", "protocol": 1, "version": "19", "language": "de", "has_news": true}
 ```
 
 ### `state`
@@ -101,6 +103,22 @@ while that song and that side are still shown; `path` is a WAV in the app's cach
 
 ```json
 {"event": "without", "seq": 13, "song": "/Users/me/Music/Eye of the Tiger.flac", "instrument": "drums", "path": "/Users/me/Library/Caches/Stickler/without/3f1c9a-drums.wav"}
+```
+
+### `news`
+
+What's New is due and the core is quiet (SPEC.md "What's New after an update"). `form` is
+`window`: the empty page is shown, open the window over it; or `notice`: a song's result is
+shown, so show a short notice (`news.notice`, with the button `news.notice_button`) and open
+the window when the user presses it. The app keeps `news` so "Show" needs no second request. All
+texts are translated; `on` is the box's state. The event comes at most once per start and only
+when due: never over the consent, the setup, a failed setup or an analysis, and a song opened at
+launch gets the notice with its result. The core records the release as seen when it sends the
+event, so an app that quits before drawing it does not get it again. An app that does not know
+the event ignores it, which reads as "none".
+
+```json
+{"event": "news", "seq": 14, "form": "window", "news": {"release": 20, "title": "What’s New in Stickler 20", "headline": "Stickler went on a diet.", "items": ["The models are about 180 MB smaller to download.", "A bar shows how far the drums or the piano are taken out of a song."], "checkbox": "Show what’s new after an update", "on": true, "button": "Continue", "notice": "What’s New in Stickler 20", "notice_button": "Show"}}
 ```
 
 ### `update`
@@ -494,8 +512,12 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": 19, "percent": "100%"}
 ```
+
+`whats_new` is the box "Show what's new after an update" and `news_seen` the last release whose
+news were sent (0: none; it belongs to this computer). An app that only draws `news` needs
+neither: it reads the box from `news.on`.
 
 ### `set_zoom`
 
@@ -699,6 +721,27 @@ Turns the check at start on or off (`on`) and remembers it; off is the default.
 ```json
 {"id": 31, "cmd": "set_check_updates", "on": true}
 {"id": 31, "ok": true, "check_updates": true}
+```
+
+### `whats_new`
+
+The running release's What's New window, for the menu entry "What's New…": always the window,
+whatever the box says. `news` is the same object as in the event, or `null` when the release has
+no news (`has_news` is then false and the entry stays greyed out).
+
+```json
+{"id": 40, "cmd": "whats_new"}
+{"id": 40, "ok": true, "news": {"release": 20, "title": "What’s New in Stickler 20", "headline": "Stickler went on a diet.", "items": ["The models are about 180 MB smaller to download.", "A bar shows how far the drums or the piano are taken out of a song."], "checkbox": "Show what’s new after an update", "on": true, "button": "Continue", "notice": "What’s New in Stickler 20", "notice_button": "Show"}}
+```
+
+### `set_whats_new`
+
+The window's box: `on` false stops the window and the notice at later updates. Remembered at once;
+the reply has the value now stored (the old one when it could not be saved).
+
+```json
+{"id": 41, "cmd": "set_whats_new", "on": false}
+{"id": 41, "ok": true, "whats_new": false}
 ```
 
 ### `set_notation_style`
