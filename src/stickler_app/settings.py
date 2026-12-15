@@ -35,6 +35,10 @@ class Settings:
     uncertain_notes: bool = True
     # the Windows app's corrections pane is open (it keeps this here, not in a file of its own)
     corrections_shown: bool = False
+    # the What's New window after an update is wanted (module whats-new), and the newest release
+    # whose news were sent or skipped on this computer (never lowered)
+    whats_new: bool = True
+    news_seen: int = 0
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -64,6 +68,8 @@ def load(store: Path) -> Settings:
         raw.get("piano_agreed") is True,
         raw.get("uncertain_notes") is not False,  # on unless it was turned off
         raw.get("corrections_shown") is True,
+        raw.get("whats_new") is not False,  # on unless it was turned off
+        _release(raw.get("news_seen")),
     )
 
 

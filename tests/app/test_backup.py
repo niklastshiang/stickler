@@ -121,6 +121,20 @@ def test_a_restore_adds_what_is_missing_and_keeps_what_is_here(tmp_path):
     assert (paths.results_cache(here) / "beat_this" / "k1" / "meta.json").is_file()
 
 
+@pytest.mark.parametrize("theirs", [18, 21])
+def test_a_restore_keeps_this_computers_news_seen_and_takes_the_backups_box(tmp_path, theirs):
+    old = _linux(tmp_path / "old")
+    settings.save(settings.store_path(old), settings.Settings(news_seen=theirs, whats_new=False))
+    backup.write(tmp_path / "b.zip", old, today=date(2026, 11, 22))
+    here = _linux(tmp_path / "here")
+    settings.save(settings.store_path(here), settings.Settings(news_seen=20, whats_new=True))
+
+    backup.restore(tmp_path / "b.zip", here)
+
+    restored = settings.load(settings.store_path(here))
+    assert restored.news_seen == 20 and restored.whats_new is False
+
+
 @pytest.mark.parametrize(
     "made",
     [

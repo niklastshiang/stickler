@@ -153,8 +153,8 @@ def read(src: Path) -> Summary:
 
 def restore(src: Path, env: Mapping[str, str] = os.environ) -> None:
     """Adds the backup's results, recent songs and corrections this computer does not have yet
-    (an entry here stays), and takes its settings, except the two consents to download models,
-    which stay this computer's."""
+    (an entry here stays), and takes its settings, except the two consents to download models
+    and the newest release whose news were seen, which stay this computer's."""
     z, _meta = _checked(src)
     with z, tempfile.TemporaryDirectory() as tmp:
         unpacked = Path(tmp)
@@ -208,5 +208,9 @@ def _restore_settings(source: Path, store: Path) -> None:
     if not source.is_file():
         return
     here = settings.load(store)
-    agreed = {"setup_agreed": here.setup_agreed, "piano_agreed": here.piano_agreed}
-    settings.save(store, replace(settings.load(source), **agreed))
+    kept = {
+        "setup_agreed": here.setup_agreed,
+        "piano_agreed": here.piano_agreed,
+        "news_seen": here.news_seen,
+    }
+    settings.save(store, replace(settings.load(source), **kept))

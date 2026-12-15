@@ -1562,6 +1562,29 @@
         }
       }
     },
+    "Continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        }
+      }
+    },
     "Controls" : {
       "comment" : "Translators: Mac app, the menu between View and Window with Play, Previous Bar and Next Bar, and the playback controls' name for VoiceOver; Apple's Music calls its menu \"Steuerung\" in German, \"Controles\" in Spanish",
       "extractionState" : "manual",
@@ -5827,6 +5850,30 @@
         }
       }
     },
+    "Show what’s new after an update" : {
+      "comment" : "Translators: What's New window, the box that keeps these windows coming",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuigkeiten nach einem Update zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las novedades después de una actualización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les nouveautés après une mise à jour"
+          }
+        }
+      }
+    },
     "Side Stick" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6502,7 +6549,6 @@
       }
     },
     "Stickler needs Microsoft’s Windows App Runtime, and it could not be installed. %1$@\n\nInstall it yourself from %2$@, then run Stickler’s installer again." : {
-      "comment" : "Translators: Windows installer, when the runtime could not be installed and Stickler's installation stops; {reason} is one of the three sentences below, {page} is Microsoft's download page (a web address)",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -6550,7 +6596,6 @@
       }
     },
     "Stickler needs this component from Microsoft. Other apps share it, so it stays when Stickler is removed." : {
-      "comment" : "Translators: Windows installer, under that title; the runtime is shared with other apps",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -6569,6 +6614,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler a besoin de ce composant de Microsoft. D’autres applications le partagent : il reste quand Stickler est supprimé."
+          }
+        }
+      }
+    },
+    "Stickler went on a diet: smaller downloads, and a bar that shows how far a separation is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat abgespeckt: kleinere Downloads und ein Balken, der zeigt, wie weit eine Trennung ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler se puso a dieta: descargas más pequeñas y una barra que muestra cuánto falta para terminar una separación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a fait un régime : des téléchargements plus légers et une barre qui montre où en est une séparation."
           }
         }
       }
@@ -7034,6 +7102,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les modèles téléchargés ont été supprimés"
+          }
+        }
+      }
+    },
+    "The models are about 180 MB less to download on a new install" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Modelle sind bei einer Neuinstallation etwa 180 MB kleiner im Download"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los modelos pesan unos 180 MB menos de descarga en una instalación nueva"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modèles pèsent environ 180 Mo de moins à télécharger lors d’une nouvelle installation"
           }
         }
       }
@@ -8022,6 +8113,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À écouter"
+          }
+        }
+      }
+    },
+    "What’s New in Stickler %1$@" : {
+      "comment" : "Translators: What's New window, its title and the notice's text (title case in English)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu in Stickler %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades de Stickler %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés de Stickler %1$@"
+          }
+        }
+      }
+    },
+    "While Stickler takes the drums or the piano out of a song, a bar shows how far it is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Während Stickler das Schlagzeug oder das Klavier aus einem Song herausnimmt, zeigt ein Balken, wie weit es ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras Stickler quita la batería o el piano de una canción, una barra muestra cuánto falta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant que Stickler retire la batterie ou le piano d’un morceau, une barre montre où il en est"
           }
         }
       }
