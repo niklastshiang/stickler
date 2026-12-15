@@ -2254,8 +2254,8 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
 - [ ] **Task 342: a "What's New" window after an update** (owner, 2026-12-15; **approved 2026-12-15**, module `whats-new` in SPEC.md, mockups `docs/design/whats-new.html`; first in release 20, at most three items). Parts, in this order: 342a, 342c, 342b, then 342d to 342f in parallel, 342g beside them; about one release.
   - [x] 342a (S; 2026-12-15, by a subagent, checked): settings (`news_seen`, `whats_new`), `news.py`, `news.due()` and its tests (first install, update, skip, downgrade, box off).
   - [x] 342c (S; 2026-12-15): `scripts/whatsnew.py` and the release tests (version, MetaInfo, at most three items).
-  - [ ] 342b (M): controller hook for the quiet moment, bridge event and commands, `docs/bridge.md`, the restore rule, tests.
-  - [ ] 342d (M): GTK window, notice, menu entry, widget test (`scripts/gtk.sh test`).
+  - [x] 342b (M; 2026-12-15, by a subagent, checked): controller hook for the quiet moment, bridge event and commands, `docs/bridge.md`, the restore rule, tests.
+  - [x] 342d (M; 2026-12-15; the whole GTK suite green, 118 tests; Orca not tried yet): GTK window, notice, menu entry, widget test (`scripts/gtk.sh test`).
   - [ ] 342e (M): Mac sheet, notice, menu entry, Swift decoding and logic tests, screenshot test.
   - [ ] 342f (M): Windows dialog, notice, menu entry, C# logic tests.
   - [ ] 342g (S): texts in de, es, fr, the privacy page's one sentence (no request is made), release 20's own headline and items.
