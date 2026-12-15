@@ -42,6 +42,7 @@ live copy; when a screen changes there, the files here are replaced with the new
 | `Export-Without.dc.html` | M21 · The Export menu with "Song without Drums…" ("Song without Piano…" on the piano's sheet); approved 2026-12-10 |
 | `Uncertain.dc.html`, `Uncertain-Dark.dc.html` | M22 · Uncertain notes drawn paler, the switch "Uncertain Notes" in the inspector (light, its switch works on the canvas; dark); approved 2026-12-10 |
 | `UncertainPage.dc.html` | The engraved drum page with a few notes at opacity 0.45 (used by M22) |
+| `../whats-new.html` | M23 · What's New in Stickler 20: the sheet over the empty window (light, dark), the notice "Show" over a sheet and the Stickler menu's "What's New…" (SwiftUI); approved 2026-12-15. The texts are stand-ins. A plain page that renders in any browser, unlike the `.dc.html` files |
 
 The dark boards import the light ones with `dark` on; `Menu-File` and `Menu-View` import
 `Menu-App` with another menu open; the M10 boards import `Playing`; `Corrections-Dark` imports `Corrections`, and

@@ -7414,6 +7414,223 @@ downloads. Not a bar estimated from the time: it rests on the development laptop
   asked and granted 2026-12-11).
 - **Never:** a bar that only guesses.
 
+## What's New after an update (module `whats-new`, approved 2026-12-15; release 20)
+
+> Status: **approved** by the owner on 2026-12-15 ("perfekt und ja", after the draft, the
+> mockups in `docs/design/whats-new.html` and his answers to the seven questions; all were the
+> recommended ones). Asked for by him the same day (Task 342). Built in release 20 (Task 342, parts a to g in
+> `tasks/todo.md`). Separate from "Check for updates" (module `updates`), which says that a newer
+> release exists; this says what is new in the release that is running.
+
+**Objective.** The first start after an update shows, once, a small window with what is new in
+this release, in the user's language, with no network call. A box in it, ticked, keeps these
+windows coming; unticked, they stop. The same window is in the menu for anyone who wants it again.
+
+**What exists today (read 2026-12-15).**
+- One core for the three apps (`src/stickler_app`); the Mac and Windows apps reach it through
+  `stickler-bridge` (`docs/bridge.md`) and only draw what it says, as for `emptysheet.py`: texts
+  live once in the core and arrive translated.
+- One JSON settings file (`settings.py`); a missing key falls back to its default. No last-seen
+  version is stored. The running release is `stickler.__version__`, not package metadata (the
+  `.deb` lacks it).
+- The Windows installer writes `settings.json` on a fresh install with `updates_asked: true`, so
+  "a settings file exists" does not mean "used before".
+- A quiet notice (GTK toast, Mac and Windows notice bar) and a dialog style per app already exist
+  for the update check. Texts go through gettext and `po/` (de, es, fr); `tests/app/test_translations.py`
+  fails on a missing, untranslated or fuzzy text.
+
+**Decisions (owner, 2026-12-15).**
+
+1. **Texts: one file in the core, `src/stickler_app/news.py`,** for the *running* release only:
+   `RELEASE` (an int), `HEADLINE` (the release's catcher, one sentence; CLAUDE.md settles it with
+   the owner before each release) and `ITEMS`, **at most three** short lines, each through `N_()`.
+   Each item says something the headline does not already say. They are translated through `po/`
+   like every other text, so the existing tests, `i18n.sh` and the Mac and Windows tables cover
+   them; the bridge sends them translated. Older releases' news stay in git and the release notes.
+   **Only the running release's news** (also after skipped releases, 18 to 20): no stack.
+2. **The MetaInfo comes from the same words.** The `<release>` entry's `<p>` is the headline and its
+   first `<li>`s are the items, in order; further `<li>`s (platform, packaging) may follow.
+   `scripts/whatsnew.py` prints the English block from `news.py` to paste in; a test fails when the
+   entry for `RELEASE` does not start with them (after XML parsing, curly and straight
+   apostrophes alike). The MetaInfo stays a file; the GitHub notes stay hand-written and longer.
+3. **One list for every app, nothing platform-only.** An item must hold on Linux, Mac and Windows.
+   Platform news (the installer, a Mac fix, a package) stays in the notes and in the MetaInfo's
+   lines after the items. Cost: a one-app feature gets no window that release.
+4. **When it is due** (`news.due(store)`, at every start). `current = int(__version__)`, `seen =
+   settings.news_seen` (new, default 0, never lowered):
+   - `seen >= current`: nothing (same release, or a downgrade).
+   - `seen == 0`: a first install shows nothing and records `current`; an update from a release
+     that stored nothing (19 and older) shows the window. Told apart by `setup_agreed` or
+     `piano_agreed`: someone who agreed to the download has used Stickler. (Not `updates_asked` or
+     the file: the Windows installer writes both.) Accepted: someone who only ever pressed "Not
+     Now" misses the first window; so does one who removed the models on 19 or older, then updated.
+   - `0 < seen < current`: due.
+   - Due but `whats_new` is off, or `ITEMS` is empty: nothing, and `news_seen = current`, so turning
+     the box on later shows nothing old.
+   - Due and wanted: held back until the app is quiet, sent once, and `news_seen = current` is
+     written *when it is sent* (a crash does not bring it back every start; a failed write shows it
+     again next start). An app that quits before drawing it loses that window: accepted, no
+     confirmation command.
+5. **Not in the way.** Never over the consent page, the models' setup or its failure, or an
+   analysis. After `start()` (and any setup after an update) the state is either the empty page,
+   then the **window** opens over it; or a song is already open or analysing (double click, "Open
+   With"), then **no window**: a **notice** ("What's New in Stickler 20", button "Show") appears once
+   the song's result is on screen, in the toast or notice bar the updates use, and "Show" opens
+   the window. A user who never leaves the consent page sees the news at a later start. The window
+   holds no work and makes no online call.
+6. **The box and the menu.** Box "Show what's new after an update" (German "Neuigkeiten nach einem
+   Update zeigen"), ticked; setting `whats_new: bool = True`, changed at once by `set_whats_new`.
+   Unticked: no window and no notice at any later update. Menu entry **"What's New…"** after
+   "Check for Updates…" (GTK main menu, Mac Stickler menu, Windows Help menu); it always opens the
+   running release's window, box or no box. **A release with only fixes** has `ITEMS = ()`: no
+   window, no notice, the entry greyed (not hidden), `news_seen` still advances.
+7. **Backup, removal, uninstall.** `news_seen` belongs to this computer, `whats_new` to the person.
+   *Restore* (`backup.py`) keeps this computer's `news_seen` and takes the backup's `whats_new`, so
+   an old backup does not bring a window back and a newer one does not hide the next. *Remove
+   Downloaded Models* and *Uninstall, keeping settings* leave both alone; an uninstall of everything
+   removes the settings, so the next install is a first install.
+8. **Bridge** (`docs/bridge.md`). `settings` replies also carry `whats_new` and `news_seen`; `hello`
+   gets `"has_news": true`, which enables the menu entry. One event and two commands:
+   ```json
+   {"event": "news", "seq": 14, "form": "window", "news": {"release": 20, "title": "What’s New in Stickler 20", "headline": "Stickler went on a diet.", "items": ["The models are about 180 MB smaller to download.", "A bar shows how far the drums or the piano are taken out of a song."], "checkbox": "Show what’s new after an update", "on": true, "button": "Continue", "notice": "What’s New in Stickler 20", "notice_button": "Show"}}
+   {"id": 40, "cmd": "whats_new"}
+   {"id": 40, "ok": true, "news": {"release": 20, "...": "as above"}}
+   {"id": 41, "cmd": "set_whats_new", "on": false}
+   {"id": 41, "ok": true, "whats_new": false}
+   ```
+   `form` is `window` or `notice`; the app keeps the payload so "Show" needs no second request. The
+   event is sent at most once per start and only when due. `news` is null when there is nothing to
+   show. A missing `news` event or `has_news` reads as "none" (as for `empty`). GTK calls `news.py`
+   and the controller's hook directly. The bridge test document (`ProtocolDocumentTests` in Swift
+   and C#) gets the new lines.
+9. **Look** (mockups: `docs/design/whats-new.html`; the texts in them are stand-ins). The dialog
+   family of "Check for Updates…" in each app: GTK `Adw.AlertDialog` (heading, body = headline, the
+   items with "•" and the `Gtk.CheckButton`, one response "Continue" as default and close); Mac a
+   SwiftUI `.sheet` with a `Toggle`, "Continue" on Return and Escape, items in one accessibility
+   container; Windows a `ContentDialog` with a `CheckBox`, "Continue" as primary button. About 380 px
+   wide, no icon, image or animation, keyboard only is enough (Tab, Space, Return, Escape).
+10. **A release must not forget the text.** A test asserts `news.RELEASE == int(stickler.__version__)`:
+    bumping the version without touching `news.py` fails `scripts/check.sh task`, the hook and CI in
+    the release commit; the author writes the items or raises `RELEASE` with an empty `ITEMS`. A test
+    also fails when `ITEMS` has **more than three** entries. A second test compares the MetaInfo
+    (decision 2) when `ITEMS` is not empty.
+
+**Example, release 20's window (stand-in texts of release 19's features).** Title "What’s New in
+Stickler 20"; headline "Stickler went on a diet."; items "The models are about 180 MB smaller to
+download." and "A bar shows how far the drums or the piano are taken out of a song."; box and button
+as above. German: "Neu in Stickler 20", "Stickler hat abgespeckt.", "Neuigkeiten nach einem Update
+zeigen", "Weiter" (unreviewed). Release 20 writes its own.
+
+**Boundaries.**
+- **Always:** one list for every app; at most three items, each adding to the headline; no
+  network call.
+- **Ask first:** a per-platform item list (an optional `only` field); more than three items.
+- **Never:** news fetched online, telemetry of who saw the window, a stack of old releases, images
+  or links in the window.
+
+**Success criteria.**
+1. An update from a release with `news_seen` below the running one, box on, shows the window once
+   on the empty page in each app; the second start shows nothing (tests on `news.due` and the
+   bridge's event, scripted settings).
+2. Fresh settings: nothing shown, `news_seen` equals the release after the first start; `setup_agreed`
+   without `news_seen` (an upgrade from 19): shown; 18 to 20: release 20's news only; 20 to 19:
+   nothing, `news_seen` stays 20; the Windows installer's settings (`updates_asked` only): first install.
+3. Box off: no event at any later update, `news_seen` still advances; the menu entry opens the
+   window with the box unticked. Restore with `news_seen` 18 or 21 in the backup leaves this
+   computer's value and takes the backup's `whats_new`; Remove Models and Uninstall keeping
+   settings change neither.
+4. Consent, setup, setup failed, analysing: no window; a song handed over at launch gives the
+   notice with its result, "Show" opens the window; no network call (an opener that fails if
+   called, as for the update check).
+5. `ITEMS = ()`: no event, entry disabled. `RELEASE != __version__`, more than three items, or a
+   MetaInfo entry that does not start with the headline and items fails the check; extra lines
+   after them do not. An app that quits before drawing the event does not get it again.
+6. Texts complete in four languages (the translation tests); each app's window checked by
+   keyboard only and with Orca, VoiceOver and Narrator on the owner's machines; `scripts/check.sh
+   task` and the `mac` and `win` workflows green.
+
+**Out of scope.** News before the update or fetched online; a history or stack of releases;
+screenshots, images, videos, a link to the release page; tours or highlighted menu entries;
+translating the MetaInfo or the GitHub notes.
+
+## One timeline whatever ffmpeg is installed (module `same-audio`, approved 2026-12-15; release 20)
+
+> Status: **approved** by the owner on 2026-12-15 ("perfekt und ja", answers to the three
+> questions below, all the recommended ones). Task 346, from the todo entry "Windows and Linux write
+> slightly different sheets from the same MP3" (found 2026-12-08). Marks: **measured** (run on the
+> Linux laptop, 2026-12-15), **read** (code or sources).
+
+**Objective.** An MP3 gives the same samples, so the same sheet, whichever ffmpeg a system has.
+
+**Cause (the todo's premise was wrong).** Not two decoders: MP3 already goes through
+`ffmpeg -c:a flac` into `cache/_decoded/<sha1 of the file>.flac` on every system (`audio.py`; since
+e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg versions**:
+- **ffmpeg 9.1's MP3 demuxer reads Apple's tag `iTunSMPB`** (ID3 comment or TXXX); 9.0.2 and 8.0.1
+  do not (**read**, `mp3dec.c` of the official tarballs). It skips `priming` samples at the start
+  (528, where LAME's own header means 1105), cuts the end and moves the start time. **A LAME header
+  wins** over the tag (measured: 882,000 either way). **No option turns it off**; `-flags2
+  +skip_manual` also drops LAME's skip (not the old timeline).
+- Windows shipped gyan.dev's 9.1 up to release 18 and our own 9.0.2 since release 19 (`pins.env`);
+  Linux's was 9.0.2. So Windows most likely matches Linux since 19, and the difference returns on
+  any system whose ffmpeg is 9.1 or later: .deb/.rpm and AppImage (system ffmpeg), the Flatpak
+  (GNOME runtime), and Mac and Windows the day `pins.env` moves to 9.1.
+- **Measured** (9.1 built from the signed official tarball; frames at 44.1 kHz stereo): "Reach The
+  Top" (iTunSMPB 528/2681, no Xing) 8,252,928 on 8.0.1 and 9.0.2, **8,249,719** on 9.1 (start
+  0.011973 s = 528 samples); a silent test MP3 with the tag 23,040 and 21,512; an encoded MP3 with a
+  LAME header 882,000 on both; any MP3 without the tag identical. Beat This! on both decodes:
+  403 and 405 beats, the 102 downbeats each 0 to 20 ms earlier on 9.1.
+- Of the owner's 1,281 MP3s, 9 (0.7 %) have the tag and no Xing/LAME frame; a guess for others.
+- **Measured fix:** `-skip_initial_bytes N` with N the length of the ID3v2 tag hides the tag from the
+  demuxer, keeps LAME/Xing (they are in the first frame), and gives the 9.0.2 result on all five
+  test files on both versions. A pipe does not work.
+
+**Decisions (owner, 2026-12-15).**
+1. **Always ignore `iTunSMPB`; ffmpeg starts behind the ID3v2 tag.** An ID3v2 length helper and the
+   extra input argument in every ffmpeg call that decodes a song (`audio.readable`, `audio.load`,
+   `audio.load_mono`, `playback.playable`). Independent of the version, and it is the timeline Linux,
+   Mac, Windows from release 19 and the own benchmark sets already have, so **no cached result of
+   theirs changes** and no benchmark is run (its sets are WAV/FLAC). Honouring the tag ourselves
+   (our own Xing/LAME parser, an untrimmed decode and a cut) and a fixed own ffmpeg in every package
+   are not done.
+2. **The few results Windows made up to release 18 stay** (cut by 9.1, 12 ms off on about 0.7 % of
+   songs, until a song's results are removed). No `digests.yaml` pair applies and the cache key
+   does not change. The `_decoded` copy gets a recipe number in its name (`<sha>.v2.flac`), so the
+   old copies made by 9.1 are not used; they stay on disk unless cleaned.
+3. **Players.** Media Foundation, Core Audio and GStreamer are not measured: Core Audio probably
+   honours Apple's tag (inferred), the others unknown. After the fix the clicks sit on the old
+   timeline; a player that cuts 528 samples plays such a file 12 ms early against them. Measure on
+   one click MP3 per player; if a player differs by **more than 5 ms**, it plays the decoded FLAC
+   copy (`playable`; 36 MB per 3-minute song, 0.7 s once), decided after the measurement.
+4. **Corrections** are per song path and content digest and do not move: in "Reach The Top" the two
+   extra beats of 9.1 are at the end.
+
+**Boundaries.**
+- **Always:** `audio.py`'s decode is the same on every ffmpeg from 8.0 on; cache keys and results
+  of the other systems stay byte for byte.
+- **Ask first:** honouring the tag; a change to an adapter; a new ffmpeg pin.
+- **Never:** a new benchmark or a change of a model for this.
+
+**Success criteria.**
+1. A pytest builds the silent MP3 (no encoder: header `FF FB 90 00` + zeros per frame, 20 frames, an
+   ID3v2.3 COMM or TXXX `iTunSMPB` of priming 528 and remainder 1000) and asserts that
+   `audio.readable`'s decode has all 23,040 frames. **It fails on any ffmpeg that handles the
+   tag** (measured: 21,512 on 9.1).
+2. The same for a file with a LAME header: the decode keeps the header's cut (882,000 for the
+   encoded file).
+3. "Reach The Top" on 9.1 equals the 9.0.2 decode in length and offset (lag 0).
+4. `stickler cache-digests` before and after: `run.py` is untouched, so no pair.
+5. The test also runs in the two jobs with a bundled ffmpeg (`ffmpeg-windows`, `mac_ffmpeg_test.sh`).
+   Only a runner with ffmpeg 9.1 or later catches the change (`ubuntu-26.04` apt has 8.0.1;
+   `macos-15` takes Homebrew's latest; `windows-2025` runs our 9.0.2 until the pin moves); the
+   Flatpak's and the AppImage's ffmpeg are not tested anywhere.
+
+**Parts (Task 346).** (a) `audio.py` helper, the argument in the four calls, the recipe number, the
+comments of `audio.py` and `beat_this/run.py` (S); (b) the test of criteria 1 and 2, in pytest and
+in the two bundled-ffmpeg jobs (S); (c) measure the three players and decide on `playable` (S to M,
+after a). Checks: `scripts/check.sh task`; no benchmark, no mutation run.
+
+**Out of scope.** Honouring the tag, our own header parser, a new benchmark, a change of any model.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
