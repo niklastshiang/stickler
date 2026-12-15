@@ -113,16 +113,20 @@ let notYetDrawn: Set<String> = ["news", "whats_new", "set_whats_new"]
     #expect(kinds == (try documentSections(under: "States")))
 }
 
-@Test func everyEventDecodesWithItsSequenceNumber() throws {
-    let events = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"event""#) }
-    var names: Set<String> = []
-    // the event of What's New is ignored for now, as any event the app does not know
+/// The event of What's New is ignored for now, as any event the app does not know.
+private func expectNewsIgnored(in events: [String]) throws {
     let newsLine = try #require(events.first { $0.contains(#""event": "news""#) })
     guard case .event(_, .unknown(let ignoredName)) = try Incoming(line: Data(newsLine.utf8)) else {
         Issue.record("the news event should read as unknown for now")
         return
     }
     #expect(ignoredName == "news")
+}
+
+@Test func everyEventDecodesWithItsSequenceNumber() throws {
+    let events = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"event""#) }
+    var names: Set<String> = []
+    try expectNewsIgnored(in: events)
     for line in events where !line.contains(#""event": "news""#) {
         let dict = try object(line)
         switch try Incoming(line: Data(line.utf8)) {
