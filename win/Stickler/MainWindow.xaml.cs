@@ -52,7 +52,7 @@ public sealed partial class MainWindow : Window
     private bool asking;
     private int shownNotice;
 
-    public MainWindow()
+    public MainWindow(string? song = null)
     {
         InitializeComponent();
         var languages = GlobalizationPreferences.Languages.ToList();
@@ -80,7 +80,17 @@ public sealed partial class MainWindow : Window
         Root.KeyDown += OnKey;
         Closed += OnClosed;
         Activated += OnFirstActivated;
-        model.Launch();
+        // What's New's window never opens over a dialog: WinUI throws when two are open
+        model.DialogOpen = () => Root.XamlRoot is null || asking || setup is not null || leavingSetup is not null;
+        model.NewsWindow += shown => _ = OneAtATime(() => NewsAsync(shown));
+        if (song is null)
+        {
+            model.Launch();
+        }
+        else
+        {
+            model.Launch(song); // a song handed over (double click, "Open With")
+        }
         model.CheckUpdateAtStart(); // only asks when "Check at every start" is on
         Render();
     }
@@ -161,6 +171,7 @@ public sealed partial class MainWindow : Window
         HelpItem.Text = T("Stickler Help");
         LicencesItem.Text = T("Licences");
         CheckUpdatesItem.Text = T("Check for Updates…");
+        WhatsNewItem.Text = T("What’s New…");
         AboutItem.Text = T("About Stickler");
         OpenButton.Content = T("Open…");
         ToolTipService.SetToolTip(OpenButton, T("Open a Song"));
@@ -457,6 +468,7 @@ public sealed partial class MainWindow : Window
 
         var running = model.Phase == Phase.Running;
         ZoomInItem.IsEnabled = ZoomOutItem.IsEnabled = ActualSizeItem.IsEnabled = running && model.Sheet.CanZoom;
+        WhatsNewItem.IsEnabled = running && model.HasNews; // greyed for a release without news
         OpenItem.IsEnabled = OpenButton.IsEnabled = OpenSongButton.IsEnabled = EmptySheetOpenButton.IsEnabled = running && state.Can.Open;
         ExportMenu.IsEnabled = ExportButton.IsEnabled = WindowView.CanExport(model); // not while a correction is written
         // a sheet without notes has no PDF or MusicXML to give (W12); its drum track stays
@@ -901,6 +913,7 @@ public sealed partial class MainWindow : Window
         NoticeTip.ActionButtonContent = notice switch
         {
             { Update: not null } => strings.Text("Details"),
+            { News: { } news } => news.NoticeButton, // the core's word, "Show"
             { Shows: not null } => strings.Text("Show"), // W17: "The piano part is ready"
             { Opens: not null } => strings.Text("Show in Folder"),
             _ => null,
@@ -922,6 +935,7 @@ public sealed partial class MainWindow : Window
             WinAsk.ShowInFolder(file);
         }
         var shows = (sender.Tag as Notice)?.Shows;
+        var news = (sender.Tag as Notice)?.News;
         noticeTimer.Stop();
         model.DismissNotice();
         if (shows is { } side)
@@ -931,6 +945,10 @@ public sealed partial class MainWindow : Window
         if (update is not null)
         {
             _ = OneAtATime(() => UpdateAsync(update));
+        }
+        if (news is not null)
+        {
+            _ = OneAtATime(() => NewsAsync(model.News ?? news)); // with the box as the reader left it
         }
     }
 
@@ -1018,6 +1036,17 @@ public sealed partial class MainWindow : Window
 
     /// <summary>"Check for Updates…", or the notice's "Details" with the result it announced.</summary>
     private Task UpdateAsync(UpdateResult? found) => new UpdateDialog(model, strings, Root.XamlRoot).ShowAsync(found);
+
+    private async void OnWhatsNew(object sender, RoutedEventArgs e) =>
+        await OneAtATime(async () =>
+        {
+            if (await model.WhatsNewAsync() is { } shown)
+            {
+                await NewsAsync(shown);
+            }
+        });
+
+    private Task NewsAsync(NewsContent shown) => new NewsDialog(model, Root.XamlRoot).ShowAsync(shown);
 
     private async void OnAbout(object sender, RoutedEventArgs e) => await OneAtATime(AboutAsync);
 
