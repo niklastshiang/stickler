@@ -244,6 +244,9 @@ public final class CoreClient: @unchecked Sendable {
         lock.withLock { process?.isRunning ?? false }
     }
 
+    /// Held while a process starts (see `spawn`).
+    static let spawning = NSLock()
+
     /// The core's process id, while it runs.
     public var processIdentifier: Int32? {
         lock.withLock { process?.isRunning == true ? process?.processIdentifier : nil }
@@ -253,6 +256,12 @@ public final class CoreClient: @unchecked Sendable {
     /// of the thread that starts it, Foundation on Linux does not reset it, and the threads of
     /// Swift's concurrency pool block signals: a core started from one would ignore SIGTERM
     /// (`terminate`, uv passing it on) and hand that mask to the models it runs.
+    ///
+    /// `spawning` is held while a process starts: on Linux a child forked while another thread
+    /// has a file open for writing keeps that descriptor until it has run exec, and starting
+    /// the file just written in that time fails with ETXTBSY (Foundation reports it as
+    /// NSCocoaErrorDomain 256). Whoever writes a program and runs it in the same process holds
+    /// `spawning` while writing.
     private static func spawn(_ process: Process) throws {
         let outcome = SpawnOutcome()
         let thread = Thread {
@@ -260,7 +269,7 @@ public final class CoreClient: @unchecked Sendable {
             sigemptyset(&none)
             pthread_sigmask(SIG_SETMASK, &none, nil)
             do {
-                try process.run()
+                try spawning.withLock { try process.run() }
             } catch {
                 outcome.failure = error
             }

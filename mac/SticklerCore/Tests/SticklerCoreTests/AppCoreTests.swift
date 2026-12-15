@@ -21,8 +21,10 @@ func madeUpBundle(
     }
     for program in ["python/bin/python3", "bin/uv", "bin/ffmpeg", "bin/ffprobe"] {
         let file = core.appendingPathComponent(program)
-        try Data((program.hasSuffix("python3") ? script : "#!/bin/sh\n").utf8).write(to: file)
-        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        try CoreClient.spawning.withLock {  // no process starts while the file is open for writing
+            try Data((program.hasSuffix("python3") ? script : "#!/bin/sh\n").utf8).write(to: file)
+            try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        }
     }
     try Data("Stickler ships these parts.\n".utf8)
         .write(to: core.appendingPathComponent("licenses/README.txt"))
