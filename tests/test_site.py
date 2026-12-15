@@ -558,7 +558,10 @@ def test_the_flatpak_row_names_flatpark_with_a_link_and_no_outside_request(folde
     html = (SITE / folder / "index.html").read_text(encoding="utf-8")
     row = html[html.index("<h3>Flatpak</h3>") :]
     row = row[: row.index("</li>")]
-    assert 'href="https://flatpark.org/apps/ng.tshia.Stickler/"' in row
+    # the button leads to FlatPark (owner, 2026-12-15); the file stays as a link beside its line
+    button = re.search(r'<a class="button"[^>]*>', row)[0]
+    assert 'href="https://flatpark.org/apps/ng.tshia.Stickler/"' in button
+    assert "data-asset" not in button and '<a data-asset="flatpak"' in row
     assert 'data-copy="flatpark-command"' in row
     assert "flatpak install --user flatpark ng.tshia.Stickler" in row
     assert "<img" not in row
