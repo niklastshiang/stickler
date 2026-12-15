@@ -68,7 +68,7 @@ if [[ "${1:-}" == "test" || "${1:-}" == "demo" ]]; then
   # (Fedora 45 ships no dbus-daemon), from dbus-broker as a transient user service whose config
   # names no service folders, so nothing (no portal) can be started on it.
   runtime="${XDG_RUNTIME_DIR:-/run/user/$UID}"
-  pidfile="" compositor="" unit="" private=""
+  pidfile="" compositor="" unit="" private="" mutter_settings=""
   cleanup() {
     [[ -n "$pidfile" ]] && kill "$(cat "$pidfile")" 2>/dev/null
     [[ -n "$compositor" ]] && wait "$compositor" 2>/dev/null
@@ -76,6 +76,7 @@ if [[ "${1:-}" == "test" || "${1:-}" == "demo" ]]; then
     [[ -n "$unit" ]] && rm -f "$runtime/$unit.conf" "$runtime/$unit.sock"
     [[ -n "$pidfile" ]] && rm -f "$pidfile"
     [[ -n "$private" ]] && rm -rf "$private"
+    [[ -n "$mutter_settings" ]] && rm -rf "$mutter_settings"
     return 0
   }
   trap cleanup EXIT
@@ -89,6 +90,16 @@ if [[ "${1:-}" == "test" || "${1:-}" == "demo" ]]; then
     screen="stickler-test-$$"
     headless=(mutter --headless --wayland --no-x11 --virtual-monitor 1280x800 --wayland-display "$screen")
     pidfile=$(mktemp)
+    # Mutter maximizes a window that it maps nearly as big as the work area, measured: the first
+    # window of a compositor, 1200x700 on this 1280x800 screen (org.gnome.mutter auto-maximize,
+    # on by default), and a maximized window ignores set_default_size. The widget tests ask for exact sizes,
+    # so the test compositor reads its settings from a file of its own, with that switched off.
+    if [[ "$mode" == test ]]; then
+      mutter_settings=$(mktemp -d)
+      mkdir -p "$mutter_settings/glib-2.0/settings"
+      printf '[org/gnome/mutter]\nauto-maximize=false\n' > "$mutter_settings/glib-2.0/settings/keyfile"
+      headless=(env GSETTINGS_BACKEND=keyfile XDG_CONFIG_HOME="$mutter_settings" "${headless[@]}")
+    fi
     if [[ "$bus" == dbus-run-session ]]; then
       # mutter writes its own PID: ending dbus-run-session alone would leave it running
       dbus-run-session -- sh -c 'echo $$ > "$1"; shift; exec "$@"' sh "$pidfile" \

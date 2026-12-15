@@ -51,6 +51,20 @@ def _side(window) -> str:
     return side
 
 
+def _settled(window, frames=3) -> bool:
+    """Waits for the first frames of a presented window. A `set_default_size` while GTK is still
+    in the first resize cycle of the new surface is lost (measured: about every third run of the
+    narrow test, even 2 s later; the very same call with another value then worked), and an idle
+    window draws no frames, so the clock is kept running while waiting."""
+    clock = window.get_surface().get_frame_clock()
+    clock.begin_updating()
+    try:
+        first = clock.get_frame_counter()
+        return _wait(lambda: clock.get_frame_counter() >= first + frames)
+    finally:
+        clock.end_updating()
+
+
 def _piano_shown(window) -> bool:
     return _page(window) == "result" and _side(window) == "piano"
 
@@ -224,6 +238,7 @@ def test_a_narrow_window_has_the_switch_in_a_bar_of_its_own(made):
     window, _fake = made()
     window.present()
     assert _wait(lambda: window.switch_wide.get_mapped() and not window.switch_narrow.get_mapped())
+    assert _settled(window)
     window.set_default_size(400, 700)
     assert _wait(lambda: window.switch_narrow.get_mapped())
     assert not window.switch_wide.get_visible()
