@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import sys
 import urllib.error
 from pathlib import Path
 
@@ -273,8 +274,9 @@ def test_fetch_takes_the_package_and_the_check_files_at_one_commit(tmp_path, cap
     assert sha == SHA and SHA in capsys.readouterr().out
     assert (tmp_path / "pkg" / "fonts.conf").read_bytes() == b"<fonts/>"
     wrapper = tmp_path / "pkg" / "stickler-wrapper"
-    assert wrapper.stat().st_mode & 0o111
-    assert not (tmp_path / "pkg" / "fonts.conf").stat().st_mode & 0o111
+    if sys.platform != "win32":  # Windows keeps no executable bit; the job runs on Linux
+        assert wrapper.stat().st_mode & 0o111
+        assert not (tmp_path / "pkg" / "fonts.conf").stat().st_mode & 0o111
     for f in fc.CHECK_FILES:
         assert (tmp_path / "fp" / f).read_bytes() == b"#! " + f.encode()
     # the branch is resolved once; everything else is addressed by the sha
