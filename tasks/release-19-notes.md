@@ -13,8 +13,8 @@ Stickler lost weight: the Windows installer is 66 MB instead of 147, and the mod
 - **Windows: the installer is less than half the size** (66 MB instead of 147 MB; about 250 MB installed instead of about 450). Two things went:
   - ffmpeg and ffprobe are now Stickler's own audio-only build from ffmpeg's source (5 MB each instead of 110 MB each, LGPL instead of GPLv3), as on the Mac.
   - Microsoft's Windows App Runtime is no longer inside the installer. Where a PC lacks it, the installer downloads it from Microsoft, checks its signature and installs it; that needs the internet once.
-- **Smaller models:** the models' environments leave out packages no model uses, about 180 MB less to download. The drums now take 1.8 GB on disk (was 2.2 GB), the piano 3 GB (was 3.2 GB). The drum model's results did not change: on 102 songs every one of 50,454 hits is the same.
-- (TO VERIFY before publishing, written from the task notes, not tried in an updated install: which environments are rebuilt, and that corrections stay.) **After the update, the changed models are set up once more:** the drum model (ADTOF) and the piano's two models download their smaller environments again, and the drums of a song already analysed are analysed anew when it is opened. Sheets and corrections stay.
+- **Smaller models:** the models' environments leave out packages no model uses, about 180 MB less to download on a new install. The drums now take 1.8 GB on disk (was 2.2 GB), the piano 3 GB (was 3.2 GB). The drum model's results did not change: on 102 songs every one of 50,454 hits is the same.
+- **After the update, Stickler sets its models up once more:** it removes the packages that are no longer needed; the models themselves are not downloaded again. The drums of a song you have already analysed are analysed anew when you open it. Your corrections stay.
 
 ### Fixed
 - (none so far)
