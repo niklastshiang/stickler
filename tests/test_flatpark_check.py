@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import urllib.error
 from pathlib import Path
 
 import yaml
@@ -16,6 +17,16 @@ _spec.loader.exec_module(fc)
 
 def _workflow() -> dict:
     return yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+
+
+def test_both_copies_of_the_package_gate_the_release_draft():
+    wf = _workflow()
+    job = wf["jobs"]["flatpark-package"]
+    copies = {entry["copy"] for entry in job["strategy"]["matrix"]["include"]}
+    assert copies == {"ours", "flatpark"}
+    assert job["strategy"]["fail-fast"] is False
+    assert job["permissions"] == {"contents": "read"}
+    assert "flatpark-package" in wf["jobs"]["attach"]["needs"]
 
 
 def test_the_manifest_points_at_the_local_archive_with_its_real_pins(tmp_path):
@@ -110,7 +121,15 @@ def test_the_sandbox_commands_run_without_a_display(monkeypatch):
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
     monkeypatch.setattr(fc.subprocess, "run", run)
     assert fc.main(["launcher"]) == 0
-    assert seen["command"] == ["flatpak", "run", "--user", "ng.tshia.Stickler"]
+    assert seen["command"] == [
+        "flatpak",
+        "run",
+        "--user",
+        "--nosocket=wayland",
+        "--nosocket=fallback-x11",
+        "--nosocket=x11",
+        "ng.tshia.Stickler",
+    ]
     assert "DISPLAY" not in seen["env"] and "WAYLAND_DISPLAY" not in seen["env"]
 
 
@@ -131,7 +150,8 @@ def test_the_bridge_check_runs_both_sandbox_programs(monkeypatch, tmp_path):
 
     monkeypatch.setattr(fc.subprocess, "run", run)
     assert fc.main(["bridge", "--fixture", str(fixture)]) == 0
-    assert calls[0][0][:5] == ["flatpak", "run", "--user", "--command=python3", fc.APP_ID]
+    assert calls[0][0][:2] == ["flatpak", "run"] and "--nosocket=wayland" in calls[0][0]
+    assert "--command=python3" in calls[0][0] and fc.APP_ID in calls[0][0]
     assert "-I" in calls[0][0] and "stickler_app.bridge" in calls[0][0][-1]
     assert calls[1][1] == "<score-partwise/>"
     assert "a4_pages" in calls[1][0][-1]
@@ -163,10 +183,10 @@ def test_the_job_takes_the_fresh_archive_and_pins_flatparks_script_by_commit():
     assert any(u.startswith("actions/download-artifact@") for u in uses)
     text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert "scripts/check-apply-extra.sh" in text
-    assert "FLATPARK_COMMIT: " in text
-    commit = text.split("FLATPARK_COMMIT: ")[1].split()[0]
-    assert len(commit) == 40 and set(commit) <= set("0123456789abcdef")
-    for command in ("prepare", "launcher", "bridge"):
+    refs = {e["copy"]: e["ref"] for e in job["strategy"]["matrix"]["include"]}
+    assert len(refs["ours"]) == 40 and set(refs["ours"]) <= set("0123456789abcdef")
+    assert refs["flatpark"] == "HEAD"
+    for command in ("fetch", "prepare", "launcher", "bridge"):
         assert f"flatpark_check.py {command}" in text
 
 
@@ -179,3 +199,171 @@ def test_the_programs_sent_to_the_sandbox_are_valid_python():
 
 def test_the_bridge_gets_a_stand_in_for_stickler_own_metadata():
     assert "stickler-0.dist-info" in fc.BRIDGE and "STICKLER_SHIM" in fc.BOOT
+
+
+# FlatPark's copy of the manifest: the same block, more comments around it
+THEIRS = """\
+# Stickler on FlatPark (flatpark.org).
+id: ng.tshia.Stickler
+finish-args:
+  # FLATPARK_DROP: not here
+  # - --env=X=/app/share
+  - --env=X=/app/extra
+modules:
+  - name: stickler
+    sources:
+      # The archive Stickler-<n>-x86_64-cp314.tar.gz: cp314 is the runtime's Python.
+      # BEGIN MANAGED EXTRA-DATA
+      - type: extra-data
+        filename: stickler.tar.gz
+        only-arches:
+          - x86_64
+        url: https://github.com/x/y/releases/download/v18/Stickler-18-x86_64-cp314.tar.gz
+        sha256: a5e205331b66db9af5cd68f8bb49b07f8a8163ba29dcdb64c0261782048491a1
+        size: 42452883
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+"""
+
+
+def test_a_manifest_shaped_like_flatparks_gets_the_local_archive(tmp_path):
+    archive = tmp_path / "Stickler-19-x86_64-cp314.tar.gz"
+    archive.write_bytes(b"x")
+    new = fc.rewrite_manifest(THEIRS, archive, URL)
+    extra = yaml.safe_load(new)["modules"][0]["sources"][0]
+    assert extra["url"] == URL + "/" + archive.name and extra["size"] == 1
+    assert new.startswith(THEIRS.split(fc.BEGIN)[0]) and new.endswith(THEIRS.split(fc.END)[1])
+    assert "a5e20533" not in new and "- type: file" in new
+
+
+SHA = "c" * 40
+TREE = {
+    "truncated": False,
+    "tree": [
+        {"path": "stickler-wrapper", "type": "blob", "mode": "100755"},
+        {"path": "fonts.conf", "type": "blob", "mode": "100644"},
+    ],
+}
+
+
+def _fake_get(tree=None, log=None):
+    base = "https://api.github.com/repos/flatpark/flatpark"
+    raw = f"https://raw.githubusercontent.com/flatpark/flatpark/{SHA}"
+    files = {
+        f"{base}/commits/HEAD": json.dumps({"sha": SHA, "commit": {}}).encode(),
+        f"{base}/commits/{SHA}": json.dumps({"sha": SHA}).encode(),
+        f"{base}/git/trees/{SHA}:registry/ng.tshia.Stickler": json.dumps(tree or TREE).encode(),
+    }
+    for path in [*fc.CHECK_FILES, "registry/ng.tshia.Stickler/stickler-wrapper"]:
+        files[f"{raw}/{path}"] = b"#! " + path.encode()
+    files[f"{raw}/registry/ng.tshia.Stickler/fonts.conf"] = b"<fonts/>"
+
+    def get(url):
+        if log is not None:
+            log.append(url)
+        return files[url]
+
+    return get
+
+
+def test_fetch_takes_the_package_and_the_check_files_at_one_commit(tmp_path, capsys):
+    log = []
+    sha = fc.fetch(tmp_path / "fp", "HEAD", tmp_path / "pkg", _fake_get(log=log))
+    assert sha == SHA and SHA in capsys.readouterr().out
+    assert (tmp_path / "pkg" / "fonts.conf").read_bytes() == b"<fonts/>"
+    wrapper = tmp_path / "pkg" / "stickler-wrapper"
+    assert wrapper.stat().st_mode & 0o111
+    assert not (tmp_path / "pkg" / "fonts.conf").stat().st_mode & 0o111
+    for f in fc.CHECK_FILES:
+        assert (tmp_path / "fp" / f).read_bytes() == b"#! " + f.encode()
+    # the branch is resolved once; everything else is addressed by the sha
+    assert [u for u in log if u.endswith("/commits/HEAD")] and len(
+        [u for u in log if "HEAD" in u]
+    ) == 1
+
+
+def test_fetch_without_a_package_folder_takes_only_the_check_files(tmp_path):
+    log = []
+    fc.fetch(tmp_path, SHA, None, _fake_get(log=log))
+    assert not any("git/trees" in u for u in log)
+    assert (tmp_path / "scripts" / "check-apply-extra.sh").exists()
+
+
+def test_a_ref_that_names_no_commit_is_refused(tmp_path):
+
+    def get(url):
+        return b'{"message": "Not Found"}'
+
+    try:
+        fc.fetch(tmp_path, "nope", None, get)
+    except ValueError as error:
+        assert "did not resolve" in str(error)
+    else:
+        raise AssertionError("accepted a ref without a commit")
+
+
+def test_a_tree_that_is_cut_or_has_folders_is_refused(tmp_path):
+    for bad in (
+        {"truncated": True, "tree": []},
+        {"truncated": False, "tree": [{"path": "x", "type": "tree", "mode": "040000"}]},
+    ):
+        try:
+            fc.fetch(tmp_path, SHA, tmp_path / "p", _fake_get(bad))
+        except ValueError as error:
+            assert "registry/ng.tshia.Stickler" in str(error)
+        else:
+            raise AssertionError("accepted an incomplete listing")
+
+
+class _Response:
+    def __init__(self, data):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self.data
+
+
+def test_the_getter_retries_and_sends_the_token(monkeypatch):
+    seen, waits = [], []
+
+    def opener(request, timeout):
+        seen.append(request.get_header("Authorization"))
+        if len(seen) < 3:
+            raise urllib.error.URLError("flaky")
+        return _Response(b"ok")
+
+    get = fc.make_getter(opener, "tok", waits.append)
+    assert get("https://x") == b"ok"
+    assert seen == ["Bearer tok"] * 3 and len(waits) == 2
+
+
+def test_the_getter_gives_up_after_its_tries_and_sends_no_empty_token():
+    seen = []
+
+    def opener(request, timeout):
+        seen.append(request.get_header("Authorization"))
+        raise urllib.error.URLError("down")
+
+    get = fc.make_getter(opener, None, lambda s: None)
+    try:
+        get("https://x")
+    except urllib.error.URLError:
+        pass
+    else:
+        raise AssertionError("did not give up")
+    assert seen == [None] * fc.TRIES
+
+
+def test_main_fetches(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(fc, "make_getter", lambda *a, **k: _fake_get())
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    args = ["fetch", "--dest", str(tmp_path / "fp"), "--package-dest", str(tmp_path / "p")]
+    assert fc.main(args) == 0
+    assert (tmp_path / "p" / "stickler-wrapper").exists()

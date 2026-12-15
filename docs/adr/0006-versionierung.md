@@ -74,3 +74,13 @@ did not know (flatpark/flatpark#2017, fixed by #2018). It was found by chance. F
 - Before publishing, the release workflow builds, installs and starts the FlatPark package with
   the freshly built archive (Task 335, release 19); this step after publishing then checks what
   only FlatPark's side can break.
+
+Addition 2026-12-15: the job tested only our copy of the package (`packaging/flatpark/`) with
+FlatPark's check script of a pinned commit, while after the release FlatPark's publish-action
+builds FlatPark's own copy (`registry/ng.tshia.Stickler/`, which they changed in #2018 and #2028).
+The job is now a matrix of two entries, `ours` and `flatpark`, neither stopping the other: the
+second fetches FlatPark's copy and check script at the head of their default branch, resolved to
+one commit that the log prints (`scripts/flatpark_check.py fetch`), and builds, installs and
+starts it with the same archive. Either failing stops the draft. The flatpak runs of the checks
+also drop the display sockets (`--nosocket=wayland`, `fallback-x11`, `x11`), so the launcher
+test ends at GTK's missing display on a desktop machine too, not in a window.

@@ -2,6 +2,8 @@
 """Tests FlatPark's package of Stickler against a freshly built archive before a release is
 published (SPEC.md, module `flatpark`, Task 335).
 
+  fetch     download FlatPark's check script and what it reads, and optionally FlatPark's own
+            copy of the package, all at one commit of github.com/flatpark/flatpark
   prepare   copy packaging/flatpark/ng.tshia.Stickler/ into <work>/registry/<id>/ with the
             manifest's extra-data pointing at the archive served on the runner
             (a local http URL, the archive's real sha256 and size)
@@ -21,6 +23,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 APP_ID = "ng.tshia.Stickler"
@@ -31,6 +35,19 @@ BAD_OUTPUT = re.compile(r"ModuleNotFoundError|ImportError")
 GTK_END = re.compile(r"Gtk couldn't be initialized|GDK_IS_DISPLAY|cannot open display")
 MIN_PAGES = 1
 NO_DISPLAY = ("DISPLAY", "WAYLAND_DISPLAY")
+# flatpak hands the app the display sockets whatever the environment says (the Wayland one by
+# default on a desktop): taken away, GTK ends at "cannot open display" on every machine
+NO_SOCKETS = ("--nosocket=wayland", "--nosocket=fallback-x11", "--nosocket=x11")
+FLATPARK = "flatpark/flatpark"
+# what FlatPark's apply_extra check sources and reads
+CHECK_FILES = (
+    "scripts/check-apply-extra.sh",
+    "scripts/lib/common.sh",
+    "scripts/read-extra-data.mjs",
+    "scripts/read-descriptor.mjs",
+    "config/flatpark.conf",
+)
+TRIES = 3
 
 
 def rewrite_manifest(text: str, archive: Path, base_url: str) -> str:
@@ -53,6 +70,57 @@ def rewrite_manifest(text: str, archive: Path, base_url: str) -> str:
     ]
     lines = [indent + BEGIN, *(indent + line for line in entry), indent + END]
     return text[:block_start] + "\n".join(lines) + text[stop + len(END) :]
+
+
+def make_getter(opener=urllib.request.urlopen, token=None, sleep=time.sleep):
+    """A function url -> bytes with `TRIES` tries; sends `token` as a bearer token when given."""
+    headers = {"User-Agent": "stickler-flatpark-check"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    def get(url: str) -> bytes:
+        request = urllib.request.Request(url, headers=headers)
+        for attempt in range(TRIES - 1):
+            try:
+                with opener(request, timeout=60) as response:
+                    return response.read()
+            except OSError:  # URLError and HTTPError both
+                sleep(2**attempt)
+        with opener(request, timeout=60) as response:
+            return response.read()
+
+    return get
+
+
+def fetch(dest: Path, ref: str, package_dest: Path | None, get) -> str:
+    """Downloads the check files into `dest` (FlatPark's layout) and, with `package_dest`, every
+    file of registry/<id>/, all at the commit `ref` (a branch, HEAD or a sha) names now: it is
+    resolved once, to the sha that is printed and used for every file. Returns the sha."""
+    api = f"https://api.github.com/repos/{FLATPARK}"
+    sha = json.loads(get(f"{api}/commits/{ref}")).get("sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError(f"{ref} did not resolve to a commit")
+    print(f"flatpark/flatpark at {sha} ({ref})")
+    raw = f"https://raw.githubusercontent.com/{FLATPARK}/{sha}"
+    for path in CHECK_FILES:
+        target = dest / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(get(f"{raw}/{path}"))
+    if package_dest is None:
+        return sha
+    folder = f"registry/{APP_ID}"
+    listing = json.loads(get(f"{api}/git/trees/{sha}:{folder}"))
+    entries = listing["tree"]
+    if listing.get("truncated") or not entries or any(e["type"] != "blob" for e in entries):
+        raise ValueError(f"the listing of {folder} is cut or holds more than files")
+    package_dest.mkdir(parents=True, exist_ok=True)
+    for entry in entries:
+        target = package_dest / entry["path"]
+        target.write_bytes(get(f"{raw}/{folder}/{entry['path']}"))
+        if entry["mode"] == "100755":
+            target.chmod(0o755)
+    print(f"{len(entries)} files of {folder}")
+    return sha
 
 
 def prepare(package: Path, archive: Path, work: Path, base_url: str) -> Path:
@@ -80,7 +148,7 @@ def launcher_verdict(output: str) -> str | None:
 def sandbox(*command: str, stdin: str | None = None, timeout: int = 300):
     """Runs `command` in the installed app's sandbox without a display."""
     return subprocess.run(
-        ["flatpak", "run", "--user", *command],
+        ["flatpak", "run", "--user", *NO_SOCKETS, *command],
         input=stdin,
         capture_output=True,
         text=True,
@@ -179,12 +247,20 @@ def main(argv: list[str] | None = None) -> int:
     prep.add_argument("--archive", type=Path, required=True)
     prep.add_argument("--work", type=Path, required=True)
     prep.add_argument("--base-url", required=True)
+    fetch_cmd = sub.add_parser("fetch")
+    fetch_cmd.add_argument("--dest", type=Path, required=True)
+    fetch_cmd.add_argument("--ref", default="HEAD")
+    fetch_cmd.add_argument("--package-dest", type=Path)
     sub.add_parser("launcher")
     bridge = sub.add_parser("bridge")
     bridge.add_argument("--fixture", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "prepare":
         print(prepare(args.package, args.archive, args.work, args.base_url))
+        return 0
+    if args.command == "fetch":
+        get = make_getter(token=os.environ.get("GITHUB_TOKEN"))
+        fetch(args.dest, args.ref, args.package_dest, get)
         return 0
     if args.command == "launcher":
         return check_launcher()

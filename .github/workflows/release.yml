@@ -99,18 +99,34 @@ jobs:
             dist/Stickler-*.tar.gz
           if-no-files-found: error
 
-  # FlatPark's package of Stickler (packaging/flatpark/, SPEC.md module `flatpark`), built from
-  # this run's archive instead of the published one, installed so that apply_extra runs, checked
-  # with FlatPark's own script, then started: the launcher up to GTK, the bridge to A4 pages
-  # without a model. A failure stops the draft (Task 335; release 18's package did not start and
-  # nobody saw it before it was published).
+  # FlatPark's package of Stickler, built from this run's archive instead of the published one,
+  # installed so that apply_extra runs, checked with FlatPark's own script, then started: the
+  # launcher up to GTK, the bridge to A4 pages without a model. A failure stops the draft (Task
+  # 335; release 18's package did not start and nobody saw it before it was published).
+  # Two copies of the package, each its own entry (none stops the other, so both results show):
+  #   ours      packaging/flatpark/ng.tshia.Stickler/ (SPEC.md module `flatpark`), with FlatPark's
+  #             check script at a pinned commit;
+  #   flatpark  FlatPark's own copy (registry/ng.tshia.Stickler/ in github.com/flatpark/flatpark),
+  #             which is what FlatPark's publish-action builds after the release, and their check
+  #             script, both fetched now from the default branch's head, resolved to one commit
+  #             that the log prints.
+  # The pin: flatpark/flatpark main on 2026-12-15 (after #2018 and #2028); move it when their
+  # check script changes in a way that matters.
   flatpark-package:
+    name: flatpark-package (${{ matrix.copy }})
     runs-on: ubuntu-26.04
     needs: linux-packages
     timeout-minutes: 25
-    env:
-      # github.com/flatpark/flatpark, main on 2026-12-11; only the check script and what it reads
-      FLATPARK_COMMIT: b36e020a85ee68200ea119621a94719772b56cf7
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - copy: ours
+            ref: ca63ef728bb5197fdd76c0d13c69b9f197ec7ab0
+          - copy: flatpark
+            ref: HEAD
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,17 +140,38 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub org.gnome.Platform//51 org.gnome.Sdk//51
+      - name: FlatPark's check script and, for their copy, their package, at one commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COPY: ${{ matrix.copy }}
+          REF: ${{ matrix.ref }}
+        run: |
+          # Only the script, what it sources and reads: FlatPark's layout (scripts/, config/,
+          # registry/<id>/) is rebuilt in $RUNNER_TEMP/fp around the package, whose extra-data is
+          # the runner's http URL that the script fetches with curl and checks against the
+          # sha256 and size of this run's archive.
+          fp="$RUNNER_TEMP/fp"
+          if [ "$COPY" = flatpark ]; then
+            python3 scripts/flatpark_check.py fetch --ref "$REF" --dest "$fp" \
+              --package-dest "$RUNNER_TEMP/theirs"
+          else
+            python3 scripts/flatpark_check.py fetch --ref "$REF" --dest "$fp"
+          fi
+          chmod +x "$fp/scripts/check-apply-extra.sh"
       - name: The package, with this run's archive as its extra-data
+        env:
+          COPY: ${{ matrix.copy }}
         run: |
           archive=$(ls "$PWD"/archive/Stickler-*-x86_64-cp314.tar.gz)
           test "$(echo "$archive" | wc -l)" = 1
+          package=packaging/flatpark/ng.tshia.Stickler
+          if [ "$COPY" = flatpark ]; then package="$RUNNER_TEMP/theirs"; fi
           # flatpak-builder takes only http(s) for extra-data, no file://: the archive is served
           # from the runner itself
           setsid nohup python3 -m http.server 8099 --bind 127.0.0.1 --directory archive \
             >"$RUNNER_TEMP/http.log" 2>&1 &
           python3 scripts/flatpark_check.py prepare --archive "$archive" --work "$RUNNER_TEMP/fp" \
-            --base-url http://127.0.0.1:8099 \
-            --package packaging/flatpark/ng.tshia.Stickler
+            --base-url http://127.0.0.1:8099 --package "$package"
           grep -A6 'BEGIN MANAGED' "$RUNNER_TEMP/fp/registry/ng.tshia.Stickler/ng.tshia.Stickler.yml"
       - name: Build and install it (apply_extra runs)
         working-directory: ${{ runner.temp }}/fp/registry/ng.tshia.Stickler
@@ -143,20 +180,8 @@ jobs:
             --state-dir="$RUNNER_TEMP/fp/state" "$RUNNER_TEMP/fp/build" ng.tshia.Stickler.yml
           flatpak info --user ng.tshia.Stickler
           flatpak run --user --command=ls ng.tshia.Stickler /app/extra/stickler/lib/stickler
-      - name: FlatPark's own apply_extra check, at a pinned commit
-        run: |
-          # Only the script, what it sources and reads: FlatPark's layout (scripts/, config/,
-          # registry/<id>/) is rebuilt around the package copy, whose extra-data is the runner's http URL
-          # that the script fetches with curl and checks against the pinned sha256 and size.
-          fp="$RUNNER_TEMP/fp"
-          for f in scripts/check-apply-extra.sh scripts/lib/common.sh scripts/read-extra-data.mjs \
-              scripts/read-descriptor.mjs config/flatpark.conf; do
-            mkdir -p "$fp/$(dirname "$f")"
-            curl -fsSL --retry 3 -o "$fp/$f" \
-              "https://raw.githubusercontent.com/flatpark/flatpark/$FLATPARK_COMMIT/$f"
-          done
-          chmod +x "$fp/scripts/check-apply-extra.sh"
-          INSTALL_RUNTIME=1 "$fp/scripts/check-apply-extra.sh" ng.tshia.Stickler
+      - name: FlatPark's own apply_extra check
+        run: INSTALL_RUNTIME=1 "$RUNNER_TEMP/fp/scripts/check-apply-extra.sh" ng.tshia.Stickler
       - name: The launcher gets through its imports and stops at GTK without a display
         run: python3 scripts/flatpark_check.py launcher
       - name: The bridge says hello and engraves A4 pages without a model

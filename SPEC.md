@@ -7192,6 +7192,14 @@ through `flatpak update` or their Software app, without downloading a file from 
    to open (boundaries). Its description names the same first download as the MetaInfo, about
    1.8 GB for the drums (the PR #1984's "about 4 GB" was wrong), and about 3 GB more for the
    piano.
+7. **The package is tested before the release is a draft** (Task 335, release 19; extended
+   2026-12-15): the `flatpark-package` job of `release.yml` builds, installs and starts the
+   package with the run's own archive (`scripts/flatpark_check.py`: `prepare`, `launcher`
+   without a display, `bridge` to A4 pages). It is a matrix of two entries, `ours`
+   (`packaging/flatpark/`, FlatPark's check script at a pinned commit) and `flatpark`
+   (FlatPark's own copy and check script, fetched by `flatpark_check.py fetch` at the head of
+   their default branch, resolved to one commit that is logged), neither stopping the other; a
+   failure of either stops the draft. The app's sandbox in these checks has no display socket.
 
 **Decisions.**
 1. **No aarch64 archive in release 18** (my proposal, 2026-12-11; the owner may overrule it):
