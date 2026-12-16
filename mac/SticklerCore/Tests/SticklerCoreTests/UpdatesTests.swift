@@ -5,11 +5,12 @@ import Testing
 
 /// An `update` event's line (`docs/bridge.md`) for `status`.
 func updateLine(seq: Int, atStart: Bool, status: String = "newer", show: Bool = true) -> String {
+    BridgeLines.complete(
     #"{"event": "update", "seq": \#(seq), "at_start": \#(atStart), "result": {"#
-        + #""status": "\#(status)", "current": 11, "latest": 12, "#
+        + #""status": "\#(status)", "current": 11, "#
         + #""url": "https://github.com/niklastshiang/stickler/releases/tag/v12", "#
         + #""heading": "Stickler 12 Is Available", "body": "You have Stickler 11.", "#
-        + #""notice": "Stickler 12 is available", "show": \#(show)}}"#
+        + #""notice": "Stickler 12 is available", "show": \#(show)}}"#)
 }
 
 /// A `settings` reply's fields with "Check at every start" `check`.
@@ -20,7 +21,7 @@ func settingsFields(check: Bool) -> String {
 }
 
 let newer = UpdateResult(
-    status: "newer", current: 11, latest: 12,
+    status: "newer", current: 11,
     url: "https://github.com/niklastshiang/stickler/releases/tag/v12",
     heading: "Stickler 12 Is Available", body: "You have Stickler 11.",
     notice: "Stickler 12 is available", show: true)

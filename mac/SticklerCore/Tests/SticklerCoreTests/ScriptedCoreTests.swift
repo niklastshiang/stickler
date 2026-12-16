@@ -16,7 +16,7 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
         _ lines: [String], replies: [String: String] = [:]
     ) throws -> (AppModel, ScriptedCore) {
         let harness = try Harness()
-        let core = ScriptedCore(lines: lines, replies: replies)
+        let core = ScriptedCore(lines: lines.map(BridgeLines.complete), replies: replies)
         let model = AppModel(defaults: harness.defaults) { _ in core }
         model.launch()
         return (model, core)

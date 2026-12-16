@@ -74,8 +74,8 @@ public final class SheetModel {
                 guard next === core else { return }  // a core replaced meanwhile
                 zoom = settings.zoom
                 percent = settings.percent
-                notationStyle = settings.notationStyle ?? notationStyle
-                uncertainNotes = settings.uncertainNotes ?? uncertainNotes
+                notationStyle = settings.notationStyle
+                uncertainNotes = settings.uncertainNotes
             } catch {
                 refused(error)
             }

@@ -56,9 +56,9 @@ final class FakeCore: Core, @unchecked Sendable {
     }
 
     func send(_ command: Command) async throws -> Reply {
+        let key = Self.key(command)
         let (fields, delay) = lock.withLock {
             commands.append(command)
-            let key = Self.key(command)
             if var waiting = queued[key], !waiting.isEmpty {
                 let next = waiting.removeFirst()
                 queued[key] = waiting
@@ -78,7 +78,7 @@ final class FakeCore: Core, @unchecked Sendable {
         if fields == "not running" {
             throw CoreClientError.notRunning
         }
-        let reply = try Reply(line: Data("{\"id\": 1, \(fields)}".utf8))
+        let reply = try Reply(line: Data(BridgeLines.reply(key, fields).utf8))
         if let error = reply.error {
             throw CoreClientError.refused(error)
         }
@@ -91,10 +91,9 @@ final class FakeCore: Core, @unchecked Sendable {
 
     /// Sends `line` as the core would.
     func emit(_ line: String) throws {
-        let incoming = try Incoming(line: Data(line.utf8))
-        let song = line.firstMatch(of: /"song": "([^"]*)"/)
-        if line.contains(#""kind": "result""#), let song {
-            lock.withLock { shown = String(song.1) }
+        let incoming = try Incoming(line: Data(BridgeLines.complete(line).utf8))
+        if case .event(_, .state(let state)) = incoming, case .result(let result) = state.screen {
+            lock.withLock { shown = result.song }
         }
         lock.withLock { event }?(incoming)
     }

@@ -13,7 +13,7 @@ enum CorrectionsMenu {
     static let modifiers: EventModifiers = [.control, .command]
 
     /// The shown result's controls; nil while there is nothing to correct: no result, an
-    /// export's steps (the core would refuse), or a core from before `mac-corrections`.
+    /// export's steps (the core would refuse), or a sheet without notes.
     static func controls(_ model: AppModel) -> CorrectionControls? {
         model.result?.controls
     }

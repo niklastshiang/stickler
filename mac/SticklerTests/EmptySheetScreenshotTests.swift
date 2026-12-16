@@ -20,7 +20,8 @@ extension ScreenshotTests {
             + #""empty": {"reason": "\#(reason)", "title": "\#(title)", "#
             + #""description": "\#(description)"}, "sheet": 1, "clicks": null, "bars": [], "#
             + #""can_open": true, "can_close": true, "can_export": true, "#
-            + #""can_export_sheet": false}}"#
+            + #""can_export_sheet": false, "has_uncertain": false, "#
+            + #""can_show_instrument": false}}"#
     }
 
     static let noDrums = emptySheet(
@@ -36,7 +37,7 @@ extension ScreenshotTests {
     func testASongWithoutNotesSaysWhyInPlaceOfItsSheet() async throws {
         for (line, name) in [(Self.noDrums, "M12-no-drums"), (Self.noBeat, "M12-no-beat")] {
             let lines = [Self.empty, Self.recent, line]
-            let core = ScriptedCore(
+            let core = scriptedCore(
                 lines: lines,
                 replies: [
                     "settings": Self.settings,

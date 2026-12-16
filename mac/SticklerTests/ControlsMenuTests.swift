@@ -12,7 +12,7 @@ final class ControlsMenuTests: XCTestCase {
     /// A model showing a result that plays, its core answering `step` with 4 s.
     func playing() async throws -> (AppModel, ScriptedCore) {
         let lines = [ScreenshotTests.empty, ScreenshotTests.playing]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines,
             replies: [
                 "settings": ScreenshotTests.settings,
@@ -81,7 +81,7 @@ final class ControlsMenuTests: XCTestCase {
         model.close()
         try await until { core.sent.contains(.close) }
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "controls-\(UUID().uuidString)"))
-        let quiet = ScriptedCore(lines: [ScreenshotTests.empty])
+        let quiet = scriptedCore(lines: [ScreenshotTests.empty])
         let empty = AppModel(defaults: defaults, languages: ["en"], player: QuietPlayer()) { _ in
             quiet
         }

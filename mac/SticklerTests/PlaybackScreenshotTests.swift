@@ -34,13 +34,15 @@ extension ScreenshotTests {
             + #""tempo": 109, "meter": [4, 4], "musicxml": "/c/e.musicxml", "corrections": "#
             + #"{"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "#
             + #""simplify": true, "repeats": true}, "correcting": false, "#
+            + #""controls": null, "sheet": 0, "has_uncertain": false, "#
             + #""clicks": "/c/e.wav", "bars": [\#(bars.joined(separator: ", "))], "#
-            + #""can_open": true, "can_close": true, "can_export": true}}"#
+            + #""can_open": true, "can_close": true, "can_export": true, "#
+            + #""can_show_instrument": false}}"#
     }()
 
     func playingModel() async throws -> AppModel {
         let lines = [Self.empty, Self.recent, Self.playing]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines,
             replies: [
                 "pages": try Self.pagesReply(), "settings": Self.settings,

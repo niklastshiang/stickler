@@ -134,7 +134,7 @@ struct CorrectionsInspector: View {
     }
 
     private var dividedIn: Binding<Int> {
-        Binding(get: { controls.dividedIn ?? 0 }, set: { model.correct(.dividedIn($0)) })
+        Binding(get: { controls.dividedIn }, set: { model.correct(.dividedIn($0)) })
     }
 
     private var simplify: Binding<Bool> {

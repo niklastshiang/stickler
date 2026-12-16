@@ -6,7 +6,8 @@ import Testing
 /// A core for a made-up bundle: it says `hello` and reads commands until `quit`.
 let patientCore = """
     #!/bin/sh
-    printf '%s\\n' '{"event": "hello", "protocol": 1, "version": "8", "language": "en"}'
+    printf '%s%s\\n' '{"event": "hello", "protocol": 1, "version": "8", "language": "en", ' \\
+        '"has_news": false}'
     while read -r line; do
         case "$line" in *quit*) exit 0 ;; esac
     done
@@ -249,14 +250,15 @@ func refusal(_ message: String) -> String {
         }
     }
 
-    @Test func aResultFromBeforeTheCorrectionsHasNoControls() throws {
+    @Test func aResultWithoutControlsHasNoneAndNoSheet() throws {
         let line = #"{"event": "state", "seq": 1, "state": {"kind": "result", "#
             + #""song": "/m/e.flac", "title": "E", "subtitle": "", "artist": "", "#
             + #""seconds": 1.0, "tempo": 109, "meter": [4, 4], "musicxml": "/c/e.musicxml", "#
             + #""corrections": {"tempo": "normal", "beats_per_bar": null, "#
             + #""first_downbeat": null, "simplify": true, "repeats": true}, "#
-            + #""correcting": false}}"#
-        guard case .event(_, .state(let state)) = try Incoming(line: Data(line.utf8)),
+            + #""correcting": false, "controls": null, "sheet": 0}}"#
+        guard case .event(_, .state(let state)) = try Incoming(
+            line: Data(BridgeLines.complete(line).utf8)),
             case .result(let result) = state.screen
         else {
             Issue.record("not a result")

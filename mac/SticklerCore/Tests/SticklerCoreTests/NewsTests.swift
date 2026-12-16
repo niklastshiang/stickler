@@ -46,11 +46,12 @@ let diet = News(
         return (harness, model)
     }
 
-    @Test func helloSaysWhetherThereAreNewsAndAMissingFieldReadsAsNone() async throws {
+    @Test func helloSaysWhetherThereAreNews() async throws {
         let (_, model) = try await quiet()
         #expect(model.hasNews && model.canAskNews)
         let (_, without) = try await quiet(
-            hello: #"{"event": "hello", "protocol": 1, "version": "19", "language": "en"}"#)
+            hello: #"{"event": "hello", "protocol": 1, "version": "19", "language": "en", "#
+                + #""has_news": false}"#)
         #expect(!without.hasNews && !without.canAskNews)
     }
 
@@ -260,7 +261,8 @@ let diet = News(
 
     @Test func anEntryWithoutNewsAsksNobody() async throws {
         let (harness, model) = try await quiet(
-            hello: #"{"event": "hello", "protocol": 1, "version": "19", "language": "en"}"#)
+            hello: #"{"event": "hello", "protocol": 1, "version": "19", "language": "en", "#
+                + #""has_news": false}"#)
         await model.whatsNew()
         #expect(!harness.core.sent.contains(.whatsNew))
         #expect(model.newsSheet == nil)
@@ -279,8 +281,11 @@ let diet = News(
 
     @Test func aFormThisClientDoesNotKnowIsIgnored() throws {
         let line = newsLine(seq: 3, form: "banner")
-        #expect(try Incoming(line: Data(line.utf8)) == .event(seq: 3, .unknown(name: "news")))
-        let known = try Incoming(line: Data(newsLine(seq: 3, form: "notice").utf8))
+        #expect(
+            try Incoming(line: Data(BridgeLines.complete(line).utf8))
+                == .event(seq: 3, .unknown(name: "news")))
+        let known = try Incoming(
+            line: Data(BridgeLines.complete(newsLine(seq: 3, form: "notice")).utf8))
         #expect(known == .event(seq: 3, .news(form: .notice, diet)))
     }
 }

@@ -41,9 +41,14 @@ public enum Incoming: Equatable, Sendable {
         }
         switch (head.event, head.ok) {
         case ("hello"?, _):
-            self = .hello(try decoder.decode(Hello.self, from: line))
+            // another protocol is refused by its number, whatever else its hello says
+            let spoken = try decoder.decode(Spoken.self, from: line).protocol
+            self = .hello(
+                spoken == BridgeProtocol.version
+                    ? try decoder.decode(Hello.self, from: line)
+                    : Hello(protocol: spoken, version: "", language: "", hasNews: false))
         case (let name?, _):
-            let seq = head.seq ?? 0
+            guard let seq = head.seq else { throw Unreadable(line) }
             let event = try Self.event(named: name, from: line)
             self = .event(seq: seq, event)
         case (nil, _?):
@@ -77,6 +82,8 @@ public enum Incoming: Equatable, Sendable {
         let ok: Bool?
     }
 
+    private struct Spoken: Decodable { let `protocol`: Int }
+
     private struct StateEvent: Decodable { let state: AppState }
 
     private struct RecentEvent: Decodable { let rows: [RecentRow] }
@@ -97,19 +104,8 @@ public struct Hello: Decodable, Equatable, Sendable {
     public var `protocol`: Int
     public var version: String
     public var language: String
-    /// The running release has news: the menu entry "What's New…" is on. A core that does not
-    /// say so has none.
+    /// The running release has news: the menu entry "What's New…" is on.
     public var hasNews: Bool
-
-    private enum CodingKeys: String, CodingKey { case `protocol`, version, language, hasNews }
-
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        `protocol` = try container.decode(Int.self, forKey: .protocol)
-        version = try container.decode(String.self, forKey: .version)
-        language = try container.decode(String.self, forKey: .language)
-        hasNews = try container.decodeIfPresent(Bool.self, forKey: .hasNews) ?? false
-    }
 }
 
 public enum Event: Equatable, Sendable {

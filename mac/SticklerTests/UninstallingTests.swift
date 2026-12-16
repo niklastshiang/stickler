@@ -6,7 +6,7 @@ import XCTest
 /// Stickler › "Uninstall Stickler…" (`Uninstalling`), with the reader's answers from
 /// `FakeAsking`, the core played by `ScriptedCore`, and the Bin and quitting replaced.
 extension LogicTests {
-    static let uninstallSizes = #""ok": true, "keep": 2, "everything": 3, "#
+    static let uninstallSizes = #""ok": true, "#
         + #""keep_text": "Frees 2 B.", "everything_text": "Frees 3 B.""#
 
     private func uninstalling(at bundle: String) -> (trashed: () -> [URL], quit: () -> Int) {

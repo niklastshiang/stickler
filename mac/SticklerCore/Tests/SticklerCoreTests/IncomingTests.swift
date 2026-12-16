@@ -6,14 +6,15 @@ import Testing
 /// Lines a newer or broken core could send: kept or refused, never misread.
 
 @Test func aStateOfAnUnknownKindIsKeptWithItsName() throws {
-    let line = #"{"event": "state", "seq": 3, "state": {"kind": "listening", "can_open": true}}"#
+    let kind = #""kind": "listening", "instrument": "drums""#
+    let line = BridgeLines.complete(
+        #"{"event": "state", "seq": 3, "state": {\#(kind), "can_open": true}}"#)
     guard case .event(3, .state(let state)) = try Incoming(line: Data(line.utf8)) else {
         Issue.record("not a state event")
         return
     }
     #expect(state.screen == .unknown(kind: "listening") && state.screen.kind == "listening")
     #expect(state.can == Abilities(open: true))
-    // every flag the core did not send is off
     #expect(state == AppState(screen: .unknown(kind: "listening"), can: Abilities(open: true)))
     #expect(!state.can.exportSheet && !state.can.exportTrack && !state.can.showInstrument)
 }

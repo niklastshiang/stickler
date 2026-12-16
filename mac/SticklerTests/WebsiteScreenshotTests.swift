@@ -58,7 +58,7 @@ extension ScreenshotTests {
     }
 
     func siteCore(_ lines: [String], side: String = "drums") throws -> ScriptedCore {
-        ScriptedCore(
+        scriptedCore(
             lines: lines,
             replies: [
                 "pages": try Self.sitePages(side), "settings": Self.settings,

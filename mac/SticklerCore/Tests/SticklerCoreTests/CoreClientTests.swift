@@ -136,7 +136,7 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
             if case .result = seen.states().last?.screen { true } else { false }
         })
         guard case .result(let result)? = seen.states().last?.screen else { return }
-        #expect(result.title == "Groove" && result.tempo == 120 && result.subtitle.contains("4/4"))
+        #expect(result.title == "Groove" && result.seconds > 0 && result.subtitle.contains("4/4"))
         let seqs = seen.events.compactMap { if case .event(let seq, _) = $0 { seq } else { nil } }
         #expect(seqs == Array(1...seqs.count))  // every event, in order
 
@@ -209,7 +209,8 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
     let client = fakeCore("""
         import json, time
         text = "x" * 1_000_000
-        print(json.dumps({"event": "notice", "seq": 1, "text": text, "opens": None}), flush=True)
+        print(json.dumps({"event": "notice", "seq": 1, "text": text, "opens": None,
+                          "shows": None}), flush=True)
         time.sleep(30)
         """)
     let seen = Recorder()
@@ -255,7 +256,7 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
     let client = fakeCore("""
         import json, signal, time
         blocked = sorted(int(s) for s in signal.pthread_sigmask(signal.SIG_BLOCK, []))
-        line = {"event": "notice", "seq": 1, "text": str(blocked), "opens": None}
+        line = {"event": "notice", "seq": 1, "text": str(blocked), "opens": None, "shows": None}
         print(json.dumps(line), flush=True)
         time.sleep(30)
         """)
@@ -296,7 +297,8 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
     let wanted = "/somewhere/bin:" + (ProcessInfo.processInfo.environment["PATH"] ?? "")
     let code = """
         import json, os
-        line = {"event": "notice", "seq": 1, "text": os.environ["PATH"], "opens": None}
+        line = {"event": "notice", "seq": 1, "text": os.environ["PATH"], "opens": None,
+                "shows": None}
         print(json.dumps(line), flush=True)
         """
     let client = CoreClient(
@@ -313,7 +315,8 @@ func bridgeProcess(under uvPID: Int32) async throws -> Int32 {
     let client = fakeCore("""
         import signal, time
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        print('{"event": "hello", "protocol": 1, "version": "8", "language": "en"}', flush=True)
+        print('{"event": "hello", "protocol": 1, "version": "8", "language": "en", '
+              '"has_news": false}', flush=True)
         time.sleep(60)
         """)
     let seen = Recorder()

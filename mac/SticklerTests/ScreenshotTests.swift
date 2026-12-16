@@ -33,15 +33,16 @@ final class ScreenshotTests: XCTestCase {
         + #""subtitle": "Survivor · ♩ = 109 · 4/4", "artist": "Survivor", "seconds": 246.0, "#
         + #""tempo": 109, "meter": [4, 4], "musicxml": "/c/e.musicxml", "corrections": "#
         + #"{"tempo": "normal", "beats_per_bar": null, "first_downbeat": null, "simplify": true, "#
-        + #""repeats": true}, "correcting": false, "can_open": true, "can_close": true, "#
-        + #""can_export": true}}"#
+        + #""repeats": true}, "correcting": false, "controls": null, "sheet": 0, "#
+        + #""has_uncertain": false, "clicks": null, "bars": [], "can_open": true, "#
+        + #""can_close": true, "can_export": true, "can_show_instrument": false}}"#
 
     /// A launched model whose core plays `lines`.
     func model(
         _ lines: [String], core given: (any Core)? = nil, player: (any Playing)? = nil
     ) async throws -> AppModel {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "screens-\(UUID().uuidString)"))
-        let core = given ?? ScriptedCore(lines: lines)
+        let core = given ?? scriptedCore(lines: lines)
         let model = AppModel(defaults: defaults, languages: ["en"], player: player) { _ in core }
         model.launch()
         for _ in 0..<200 where model.recent.isEmpty && !lines.isEmpty {
@@ -98,7 +99,7 @@ final class ScreenshotTests: XCTestCase {
 
     func testAResultShowsItsSheetMusicAsWideAsTheWindow() async throws {
         let lines = [Self.empty, Self.recent, Self.result]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines, replies: ["pages": try Self.pagesReply(), "settings": Self.settings])
         let model = try await model(lines, core: core)
         XCTAssertEqual(model.title, "Eye of the Tiger")
@@ -243,7 +244,6 @@ final class ScreenshotTests: XCTestCase {
     func testTheRemovalQuestionSaysWhatEachChoiceFrees() {
         let question = RemovalQuestion(
             sizes: RemovalSizes(
-                models: 2_213_000_000, everything: 2_213_400_000,
                 modelsText: "This frees 2.2 GB.", everythingText: "This frees 2.3 GB."))
         XCTAssertEqual(question.alert.informativeText, "This frees 2.2 GB.")
         XCTAssertFalse(question.everything)

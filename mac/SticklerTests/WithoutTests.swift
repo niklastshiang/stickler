@@ -45,7 +45,7 @@ final class WithoutTests: XCTestCase {
             line = line.replacingOccurrences(
                 of: #""sheet": 4,"#, with: #""sheet": 4, "has_uncertain": true,"#)
         }
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: [ScreenshotTests.empty, line],
             replies: replies.merging([
                 "settings": ScreenshotTests.settings,
@@ -110,7 +110,7 @@ final class WithoutTests: XCTestCase {
     }
 
     func testTheSwitchWorksWithoutAResultOnlyAsAnUnansweredWish() async throws {
-        let core = ScriptedCore(lines: [ScreenshotTests.empty])
+        let core = scriptedCore(lines: [ScreenshotTests.empty])
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "without-\(UUID().uuidString)"))
         let model = AppModel(defaults: defaults, languages: ["en"], player: QuietPlayer()) { _ in
             core
@@ -225,7 +225,7 @@ final class WithoutTests: XCTestCase {
     }
 
     func testNothingIsSavedWithoutAResult() async throws {
-        let core = ScriptedCore(lines: [ScreenshotTests.empty])
+        let core = scriptedCore(lines: [ScreenshotTests.empty])
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "without-\(UUID().uuidString)"))
         let model = AppModel(defaults: defaults, languages: ["en"]) { _ in core }
         model.launch()

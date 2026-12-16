@@ -26,7 +26,7 @@ extension ScreenshotTests {
     func testWhatsNewOverASongIsANoticeWithItsShowButton() async throws {
         let line = #"{"event": "news", "seq": 4, "form": "notice", "news": "# + Self.news + "}"
         let lines = [Self.empty, Self.recent, Self.result, line]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines, replies: ["pages": try Self.pagesReply(), "settings": Self.settings])
         let model = try await model(lines, core: core)
         XCTAssertNil(model.newsSheet)

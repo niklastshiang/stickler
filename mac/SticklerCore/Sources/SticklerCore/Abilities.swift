@@ -18,7 +18,7 @@ public struct Abilities: Decodable, Equatable, Sendable {
 
     public init(
         open: Bool = false, cancel: Bool = false, retry: Bool = false, close: Bool = false,
-        export: Bool = false, exportSheet: Bool? = nil, exportTrack: Bool? = nil,
+        export: Bool = false, exportSheet: Bool = false, exportTrack: Bool = false,
         agree: Bool = false, notNow: Bool = false, retrySetup: Bool = false,
         removeModels: Bool = false, showInstrument: Bool = false
     ) {
@@ -27,8 +27,8 @@ public struct Abilities: Decodable, Equatable, Sendable {
         self.retry = retry
         self.close = close
         self.export = export
-        self.exportSheet = exportSheet ?? export
-        self.exportTrack = exportTrack ?? export
+        self.exportSheet = exportSheet
+        self.exportTrack = exportTrack
         self.agree = agree
         self.notNow = notNow
         self.retrySetup = retrySetup
@@ -44,21 +44,21 @@ public struct Abilities: Decodable, Equatable, Sendable {
         case showInstrument = "canShowInstrument"
     }
 
-    /// A field the core does not send means "not allowed": a button stays disabled rather
-    /// than offer a command the core may refuse. Only `can_export_sheet`, which came with
-    /// `empty-sheet`, and `can_export_track`, which came with `piano-app`, follow `can_export`
-    /// when missing: an older core's sheets have notes, and it writes no piano.
+    /// Every field is sent (`docs/bridge.md`): a state without one is unreadable.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        func flag(_ key: CodingKeys) throws -> Bool {
-            try container.decodeIfPresent(Bool.self, forKey: key) ?? false
-        }
         self.init(
-            open: try flag(.open), cancel: try flag(.cancel), retry: try flag(.retry),
-            close: try flag(.close), export: try flag(.export),
-            exportSheet: try container.decodeIfPresent(Bool.self, forKey: .exportSheet),
-            exportTrack: try container.decodeIfPresent(Bool.self, forKey: .exportTrack),
-            agree: try flag(.agree), notNow: try flag(.notNow), retrySetup: try flag(.retrySetup),
-            removeModels: try flag(.removeModels), showInstrument: try flag(.showInstrument))
+            open: try container.decode(Bool.self, forKey: .open),
+            cancel: try container.decode(Bool.self, forKey: .cancel),
+            retry: try container.decode(Bool.self, forKey: .retry),
+            close: try container.decode(Bool.self, forKey: .close),
+            export: try container.decode(Bool.self, forKey: .export),
+            exportSheet: try container.decode(Bool.self, forKey: .exportSheet),
+            exportTrack: try container.decode(Bool.self, forKey: .exportTrack),
+            agree: try container.decode(Bool.self, forKey: .agree),
+            notNow: try container.decode(Bool.self, forKey: .notNow),
+            retrySetup: try container.decode(Bool.self, forKey: .retrySetup),
+            removeModels: try container.decode(Bool.self, forKey: .removeModels),
+            showInstrument: try container.decode(Bool.self, forKey: .showInstrument))
     }
 }

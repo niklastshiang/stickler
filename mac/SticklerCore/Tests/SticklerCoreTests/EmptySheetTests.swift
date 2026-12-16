@@ -28,7 +28,8 @@ func emptyResultEvent(seq: Int, reason: String = "no_drums") -> String {
 }
 
 func decodedState(_ line: String) throws -> AppState {
-    guard case .event(_, .state(let state)) = try Incoming(line: Data(line.utf8)) else {
+    let complete = BridgeLines.complete(line)
+    guard case .event(_, .state(let state)) = try Incoming(line: Data(complete.utf8)) else {
         throw Incoming.Unreadable(Data(line.utf8))
     }
     return state
@@ -63,9 +64,8 @@ func decodedState(_ line: String) throws -> AppState {
     #expect(result.empty?.reason == "too_short" && result.empty?.title == "No Drums Found")
 }
 
-@Test func anOlderCoresResultHasNotesAndItsSheetExports() throws {
-    let line = resultEvent(seq: 2)  // without `empty` and `can_export_sheet`
-    #expect(!line.contains("empty") && !line.contains("can_export_sheet"))
+@Test func aResultWithNotesHasNoEmptyPageAndItsSheetExports() throws {
+    let line = resultEvent(seq: 2)
     let state = try decodedState(line)
     guard case .result(let result) = state.screen else {
         Issue.record("not a result")
@@ -78,8 +78,9 @@ func decodedState(_ line: String) throws -> AppState {
     #expect(!empty.can.export && !empty.can.exportSheet)
 }
 
-@Test func theSheetsExportsFollowTheDrumTrackUnlessSaidOtherwise() {
-    #expect(Abilities(export: true).exportSheet)
+@Test func theSheetsExportsAndTheDrumTrackAreSeparateFlags() {
+    #expect(!Abilities(export: true).exportSheet && !Abilities(export: true).exportTrack)
+    #expect(Abilities(exportSheet: true).exportSheet)
     #expect(!Abilities(open: true).exportSheet)
     #expect(!Abilities(export: true, exportSheet: false).exportSheet)
 }

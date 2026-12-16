@@ -92,6 +92,7 @@ targets:
     platform: macOS
     sources:
       - path: SticklerTests
+      - path: SticklerCore/Tests/SticklerCoreTests/BridgeLines.swift # the examples of docs/bridge.md, shared with the package's tests
     dependencies:
       - target: Stickler
       - package: SticklerCore

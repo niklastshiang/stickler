@@ -70,11 +70,10 @@ public struct Settings: Decodable, Equatable, Sendable {
     public var songVolume: Double
     public var hitsVolume: Double
     public var checkUpdates: Bool
-    public var updateShown: Int
-    /// How drums are written: "compact" or "gould"; nil from an older core.
-    public var notationStyle: String?
-    /// Whether uncertain notes are drawn paler; nil from an older core.
-    public var uncertainNotes: Bool?
+    /// How drums are written: "compact" or "gould".
+    public var notationStyle: String
+    /// Whether uncertain notes are drawn paler.
+    public var uncertainNotes: Bool
     public var percent: String
 }
 
@@ -109,7 +108,6 @@ public struct UncertainNotesSetting: Decodable, Equatable, Sendable {
 public struct UpdateResult: Decodable, Equatable, Sendable {
     public var status: String
     public var current: Int
-    public var latest: Int?
     public var url: String
     public var heading: String
     public var body: String
@@ -117,12 +115,11 @@ public struct UpdateResult: Decodable, Equatable, Sendable {
     public var show: Bool
 
     public init(
-        status: String, current: Int, latest: Int?, url: String, heading: String, body: String,
+        status: String, current: Int, url: String, heading: String, body: String,
         notice: String, show: Bool
     ) {
         self.status = status
         self.current = current
-        self.latest = latest
         self.url = url
         self.heading = heading
         self.body = body
@@ -139,14 +136,10 @@ public struct Zoom: Decodable, Equatable, Sendable {
 
 /// `removal_sizes`: what "Remove Downloaded Models…" frees, and the dialog's text for both.
 public struct RemovalSizes: Decodable, Equatable, Sendable {
-    public var models: Int64
-    public var everything: Int64
     public var modelsText: String
     public var everythingText: String
 
-    public init(models: Int64, everything: Int64, modelsText: String, everythingText: String) {
-        self.models = models
-        self.everything = everything
+    public init(modelsText: String, everythingText: String) {
         self.modelsText = modelsText
         self.everythingText = everythingText
     }
@@ -154,14 +147,10 @@ public struct RemovalSizes: Decodable, Equatable, Sendable {
 
 /// `uninstall_sizes`: what "Uninstall Stickler…" frees, and the dialog's text for both.
 public struct UninstallSizes: Decodable, Equatable, Sendable {
-    public var keep: Int64
-    public var everything: Int64
     public var keepText: String
     public var everythingText: String
 
-    public init(keep: Int64, everything: Int64, keepText: String, everythingText: String) {
-        self.keep = keep
-        self.everything = everything
+    public init(keepText: String, everythingText: String) {
         self.keepText = keepText
         self.everythingText = everythingText
     }

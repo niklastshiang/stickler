@@ -48,7 +48,7 @@ struct SideResult {
         let found = empty == nil
         return #"{"kind": "result", "instrument": "\#(side)", "#
             + #""writing": \#(writing.map { "\"\($0)\"" } ?? "null"), "#
-            + #""other_written": \#(other), "song": "\#(song)", "#
+            + #""other_written": \#(other), "has_uncertain": false, "song": "\#(song)", "#
             + #""title": "Tiger", "subtitle": "\#(side)", "artist": "", "seconds": 12.0, "#
             + #""tempo": 109, "meter": [4, 4], "musicxml": "/c/e.\#(side).musicxml", "#
             + #""corrections": {"tempo": "normal", "beats_per_bar": null, "#
@@ -62,7 +62,7 @@ struct SideResult {
 }
 
 private func parsed(_ line: String) throws -> AppState {
-    try LineCoding.decoder().decode(AppState.self, from: Data(line.utf8))
+    try LineCoding.decoder().decode(AppState.self, from: Data(BridgeLines.complete(line).utf8))
 }
 
 extension FakeCore {
@@ -96,10 +96,13 @@ extension FakeCore {
     }
 }
 
-@Test func anOlderCoreHasTheDrumsAloneAndAnUnknownSideIsUnreadable() throws {
-    let older = try decodedState(resultEvent(seq: 1))
-    #expect(older.instrument == .drums && older.openSong == nil)
-    #expect(older.can.exportTrack && !older.can.showInstrument)  // the track as can_export
+@Test func theEmptyPageHasNoSideAndNoOpenSong() throws {
+    let empty = try decodedState(#"{"event": "state", "seq": 1, "state": {"kind": "empty"}}"#)
+    #expect(empty.instrument == .drums && empty.openSong == nil)
+    #expect(!empty.can.exportTrack && !empty.can.showInstrument)
+}
+
+@Test func anUnknownSideIsUnreadable() throws {
     #expect(throws: DecodingError.self) { try parsed(SideResult(side: "violin").line) }
     #expect(throws: DecodingError.self) { try parsed(SideResult(writing: "violin").line) }
 }
@@ -109,7 +112,7 @@ extension FakeCore {
         + #""opens": null, "shows": "piano"}"#
     let ready = Notice(text: "The piano part is ready", opens: nil, shows: .piano)
     #expect(try Incoming(line: Data(line.utf8)) == .event(seq: 1, .notice(ready)))
-    let older = #"{"event": "notice", "seq": 1, "text": "Saved", "opens": "/f"}"#
+    let older = #"{"event": "notice", "seq": 1, "text": "Saved", "opens": "/f", "shows": null}"#
     let saved = Notice(text: "Saved", opens: "/f")
     #expect(try Incoming(line: Data(older.utf8)) == .event(seq: 1, .notice(saved)))
 }

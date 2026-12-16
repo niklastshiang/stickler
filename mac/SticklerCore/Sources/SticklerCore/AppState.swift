@@ -3,7 +3,7 @@
 public struct AppState: Decodable, Equatable, Sendable {
     public var screen: Screen
     public var can: Abilities
-    /// The side of the song it belongs to; the drums in a line from before `piano-app`.
+    /// The side of the song it belongs to; the drums on the empty page, which has none.
     public var instrument: Instrument
     /// The song under the pages and the sheets of its piano; nil for the drums' own.
     public var openSong: OpenSong?
@@ -25,7 +25,8 @@ public struct AppState: Decodable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: Keys.self)
         let kind = try container.decode(String.self, forKey: .kind)
         can = try Abilities(from: decoder)
-        instrument = try container.decodeIfPresent(Instrument.self, forKey: .instrument) ?? .drums
+        instrument =
+            kind == "empty" ? .drums : try container.decode(Instrument.self, forKey: .instrument)
         openSong = try container.decodeIfPresent(OpenSong.self, forKey: .openSong)
         switch kind {
         case "empty": screen = .empty
@@ -78,7 +79,7 @@ public struct Step: Decodable, Equatable, Sendable {
     public var detail: String
     public var state: Progress
     /// How far the running step is, 0 to 1 (a download's share of its size, a separation's share
-    /// of its segments); nil when it does not know, or an older core does not say.
+    /// of its segments); nil (null) when it does not know.
     public var progress: Double?
 }
 
@@ -100,7 +101,6 @@ public struct Prerequisite: Decodable, Equatable, Sendable {
 }
 
 public struct Consent: Decodable, Equatable, Sendable {
-    public var song: String?
     /// The words over the list and under it: the first start's welcome or what the piano needs,
     /// how many models are downloaded once, and a note (the piano's time, the drums' licence).
     public var heading: String
@@ -121,9 +121,7 @@ public struct SettingUp: Decodable, Equatable, Sendable {
 }
 
 public struct SetupFailed: Decodable, Equatable, Sendable {
-    public var song: String?
     public var steps: [Step]
-    public var step: String
     public var server: String
     public var details: String
 }
@@ -135,21 +133,6 @@ public struct Analysing: Decodable, Equatable, Sendable {
     public var heading: String
     public var text: String
     public var steps: [Step]
-}
-
-/// The corrections' wanted values, `nil` where nothing is corrected.
-public struct Corrections: Decodable, Equatable, Sendable {
-    public var tempo: String
-    public var beatsPerBar: Int?
-    public var firstDownbeat: Int?
-    public var simplify: Bool
-    public var repeats: Bool
-    /// What a beat divides in (2 or 3); `nil` as detected and in a line from an older core.
-    public var dividedIn: Int?
-
-    private enum CodingKeys: String, CodingKey {
-        case tempo, beatsPerBar, firstDownbeat, simplify, repeats, dividedIn
-    }
 }
 
 /// A tempo correction: half, as detected, or double.
@@ -175,14 +158,13 @@ public struct CorrectionControls: Decodable, Equatable, Sendable {
     public var repeats: Bool
     /// "Back to Detected" has something to undo.
     public var corrected: Bool
-    /// What a beat divides in (SPEC.md "Compound time"): 2, 3, or 0 for "as detected"; nil in
-    /// a line from before `compound-time`.
-    public var dividedIn: Int?
+    /// What a beat divides in (SPEC.md "Compound time"): 2, 3, or 0 for "as detected".
+    public var dividedIn: Int
 
     public init(
         tempo: Tempo, beatsPerBar: Int, fewer: Bool, more: Bool, firstOne: Int,
         firstOneLabel: String, earlier: Bool, later: Bool, simplify: Bool, repeats: Bool,
-        corrected: Bool, dividedIn: Int? = nil
+        corrected: Bool, dividedIn: Int
     ) {
         self.tempo = tempo
         self.beatsPerBar = beatsPerBar
@@ -205,62 +187,24 @@ public struct SongResult: Decodable, Equatable, Sendable {
     public var title: String
     public var subtitle: String
     public var seconds: Double
-    public var tempo: Int
     public var musicxml: String
-    public var corrections: Corrections
     public var correcting: Bool
-    /// The detected hits as clicks, as long as the song; nil when there are none.
+    /// The detected hits as clicks, as long as the song; nil (null) when there are none.
     public var clicks: String?
     /// The song's bars in played order (`docs/bridge.md`, `result`).
-    public var bars: [SongBar] = []
-    /// What the corrections inspector shows; nil in a line from before `mac-corrections`.
+    public var bars: [SongBar]
+    /// What the corrections inspector shows; nil (null) for a sheet without notes.
     public var controls: CorrectionControls?
     /// Changes with every new notation shown, not when a correction starts: new pages then.
-    public var sheet = 0
-    /// Why the sheet holds no note; nil for a sheet with notes, or in a line from before
-    /// `empty-sheet`.
+    public var sheet: Int
+    /// Why the sheet holds no note; nil (null) for a sheet with notes.
     public var empty: EmptySheet?
-    /// Compound time: `tempo` counts dotted quarters; false in a line from an older core.
-    public var dotted = false
-    /// The piano while it is being written behind the drums; nil otherwise.
+    /// The piano while it is being written behind the drums; nil (null) otherwise.
     public var writing: Instrument?
-    /// The other side has its sheet already; false in a line from before `piano-app`.
-    public var otherWritten = false
-    /// The model was not sure of some notes (drums by Fast): "Uncertain Notes" can be switched;
-    /// false in a line from an older core.
-    public var hasUncertain = false
-}
-
-extension SongResult {
-    private enum Keys: String, CodingKey {
-        case song, title, subtitle, seconds, tempo, musicxml, corrections
-        case correcting, clicks, bars, controls, sheet, empty, dotted, writing, otherWritten
-        case hasUncertain
-    }
-
-    /// `clicks` and `bars` came with `mac-playback`: an older line without them plays nothing;
-    /// `controls` and `sheet` with `mac-corrections`: without them nothing can be corrected;
-    /// `empty` with `empty-sheet`: without it the sheet has notes.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: Keys.self)
-        song = try container.decode(String.self, forKey: .song)
-        title = try container.decode(String.self, forKey: .title)
-        subtitle = try container.decode(String.self, forKey: .subtitle)
-        seconds = try container.decode(Double.self, forKey: .seconds)
-        tempo = try container.decode(Int.self, forKey: .tempo)
-        musicxml = try container.decode(String.self, forKey: .musicxml)
-        corrections = try container.decode(Corrections.self, forKey: .corrections)
-        correcting = try container.decode(Bool.self, forKey: .correcting)
-        clicks = try container.decodeIfPresent(String.self, forKey: .clicks)
-        bars = try container.decodeIfPresent([SongBar].self, forKey: .bars) ?? []
-        controls = try container.decodeIfPresent(CorrectionControls.self, forKey: .controls)
-        sheet = try container.decodeIfPresent(Int.self, forKey: .sheet) ?? 0
-        empty = try container.decodeIfPresent(EmptySheet.self, forKey: .empty)
-        dotted = try container.decodeIfPresent(Bool.self, forKey: .dotted) ?? false
-        writing = try container.decodeIfPresent(Instrument.self, forKey: .writing)
-        otherWritten = try container.decodeIfPresent(Bool.self, forKey: .otherWritten) ?? false
-        hasUncertain = try container.decodeIfPresent(Bool.self, forKey: .hasUncertain) ?? false
-    }
+    /// The other side has its sheet already.
+    public var otherWritten: Bool
+    /// The model was not sure of some notes (drums by Fast): "Uncertain Notes" can be switched.
+    public var hasUncertain: Bool
 }
 
 /// One bar of the song in played order: when it sounds, the written bar it is engraved as
@@ -280,18 +224,15 @@ public struct SongBar: Decodable, Equatable, Sendable {
 }
 
 public struct Exporting: Decodable, Equatable, Sendable {
-    /// What is separated for: the instrument's track, the song without it saved at `dest`, or
-    /// the same made for playback (`dest` is then the app's cache file).
+    /// What is separated for: the instrument's track, the song without it saved, or the same
+    /// made for playback.
     public enum Purpose: String, Codable, Sendable { case track, without, play }
 
-    public var song: String
     public var title: String
     public var subtitle: String
-    public var dest: String
     /// The page's heading for what is saved.
     public var heading: String
-    /// nil in a line from before release 18.
-    public var purpose: Purpose?
+    public var purpose: Purpose
     public var steps: [Step]
 }
 
@@ -299,7 +240,6 @@ public struct Exporting: Decodable, Equatable, Sendable {
 public struct Failure: Decodable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable { case unreadable, analysis, export }
 
-    public var song: String
     public var name: String
     public var reason: Reason
     public var title: String

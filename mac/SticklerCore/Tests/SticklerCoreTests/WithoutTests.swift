@@ -250,10 +250,12 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
         let rows = #"[{"id": "separate", "label": "L", "detail": "", "state": "running", "#
             + #""progress": 0.25}, {"id": "beats", "label": "B", "detail": "", "#
             + #""state": "waiting", "progress": null}, "#
-            + #"{"id": "engrave", "label": "E", "detail": "", "state": "waiting"}]"#
+            + #"{"id": "engrave", "label": "E", "detail": "", "state": "waiting", "#
+            + #""progress": null}]"#
         let line = #"{"kind": "analysing", "song": "/m/a.flac", "name": "A", "heading": "H", "#
             + #""text": "T", "steps": \#(rows)}"#
-        let state = try LineCoding.decoder().decode(AppState.self, from: Data(line.utf8))
+        let state = try LineCoding.decoder().decode(
+            AppState.self, from: Data(BridgeLines.complete(line).utf8))
         guard case .analysing(let fields) = state.screen else {
             Issue.record("not an analysis")
             return
@@ -267,28 +269,28 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
         let exporting = #"{"kind": "exporting", "song": "/m/e.flac", "title": "T", "#
             + #""subtitle": "S", "dest": "/d/e.wav", "purpose": "play", "#
             + #""heading": "Preparing the Song without Drums", "steps": \#(steps)}"#
-        let state = try decoder.decode(AppState.self, from: Data(exporting.utf8))
+        let state = try decoder.decode(
+            AppState.self, from: Data(BridgeLines.complete(exporting).utf8))
         guard case .exporting(let fields) = state.screen else {
             Issue.record("not an export")
             return
         }
         #expect(fields.purpose == .play && fields.heading == "Preparing the Song without Drums")
-        let before = #"{"kind": "exporting", "song": "/m/e.flac", "title": "T", "subtitle": "S", "#
-            + #""dest": "/d/e.wav", "heading": "H", "steps": []}"#
-        let old = try decoder.decode(AppState.self, from: Data(before.utf8))
-        guard case .exporting(let older) = old.screen else { return }
-        #expect(older.purpose == nil)
+        let before = BridgeLines.without(BridgeLines.complete(exporting), "purpose")
+        #expect(throws: DecodingError.self) {
+            try decoder.decode(AppState.self, from: Data(before.utf8))
+        }
         let marked = SideResult().line.replacingOccurrences(
-            of: #""sheet": 1,"#, with: #""sheet": 1, "has_uncertain": true,"#)
+            of: #""has_uncertain": false"#, with: #""has_uncertain": true"#)
         guard case .result(let result) = try decoder.decode(
-            AppState.self, from: Data(marked.utf8)).screen
+            AppState.self, from: Data(BridgeLines.complete(marked).utf8)).screen
         else {
             Issue.record("not a result")
             return
         }
         #expect(result.hasUncertain)
         guard case .result(let plain) = try decoder.decode(
-            AppState.self, from: Data(SideResult().line.utf8)).screen
+            AppState.self, from: Data(BridgeLines.complete(SideResult().line).utf8)).screen
         else { return }
         #expect(!plain.hasUncertain)
     }

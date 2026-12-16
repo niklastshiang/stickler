@@ -3,16 +3,7 @@ import Testing
 
 @testable import SticklerCore
 
-/// `docs/bridge.md`, read from the checkout this package lives in.
-func bridgeDocument() throws -> String {
-    let root = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent()  // SticklerCoreTests
-        .deletingLastPathComponent()  // Tests
-        .deletingLastPathComponent()  // SticklerCore
-        .deletingLastPathComponent()  // mac
-        .deletingLastPathComponent()
-    return try String(contentsOf: root.appendingPathComponent("docs/bridge.md"), encoding: .utf8)
-}
+func bridgeDocument() throws -> String { try BridgeLines.document() }
 
 @Test func theClientSpeaksTheProtocolTheDocumentDescribes() throws {
     struct Hello: Decodable {

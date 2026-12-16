@@ -29,13 +29,16 @@ final class CorrectionsTests: XCTestCase {
             + #""tempo": 109, "meter": [4, 4], "musicxml": "/c/e.musicxml", "corrections": "#
             + #"{"tempo": "\#(tempo)", "beats_per_bar": null, "first_downbeat": null, "#
             + #""simplify": \#(simplify), "repeats": true}, "correcting": \#(correcting), "#
-            + (controls ? shown : "") + #""sheet": 4, "#
-            + (bars ? #""clicks": "/c/e.wav", "bars": [\#(played.joined(separator: ", "))], "# : "")
-            + #""can_open": true, "can_close": true, "can_export": true}}"#
+            + (controls ? shown : #""controls": null, "#) + #""sheet": 4, "#
+            + (bars
+                ? #""clicks": "/c/e.wav", "bars": [\#(played.joined(separator: ", "))], "#
+                : #""clicks": null, "bars": [], "#)
+            + #""has_uncertain": false, "can_open": true, "can_close": true, "can_export": true, "#
+            + #""can_show_instrument": false}}"#
     }
 
     func model(_ lines: [String]) async throws -> (AppModel, ScriptedCore) {
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines,
             replies: [
                 "pages": try ScreenshotTests.pagesReply(), "settings": ScreenshotTests.settings,
@@ -67,7 +70,7 @@ final class CorrectionsTests: XCTestCase {
 
         let (older, _) = try await model([ScreenshotTests.empty, Self.result(controls: false)])
         XCTAssertEqual(older.state.screen.kind, "result")
-        XCTAssertFalse(CorrectionsMenu.enabled(older))  // a core from before the corrections
+        XCTAssertFalse(CorrectionsMenu.enabled(older))  // a sheet without notes
 
         let (shown, _) = try await model([ScreenshotTests.empty, Self.result(simplify: false)])
         let controls = try XCTUnwrap(CorrectionsMenu.controls(shown))
@@ -131,7 +134,7 @@ extension ScreenshotTests {
         UserDefaults.standard.set(true, forKey: CorrectionsMenu.shownKey)
         defer { UserDefaults.standard.removeObject(forKey: CorrectionsMenu.shownKey) }
         let lines = [Self.empty, Self.recent, CorrectionsTests.result(simplify: false)]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines, replies: ["pages": try Self.pagesReply(), "settings": Self.settings])
         let model = try await model(lines, core: core)
         XCTAssertTrue(CorrectionsMenu.presented(shown: true, model))
@@ -149,7 +152,7 @@ extension ScreenshotTests {
         let line = CorrectionsTests.result(
             tempo: "half", correcting: true, subtitle: "Survivor · ♩ = 55 · 4/4", bars: true)
         let lines = [Self.empty, Self.recent, line]
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: lines,
             replies: [
                 "pages": try Self.pagesReply(), "settings": Self.settings,

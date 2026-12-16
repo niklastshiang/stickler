@@ -38,6 +38,7 @@ extension ScreenshotTests {
                 + #""musicxml": "/c/e.\#(side).musicxml", "corrections": {"tempo": "normal", "#
                 + #""beats_per_bar": null, "first_downbeat": null, "simplify": true, "#
                 + #""repeats": true}, "correcting": false, "sheet": \#(sheet), "#
+                + #""has_uncertain": false, "#
                 + #""controls": {"tempo": "normal", "beats_per_bar": 4, "fewer": true, "#
                 + #""more": true, "first_one": 1, "first_one_label": "Beat 1", "#
                 + #""earlier": false, "later": true, "simplify": true, "repeats": true, "#
@@ -117,7 +118,7 @@ extension ScreenshotTests {
         _ lines: [String], pages: String? = nil
     ) async throws -> (AppModel, ScriptedCore) {
         let all = [Self.empty, Self.recent] + lines
-        let core = ScriptedCore(
+        let core = scriptedCore(
             lines: all,
             replies: [
                 "pages": try pages ?? Self.pagesReply(), "settings": Self.settings,

@@ -30,7 +30,7 @@ final class LogicTests: XCTestCase {
     func model(
         _ lines: [String] = [ScreenshotTests.result], replies: [String: String] = [:]
     ) async throws -> (AppModel, ScriptedCore) {
-        let core = ScriptedCore(lines: lines, replies: replies)
+        let core = scriptedCore(lines: lines, replies: replies)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "logic-\(UUID().uuidString)"))
         let model = AppModel(defaults: defaults, languages: ["en"]) { _ in core }
         model.launch()
@@ -202,7 +202,7 @@ final class LogicTests: XCTestCase {
 
     // MARK: Removal
 
-    static let sizes = #""ok": true, "models": 2213000000, "everything": 2213400000, "#
+    static let sizes = #""ok": true, "#
         + #""models_text": "This frees 2.2 GB.", "everything_text": "This frees 2.3 GB.""#
 
     func testRemovalSendsTheReadersChoice() async throws {
@@ -250,7 +250,7 @@ final class LogicTests: XCTestCase {
     }
 
     func testBeforeTheCoreRunsNothingIsOpenedExportedOrZoomed() async throws {
-        let core = ScriptedCore(lines: [ScreenshotTests.result])
+        let core = scriptedCore(lines: [ScreenshotTests.result])
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "logic-\(UUID().uuidString)"))
         let model = AppModel(defaults: defaults, languages: ["en"]) { _ in core }
         XCTAssertEqual(model.phase, .launching)  // not launched: no core was made

@@ -28,7 +28,7 @@ private func change(
 ) {
     core.beforeReply { sent in
         guard sent.name == command else { return }
-        core.emit(line)
+        core.emit(BridgeLines.complete(line))
         var waited = 0
         while waited < 500, !(await MainActor.run { shown(model) }) {
             waited += 1
