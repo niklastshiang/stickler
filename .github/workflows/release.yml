@@ -222,6 +222,14 @@ jobs:
           xcodebuild build -project mac/Stickler.xcodeproj -scheme Stickler \
             -configuration Release -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath "$RUNNER_TEMP/release" -quiet
+      - name: The Finder offers the app under Open With, never as the default (SPEC.md, module `mac-shell`)
+        run: |
+          plist="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app/Contents/Info.plist"
+          for type in 0 1; do
+            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:CFBundleTypeRole" "$plist")" = Viewer
+            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:LSHandlerRank" "$plist")" = Alternate
+          done
+          /usr/libexec/PlistBuddy -c 'Print :UTImportedTypeDeclarations:0:UTTypeIdentifier' "$plist" | grep -qx org.xiph.flac
       - name: The core into the app
         run: |
           app="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app"

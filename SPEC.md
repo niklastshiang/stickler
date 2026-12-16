@@ -2419,6 +2419,17 @@ with `mac-package`.
 6. **`docs/mac-development.md`:** the owner's Mac set up once (Homebrew, `uv`, `ffmpeg`, `git
    clone`), downloading the CI artifact, "Open Anyway", choosing the folder; what to check at the
    checkpoint.
+7. **Open With in the Finder** (owner, 2026-12-16). The app declares the songs it reads
+   (`stickler_app.paths.AUDIO_SUFFIXES`: MP3, WAV, AIFF, M4A, FLAC, Ogg, Opus, AAC) in its
+   Info.plist, as a viewer (`CFBundleTypeRole` Viewer) of rank Alternate (`LSHandlerRank`), so
+   the Finder lists Stickler under "Open With" for them and **never claims to be the default
+   program**; a double click keeps opening what the reader has chosen. The declaration is in
+   `mac/project.yml` (`info`), so the CI build and the release build carry it; FLAC, which
+   Apple's list of system types lacks, is an imported type (`org.xiph.flac`, registered with
+   IANA); Ogg, Opus and AAC have no identifier anywhere and are declared by extension.
+   `tests/test_mac_open_with.py` fails when the declared formats and the core's list drift
+   apart, or the role or rank change. A song handed over this way takes the same path as one
+   dropped on the window (`application(_:open:)`, held until the core runs).
 
 **Testing.**
 - `SticklerCore` on Linux and macOS: decoding of every example line in `docs/bridge.md` (the

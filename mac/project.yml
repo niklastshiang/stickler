@@ -37,6 +37,39 @@ targets:
         buildPhase: resources
     dependencies:
       - package: SticklerCore
+    # What the Finder offers the app for (SPEC.md, module `mac-shell`, "Open With in the Finder",
+    # owner, 2026-12-16): the songs the core reads (stickler_app.paths.AUDIO_SUFFIXES) under
+    # "Open With", as a viewer of rank Alternate, so Stickler never becomes anyone's default.
+    # XcodeGen writes the file; Xcode merges it with the INFOPLIST_KEY_ settings below, in the
+    # CI build and the release build alike. tests/test_mac_open_with.py keeps it equal to the
+    # core's list.
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDocumentTypes:
+          # the types Apple documents (UTType, AVFileType) and FLAC's, imported below; a subtype
+          # such as .m4a's com.apple.m4a-audio matches its declared parent
+          - CFBundleTypeName: Song
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.mp3
+              - com.microsoft.waveform-audio
+              - public.aiff-audio
+              - public.mpeg-4-audio
+              - org.xiph.flac
+          # no identifier for these in Apple's list: the entry names the extensions
+          - CFBundleTypeName: Song
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            CFBundleTypeExtensions: [ogg, oga, opus, aac]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.xiph.flac # registered with IANA as audio/flac
+            UTTypeDescription: FLAC audio
+            UTTypeConformsTo: [public.audio]
+            UTTypeTagSpecification:
+              public.filename-extension: [flac]
+              public.mime-type: [audio/flac]
     settings:
       base:
         PRODUCT_NAME: Stickler
