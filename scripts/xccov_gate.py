@@ -34,8 +34,6 @@ LOGIC = (
     "Player",
     "ControlsMenu",
     "CorrectionsMenu",
-    "StepsWords",
-    "ConsentWords",
     "Without",
 )
 

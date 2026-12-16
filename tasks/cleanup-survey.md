@@ -29,7 +29,7 @@ caller outside tests; Windows' `BaseName` lacks the Mac's "Stickler" fallback fo
 |---|---|---|---|
 | B1 | Texts and file names the Mac and Windows apps hard-code again (consent, steps, "without" texts, export and backup names) sent by the bridge; one `track_cost`/`export_track` for the shown side | ~270 lines Mac+Win, no more drift | bridge change, Mac and Windows CI |
 | B2 | Mac: decode-only types (the encoders exist for a doc round-trip test); dead decoded fields in both apps; fallbacks for an older core | ~200 lines | Mac CI; the doc test rewritten |
-| B3 | Windows: `System.Text.Json` source generation instead of hand-written JSON reading; `WindowSettings.cs` (one bool) into the bridge's settings | ~300 lines + 187 test lines | Windows CI |
+| B3 | Windows: ~~`System.Text.Json` source generation instead of hand-written JSON reading~~ (left out, owner 2026-12-16); `WindowSettings.cs` (one bool) into the bridge's settings (done 2026-12-11) | ~300 lines + 187 test lines | Windows CI |
 | B4 | `notation.engrave` (complexity 82) and `engrave_piano` split into stages | clarity | byte-identical XML required |
 | B5 | Pins (uv, python-build-standalone, licences) and fetch logic shared by the bundle scripts; one `pins.env` instead of five copies and three sync tests | ~80 lines, one edit per bump | release pipeline, CI-only |
 | B6 | Windows: ffprobe dropped or an audio-only ffmpeg built as on the Mac (106 MB each now) | up to ~200 MB on disk | a Windows build recipe to research |
