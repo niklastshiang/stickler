@@ -17,7 +17,8 @@ final class ControlsMenuTests: XCTestCase {
             replies: [
                 "settings": ScreenshotTests.settings,
                 "step": #""ok": true, "seconds": 4.0"#,
-                "volumes": #""ok": true, "song": 0.0, "hits": 1.0"#
+                "volumes": #""ok": true, "song": 0.0, "hits": 1.0"#,
+                "playable": #""ok": true, "path": "/Users/me/Music/Eye of the Tiger.flac""#
             ])
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "controls-\(UUID().uuidString)"))
         let model = AppModel(defaults: defaults, languages: ["en"], player: QuietPlayer()) { _ in
