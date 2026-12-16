@@ -99,7 +99,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     private bool loaded; // the player holds this song
     private bool atEnd; // played to the end: play starts again at 0
     private bool starting; // a play waits for the core (a copy, the gains)
-    private bool called; // a second press called off a play that still waits
+    private bool called; // an even press of the waiting play called it off
     private Gains? gains; // the core's newest answer
     private int volumeRequest; // older answers are dropped
     private object? tickToken;
@@ -451,7 +451,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         }
         else if (starting)
         {
-            called = true; // pressed again while it waits: it does not start
+            called = !called; // each press while it waits is the other wish: off, on, off …
         }
         else
         {

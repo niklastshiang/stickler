@@ -21,13 +21,33 @@ enum BridgeLines {
     }
 
     /// A ```json block: the lines, with the `## ` section and the `### ` heading above them.
-    struct Block {
+    struct Block: Sendable {
         let section: String
         let heading: String
         var lines: [String]
     }
 
-    static func blocks() throws -> [Block] {
+    /// The blocks, read and cut once: a test's lines are completed hundreds of times, and
+    /// reading the document each time would cost the tests their timing. A document that cannot
+    /// be read ends the run at once and says where it looked (the Xcode test host has no other
+    /// working directory than the package tests).
+    static let blocks: [Block] = {
+        do {
+            return try readBlocks()
+        } catch {
+            preconditionFailure("docs/bridge.md cannot be read from \(#filePath): \(error)")
+        }
+    }()
+
+    private static let examples: [String: [String]] = {
+        var found: [String: [String]] = [:]
+        for block in blocks where found["\(block.section)/\(block.heading)"] == nil {
+            found["\(block.section)/\(block.heading)"] = block.lines
+        }
+        return found
+    }()
+
+    private static func readBlocks() throws -> [Block] {
         var blocks: [Block] = []
         var section = ""
         var heading = ""
@@ -52,8 +72,9 @@ enum BridgeLines {
 
     /// The first example line of `heading` in `section`; `index` 1 is a command's reply.
     static func example(_ section: String, _ heading: String, line index: Int = 0) -> String? {
-        let found = try? blocks().first { $0.section == section && $0.heading == heading }
-        guard let lines = found?.lines, lines.indices.contains(index) else { return nil }
+        guard let lines = examples["\(section)/\(heading)"], lines.indices.contains(index) else {
+            return nil
+        }
         return lines[index]
     }
 

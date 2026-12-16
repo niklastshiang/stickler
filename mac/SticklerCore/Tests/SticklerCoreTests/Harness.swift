@@ -14,6 +14,8 @@ final class FakeCore: Core, @unchecked Sendable {
     private var end: (@Sendable (CoreEnd) -> Void)?
     private(set) var quitWith: Double?
     private var shown: String?  // the song of the newest state: a `playable` as is answers it
+    private var holding: Set<String> = []  // commands whose reply waits for `release`
+    private var waiting: [String: [CheckedContinuation<Void, Never>]] = [:]
 
     var sent: [Command] { lock.withLock { commands } }
     /// The commands without the sheet's `settings` and the check at start, which run beside them.
@@ -34,6 +36,33 @@ final class FakeCore: Core, @unchecked Sendable {
     /// `settings` when a core starts) reaches the core first: they all get this answer.
     func answer(_ command: String, with fields: String, after delay: Duration = .zero) {
         lock.withLock { answers[command] = (fields, delay) }
+    }
+
+    /// The reply to `command` is held back until `release`, however many ask meanwhile: a test
+    /// that decides when the answer comes, not a delay that races the test's own steps.
+    func hold(_ command: String) {
+        lock.withLock { _ = holding.insert(command) }
+    }
+
+    /// Lets every held reply to `command` go, and the later ones too.
+    func release(_ command: String) {
+        let waiters = lock.withLock {
+            holding.remove(command)
+            return waiting.removeValue(forKey: command) ?? []
+        }
+        for waiter in waiters { waiter.resume() }
+    }
+
+    private func held(_ key: String) async {
+        guard lock.withLock({ holding.contains(key) }) else { return }
+        await withCheckedContinuation { waiter in
+            let release = lock.withLock {
+                guard holding.contains(key) else { return true }
+                waiting[key, default: []].append(waiter)
+                return false
+            }
+            if release { waiter.resume() }
+        }
     }
 
     private static func key(_ command: Command) -> String {
@@ -72,13 +101,16 @@ final class FakeCore: Core, @unchecked Sendable {
             }
             return (#""ok": true"#, Duration.zero)
         }
+        // the line is made before the wait, so the reply comes when the test says, not later
+        let line = fields == "not running" ? "" : BridgeLines.reply(key, fields)
         if delay > .zero {
             try await Task.sleep(for: delay)
         }
+        await held(key)
         if fields == "not running" {
             throw CoreClientError.notRunning
         }
-        let reply = try Reply(line: Data(BridgeLines.reply(key, fields).utf8))
+        let reply = try Reply(line: Data(line.utf8))
         if let error = reply.error {
             throw CoreClientError.refused(error)
         }

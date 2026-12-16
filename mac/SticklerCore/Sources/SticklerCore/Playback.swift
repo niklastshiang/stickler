@@ -63,8 +63,8 @@ public final class PlaybackModel {
     var withoutFile: URL?  // the song without the shown instrument, once it is made
     var withoutPossible = false  // a result whose instrument is not being written
     private var atEnd = false  // played to the end: play starts again at 0
-    private var starting = false  // a play waits for the core (a copy, the gains)
-    private var called = false  // a second press called off a play that still waits
+    private(set) var starting = false  // a play waits for the core (a copy, the gains)
+    private var called = false  // an even press of the waiting play called it off
     var moves: Task<Void, Never>?  // the last `step` or `jump`, sent in order
     var gains: Gains?  // the core's newest answer
     var volumeRequest = 0  // older answers are dropped
@@ -110,7 +110,7 @@ public final class PlaybackModel {
         if playing {
             pause()
         } else if starting {
-            called = true  // pressed again while it waits: it does not start
+            called.toggle()  // each press while it waits is the other wish: off, on, off …
         } else {
             starting = true  // at once: a press in the same turn is the second one
             called = false

@@ -88,6 +88,33 @@ public sealed class PlaybackSoundTests
         Assert.AreEqual("/c/e.flac", player.Loads.Single().Song);
     }
 
+    /// <summary>Each press while the play waits says the other: Play, Pause, Play wants it to play.</summary>
+    [TestMethod]
+    [DataRow(2, false)]
+    [DataRow(3, true)]
+    [DataRow(4, false)]
+    [DataRow(5, true)]
+    public async Task EachPressWhileItWaitsSaysTheOtherWish(int presses, bool plays)
+    {
+        var player = new FakePlayer();
+        var making = new Gate();
+        var harness = await Ready(player, "/m/e.mp3", h => h.Core.Queue(AsIs, Copy, making.Opened));
+        for (var press = 0; press < presses; press++)
+        {
+            harness.Ui(harness.Playback.Toggle);
+        }
+        Assert.IsFalse(harness.Read(() => harness.Playback.Playing)); // the reply is held
+        making.Release();
+        Assert.IsTrue(await harness.Settled(() => !harness.Playback.Starting));
+        Assert.AreEqual(plays, harness.Read(() => harness.Playback.Playing));
+        Assert.AreEqual(plays, player.IsPlaying);
+        if (!plays)
+        {
+            harness.Ui(harness.Playback.Toggle); // the wait is over: one press starts it
+            Assert.IsTrue(await harness.Settled(() => harness.Playback.Playing));
+        }
+    }
+
     [TestMethod]
     public async Task ANewSongWhileItWaitsPlaysNothingOfTheOldOne()
     {

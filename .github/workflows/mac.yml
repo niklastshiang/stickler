@@ -17,6 +17,7 @@ env:
 jobs:
   core-linux:
     runs-on: ubuntu-26.04 # Swift 6.4.2 preinstalled (runner image of 2026-11-11)
+    timeout-minutes: 20 # a test that hangs must not hold the runner for six hours
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,6 +42,7 @@ jobs:
 
   core-macos:
     runs-on: macos-26 # the app's deployment target; arm64, free for a public repository
+    timeout-minutes: 20 # a test that hangs must not hold the runner for six hours
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,6 +100,7 @@ jobs:
   # a bare build here has no core and does not start (module `mac-package`).
   app:
     runs-on: macos-26
+    timeout-minutes: 30 # a hang must not hold the runner for the six hours of the default
     env:
       XCODEGEN: "2.46.0" # 2026-07-16; its SHA-256 is GitHub's digest
     steps:
@@ -128,11 +131,17 @@ jobs:
           # the runner has no trackpad, so scroll bars would stay; on a Mac they show when scrolling
           defaults write -g AppleShowScrollBars -string WhenScrolling
       - name: Build and test
+        # A green run takes about 6 minutes in all. A test that waits for ever (2026-12-16: two
+        # hours, no output) must end the step in 15 and be named: each test gets 2 minutes (XCTest
+        # then fails it by name and goes on), and the step is stopped after 15.
+        timeout-minutes: 15
         env:
           TEST_RUNNER_STICKLER_SCREENSHOTS: ${{ runner.temp }}/screenshots
         run: |
           xcodebuild test -project mac/Stickler.xcodeproj -scheme Stickler \
             -destination 'platform=macOS,arch=arm64' -derivedDataPath "$RUNNER_TEMP/test" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 120 \
             -resultBundlePath "$RUNNER_TEMP/test.xcresult" -quiet
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/test.xcresult" \
             | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["result"], r["passedTests"], "passed,", r["failedTests"], "failed,", r["skippedTests"], "skipped")'

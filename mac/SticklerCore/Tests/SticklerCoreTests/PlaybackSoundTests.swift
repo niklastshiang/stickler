@@ -69,6 +69,30 @@ import Testing
         #expect(player.loads.map(\.song) == ["/c/e.flac"])
     }
 
+    /// Each press while the play waits says the other: Play, Pause, Play wants it to play.
+    @Test(arguments: [(3, true), (2, false), (4, false), (5, true)])
+    func eachPressWhileItWaitsSaysTheOtherWish(presses: Int, plays: Bool) async throws {
+        let player = FakePlayer()
+        let (harness, model) = try playing(player)
+        harness.core.answer("playable as_is", with: Self.copy)
+        harness.core.hold("playable as_is")
+        try harness.core.emit(try playingResult(seq: 1, song: "/m/e.mp3"))
+        #expect(await settled { model.playback.canPlay })
+        for _ in 0..<presses { model.playback.toggle() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(!model.playback.playing && player.loads.isEmpty)  // the reply is still held
+        harness.core.release("playable as_is")
+        if plays {
+            #expect(await settled { model.playback.playing })
+            #expect(player.loads.map(\.song) == ["/c/e.flac"] && player.isPlaying)
+        } else {
+            #expect(await settled { !model.playback.playing && !model.playback.starting })
+            #expect(!player.isPlaying)
+            model.playback.toggle()  // pressed once more it starts, the wait being over
+            #expect(await settled { model.playback.playing })
+        }
+    }
+
     @Test func aNewSongWhileItWaitsPlaysNothingOfTheOldOne() async throws {
         let player = FakePlayer()
         let (harness, model) = try playing(player)
