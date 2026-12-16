@@ -727,15 +727,23 @@ class Bridge:
         song, hits = playback.volumes(hear, song=chosen.song_volume, hits=chosen.hits_volume)
         return {"song": song, "hits": hits}
 
-    def _playable(self, _command: dict[str, Any]) -> dict[str, Any]:
+    def _playable(self, command: dict[str, Any]) -> dict[str, Any]:
         """The open song as FLAC, for a player that cannot read its format; decoded once into
-        the cache. Takes a moment the first time."""
+        the cache. Takes a moment the first time. With `as_is`, the file to play by the core's
+        rule: an MP3's copy, any other format's own file."""
         shown = session.shown_song(self._ctl.state)
         if shown is None:
             raise _not_now()
         song = shown.song
+        as_is = command.get("as_is", False)
+        if not isinstance(as_is, bool):
+            raise _bad_argument("as_is")
         try:
-            made = playback.playable(song, paths.playable_path(song))
+            made = (
+                playback.sound_file(song)
+                if as_is
+                else playback.playable(song, paths.playable_path(song))
+            )
         except RuntimeError as exc:
             log.warning("%s", exc)
             text = _("“{name}” cannot be played.").format(name=song.name)

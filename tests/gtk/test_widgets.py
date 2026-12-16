@@ -751,6 +751,103 @@ def test_the_playback_bar_plays_follows_and_seeks(monkeypatch, tmp_path):
         window.close()
 
 
+def _an_mp3_window(monkeypatch, tmp_path, sound_file):
+    """The open song counts as an MP3: its sound is whatever the core's rule gives."""
+    from stickler_app import playback
+
+    monkeypatch.setattr(playback, "plays_a_copy", lambda song: True)
+    monkeypatch.setattr(playback, "sound_file", sound_file)
+    return _playing_window(monkeypatch, tmp_path)
+
+
+def test_an_mp3_is_played_from_its_copy_made_once_and_never_from_the_mp3(monkeypatch, tmp_path):
+    made: list = []
+
+    def copy(song):
+        made.append(song)
+        return tmp_path / "copy.flac"
+
+    window = _an_mp3_window(monkeypatch, tmp_path, copy)
+    try:
+        assert _wait(lambda: made == [tmp_path / "eye.flac"])  # prepared when the result shows
+        window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        assert _wait(lambda: player.is_playing)
+        assert player.loaded[0] == tmp_path / "copy.flac"
+        window.activate_action("win.play", None)
+        window.activate_action("win.play", None)
+        assert player.loaded[0] == tmp_path / "copy.flac" and made == [tmp_path / "eye.flac"]
+    finally:
+        window.close()
+
+
+def test_a_play_before_the_copy_is_made_waits_for_it(monkeypatch, tmp_path):
+    import threading
+
+    release = threading.Event()
+
+    def slow(song):
+        release.wait(10)
+        return tmp_path / "copy.flac"
+
+    window = _an_mp3_window(monkeypatch, tmp_path, slow)
+    try:
+        window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        assert _wait(lambda: window.get_visible())  # the window answers while it is made
+        assert not player.is_playing and player.loaded is None
+        release.set()
+        assert _wait(lambda: player.is_playing)
+        assert player.loaded[0] == tmp_path / "copy.flac"
+    finally:
+        release.set()
+        window.close()
+
+
+def test_a_copy_that_cannot_be_made_is_the_notice_not_the_mp3_and_the_next_play_tries_again(
+    monkeypatch, tmp_path
+):
+    attempts: list = []
+
+    def full(song):
+        attempts.append(song)
+        if len(attempts) <= 2:  # when the result shows, and again at the first Play
+            raise RuntimeError("cannot make a playable copy of eye.flac: No space left on device")
+        return tmp_path / "copy.flac"
+
+    window = _an_mp3_window(monkeypatch, tmp_path, full)
+    try:
+        notices: list = []
+        window.playbar.on_error = notices.append
+        assert _wait(lambda: len(attempts) == 1)
+        window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        assert _wait(lambda: bool(notices))
+        assert notices == ["cannot make a playable copy of eye.flac: No space left on device"]
+        assert player.loaded is None and not player.is_playing
+        window.activate_action("win.play", None)  # the disk has room again
+        assert _wait(lambda: player.is_playing)
+        assert player.loaded[0] == tmp_path / "copy.flac" and len(attempts) == 3
+    finally:
+        window.close()
+
+
+def test_a_song_the_players_read_is_played_from_its_own_file_at_once(monkeypatch, tmp_path):
+    from stickler_app import playback
+
+    def never(song):
+        raise AssertionError("no copy for a format the players read")
+
+    monkeypatch.setattr(playback, "sound_file", never)
+    window = _playing_window(monkeypatch, tmp_path)  # eye.flac
+    try:
+        window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        assert player.is_playing and player.loaded[0] == tmp_path / "eye.flac"
+    finally:
+        window.close()
+
+
 def test_at_the_end_playback_stops_and_starts_again_from_the_top(monkeypatch, tmp_path):
     window = _playing_window(monkeypatch, tmp_path)
     try:

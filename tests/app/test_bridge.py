@@ -960,6 +960,51 @@ def test_a_song_the_mac_cannot_play_is_decoded_once(monkeypatch, tmp_path):
         running.stop()
 
 
+def test_as_is_gives_the_file_to_play_by_the_cores_rule(monkeypatch, tmp_path):
+    from stickler_app import playback
+
+    asked: list[Path] = []
+
+    def rule(song, env=None):
+        asked.append(song)
+        return tmp_path / "copy.flac"
+
+    monkeypatch.setattr(playback, "sound_file", rule)
+    running = _with_result(monkeypatch, tmp_path)
+    try:
+        assert running.send("playable", as_is=True)["path"] == str(tmp_path / "copy.flac")
+        assert asked == [tmp_path / "eye.flac"]
+        for bad in ("yes", 1, None):
+            assert running.send("playable", as_is=bad)["error"]["code"] == "bad_argument"
+    finally:
+        running.stop()
+
+
+def test_as_is_leaves_a_format_the_players_read_where_it_is(monkeypatch, tmp_path):
+    running = _with_result(monkeypatch, tmp_path)  # eye.flac
+    try:
+        assert running.send("playable", as_is=True)["path"] == str(tmp_path / "eye.flac")
+        assert running.send("playable", as_is=False)["error"]["code"] == "not_playable"
+    finally:
+        running.stop()
+
+
+def test_as_is_refuses_an_mp3_that_cannot_be_decoded(monkeypatch, tmp_path):
+    from stickler_app import playback
+
+    def failing(song, env=None):
+        raise RuntimeError("ffmpeg cannot decode eye.flac: No space left on device")
+
+    monkeypatch.setattr(playback, "sound_file", failing)
+    running = _with_result(monkeypatch, tmp_path)
+    try:
+        error = running.send("playable", as_is=True)["error"]
+        assert error["code"] == "not_playable"
+        assert error["message"].startswith("“eye.flac” cannot be played.")
+    finally:
+        running.stop()
+
+
 def test_a_song_that_cannot_be_decoded_is_refused_with_the_reason(monkeypatch, tmp_path):
     running = _with_result(monkeypatch, tmp_path)  # eye.flac does not exist
     try:

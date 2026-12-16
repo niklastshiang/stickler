@@ -67,6 +67,26 @@ def skip_id3(path: Path) -> list[str]:
     return ["-skip_initial_bytes", str(offset)] if offset else []
 
 
+def is_mp3(path: Path) -> bool:
+    """Whether `path` is an MP3: an MPEG audio layer III frame sits behind its ID3v2 tag(s), or,
+    when the content cannot be told (a damaged start, a file that cannot be read), its suffix is
+    `.mp3`. Players start an MP3 where our decode does not (SPEC.md, module `same-audio`)."""
+    by_name = path.suffix.lower() == ".mp3"
+    skip = skip_id3(path)
+    try:
+        with path.open("rb") as f:
+            f.seek(int(skip[1]) if skip else 0)
+            head = f.read(4)
+    except OSError:
+        return by_name
+    if len(head) < 4:
+        return by_name
+    sync = head[0] == 0xFF and head[1] & 0xE0 == 0xE0
+    layer_iii = (head[1] >> 1) & 3 == 1 and (head[1] >> 3) & 3 != 1  # not the reserved version
+    usable = head[2] >> 4 != 0xF and (head[2] >> 2) & 3 != 3  # a bitrate and a rate that exist
+    return (sync and layer_iii and usable) or by_name
+
+
 def drop_old_copies(folder: Path) -> None:
     """Deletes the FLAC copies in `folder` made before the current recipe (no `COPY_SUFFIX`
     in their names); a partial one of a decode in progress stays. They are only a cache."""

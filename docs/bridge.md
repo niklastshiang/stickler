@@ -676,6 +676,12 @@ decoded once into the cache, so the first reply can take a moment. A song that c
 decoded is refused with the code `not_playable`. The copy is named by the song's content, so
 another song saved at the same place gets its own.
 
+With `"as_is": true` the reply is the file to play, whatever the song is: an MP3 is always
+played from the copy (a player starts an MP3 earlier or later than our decode, which the notes
+are laid on, SPEC.md "One timeline whatever ffmpeg is installed", decision 5), every other format
+from its own file, its `path` being the song's. Ask without `as_is` for the copy of a format
+the player cannot read. `as_is` must be a boolean (else `bad_argument`).
+
 ```json
 {"id": 30, "cmd": "playable"}
 {"id": 30, "ok": true, "path": "/Users/me/Library/Caches/Stickler/playable/3f786850e387550fdab836ed7e6dc881de23001b.flac"}

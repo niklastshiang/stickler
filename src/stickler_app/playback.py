@@ -4,13 +4,18 @@ through the bridge (SPEC.md "Mac playback"), and a copy of a song it cannot play
 
 from __future__ import annotations
 
+import os
+import threading
 from bisect import bisect_right
+from collections.abc import Mapping
 from pathlib import Path
 
 from stickler import api
-from stickler.audio import drop_old_copies, media_tool, skip_id3
+from stickler.audio import drop_old_copies, is_mp3, media_tool, skip_id3
+from stickler_app import paths
 from stickler_app.i18n import _
 
+_MAKING = threading.Lock()
 HEAR = ("song", "hits", "both")  # design screen 6: Song / Hits / Both
 
 
@@ -68,20 +73,40 @@ def _label(number: int, total: int) -> str:
     return _("Bar {number} of {total}").format(number=number, total=total)
 
 
+def plays_a_copy(song: Path) -> bool:
+    """Whether `song` is played from our decoded copy: every MP3 is (SPEC.md, module
+    `same-audio`, decision 5), as no system's player starts one where our decode does."""
+    return is_mp3(song)
+
+
+def sound_file(song: Path, env: Mapping[str, str] = os.environ) -> Path:
+    """The file a player plays for `song`: the song itself, or for an MP3 its decoded copy
+    (made once, reused; takes about a second the first time). RuntimeError, and nothing left
+    behind, when the copy cannot be made (ffmpeg cannot decode the song, the disk is full): an
+    MP3 is never played from the MP3 itself."""
+    if not plays_a_copy(song):
+        return song
+    try:
+        return playable(song, paths.playable_path(song, env))
+    except OSError as exc:
+        raise RuntimeError(f"cannot make a playable copy of {song.name}: {exc}") from exc
+
+
 def playable(song: Path, dest: Path) -> Path:
     """A FLAC copy of `song` at `dest` (paths.playable_path), decoded once with ffmpeg, for a
     player that cannot read the song's own format. RuntimeError, and nothing left behind, when
     ffmpeg cannot."""
-    if dest.exists():
+    with _MAKING:  # one copy at a time: two threads would write the same partial file
+        if dest.exists():
+            return dest
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        drop_old_copies(dest.parent)  # the folder is the app's own: copies made before the recipe
+        part = dest.with_suffix(".part.flac")
+        cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(song), "-i", str(song)]
+        cmd += ["-map", "0:a:0", "-c:a", "flac"]
+        proc = media_tool([*cmd, str(part)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            part.unlink(missing_ok=True)
+            raise RuntimeError(f"ffmpeg cannot decode {song.name}: {proc.stderr.strip()[-200:]}")
+        part.replace(dest)
         return dest
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    drop_old_copies(dest.parent)  # the folder is the app's own: copies made before the recipe
-    part = dest.with_suffix(".part.flac")
-    cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(song), "-i", str(song)]
-    cmd += ["-map", "0:a:0", "-c:a", "flac"]
-    proc = media_tool([*cmd, str(part)], capture_output=True, text=True)
-    if proc.returncode != 0:
-        part.unlink(missing_ok=True)
-        raise RuntimeError(f"ffmpeg cannot decode {song.name}: {proc.stderr.strip()[-200:]}")
-    part.replace(dest)
-    return dest

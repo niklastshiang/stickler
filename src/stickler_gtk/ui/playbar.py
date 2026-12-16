@@ -14,6 +14,7 @@ from stickler_app import playback, settings, without
 from stickler_app.i18n import _
 from stickler_gtk.ui.helpers import children
 from stickler_gtk.ui.player import Player
+from stickler_gtk.ui.worker import run
 
 TICK_MS = 50  # how often the time, the slider and the marker follow the song
 PLAY_ICON = "media-playback-start-symbolic"
@@ -31,11 +32,15 @@ class PlayBar(Gtk.Box):
         self.on_error: Callable[[str], None] | None = None
         self.song: Path | None = None
         self.clicks: Path | None = None
+        self.sound: Path | None = None  # what plays for the song: itself, or an MP3's decoded copy
         self.source: Path | None = None  # the song without its instrument, while that is heard
         self.allowed = True  # the song without the instrument can be made now
         self.bars: list[api.BarTime] = []
         self.loaded = False
         self.at_end = False
+        self.waiting = False  # Play was pressed before the song's copy was made
+        self._generation = 0  # which song's copy is being made
+        self._preparing = False
         self._ticking = 0
 
         self.play = Gtk.Button(
@@ -164,6 +169,13 @@ class PlayBar(Gtk.Box):
         self.stop()
         self.song, self.clicks, self.bars = song, clicks, list(bars)
         self.source = None
+        self._generation += 1
+        self._preparing = False
+        self.sound = None
+        if playback.plays_a_copy(song):
+            self._prepare()  # in a thread: the first copy of a song takes about a second
+        else:
+            self.sound = song
         self.position.set_range(0, max(seconds, 0.001))
         self.length.set_label(playback.clock(seconds))
         self._show(0.0)
@@ -213,10 +225,41 @@ class PlayBar(Gtk.Box):
 
     def _load(self, seconds: float) -> None:
         clicks = self.clicks if self.clicks is not None and self.clicks.exists() else None
-        self.player.load(self.source or self.song, clicks)
+        self.player.load(self.source or self.sound, clicks)
         self.loaded = True
         self._apply_volumes()
         self.player.seek(seconds)
+
+    def _prepare(self) -> None:
+        """Makes the song's copy (an MP3 is never played from the MP3: SPEC.md, module
+        `same-audio`, decision 5) while the window goes on; Play starts when it is there."""
+        if self._preparing or self.song is None:
+            return
+        self._preparing = True
+        generation, song = self._generation, self.song
+        run(
+            lambda: playback.sound_file(song),
+            lambda path: self._prepared(generation, path),
+            lambda error: self._unprepared(generation, error),
+        )
+
+    def _prepared(self, generation: int, path: Path) -> None:
+        if generation != self._generation:
+            return  # another song was shown meanwhile
+        self._preparing = False
+        self.sound = path
+        if self.waiting:
+            self.waiting = False
+            self.toggle()
+
+    def _unprepared(self, generation: int, error: BaseException) -> None:
+        if generation != self._generation:
+            return
+        self._preparing = False
+        if self.waiting:  # no copy, no sound: the next Play tries again
+            self.waiting = False
+            if self.on_error is not None:
+                self.on_error(str(error))
 
     def toggle(self) -> None:
         if self.song is None:
@@ -224,6 +267,10 @@ class PlayBar(Gtk.Box):
         if self.player.playing():
             self.player.pause()
             self._stopped_ticking()
+            return
+        if self.sound is None:
+            self.waiting = True
+            self._prepare()
             return
         if not self.loaded:
             self._load(self.position.get_value())
@@ -249,7 +296,7 @@ class PlayBar(Gtk.Box):
     def stop(self) -> None:
         """Nothing plays or holds the sound device any more (a new song, closing)."""
         self.player.stop()
-        self.loaded = self.at_end = False
+        self.loaded = self.at_end = self.waiting = False
         self._stopped_ticking()
 
     # what GStreamer and the user tell it
