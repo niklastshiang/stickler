@@ -54,6 +54,25 @@ def song_without_name(song: Path, instrument: str) -> str:
 
 
 @dataclass(frozen=True)
+class Names:
+    """What the save dialogs propose for the song of the side shown."""
+
+    musicxml: str
+    pdf: str
+    track: str  # the instrument's track
+    without: str  # the song without the instrument
+
+
+def names(song: Path, instrument: str) -> Names:
+    return Names(
+        musicxml_name(song, instrument),
+        pdf_name(song, instrument),
+        piano_track_name(song) if instrument == "piano" else drum_track_name(song),
+        song_without_name(song, instrument),
+    )
+
+
+@dataclass(frozen=True)
 class Cost:
     minutes: int
     text: str

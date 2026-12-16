@@ -14,7 +14,7 @@ from test_controller import Host, _made, _result
 from test_piano_side import _both, _opened
 
 from stickler import api, notation
-from stickler_app import controller, exports, paths, session, settings
+from stickler_app import controller, exports, paths, session, settings, without
 
 DRUMS_MISSING = "Separating the drums takes about 8 minutes on this computer."
 AT_ONCE = " Afterwards the song plays without its drums at once."
@@ -456,9 +456,10 @@ def test_the_without_commands_need_a_result():
     running = Running()
     try:
         for cmd, args in (
-            ("song_without_cost", {}),
+            ("track_cost", {"purpose": "play"}),
+            ("track_cost", {"purpose": "without"}),
             ("play_without", {}),
-            ("export_song_without", {"dest": "/x.flac"}),
+            ("export_track", {"dest": "/x.flac", "purpose": "without"}),
         ):
             assert running.send(cmd, **args)["error"]["code"] == "not_now", cmd
     finally:
@@ -468,21 +469,28 @@ def test_the_without_commands_need_a_result():
 def test_the_bridge_says_the_cost_and_announces_the_file_with_an_event(monkeypatch, tmp_path):
     running, stems = _with_stems(monkeypatch, tmp_path, drums=False)
     try:
-        assert running.send("song_without_cost") == {
+        assert running.send("track_cost", purpose="play") == {
             "id": 2,
             "ok": True,
             "minutes": 8,
             "text": DRUMS_MISSING + AT_ONCE,
             "download": False,
+            "question": "Play Without the Drums?",
+            "action": "Separate the Drums",
         }
-        saving = running.send("song_without_cost", saving=True)
+        saving = running.send("track_cost", purpose="without")
         assert saving["text"] == DRUMS_MISSING
-        assert running.send("song_without_cost", saving=1)["error"]["code"] == "bad_argument"
+        assert (saving["question"], saving["action"]) == (
+            "Save the Song Without the Drums?",
+            "Choose Where to Save…",
+        )
+        assert running.send("track_cost", purpose="song")["error"]["code"] == "bad_argument"
+        assert running.send("track_cost")["error"]["code"] == "bad_argument"
         stems.drums = tmp_path / "drums.wav"
         stems.drums.write_bytes(b"x")
-        cost = running.send("song_without_cost")
+        cost = running.send("track_cost", purpose="play")
         assert (cost["minutes"], cost["text"], cost["download"]) == (0, "", False)
-        assert running.send("play_without") == {"id": 6, "ok": True}
+        assert running.send("play_without") == {"id": 7, "ok": True}
         assert wait(lambda: running.events("without"))
         (event,) = running.events("without")
         made = str(paths.without_path(tmp_path / "eye.flac"))
@@ -508,11 +516,14 @@ def test_the_bridge_saves_the_song_without_the_drums_and_shows_the_steps(monkeyp
         running.send("open", path=str(tmp_path / "eye.flac"))
         running.until("result")
         dest = tmp_path / "eye (without drums).flac"
-        assert running.send("export_song_without", dest=str(dest))["ok"]
+        assert running.send("export_track", dest=str(dest), purpose="without")["ok"]
         assert wait(lambda: dest.is_file() and running.state()["kind"] == "result")
         page = next(s for s in running.states() if s["kind"] == "exporting")
         assert (page["purpose"], page["dest"]) == ("without", str(dest))
-        assert running.send("export_song_without")["error"]["code"] == "bad_argument"
+        assert running.send("export_track", purpose="without")["error"]["code"] == "bad_argument"
+        assert running.send("export_track", dest=str(dest), purpose="play")["error"]["code"] == (
+            "bad_argument"
+        )
         assert running.events("without") == []
     finally:
         running.stop()
@@ -584,3 +595,17 @@ def test_a_sheet_without_marks_says_so(monkeypatch, tmp_path):
         assert groove_score().marked is None
     finally:
         running.stop()
+
+
+def test_the_question_before_a_separation_follows_what_the_file_is_for():
+    assert without.words("drums", "play") == ("Play Without the Drums?", "Separate the Drums")
+    assert without.words("piano", "play") == ("Play Without the Piano?", "Separate the Piano")
+    save = "Choose Where to Save…"
+    assert without.words("drums", "track") == ("Save the Drum Track?", save)
+    assert without.words("piano", "track") == ("Save the Piano Track?", save)
+    assert without.words("drums", "without") == ("Save the Song Without the Drums?", save)
+    assert without.words("piano", "without") == ("Save the Song Without the Piano?", save)
+    cost = controller.TrackCost(8, "It takes a while.", False)
+    asked = without.question("drums", cost, "without")
+    assert asked == without.Question("Save the Song Without the Drums?", "It takes a while.", save)
+    assert without.question("drums", controller.TrackCost(0, "", False), "without") is None

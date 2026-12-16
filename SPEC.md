@@ -7713,8 +7713,8 @@ commands are removed, not kept (the protocol stays 1).
 
 1. **The states carry their words.** `consent` has `heading`, `intro` and `note` (the piano's
    time, or on the drums' consent with ADTOF the licence sentence; `null` otherwise);
-   `setting_up`, `analysing` and `exporting` have `heading` and `text` (`null` where there
-   is no sentence). Python builds them in `setup.consent_words`, `steps.analysing_words`,
+   `setting_up` and `analysing` have `heading` and `text`, `exporting` its `heading`. Python builds
+   them in `setup.consent_words`, `steps.analysing_words`,
    `steps.setting_up_words` and `without.steps_title`; the apps draw them as they are.
 2. **One track for the shown side.** `track_cost {purpose}` and `export_track {dest, purpose}`
    replace `drum_track_cost`, `piano_track_cost`, `song_without_cost`, `export_drum_track`,

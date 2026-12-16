@@ -153,9 +153,9 @@ def test_the_piano_is_written_behind_the_drums_through_the_process(models, song,
         assert Path(piano["clicks"]).exists() and len(piano["bars"]) == 4
         pages = bridge.reply(bridge.send("pages", width=800))
         assert pages["ok"] and [b["bar"] for b in pages["pages"][0]["bars"]] == [1, 2, 3, 4]
-        assert bridge.reply(bridge.send("piano_track_cost"))["minutes"] == 0
+        assert bridge.reply(bridge.send("track_cost", purpose="track"))["minutes"] == 0
         dest = tmp_path / "piano.flac"
-        bridge.send("export_piano_track", dest=str(dest))
+        bridge.send("export_track", dest=str(dest), purpose="track")
         bridge.until(lambda line: line.get("event") == "notice" and line["opens"] == str(dest))
         assert dest.stat().st_size > 0
         bridge.reply(bridge.send("quit"))

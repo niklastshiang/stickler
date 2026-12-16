@@ -111,24 +111,10 @@ TEXTS = (
     # Translators: Windows app, the tooltip of that toggle
     N_("Play the song without its drums"),
     N_("Play the song without its piano"),
-    # Translators: Windows app, the question before the drums are separated for the first time
-    # (design screen W20); the text under it says how long that takes
-    N_("Play Without the Drums?"),
-    N_("Play Without the Piano?"),
-    # Translators: Windows app, the main button of that question
-    N_("Separate the Drums"),
-    N_("Separate the Piano"),
     # Translators: Windows app, Export menu (design screen W21): saves the song without the drums
     # or the piano, as FLAC or WAV, beside the instrument's track
     N_("Song without Drums…"),
     N_("Song without Piano…"),
-    # Translators: Windows app, the question before that export, with the cost text under it
-    N_("Save the Song without Drums?"),
-    N_("Save the Song without Piano?"),
-    # Translators: Windows app, the proposed file name of that export: "Eye of the Tiger
-    # (without drums).flac"; {title} is the song's file name
-    N_("{title} (without drums)"),
-    N_("{title} (without piano)"),
     # Translators: Windows app, corrections pane, a row under "Easier to Read" (design screen
     # W22): notes the model was less sure of are drawn paler on the screen, not in the PDF
     N_("Uncertain Notes"),

@@ -7,6 +7,7 @@ import json
 import queue
 import threading
 import time
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from fakes import FakeApi, FakePiano, FakeSetup, groove_score, wait
 
 import stickler
 from stickler import api
-from stickler_app import bridge, i18n, playback, recent, session, steps
+from stickler_app import backup, bridge, i18n, playback, recent, session, steps
 
 
 class Stdin:
@@ -501,13 +502,49 @@ def _with_result(monkeypatch, tmp_path) -> Running:
         ("pages", {"width": 800}),
         ("a4_pages", {}),
         ("export_musicxml", {"dest": "/x.musicxml"}),
-        ("drum_track_cost", {}),
-        ("export_drum_track", {"dest": "/x.flac"}),
+        ("track_cost", {"purpose": "track"}),
+        ("export_track", {"dest": "/x.flac", "purpose": "track"}),
+        ("file_names", {}),
         ("remove_models", {"everything": False}),
     ],
 )
 def test_the_result_commands_need_a_result(running, cmd, args):
     assert running.send(cmd, **args)["error"]["code"] == "not_now"
+
+
+def test_the_names_of_the_files_come_from_the_core(monkeypatch, tmp_path):
+    running = _with_result(monkeypatch, tmp_path)
+    try:
+        assert running.send("file_names") == {
+            "id": 2,
+            "ok": True,
+            "musicxml": "eye.musicxml",
+            "pdf": "eye.pdf",
+            "track": "eye (drums).flac",
+            "without": "eye (without drums).flac",
+        }
+        name = running.send("backup_name")["name"]
+        assert name == backup.file_name(date.today())
+    finally:
+        running.stop()
+
+
+def test_the_states_carry_their_words(tmp_path):
+    song = tmp_path / "eye.flac"
+    consent = bridge.encode(session.consent(("adtof", "beat_this")))
+    assert consent["heading"] == "Welcome to Stickler"
+    assert consent["intro"].startswith("To hear the drums, Stickler needs 2 trained models.")
+    assert consent["note"].startswith("By downloading, you accept that ADTOF")
+    piano = bridge.encode(session.Consent(("transkun",), instrument="piano"))
+    assert piano["heading"] == "The Piano Needs One More Model" and "10 minutes" in piano["note"]
+    analysing = bridge.encode(session.open_song(song, session.Empty()))
+    assert (analysing["heading"], analysing["text"]) == (
+        "Writing the Drum Part",
+        "Takes about 15 seconds",
+    )
+    setting_up = bridge.encode(session.start_setup(("environment:adtof",)))
+    assert setting_up["heading"] == "Downloading the Models"
+    assert setting_up["text"].endswith("the next time you open it.")
 
 
 def test_the_pages_come_as_svg_with_their_bars(monkeypatch, tmp_path):
@@ -593,16 +630,18 @@ def test_the_drum_track_says_its_cost_then_is_saved(monkeypatch, tmp_path):
     monkeypatch.setattr(api, "transcribe_song", transcribe)
     monkeypatch.setattr(api, "export_drum_track", export)
     try:
-        cost = running.send("drum_track_cost")
+        cost = running.send("track_cost", purpose="track")
         assert cost == {
             "id": 2,
             "ok": True,
             "minutes": 8,
             "text": "Separating the drums takes about 8 minutes on this computer.",
             "download": False,
+            "question": "Save the Drum Track?",
+            "action": "Choose Where to Save…",
         }
         dest = tmp_path / "drums.flac"
-        assert running.send("export_drum_track", dest=str(dest))["ok"]
+        assert running.send("export_track", dest=str(dest), purpose="track")["ok"]
         assert wait(lambda: dest.is_file() and running.state()["kind"] == "result")
         assert any(s["kind"] == "exporting" for s in running.states())
     finally:
@@ -1203,7 +1242,7 @@ def test_no_export_starts_while_a_correction_is_being_written(monkeypatch, tmp_p
         running.send("correct", tempo="half")
         assert running.state()["correcting"]
         for cmd, args in (
-            ("export_drum_track", {"dest": str(tmp_path / "d.flac")}),
+            ("export_track", {"dest": str(tmp_path / "d.flac"), "purpose": "track"}),
             ("export_musicxml", {"dest": str(tmp_path / "e.musicxml")}),
             ("a4_pages", {}),
         ):
@@ -1227,7 +1266,7 @@ def test_a_correction_is_refused_while_the_drum_track_is_saved(monkeypatch, tmp_
     monkeypatch.setattr(exports, "drum_track", slow)
     running = _with_result(monkeypatch, tmp_path)
     try:
-        assert running.send("export_drum_track", dest=str(tmp_path / "d.flac"))["ok"]
+        assert running.send("export_track", dest=str(tmp_path / "d.flac"), purpose="track")["ok"]
         assert started.wait(5)
         assert running.send("correct", tempo="half")["error"]["code"] == "not_now"
         running.send("cancel")
@@ -1371,7 +1410,7 @@ def test_a_notice_says_that_the_piano_is_ready(monkeypatch, tmp_path, running):
     assert meanwhile["writing"] == "piano" and not meanwhile["can_export_track"]
     assert not meanwhile["other_written"]
     dest = str(tmp_path / "drums.flac")
-    assert running.send("export_drum_track", dest=dest)["error"]["code"] == "not_now"
+    assert running.send("export_track", dest=dest, purpose="track")["error"]["code"] == "not_now"
     fake.release.set()
     assert wait(lambda: running.events("notice"))
     notice = running.events("notice")[0]
@@ -1402,13 +1441,15 @@ def test_the_piano_track_costs_nothing_while_it_is_there(monkeypatch, tmp_path, 
     monkeypatch.setattr(api, "piano_stem", lambda song, **kw: stem)
     running.send("open", path=str(tmp_path / "eye.flac"))
     running.until("result")
-    assert running.send("piano_track_cost")["error"]["code"] == "not_now"  # the drums are shown
+    drums = running.send("track_cost", purpose="track")  # the drums are shown: their cost
+    assert drums["minutes"] > 0 and drums["question"] == "Save the Drum Track?"
     running.send("show_instrument", instrument="piano")
     assert wait(lambda: running.state().get("instrument") == "piano" and "sheet" in running.state())
-    cost = running.send("piano_track_cost")
+    cost = running.send("track_cost", purpose="track")
     assert (cost["minutes"], cost["text"], cost["download"]) == (0, "", False)
+    assert cost["question"] == "Save the Piano Track?"
     dest = tmp_path / "Eye (piano).wav"
-    assert running.send("export_piano_track", dest=str(dest))["ok"]
+    assert running.send("export_track", dest=str(dest), purpose="track")["ok"]
     assert wait(lambda: running.events("notice"))
     assert dest.read_bytes() == b"the piano"
 

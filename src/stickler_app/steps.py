@@ -110,6 +110,30 @@ def took(seconds: float) -> str:
     )
 
 
+def analysing_words(instrument: str) -> tuple[str, str | None]:
+    """The heading and the sentence over the steps of an analysis (design screens 5 and 16): the
+    drums' says how long it takes, the piano's that the drums stay in reach."""
+    if instrument == "piano":
+        return _("Writing the Piano Part"), _(
+            "You can go on with the drums. Stickler tells you when the piano is ready."
+        )
+    # Translators: under "Writing the Drum Part"
+    return _("Writing the Drum Part"), _("Takes about 15 seconds")
+
+
+def setting_up_words(instrument: str) -> tuple[str, str]:
+    """The heading and the sentence over the steps of a download: the piano's page keeps the
+    drums in reach."""
+    if instrument == "piano":
+        return _("Downloading the Models"), _(
+            "You can go on with the drums. If this is interrupted, Stickler picks up where it "
+            "stopped the next time you switch to the piano."
+        )
+    return _("Downloading the Models"), _(
+        "If this is interrupted, Stickler picks up where it stopped the next time you open it."
+    )
+
+
 def with_detail(rows: tuple[StepRow, ...], step_id: str, detail: str) -> tuple[StepRow, ...]:
     return tuple(replace(r, detail=detail) if r.id == step_id else r for r in rows)
 

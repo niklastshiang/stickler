@@ -405,6 +405,26 @@ class Controller:
             after = _("Afterwards the song plays without its drums at once.")
             return replace(cost, text=f"{cost.text} {after}")
 
+    def track_cost(self, purpose: str) -> TrackCost | None:
+        """What the shown side's file costs now, for what it is: the instrument's track
+        ("track"), the song without it saved ("without") or made to play ("play"). None without
+        a result."""
+        with self._lock:
+            if purpose != "track":
+                return self.without_cost(saving=purpose == "without")
+            if session.instrument(self._state) == "piano":
+                return self.piano_track_cost()
+            return self.drum_track_cost()
+
+    def export_track(self, dest: Path, purpose: str) -> bool:
+        """Saves the shown side's track ("track") or the song without it ("without") at `dest`."""
+        with self._lock:
+            if purpose == "without":
+                return self.export_song_without(dest)
+            if session.instrument(self._state) == "piano":
+                return self.export_piano_track(dest)
+            return self.export_drum_track(dest)
+
     def play_without(self) -> bool:
         """Makes the song without the shown instrument for playback and reports it as
         `WithoutReady` (at once when it is made or its stem is there; else with the steps and

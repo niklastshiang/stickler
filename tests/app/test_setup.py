@@ -294,3 +294,48 @@ def test_a_running_step_of_unknown_size_keeps_its_own_detail():
     running = steps.row("environment:unknown", "running")
     state = session.SettingUp((running,), 1, grown=5_000_000)
     assert setup.rows(state) == [running]
+
+
+def test_the_consent_welcomes_with_the_models_count_and_names_adtofs_licence():
+    heading, intro, note = setup.consent_words(("adtof", "beat_this"), "drums")
+    assert heading == "Welcome to Stickler"
+    assert intro.startswith("To hear the drums, Stickler needs 2 trained models. They are")
+    assert note == (
+        "By downloading, you accept that ADTOF’s model is used for non-commercial purposes only."
+    )
+    one = setup.consent_words(("beat_this",), "drums")
+    assert one[1].startswith("To hear the drums, Stickler needs a trained model. It is")
+    assert one[2] is None  # no ADTOF, nothing to say about a licence
+
+
+def test_the_pianos_consent_says_what_it_needs_and_how_long_it_takes():
+    both = setup.consent_words(("roformer_piano", "transkun"), "piano")
+    assert both[0] == "The Piano Needs Two More Models"
+    assert both[1].startswith("To write the piano part, Stickler needs two more trained models.")
+    assert both[2] == (
+        "Writing the piano takes longer than the drums: about 10 minutes for a song of "
+        "4 minutes, more on a slower computer."
+    )
+    one = setup.consent_words(("transkun",), "piano")  # after an interrupted download
+    assert one[0] == "The Piano Needs One More Model"
+    assert one[1].startswith("To write the piano part, Stickler needs one more trained model.")
+    assert one[2] == both[2]
+
+
+def test_the_steps_of_a_download_say_what_the_drums_stay_for():
+    assert steps.setting_up_words("drums") == (
+        "Downloading the Models",
+        "If this is interrupted, Stickler picks up where it stopped the next time you open it.",
+    )
+    heading, text = steps.setting_up_words("piano")
+    assert heading == "Downloading the Models"
+    assert text.startswith("You can go on with the drums. If this is interrupted,")
+    assert text.endswith("the next time you switch to the piano.")
+
+
+def test_the_steps_of_an_analysis_say_how_long_the_drums_take_and_that_the_piano_may_wait():
+    assert steps.analysing_words("drums") == ("Writing the Drum Part", "Takes about 15 seconds")
+    assert steps.analysing_words("piano") == (
+        "Writing the Piano Part",
+        "You can go on with the drums. Stickler tells you when the piano is ready.",
+    )

@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from stickler_app import session, steps
-from stickler_app.i18n import N_, _, number
+from stickler_app.i18n import N_, _, ngettext, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
 SIZES = {
@@ -186,6 +186,50 @@ def model_size(adapter: str) -> str:
 
 def total_size(missing: Iterable[str]) -> str:
     return _gb(sum(_model_bytes(a) for a in missing))
+
+
+def consent_words(missing: tuple[str, ...], instrument: str) -> tuple[str, str, str | None]:
+    """The consent's heading, its first lines and the note under the list (design screens 1 and
+    15): the first start's welcome with how many models are downloaded once; the piano's with
+    what it needs (both models, or after an interrupted download perhaps one) and how long it
+    takes; the drums' note names ADTOF's licence. None where there is no note."""
+    count = len(missing)
+    if instrument == "piano":
+        note = _(
+            "Writing the piano takes longer than the drums: about 10 minutes for a song of "
+            "4 minutes, more on a slower computer."
+        )
+        if count == 1:
+            return (
+                _("The Piano Needs One More Model"),
+                _(
+                    "To write the piano part, Stickler needs one more trained model. It is "
+                    "downloaded once; after that, everything runs on this computer, offline."
+                ),
+                note,
+            )
+        return (
+            _("The Piano Needs Two More Models"),
+            _(
+                "To write the piano part, Stickler needs two more trained models. They are "
+                "downloaded once; after that, everything runs on this computer, offline."
+            ),
+            note,
+        )
+    intro = ngettext(
+        "To hear the drums, Stickler needs a trained model. It is downloaded once; after "
+        "that, everything runs on this computer, offline.",
+        "To hear the drums, Stickler needs {count} trained models. They are downloaded once; "
+        "after that, everything runs on this computer, offline.",
+        count,
+    ).format(count=count)
+    licence = None
+    if "adtof" in missing:
+        licence = _(
+            "By downloading, you accept that ADTOF’s model is used for non-commercial "
+            "purposes only."
+        )
+    return _("Welcome to Stickler"), intro, licence
 
 
 SKIPPED = {"__pycache__", ".venv", "weights", ".pytest_cache"}  # never shipped, never replaced

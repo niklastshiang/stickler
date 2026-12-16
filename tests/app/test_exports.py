@@ -174,3 +174,19 @@ def test_a_blank_file_name_becomes_stickler_and_only_the_last_suffix_goes():
     assert exports.song_without_name(Path("/music/a.b.mp3"), "piano") == (
         "a.b (without piano).flac"
     )
+
+
+def test_the_names_of_a_song_are_one_set_for_the_side_shown():
+    song = Path("/music/Eye of the Tiger.flac")
+    assert exports.names(song, "drums") == exports.Names(
+        "Eye of the Tiger.musicxml",
+        "Eye of the Tiger.pdf",
+        "Eye of the Tiger (drums).flac",
+        "Eye of the Tiger (without drums).flac",
+    )
+    assert exports.names(song, "piano") == exports.Names(
+        "Eye of the Tiger (piano).musicxml",
+        "Eye of the Tiger (piano).pdf",
+        "Eye of the Tiger (piano).flac",
+        "Eye of the Tiger (without piano).flac",
+    )

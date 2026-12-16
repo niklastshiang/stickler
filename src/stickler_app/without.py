@@ -39,13 +39,34 @@ def sensitive(hear: str, *, allowed: bool) -> bool:
     return allowed and hear != "hits"
 
 
-def question(instrument: str, cost: TrackCost) -> Question | None:
+def words(instrument: str, purpose: str) -> tuple[str, str]:
+    """The heading of the question before a separation and the button that goes on, for what the
+    file is: the instrument's track ("track"), the song without it saved ("without") or made to
+    play ("play", whose button says what happens)."""
+    piano = instrument == "piano"
+    # Translators: the question before the instrument is separated for the first time, to play
+    # the song without it; the time and the download follow as its text, then this button
+    if purpose == "play":
+        if piano:
+            return _("Play Without the Piano?"), _("Separate the Piano")
+        return _("Play Without the Drums?"), _("Separate the Drums")
+    if purpose == "without":
+        heading = (
+            _("Save the Song Without the Piano?")
+            if piano
+            else _("Save the Song Without the Drums?")
+        )
+    else:
+        heading = _("Save the Piano Track?") if piano else _("Save the Drum Track?")
+    return heading, _("Choose Where to Save…")
+
+
+def question(instrument: str, cost: TrackCost, purpose: str = "play") -> Question | None:
     """None when nothing has to be separated: the file or the stem is there."""
     if not cost.minutes:
         return None
-    if instrument == "piano":
-        return Question(_("Play Without the Piano?"), cost.text, _("Separate the Piano"))
-    return Question(_("Play Without the Drums?"), cost.text, _("Separate the Drums"))
+    heading, accept = words(instrument, purpose)
+    return Question(heading, cost.text, accept)
 
 
 def export_entry(instrument: str) -> tuple[str, str]:

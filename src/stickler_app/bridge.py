@@ -19,6 +19,7 @@ import sys
 import threading
 import urllib.request
 from collections.abc import Callable
+from datetime import date
 from importlib import metadata
 from pathlib import Path
 from typing import Any, TextIO
@@ -30,6 +31,7 @@ from stickler_app import (
     corrections,
     emptysheet,
     engraving,
+    exports,
     i18n,
     news,
     paths,
@@ -42,6 +44,7 @@ from stickler_app import (
     steps,
     uninstall,
     updates,
+    without,
     zoom,
 )
 from stickler_app.i18n import _
@@ -99,9 +102,13 @@ def _consent(state: session.Consent) -> dict[str, Any]:
             }
         )
     needs = setup.prerequisite()
+    heading, intro, note = setup.consent_words(state.missing, state.instrument)
     return {
         **_side(state),
         "song": _path(state.song),
+        "heading": heading,
+        "intro": intro,
+        "note": note,
         "models": models,
         "total_size": setup.total_size(state.missing),
         "needs": None if needs is None else dataclasses.asdict(needs),
@@ -111,7 +118,14 @@ def _consent(state: session.Consent) -> dict[str, Any]:
 
 def _setting_up(state: session.SettingUp) -> dict[str, Any]:
     """The running step says how much it has downloaded (`setup.rows`)."""
-    return {**_side(state), "song": _path(state.song), "steps": _rows(setup.rows(state))}
+    heading, text = steps.setting_up_words(state.instrument)
+    return {
+        **_side(state),
+        "song": _path(state.song),
+        "heading": heading,
+        "text": text,
+        "steps": _rows(setup.rows(state)),
+    }
 
 
 def _setup_failed(state: session.SetupFailed) -> dict[str, Any]:
@@ -126,10 +140,13 @@ def _setup_failed(state: session.SetupFailed) -> dict[str, Any]:
 
 
 def _analysing(state: session.Analysing) -> dict[str, Any]:
+    heading, text = steps.analysing_words(state.instrument)
     return {
         **_side(state),
         "song": str(state.song),
         "name": state.song.stem,
+        "heading": heading,
+        "text": text,
         "steps": _rows(state.steps),
     }
 
@@ -142,6 +159,7 @@ def _exporting(state: session.Exporting) -> dict[str, Any]:
         "subtitle": state.previous.subtitle,
         "dest": str(state.dest),
         "purpose": state.purpose,
+        "heading": without.steps_title(state.instrument, state.purpose),
         "steps": _rows(state.steps),
     }
 
@@ -314,6 +332,14 @@ def _volume(command: dict[str, Any], name: str) -> float | None:
     return float(value)
 
 
+def _purpose(command: dict[str, Any], allowed: tuple[str, ...]) -> str:
+    """What a file is for (`track_cost`, `export_track`): one of `allowed`."""
+    value = command.get("purpose")
+    if value not in allowed:
+        raise _bad_argument("purpose")
+    return value
+
+
 def _box(command: dict[str, Any]) -> bool | None:
     """The welcome page's box "Check for updates at every start", if the app sent it."""
     return None if "check_updates" not in command else _flag(command, "check_updates")
@@ -411,21 +437,12 @@ class Bridge:
             "export_musicxml": lambda c: self._fits(
                 self._ctl.export_musicxml(Path(_text(c, "dest")))
             ),
-            "drum_track_cost": lambda _c: self._cost(self._ctl.drum_track_cost()),
-            "export_drum_track": lambda c: self._fits(
-                self._ctl.export_drum_track(Path(_text(c, "dest")))
+            "track_cost": self._track_cost,
+            "export_track": lambda c: self._fits(
+                self._ctl.export_track(Path(_text(c, "dest")), _purpose(c, ("track", "without")))
             ),
-            "piano_track_cost": lambda _c: self._cost(self._ctl.piano_track_cost()),
-            "export_piano_track": lambda c: self._fits(
-                self._ctl.export_piano_track(Path(_text(c, "dest")))
-            ),
-            "song_without_cost": lambda c: self._cost(
-                self._ctl.without_cost(saving=_flag(c, "saving") if "saving" in c else False)
-            ),
+            "file_names": self._file_names,
             "play_without": lambda _c: self._fits(self._ctl.play_without()),
-            "export_song_without": lambda c: self._fits(
-                self._ctl.export_song_without(Path(_text(c, "dest")))
-            ),
             "forget_recent": self._forget_recent,
             "settings": self._settings,
             "set_zoom": lambda c: self._zoom(lambda _now: zoom.clamp(_number(c, "zoom"))),
@@ -435,6 +452,7 @@ class Bridge:
             "removal_sizes": self._removal_sizes,
             "remove_models": lambda c: self._fits(self._ctl.remove_models(_flag(c, "everything"))),
             "back_up": lambda c: self._back_up(Path(_text(c, "dest"))),
+            "backup_name": lambda _c: {"name": backup.file_name(date.today())},
             "backup_summary": lambda c: self._backup_summary(Path(_text(c, "src"))),
             "restore": lambda c: self._fits(self._ctl.restore(Path(_text(c, "src")))),
             "uninstall_sizes": self._uninstall_sizes,
@@ -580,11 +598,24 @@ class Bridge:
         pages = engraving.a4_pages(self._musicxml())
         return {"title": result.title, "pages": [encode_page(p) for p in pages]}
 
-    @staticmethod
-    def _cost(cost: controller.TrackCost | None) -> dict[str, Any]:
+    def _track_cost(self, command: dict[str, Any]) -> dict[str, Any]:
+        """What the shown side's file costs, with the question and the button for it."""
+        purpose = _purpose(command, ("track", "without", "play"))
+        cost = self._ctl.track_cost(purpose)
         if cost is None:
             raise _not_now()
-        return {"minutes": cost.minutes, "text": cost.text, "download": cost.download}
+        question, action = without.words(session.instrument(self._ctl.state), purpose)
+        return {
+            "minutes": cost.minutes,
+            "text": cost.text,
+            "download": cost.download,
+            "question": question,
+            "action": action,
+        }
+
+    def _file_names(self, _command: dict[str, Any]) -> dict[str, Any]:
+        result = self._result()
+        return dataclasses.asdict(exports.names(result.song, result.instrument))
 
     def _forget_recent(self, command: dict[str, Any]) -> dict[str, Any]:
         self._ctl.forget_recent(Path(_text(command, "path")))

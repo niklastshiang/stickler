@@ -188,19 +188,22 @@ the PC lacks before anything can be downloaded (Windows: Microsoft's Visual C++
 Redistributable, which PyTorch needs): a text, a link and the link's words; `null` otherwise.
 `can_agree` is false while it is set. `check_updates` is how the box "Check for updates at
 every start" starts: ticked until the user has chosen (SPEC.md "Check for updates"); the app
-sends the box with `agree` or `not_now`. The piano's consent has its own words and no box.
+sends the box with `agree` or `not_now`. The piano's consent has its own words and no box. `heading`, `intro` and `note` are the words over
+and under the list (SPEC.md, module `bridge-texts`): the welcome and how many models there are, or
+what the piano needs; `note` is the piano's time, the drums' licence sentence when ADTOF is among
+the models, or `null`.
 
 ```json
-{"kind": "consent", "instrument": "drums", "open_song": null, "song": null, "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "0.9 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "1.8 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "consent", "instrument": "drums", "open_song": null, "song": null, "heading": "Welcome to Stickler", "intro": "To hear the drums, Stickler needs 2 trained models. They are downloaded once; after that, everything runs on this computer, offline.", "note": "By downloading, you accept that ADTOF’s model is used for non-commercial purposes only.", "models": [{"id": "adtof", "name": "ADTOF", "does": "detects the hits", "licence": "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0).", "size": "0.9 GB"}, {"id": "beat_this", "name": "Beat This!", "does": "finds the beat and the bars", "licence": "MIT licence. Its model comes from the JKU Linz server.", "size": "0.9 GB"}], "total_size": "1.8 GB", "needs": null, "check_updates": true, "can_open": true, "can_cancel": false, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": true, "can_not_now": true, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setting_up`
 
-The models are being downloaded (design screen 2). About twice a second, the running step's
+The models are being downloaded (design screen 2). `heading` and `text` are the words over the steps. About twice a second, the running step's
 `detail` says how much it has downloaded and `progress` how much of its size that is.
 
 ```json
-{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "450 MB of 900 MB", "state": "running", "progress": 0.5}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "setting_up", "instrument": "drums", "open_song": null, "song": null, "heading": "Downloading the Models", "text": "If this is interrupted, Stickler picks up where it stopped the next time you open it.", "steps": [{"id": "environment:adtof", "label": "Download the programs for ADTOF", "detail": "450 MB of 900 MB", "state": "running", "progress": 0.5}, {"id": "weights:beat_this", "label": "Download the Beat This! model", "detail": "Once; later songs use it too", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": false, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `setup_failed`
@@ -215,10 +218,11 @@ failed, `server` names who did not answer, and `details` holds the error's last 
 ### `analysing`
 
 A song is being written as sheet music. `name` is the file's name, shown until the result has
-the title.
+the title. `heading` and `text` are the words over the steps: the drums' says how long it takes,
+the piano's that the drums stay in reach.
 
 ```json
-{"kind": "analysing", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done", "progress": null}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running", "progress": null}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "analysing", "instrument": "drums", "open_song": null, "song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "heading": "Writing the Drum Part", "text": "Takes about 15 seconds", "steps": [{"id": "transcribe", "label": "Detect the hits", "detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done", "progress": null}, {"id": "beats", "label": "Find the beat and the bars", "detail": "Tempo, time signature, the first “one”", "state": "running", "progress": null}, {"id": "engrave", "label": "Write the notes", "detail": "Bars, repeats, beams", "state": "waiting", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `result`
@@ -266,12 +270,12 @@ track can be exported. The app shows its page in place of the sheet and fetches 
 ### `exporting`
 
 The drum or piano track is being separated and saved. Cancelling goes back to the result. The header
-keeps the result's `title` and `subtitle`. `purpose` is `"track"` (the instrument's track),
+keeps the result's `title` and `subtitle`. `heading` is the page's heading for it. `purpose` is `"track"` (the instrument's track),
 `"without"` (the song without it, saved at `dest`) or `"play"` (the same, made for playback:
 `dest` is the app's cache file, and a `without` event follows).
 
 ```json
-{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
+{"kind": "exporting", "instrument": "drums", "song": "/Users/me/Music/Eye of the Tiger.flac", "title": "Eye of the Tiger", "subtitle": "Survivor · ♩ = 109 · 4/4", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track", "heading": "Saving the Drum Track", "steps": [{"id": "separate", "label": "Separate the drums", "detail": "Only the drum track, without the band", "state": "running", "progress": null}], "can_open": true, "can_cancel": true, "can_retry": false, "can_close": true, "can_export": false, "can_export_sheet": false, "can_export_track": false, "can_agree": false, "can_not_now": false, "can_retry_setup": false, "can_remove_models": false, "can_show_instrument": false}
 ```
 
 ### `failed`
@@ -416,67 +420,54 @@ could not be saved.
 {"id": 11, "ok": true}
 ```
 
-### `drum_track_cost`
+### `track_cost`
 
-What saving the drum track would cost, to say before it starts. `download` is true when Demucs
-is downloaded first.
+What the shown side's file would cost now, to say before it starts: `purpose` is `track` (the
+instrument's track: the drums', or the piano's on its `result`), `without` (the song without
+the shown instrument, to save) or `play` (the same, to play, release 18). `minutes` is 0 and
+`text` empty when nothing has to be separated: the piano's track while the analysis's separated
+piano is there, a song without the instrument once its file or the instrument's stem is there.
+Otherwise `text` says how long the separation takes and, when `download` is true, which
+separator is downloaded first (Demucs, or BS-RoFormer). For `play` the drums' `text` ends with
+"Afterwards the song plays without its drums at once.". `question` is the heading of the alert
+the app shows when `minutes` is more than 0, and `action` the button that goes on: "Choose Where
+to Save…" for `track` and `without`, "Separate the Drums" or "Separate the Piano" for `play`.
+`not_now` without a `result`.
 
 ```json
-{"id": 12, "cmd": "drum_track_cost"}
-{"id": 12, "ok": true, "minutes": 8, "text": "Separating the drums takes about 8 minutes on this computer. Before that, Demucs is downloaded once (about 1.2 GB).", "download": true}
+{"id": 12, "cmd": "track_cost", "purpose": "without"}
+{"id": 12, "ok": true, "minutes": 8, "text": "Separating the drums takes about 8 minutes on this computer. Before that, Demucs is downloaded once (about 1.2 GB).", "download": true, "question": "Save the Song Without the Drums?", "action": "Choose Where to Save…"}
 ```
 
-### `export_drum_track`
+### `export_track`
 
-Separates the drums and saves them at `dest` (FLAC, WAV, OGG or MP3 by its suffix). It shows
-`exporting`, then goes back to the result with a `notice`. While the piano is being written it
-answers `not_now` (`can_export_track`).
+Saves the shown side's file at `dest` (FLAC, WAV, OGG or MP3 by its suffix): `purpose` `track`
+is the instrument's track, `without` the song without it. It shows `exporting` (with its
+`purpose`, steps and Cancel) when a separation has to run, then goes back to the result with a
+`notice`. While the piano is being written it answers `not_now` (`can_export_track`), as without
+a `result`. `play` is no purpose here: `play_without` makes the file for playback.
 
 ```json
-{"id": 13, "cmd": "export_drum_track", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac"}
+{"id": 13, "cmd": "export_track", "dest": "/Users/me/Desktop/Eye of the Tiger (drums).flac", "purpose": "track"}
 {"id": 13, "ok": true}
 ```
 
-### `piano_track_cost`
+### `file_names`
 
-What saving the piano track would cost, on the piano's `result`. Usually nothing: the analysis
-separated the piano already, `minutes` is 0 and `text` is empty, so there is nothing to ask. When
-the separated piano is gone (after a restored backup), as `drum_track_cost`; `download` is true
-when BS-RoFormer is downloaded first.
-
-```json
-{"id": 34, "cmd": "piano_track_cost"}
-{"id": 34, "ok": true, "minutes": 0, "text": "", "download": false}
-```
-
-### `export_piano_track`
-
-Saves the separated piano at `dest` (FLAC, WAV, OGG or MP3 by its suffix). With nothing to
-separate the state stays and a `notice` follows; otherwise as `export_drum_track`.
+The names the save dialogs propose for the song of the shown side, without a folder: the
+MusicXML, the PDF, the instrument's track and the song without it. The piano's sheet and track
+are named "(piano)", the song without an instrument "(without drums)" or "(without piano)", in the
+language of the texts; a song's name is its file name without its suffix ("Stickler" when that is
+blank). `not_now` without a `result`.
 
 ```json
-{"id": 35, "cmd": "export_piano_track", "dest": "/Users/me/Desktop/Eye of the Tiger (piano).flac"}
-{"id": 35, "ok": true}
-```
-
-### `song_without_cost`
-
-What the song without the shown instrument would cost now, to play or to save (release 18):
-nothing (`minutes` 0, `text` empty) when its file or the instrument's separated stem is there,
-which is always so for the piano after its analysis; otherwise what `drum_track_cost` or
-`piano_track_cost` says, with `download` as there. Ask it before `play_without` or
-`export_song_without` and show `text`. For playback the drums' `text` ends with "Afterwards the
-song plays without its drums at once."; with `"saving": true` (the export) it is the track's
-text alone.
-
-```json
-{"id": 36, "cmd": "song_without_cost"}
-{"id": 36, "ok": true, "minutes": 8, "text": "Separating the drums takes about 8 minutes on this computer. Before that, Demucs is downloaded once (about 1.2 GB).", "download": true}
+{"id": 34, "cmd": "file_names"}
+{"id": 34, "ok": true, "musicxml": "Eye of the Tiger.musicxml", "pdf": "Eye of the Tiger.pdf", "track": "Eye of the Tiger (drums).flac", "without": "Eye of the Tiger (without drums).flac"}
 ```
 
 ### `play_without`
 
-Makes the song without the shown instrument for playback. The reply comes at once; the file is
+Makes the song without the shown instrument for playback (ask `track_cost` with `play` first). The reply comes at once; the file is
 announced by a `without` event, immediately when it is made or its stem is there, otherwise
 after an `exporting` state with `purpose` `"play"`, steps and Cancel (back to the `result`
 after). A failure there is a `failed` state with `reason` `export`, or a `notice` when there
@@ -485,17 +476,6 @@ were no steps. Not while the piano is being written, and not without a `result`:
 ```json
 {"id": 37, "cmd": "play_without"}
 {"id": 37, "ok": true}
-```
-
-### `export_song_without`
-
-Saves the song without the shown instrument at `dest` (FLAC, WAV, OGG or MP3 by its suffix,
-like the track); the same cost, steps and refusals as `play_without`, and a `notice` follows as
-for `export_drum_track`.
-
-```json
-{"id": 38, "cmd": "export_song_without", "dest": "/Users/me/Desktop/Eye of the Tiger (without drums).flac"}
-{"id": 38, "ok": true}
 ```
 
 ### `forget_recent`
@@ -588,6 +568,15 @@ app. A `notice` follows when it is saved (its `opens` is the file) or why it is 
 ```json
 {"id": 22, "cmd": "back_up", "dest": "/Users/me/Documents/Stickler Backup 2026-11-22.zip"}
 {"id": 22, "ok": true}
+```
+
+### `backup_name`
+
+The name the save dialog proposes for a backup, with today's date.
+
+```json
+{"id": 40, "cmd": "backup_name"}
+{"id": 40, "ok": true, "name": "Stickler Backup 2026-11-22.zip"}
 ```
 
 ### `backup_summary`
@@ -701,7 +690,7 @@ three is compound time, SPEC.md "Compound time"), or `detected: true` ("Back to 
 in a `state` event before the reply, with `correcting` true; the new notation follows 250 ms
 after the changes pause, the newest winning, and the song keeps its corrections. A change that
 changes nothing sends no state, a step past an end too. While a correction is written, the
-exports (`export_musicxml`, `export_drum_track`, `export_piano_track`, `a4_pages`) answer
+exports (`export_musicxml`, `export_track`, `a4_pages`) answer
 `not_now`. Only on a result;
 none or several changes are `bad_argument` named `change`. A notation that fails keeps the last
 sheet and sends a `notice`.

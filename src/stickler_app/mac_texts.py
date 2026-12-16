@@ -18,8 +18,6 @@ TEXTS = (
     # Translators: Mac app, Help menu: opens the folder with the licences of the programs
     # that come inside the app (Python, uv, ffmpeg and others)
     N_("Licences"),
-    # Translators: Mac app, under "Writing the Drum Part" (design screen M5)
-    N_("Takes about 15 seconds"),
     # Translators: Mac app, a step that is running now (next to "Done" and "Waiting")
     N_("Running"),
     # Translators: Mac app, the page shown when the app's Python core has ended
@@ -58,15 +56,6 @@ TEXTS = (
     N_("Play the song without its drums"),
     # Translators: Mac app, the hint of the switch "Without Piano"
     N_("Play the song without its piano"),
-    # Translators: Mac app, the question before the drums are separated for the first time; the
-    # time and the download follow as its text
-    N_("Play Without the Drums?"),
-    # Translators: Mac app, the same question for the piano (only after a restored backup)
-    N_("Play Without the Piano?"),
-    # Translators: Mac app, the button of the question "Play Without the Drums?"
-    N_("Separate the Drums"),
-    # Translators: Mac app, the button of the question "Play Without the Piano?"
-    N_("Separate the Piano"),
     # Translators: Mac app, Export menu, under "Drum Track…": saves the song with the drums
     # taken out
     N_("Song without Drums…"),
@@ -76,14 +65,6 @@ TEXTS = (
     N_("The song with the drums taken out, as FLAC or WAV"),
     # Translators: Mac app, the second line of "Song without Piano…" in the Export menu
     N_("The song with the piano taken out, as FLAC or WAV"),
-    # Translators: Mac app, the question before the song without its drums is saved
-    N_("Save the Song Without the Drums?"),
-    # Translators: Mac app, the question before the song without its piano is saved
-    N_("Save the Song Without the Piano?"),
-    # Translators: Mac app, the file name the save panel proposes: the song's name, then this
-    N_("{title} (without drums)"),
-    # Translators: Mac app, the file name the save panel proposes for the piano
-    N_("{title} (without piano)"),
     # Translators: Mac app, the title of a card in the corrections (design screen M22): what
     # changes only how the sheet looks on the screen
     N_("On the Screen"),
