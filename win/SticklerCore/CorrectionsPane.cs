@@ -7,8 +7,7 @@ namespace Stickler.Core;
 public static class CorrectionsPane
 {
     /// <summary>The shown result's controls; null while there is nothing to correct: no result,
-    /// an export's steps (the core would refuse), a stopped core, or a core from before
-    /// <c>mac-corrections</c>.</summary>
+    /// an export's steps (the core would refuse), a stopped core, or a sheet without notes.</summary>
     public static CorrectionControls? Controls(AppModel model)
     {
         ArgumentNullException.ThrowIfNull(model);

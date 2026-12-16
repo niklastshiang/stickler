@@ -25,16 +25,20 @@ internal static class Repo
     public static CoreClient FakeCore(string code, IReadOnlyList<string>? needs = null) =>
         new(Uv, ["run", "--no-project", "python", "-u", "-c", Prelude + code], Path.GetTempPath(), needs: needs);
 
-    private const string Prelude =
+    /// <summary>What a fake core can say: <c>say</c>, <c>lines</c>, <c>EMPTY</c> (the document's empty
+    /// state) and <c>notice(seq, text)</c> (its notice event).</summary>
+    private static string Prelude =>
         "import sys, json, time\n"
         + "def say(obj):\n"
         + "    sys.stdout.buffer.write((json.dumps(obj) + '\\n').encode()); sys.stdout.buffer.flush()\n"
         + "def lines():\n"
         + "    for raw in sys.stdin.buffer:\n"
-        + "        yield raw\n";
+        + "        yield raw\n"
+        + $"EMPTY = json.loads(r'''{BridgeLines.Lines("States", "empty")[0]}''')\n"
+        + $"def notice(seq, text):\n    return dict(json.loads(r'''{BridgeLines.Lines("Events", "notice")[0]}'''), seq=seq, text=text, opens=None)\n";
 
     public static string Hello(int protocol = 1) =>
-        $"say({{'event': 'hello', 'protocol': {protocol}, 'version': '11', 'language': 'en'}})\n";
+        $"say({{'event': 'hello', 'protocol': {protocol}, 'version': '11', 'language': 'en', 'has_news': False}})\n";
 
     /// <summary>The stand-in models of <c>scripts/bridge_stand_ins.py</c>, set up once.</summary>
     public static Lazy<(string Models, string Song)> StandIns { get; } = new(() =>

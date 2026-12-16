@@ -14,28 +14,29 @@ public sealed class IncomingTests
     [DataRow("{\"event\": \"recent\", \"seq\": 1, \"rows\": 3}")]
     [DataRow("{\"event\": \"hello\", \"protocol\": \"one\", \"version\": \"11\", \"language\": \"en\"}")]
     [DataRow("{\"id\": 1, \"ok\": \"yes\"}")]
-    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"result\", \"song\": \"/a\", \"title\": \"\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 9, \"meter\": [\"four\"], \"musicxml\": \"/m\"}}")]
+    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"result\", \"song\": \"/a\", \"title\": \"\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 9, \"meter\": [4, 4], \"musicxml\": 7}}")]
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"\", \"needs\": {\"text\": \"t\", \"link\": \"l\"}}}")]
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"\", \"needs\": \"yes\"}}")]
     public void ALineTheClientCannotReadSaysSo(string line) =>
-        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(line));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Complete(line)));
 
     [TestMethod]
     public void AStateWithAFieldOfAnotherKindIsUnreadableToo() =>
         Assert.ThrowsExactly<UnreadableLineException>(() => AppState.Parse(
-            "{\"kind\": \"result\", \"song\": \"/a\", \"title\": \"\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 9, \"meter\": [4.5], \"musicxml\": \"/m\"}"));
+            BridgeLines.Complete("{\"kind\": \"result\", \"seconds\": \"long\"}")));
 
     [TestMethod]
-    public void AHelloNeedsOnlyItsProtocol() =>
-        Assert.AreEqual(new HelloLine(new Hello(2, "", "")), Incoming.Parse("{\"event\": \"hello\", \"protocol\": 2}"));
+    public void AHelloOfAnotherProtocolNeedsOnlyItsProtocol() =>
+        Assert.AreEqual(new HelloLine(new Hello(2, "", "", false)), Incoming.Parse("{\"event\": \"hello\", \"protocol\": 2}"));
 
     [TestMethod]
     public void AnUnknownEventAndAnUnknownKindAreKeptAsSuch()
     {
         Assert.AreEqual(new UnknownEvent(4, "progress"), Incoming.Parse("{\"event\": \"progress\", \"seq\": 4}"));
-        var state = (StateEvent)Incoming.Parse("{\"event\": \"state\", \"seq\": 5, \"state\": {\"kind\": \"correcting\"}}");
+        var unknown = BridgeLines.Lines("States", "empty")[0].Replace("\"kind\": \"empty\"", "\"kind\": \"correcting\", \"instrument\": \"drums\"", StringComparison.Ordinal);
+        var state = (StateEvent)Incoming.Parse($"{{\"event\": \"state\", \"seq\": 5, \"state\": {unknown}}}");
         Assert.AreEqual(new UnknownScreen("correcting"), state.State.Screen);
-        Assert.AreEqual(new Abilities(), state.State.Can); // a field not sent means "not allowed"
+        Assert.AreEqual(new Abilities(Open: true), state.State.Can);
     }
 
     [TestMethod]
@@ -50,11 +51,11 @@ public sealed class IncomingTests
     }
 
     [TestMethod]
-    public void AnOlderResultWithoutClicksOrBarsPlaysNothing()
+    public void AResultWithoutClicksOrBarsPlaysNothing()
     {
-        var state = AppState.Parse(
-            "{\"kind\": \"result\", \"song\": \"/a.flac\", \"title\": \"A\", \"subtitle\": \"\", \"artist\": \"\", "
-            + "\"seconds\": 1.5, \"tempo\": 90, \"meter\": [3, 4], \"musicxml\": \"/a.musicxml\", \"can_export\": true}");
+        var state = AppState.Parse(BridgeLines.Complete(
+            "{\"kind\": \"result\", \"song\": \"/a.flac\", \"title\": \"A\", \"subtitle\": \"\", "
+            + "\"seconds\": 1.5, \"musicxml\": \"/a.musicxml\", \"clicks\": null, \"bars\": [], \"can_export\": true}"));
         var result = (ResultScreen)state.Screen;
         Assert.IsNull(result.Clicks);
         Assert.IsEmpty(result.Bars);
@@ -66,14 +67,14 @@ public sealed class IncomingTests
     {
         foreach (var (name, reason) in new[] { ("unreadable", FailureReason.Unreadable), ("analysis", FailureReason.Analysis), ("export", FailureReason.Export) })
         {
-            var state = AppState.Parse(
-                $"{{\"kind\": \"failed\", \"song\": \"/a\", \"name\": \"a\", \"reason\": \"{name}\", \"title\": \"T\", \"description\": \"D\", \"details\": \"x\"}}");
+            var state = AppState.Parse(BridgeLines.Complete(
+                $"{{\"kind\": \"failed\", \"name\": \"a\", \"reason\": \"{name}\", \"title\": \"T\", \"description\": \"D\", \"details\": \"x\"}}"));
             Assert.AreEqual(reason, ((FailedScreen)state.Screen).Reason);
         }
-        var steps = (SettingUpScreen)AppState.Parse(
+        var steps = (SettingUpScreen)AppState.Parse(BridgeLines.Complete(
             "{\"kind\": \"setting_up\", \"song\": \"/s.flac\", \"heading\": \"H\", \"text\": \"T\", \"steps\": ["
-            + "{\"id\": \"a\", \"label\": \"A\", \"detail\": \"\", \"state\": \"done\"},"
-            + "{\"id\": \"b\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\"}]}").Screen;
+            + "{\"id\": \"a\", \"label\": \"A\", \"detail\": \"\", \"state\": \"done\", \"progress\": null},"
+            + "{\"id\": \"b\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\", \"progress\": null}]}")).Screen;
         Assert.AreEqual("/s.flac", steps.Song);
         CollectionAssert.AreEqual(new[] { StepProgress.Done, StepProgress.Waiting }, steps.Steps.Select(s => s.State).ToArray());
     }
@@ -81,11 +82,11 @@ public sealed class IncomingTests
     [TestMethod]
     public void AStepSaysHowFarItIsWhenItKnows()
     {
-        var running = (AnalysingScreen)AppState.Parse(
+        var running = (AnalysingScreen)AppState.Parse(BridgeLines.Complete(
             "{\"kind\": \"analysing\", \"song\": \"/s.flac\", \"name\": \"s\", \"heading\": \"H\", \"text\": \"T\", \"steps\": ["
             + "{\"id\": \"separate\", \"label\": \"A\", \"detail\": \"\", \"state\": \"running\", \"progress\": 0.25},"
             + "{\"id\": \"beats\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\", \"progress\": null},"
-            + "{\"id\": \"engrave\", \"label\": \"C\", \"detail\": \"\", \"state\": \"waiting\"}]}").Screen;
+            + "{\"id\": \"engrave\", \"label\": \"C\", \"detail\": \"\", \"state\": \"waiting\", \"progress\": null}]}")).Screen;
         CollectionAssert.AreEqual(new double?[] { 0.25, null, null }, running.Steps.Select(s => s.Progress).ToArray());
     }
 }
@@ -115,9 +116,8 @@ public sealed class CommandTests
     public void TheConsentCarriesTheUpdateBoxAndAgreeAndNotNowSendItBack()
     {
         const string Head = "{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"2 GB\"";
-        Assert.IsTrue(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": true}").Screen).CheckUpdates);
-        Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": false}").Screen).CheckUpdates);
-        Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + "}").Screen).CheckUpdates);
+        Assert.IsTrue(((ConsentScreen)AppState.Parse(BridgeLines.Complete(Head + ", \"check_updates\": true}")).Screen).CheckUpdates);
+        Assert.IsFalse(((ConsentScreen)AppState.Parse(BridgeLines.Complete(Head + ", \"check_updates\": false}")).Screen).CheckUpdates);
         Assert.AreEqual("{\"id\":2,\"cmd\":\"agree\",\"check_updates\":true}", Command.Agree(true).Line(2));
         Assert.AreEqual("{\"id\":3,\"cmd\":\"not_now\",\"check_updates\":false}", Command.NotNow(false).Line(3));
         Assert.AreEqual("{\"id\":4,\"cmd\":\"agree\"}", Command.Agree().Line(4));
@@ -128,11 +128,19 @@ public sealed class CommandTests
     public void AConsentTellsWhatThePcLacksOrNothing()
     {
         const string Head = "{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"2 GB\"";
-        Assert.IsNull(((ConsentScreen)AppState.Parse(Head + "}").Screen).Needs); // an older core sends no `needs`
-        Assert.IsNull(((ConsentScreen)AppState.Parse(Head + ", \"needs\": null}").Screen).Needs);
-        var lacking = AppState.Parse(
-            Head + ", \"needs\": {\"text\": \"Install it.\", \"link\": \"https://aka.ms/x\", \"label\": \"Download\"}, \"can_agree\": false}");
+        Assert.IsNull(((ConsentScreen)AppState.Parse(BridgeLines.Complete(Head + ", \"needs\": null}")).Screen).Needs);
+        var lacking = AppState.Parse(BridgeLines.Complete(
+            Head + ", \"needs\": {\"text\": \"Install it.\", \"link\": \"https://aka.ms/x\", \"label\": \"Download\"}, \"can_agree\": false}"));
         Assert.AreEqual(new Prerequisite("Install it.", "https://aka.ms/x", "Download"), ((ConsentScreen)lacking.Screen).Needs);
         Assert.IsFalse(lacking.Can.Agree);
+    }
+    [TestMethod]
+    public void AConsentWithoutOneOfItsFieldsIsUnreadableWithTheFieldNamed()
+    {
+        var consent = BridgeLines.Complete("{\"event\": \"state\", \"state\": {\"kind\": \"consent\"}}");
+        Assert.Contains("check_updates", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(consent, "state.check_updates"))).Message);
+        Assert.Contains("needs", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(consent, "state.needs"))).Message);
+        Assert.Contains("models", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(consent, "state.models"))).Message);
+        Assert.Contains("can_agree", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(consent, "state.can_agree"))).Message);
     }
 }

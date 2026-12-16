@@ -9,13 +9,12 @@ public static class BridgeProtocol
 }
 
 /// <summary>The core's first line.</summary>
-public sealed record Hello(int Protocol, string Version, string Language, bool HasNews = false);
+public sealed record Hello(int Protocol, string Version, string Language, bool HasNews);
 
 /// <summary>What the What's New window says (<c>news</c> event and <c>whats_new</c> reply,
 /// <c>docs/bridge.md</c>), translated by the core and shown as it is: the title is also the
 /// notice's text, <c>On</c> is the box.</summary>
 public sealed record NewsContent(
-    int Release,
     string Title,
     string Headline,
     IReadOnlyList<string> Items,
@@ -26,7 +25,6 @@ public sealed record NewsContent(
     string NoticeButton)
 {
     internal static NewsContent Read(JsonElement s) => new(
-        Json.Int(s, "release"),
         Json.Str(s, "title"),
         Json.Str(s, "headline"),
         Json.List(s, "items", item => item.ValueKind == JsonValueKind.String ? item.GetString()! : throw new UnreadableLineException("a news item is not text")),
@@ -63,7 +61,7 @@ public sealed record Notice(string Text, string? Opens, UpdateResult? Update = n
 /// <summary>The result of a check for updates (<c>update</c> event, <c>docs/bridge.md</c>); the
 /// texts are translated by the core and shown as they are.</summary>
 public sealed record UpdateResult(
-    UpdateStatus Status, int Current, int? Latest, string Url, string Heading, string Body, string Notice, bool Show)
+    UpdateStatus Status, int Current, string Url, string Heading, string Body, string Notice, bool Show)
 {
     internal static UpdateResult Read(JsonElement s) => new(
         Json.Str(s, "status") switch
@@ -74,7 +72,6 @@ public sealed record UpdateResult(
             var other => throw new UnreadableLineException($"an update's status \"{other}\""),
         },
         Json.Int(s, "current"),
-        Json.OptInt(s, "latest"),
         Json.Str(s, "url"),
         Json.Str(s, "heading"),
         Json.Str(s, "body"),
@@ -120,20 +117,22 @@ public abstract record Incoming
             var name = Json.Str(root, "event");
             if (name == "hello")
             {
-                // only the protocol is needed to tell a core of another release
-                return new HelloLine(new Hello(Json.Int(root, "protocol"), Json.OptStr(root, "version") ?? "", Json.OptStr(root, "language") ?? "", Json.Flag(root, "has_news")));
+                // a core of another protocol is refused (CoreClient) before its other fields are read
+                var protocol = Json.Int(root, "protocol");
+                return new HelloLine(protocol != BridgeProtocol.Version
+                    ? new Hello(protocol, "", "", false)
+                    : new Hello(protocol, Json.Str(root, "version"), Json.Str(root, "language"), Json.Bool(root, "has_news")));
             }
-            var seq = Json.OptInt(root, "seq") ?? 0;
+            var seq = Json.Int(root, "seq");
             return name switch
             {
                 "state" => new StateEvent(seq, AppState.Read(Json.Field(root, "state"))),
                 "recent" => new RecentEvent(seq, Json.List(root, "rows", RecentRow.Read)),
                 "notice" => new NoticeEvent(seq, new Notice(
-                    Json.Str(root, "text"), Json.OptStr(root, "opens"), Shows: Instruments.Read(root, "shows"))),
-                "without" => new WithoutEvent(
-                    seq, Json.Str(root, "song"), Instruments.Read(root, "instrument") ?? Instrument.Drums, Json.Str(root, "path")),
-                "update" => new UpdateEvent(seq, Json.Flag(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
-                "news" when Json.Has(root, "news") => new NewsEvent(
+                    Json.Str(root, "text"), Json.OptStr(root, "opens"), Shows: Instruments.ReadOrNull(root, "shows"))),
+                "without" => new WithoutEvent(seq, Json.Str(root, "song"), Instruments.Read(root, "instrument"), Json.Str(root, "path")),
+                "update" => new UpdateEvent(seq, Json.Bool(root, "at_start"), UpdateResult.Read(Json.Field(root, "result"))),
+                "news" => new NewsEvent(
                     seq,
                     Json.Str(root, "form") switch
                     {
@@ -237,33 +236,21 @@ public sealed record FileNames(string MusicXml, string Pdf, string Track, string
 }
 
 /// <summary><c>removal_sizes</c>: what "Remove Downloaded Models…" frees.</summary>
-public sealed record RemovalSizes(long Models, long Everything, string ModelsText, string EverythingText)
+public sealed record RemovalSizes(string ModelsText)
 {
-    public static RemovalSizes From(Reply reply) => new(
-        Json.Long(reply.Fields, "models"),
-        Json.Long(reply.Fields, "everything"),
-        Json.Str(reply.Fields, "models_text"),
-        Json.Str(reply.Fields, "everything_text"));
+    public static RemovalSizes From(Reply reply) => new(Json.Str(reply.Fields, "models_text"));
 }
 
 /// <summary><c>uninstall_sizes</c>: what "Uninstall Stickler…" frees.</summary>
-public sealed record UninstallSizes(long Keep, long Everything, string KeepText, string EverythingText)
+public sealed record UninstallSizes(string KeepText)
 {
-    public static UninstallSizes From(Reply reply) => new(
-        Json.Long(reply.Fields, "keep"),
-        Json.Long(reply.Fields, "everything"),
-        Json.Str(reply.Fields, "keep_text"),
-        Json.Str(reply.Fields, "everything_text"));
+    public static UninstallSizes From(Reply reply) => new(Json.Str(reply.Fields, "keep_text"));
 }
 
 /// <summary><c>backup_summary</c>: what a backup holds, with the restore's question.</summary>
-public sealed record BackupSummary(string Created, int Songs, long Size, string Text)
+public sealed record BackupSummary(string Text)
 {
-    public static BackupSummary From(Reply reply) => new(
-        Json.Str(reply.Fields, "created"),
-        Json.Int(reply.Fields, "songs"),
-        Json.Long(reply.Fields, "size"),
-        Json.Str(reply.Fields, "text"));
+    public static BackupSummary From(Reply reply) => new(Json.Str(reply.Fields, "text"));
 }
 
 /// <summary>A written bar's rectangle on a page, in page pixels.</summary>
@@ -302,15 +289,14 @@ public sealed record Zoom(double Size, string Percent)
 }
 
 /// <summary><c>settings</c>: the stored note size as the menu shows it and how drums are
-/// written, "compact" (also from an older core) or "gould" (the other settings are the
-/// playback's).</summary>
-public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle = "compact", bool UncertainNotes = true, bool CorrectionsShown = false)
+/// written, "compact" or "gould" (the other settings are the playback's).</summary>
+public sealed record SheetSettings(double Zoom, string Percent, string NotationStyle, bool UncertainNotes, bool CorrectionsShown)
 {
     public static SheetSettings From(Reply reply) =>
         new(Json.Double(reply.Fields, "zoom"), Json.Str(reply.Fields, "percent"),
-            Json.OptStr(reply.Fields, "notation_style") ?? "compact",
-            !Json.Has(reply.Fields, "uncertain_notes") || Json.Bool(reply.Fields, "uncertain_notes"),
-            Json.Flag(reply.Fields, "corrections_shown"));
+            Json.Str(reply.Fields, "notation_style"),
+            Json.Bool(reply.Fields, "uncertain_notes"),
+            Json.Bool(reply.Fields, "corrections_shown"));
 }
 
 /// <summary><c>set_corrections_shown</c>: the value now stored (the old one when it could not be saved).</summary>
@@ -361,8 +347,7 @@ public sealed record Playable(string Path)
 /// <summary><c>whats_new</c>: the running release's news for the menu entry; null for a release without.</summary>
 public sealed record NewsReply(NewsContent? News)
 {
-    public static NewsReply From(Reply reply) =>
-        new(Json.Has(reply.Fields, "news") ? NewsContent.Read(Json.Field(reply.Fields, "news")) : null);
+    public static NewsReply From(Reply reply) => new(Json.Opt(reply.Fields, "news", NewsContent.Read));
 }
 
 /// <summary><c>set_whats_new</c>: the value now stored (the old one when it could not be saved).</summary>
@@ -380,5 +365,5 @@ public sealed record UpdateAsked(bool Checking)
 /// <summary><c>settings</c>: whether "Check at every start" is on.</summary>
 public sealed record UpdateSettings(bool CheckUpdates)
 {
-    public static UpdateSettings From(Reply reply) => new(Json.Flag(reply.Fields, "check_updates"));
+    public static UpdateSettings From(Reply reply) => new(Json.Bool(reply.Fields, "check_updates"));
 }

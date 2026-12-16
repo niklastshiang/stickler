@@ -337,7 +337,7 @@ public sealed class WindowViewTests
             ("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"heading\": \"H\", \"steps\": []}", Page.Steps, SetupDialog.None, true),
             ("{\"kind\": \"failed\", \"song\": \"/a\", \"name\": \"a\", \"reason\": \"analysis\", \"title\": \"\", \"description\": \"\", \"details\": \"\"}", Page.Failed, SetupDialog.None, true),
             ("{\"kind\": \"result\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/m\"}", Page.Result, SetupDialog.None, true),
-            ("{\"kind\": \"tuning\"}", Page.Empty, SetupDialog.None, false),
+            (BridgeLines.Lines("States", "empty")[0].Replace("\"kind\": \"empty\"", "\"kind\": \"tuning\", \"instrument\": \"drums\"", StringComparison.Ordinal), Page.Empty, SetupDialog.None, false),
         };
         foreach (var (state, page, dialog, header) in cases)
         {

@@ -106,7 +106,6 @@ public sealed class UpdateDialogModel : IDisposable
             Show(new UpdateResult(
                 UpdateStatus.Failed,
                 0,
-                null,
                 "",
                 strings.Text("Could Not Check for Updates"),
                 strings.Text("Something went wrong inside Stickler."),

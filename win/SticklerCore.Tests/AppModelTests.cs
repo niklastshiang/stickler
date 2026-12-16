@@ -64,7 +64,7 @@ internal sealed class FakeCore : ICore
         {
             return Task.FromException<Reply>(new CoreNotRunningException());
         }
-        var reply = Reply.Parse($"{{\"id\": 1, {fields}}}");
+        var reply = Reply.Parse(BridgeLines.Reply(command.Name, fields));
         return reply.Error is { } error
             ? Task.FromException<Reply>(new CoreRefusedException(error))
             : Task.FromResult(reply);
@@ -76,7 +76,7 @@ internal sealed class FakeCore : ICore
         return Task.CompletedTask;
     }
 
-    public void Emit(string line) => onEvent(Incoming.Parse(line));
+    public void Emit(string line) => onEvent(Incoming.Parse(BridgeLines.Complete(line)));
 
     public void Stop(CoreEnd how) => onEnd(how);
 }
@@ -215,7 +215,7 @@ public sealed class AppModelTests
         Assert.AreEqual(("Q?", "Go"), (cost.Question, cost.Action));
         Assert.AreEqual("a (without drums).flac", (await model.FileNamesAsync())!.Without);
         Assert.AreEqual("Stickler Backup 2026-11-25.zip", await model.BackupNameAsync());
-        Assert.AreEqual("E", (await model.RemovalSizesAsync())!.EverythingText);
+        Assert.AreEqual("M", (await model.RemovalSizesAsync())!.ModelsText);
         Assert.AreEqual("K", (await model.UninstallSizesAsync())!.KeepText);
         Assert.IsNull(await model.BackupSummaryAsync("/d/x.zip"));
         Assert.AreEqual("No backup.", model.Notice!.Text);

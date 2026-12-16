@@ -29,10 +29,10 @@ public sealed class UncertainNotesTests
         });
 
     private static Screen Result() =>
-        ((StateEvent)Incoming.Parse(
+        ((StateEvent)Incoming.Parse(BridgeLines.Complete(
             "{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"result\", \"song\": \"/m/e.flac\", \"title\": \"E\", \"subtitle\": \"\", "
             + "\"artist\": \"\", \"seconds\": 10.0, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/c/e.musicxml\", \"sheet\": 1, "
-            + "\"has_uncertain\": true, \"can_open\": true, \"can_export\": true}}")).State.Screen;
+            + "\"has_uncertain\": true, \"can_open\": true, \"can_export\": true}}"))).State.Screen;
 
     [TestMethod]
     public async Task ItIsOnAtFirstAndComesFromTheSettingsAtStart()

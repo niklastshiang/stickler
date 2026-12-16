@@ -32,8 +32,12 @@ internal static class Json
             ? value.GetString()!
             : throw new UnreadableLineException($"\"{name}\" is not text");
 
+    /// <summary>A field that is always sent but can be <c>null</c>: a missing one is an error.</summary>
     public static string? OptStr(JsonElement obj, string name) =>
-        Has(obj, name) ? Str(obj, name) : null;
+        Field(obj, name).ValueKind == JsonValueKind.Null ? null : Str(obj, name);
+
+    public static T? Opt<T>(JsonElement obj, string name, Func<JsonElement, T> read) where T : class =>
+        Field(obj, name) is { ValueKind: not JsonValueKind.Null } value ? read(value) : null;
 
     public static bool Bool(JsonElement obj, string name) =>
         Field(obj, name).ValueKind switch
@@ -43,15 +47,13 @@ internal static class Json
             _ => throw new UnreadableLineException($"\"{name}\" is not true or false"),
         };
 
-    /// <summary>A flag the core does not send means "not allowed".</summary>
-    public static bool Flag(JsonElement obj, string name) => Has(obj, name) && Bool(obj, name);
-
     public static int Int(JsonElement obj, string name) =>
         Field(obj, name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number)
             ? number
             : throw new UnreadableLineException($"\"{name}\" is not a whole number");
 
-    public static int? OptInt(JsonElement obj, string name) => Has(obj, name) ? Int(obj, name) : null;
+    public static int? OptInt(JsonElement obj, string name) =>
+        Field(obj, name).ValueKind == JsonValueKind.Null ? null : Int(obj, name);
 
     public static long Long(JsonElement obj, string name) =>
         Field(obj, name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt64(out var number)
@@ -64,15 +66,12 @@ internal static class Json
             : throw new UnreadableLineException($"\"{name}\" is not a number");
 
     public static double? OptDouble(JsonElement obj, string name) =>
-        Has(obj, name) ? Double(obj, name) : null;
+        Field(obj, name).ValueKind == JsonValueKind.Null ? null : Double(obj, name);
 
     public static IReadOnlyList<T> List<T>(JsonElement obj, string name, Func<JsonElement, T> read) =>
         Field(obj, name) is { ValueKind: JsonValueKind.Array } array
             ? array.EnumerateArray().Select(read).ToList()
             : throw new UnreadableLineException($"\"{name}\" is not a list");
-
-    public static IReadOnlyList<T> OptList<T>(JsonElement obj, string name, Func<JsonElement, T> read) =>
-        Has(obj, name) ? List(obj, name, read) : [];
 
     public static JsonElement Parse(string line)
     {

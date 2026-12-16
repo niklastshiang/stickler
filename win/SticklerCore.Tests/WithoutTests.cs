@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Stickler.Core.Tests;
 
 /// <summary>Playing without the instrument, exporting the song without it and the switch "Uncertain
@@ -12,10 +14,10 @@ public sealed class WithoutTests
     private static string WithoutLine(int seq, string song = Song, string instrument = "drums", string path = Made) =>
         $"{{\"event\": \"without\", \"seq\": {seq}, \"song\": \"{song}\", \"instrument\": \"{instrument}\", \"path\": \"{path}\"}}";
 
-    private static string Result(int seq, string instrument = "drums", string song = Song, string extra = "") =>
+    private static string Result(int seq, string instrument = "drums", string song = Song, bool uncertain = false, string extra = "") =>
         $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"result\", \"instrument\": \"{instrument}\", \"song\": \"{song}\", "
         + "\"title\": \"E\", \"subtitle\": \"S\", \"artist\": \"\", \"seconds\": 12.0, \"tempo\": 109, \"meter\": [4, 4], "
-        + $"\"musicxml\": \"/c/{instrument}.musicxml\", \"clicks\": \"/c/{instrument}.wav\", \"bars\": [], \"can_open\": true, \"can_close\": true, \"can_export\": true{extra}}}}}";
+        + $"\"musicxml\": \"/c/{instrument}.musicxml\", \"clicks\": \"/c/{instrument}.wav\", \"bars\": [], \"has_uncertain\": {(uncertain ? "true" : "false")}, \"can_open\": true, \"can_close\": true, \"can_export\": true{extra}}}}}";
 
     private static string Exporting(int seq, string purpose) =>
         $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"{Song}\", \"title\": \"E\", \"subtitle\": \"S\", \"dest\": \"/cache/without/e-drums.wav\", \"purpose\": \"{purpose}\", \"heading\": \"H\", \"steps\": []}}}}";
@@ -484,24 +486,25 @@ public sealed class WithoutTests
     [TestMethod]
     public void TheSettingsAndTheStatesCarryTheUncertainNotes()
     {
-        Assert.IsTrue(SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\"}")).UncertainNotes);
-        Assert.IsFalse(SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"uncertain_notes\": false}")).UncertainNotes);
+        Assert.IsTrue(SheetSettings.From(Reply.Parse(BridgeLines.Reply("settings", "\"ok\": true, \"uncertain_notes\": true"))).UncertainNotes);
+        Assert.IsFalse(SheetSettings.From(Reply.Parse(BridgeLines.Reply("settings", "\"ok\": true, \"uncertain_notes\": false"))).UncertainNotes);
         Assert.AreEqual("""{"id":3,"cmd":"set_uncertain_notes","on":true}""", Command.SetUncertainNotes(true).Line(3));
         Assert.AreEqual("""{"id":3,"cmd":"track_cost","purpose":"without"}""", Command.TrackCost(ExportPurpose.Without).Line(3));
         Assert.AreEqual("""{"id":3,"cmd":"track_cost","purpose":"play"}""", Command.TrackCost(ExportPurpose.Play).Line(3));
         Assert.AreEqual("""{"id":3,"cmd":"export_track","dest":"/d/e.flac","purpose":"without"}""", Command.ExportTrack("/d/e.flac", ExportPurpose.Without).Line(3));
         Assert.AreEqual("""{"id":3,"cmd":"file_names"}""", Command.FileNames.Line(3));
         Assert.AreEqual("""{"id":3,"cmd":"backup_name"}""", Command.BackupName.Line(3));
-        var shown = (ResultScreen)((StateEvent)Incoming.Parse(Result(1, extra: ", \"has_uncertain\": true"))).State.Screen;
+        var shown = (ResultScreen)((StateEvent)Incoming.Parse(BridgeLines.Complete(Result(1, uncertain: true)))).State.Screen;
         Assert.IsTrue(shown.HasUncertain);
-        Assert.IsFalse(((ResultScreen)((StateEvent)Incoming.Parse(Result(1))).State.Screen).HasUncertain);
+        Assert.IsFalse(((ResultScreen)((StateEvent)Incoming.Parse(BridgeLines.Complete(Result(1)))).State.Screen).HasUncertain);
         foreach (var (purpose, expected) in new[] { ("track", ExportPurpose.Track), ("without", ExportPurpose.Without), ("play", ExportPurpose.Play) })
         {
-            Assert.AreEqual(expected, ((ExportingScreen)((StateEvent)Incoming.Parse(Exporting(1, purpose))).State.Screen).Purpose);
+            Assert.AreEqual(expected, ((ExportingScreen)((StateEvent)Incoming.Parse(BridgeLines.Complete(Exporting(1, purpose)))).State.Screen).Purpose);
         }
-        var older = Exporting(1, "track").Replace(", \"purpose\": \"track\"", "", StringComparison.Ordinal);
-        Assert.AreEqual(ExportPurpose.Track, ((ExportingScreen)((StateEvent)Incoming.Parse(older)).State.Screen).Purpose);
-        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(Exporting(1, "soon")));
+        var without = JsonNode.Parse(BridgeLines.Complete(Exporting(1, "track")))!;
+        without["state"]!.AsObject().Remove("purpose");
+        Assert.Contains("purpose", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(without.ToJsonString())).Message);
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Complete(Exporting(1, "soon"))));
     }
 
     [TestMethod]
@@ -510,11 +513,11 @@ public sealed class WithoutTests
         var harness = PlaybackHarness.Playing(new FakePlayer());
         Assert.IsTrue(harness.Read(() => CorrectionsPane.ShowsUncertain(harness.Model))); // the drums are the side before any song
         Assert.IsFalse(harness.Read(() => CorrectionsPane.UncertainEnabled(harness.Model)));
-        harness.Core.Emit(Result(1, extra: ", \"has_uncertain\": true"));
+        harness.Core.Emit(Result(1, uncertain: true));
         Assert.IsTrue(await harness.Settled(() => CorrectionsPane.UncertainEnabled(harness.Model)));
         harness.Core.Emit(Result(2));
         Assert.IsTrue(await harness.Settled(() => !CorrectionsPane.UncertainEnabled(harness.Model)));
-        harness.Core.Emit(Result(3, instrument: "piano", extra: ", \"has_uncertain\": true"));
+        harness.Core.Emit(Result(3, instrument: "piano", uncertain: true));
         Assert.IsTrue(await harness.Settled(() => !CorrectionsPane.ShowsUncertain(harness.Model)));
     }
 }

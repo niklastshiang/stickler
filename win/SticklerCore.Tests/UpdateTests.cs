@@ -51,20 +51,20 @@ public sealed class UpdateTests
         Assert.AreEqual(3, update.Seq);
         Assert.IsTrue(update.AtStart);
         Assert.AreEqual(
-            new UpdateResult(UpdateStatus.Newer, 11, 12, "https://example.test/v12", "Stickler 12 Is Available", "You have Stickler 11.", "Stickler 12 is available", true),
+            new UpdateResult(UpdateStatus.Newer, 11, "https://example.test/v12", "Stickler 12 Is Available", "You have Stickler 11.", "Stickler 12 is available", true),
             update.Result);
-        var failed = (UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 4, \"result\": {{{Failed}, \"show\": true}}}}");
+        var failed = (UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 4, \"at_start\": false, \"result\": {{{Failed}, \"show\": true}}}}");
         Assert.IsFalse(failed.AtStart);
-        Assert.IsNull(failed.Result.Latest);
+        Assert.AreEqual(11, failed.Result.Current);
         Assert.AreEqual(UpdateStatus.Failed, failed.Result.Status);
-        Assert.AreEqual(UpdateStatus.Current, ((UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 5, \"result\": {{{Current}, \"show\": true}}}}")).Result.Status);
+        Assert.AreEqual(UpdateStatus.Current, ((UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 5, \"at_start\": false, \"result\": {{{Current}, \"show\": true}}}}")).Result.Status);
     }
 
     [TestMethod]
     public void AnUpdateWithAnUnknownStatusOrNoResultIsUnreadable()
     {
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(
-            $"{{\"event\": \"update\", \"seq\": 3, \"result\": {{{Newer.Replace("newer", "later", StringComparison.Ordinal)}, \"show\": true}}}}"));
+            $"{{\"event\": \"update\", \"seq\": 3, \"at_start\": false, \"result\": {{{Newer.Replace("newer", "later", StringComparison.Ordinal)}, \"show\": true}}}}"));
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse("{\"event\": \"update\", \"seq\": 3}"));
     }
 
@@ -104,7 +104,7 @@ public sealed class UpdateTests
         model.UpdateArrived += arrived.Add;
         Emit(Newer, atStart: false);
         Assert.IsNull(model.Notice);
-        Assert.AreEqual(12, arrived.Single().Result.Latest);
+        Assert.AreEqual(11, arrived.Single().Result.Current);
     }
 
     [TestMethod]

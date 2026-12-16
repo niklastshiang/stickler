@@ -11,30 +11,30 @@ public sealed class CorrectionsTests
 
     private readonly List<FakeCore> cores = [];
 
-    /// <summary>A result as the core sends it; <paramref name="controls"/> false is a core from
-    /// before the corrections, <paramref name="exportable"/> false a line without <c>can_export</c>.</summary>
+    /// <summary>A result as the core sends it; <paramref name="controls"/> false is a sheet without
+    /// controls (<c>null</c>), <paramref name="exportable"/> false a line with <c>can_export</c> off.</summary>
     private static string ResultLine(
         int seq,
         string song = "/m/e.flac",
         string tempo = "normal",
         bool simplify = true,
         bool correcting = false,
-        int? sheet = 1,
+        int sheet = 1,
         bool controls = true,
         bool exportable = true)
     {
         var corrected = tempo != "normal" || !simplify;
         var shown = "\"controls\": {\"tempo\": \"" + tempo + "\", \"beats_per_bar\": 4, \"fewer\": true, \"more\": true, "
             + "\"first_one\": 1, \"first_one_label\": \"Beat 1\", \"earlier\": false, \"later\": true, "
-            + $"\"simplify\": {Flag(simplify)}, \"repeats\": true, \"corrected\": {Flag(corrected)}}}, ";
+            + $"\"simplify\": {Flag(simplify)}, \"repeats\": true, \"corrected\": {Flag(corrected)}, \"divided_in\": 0}}, ";
         var state = "{\"kind\": \"result\", \"song\": \"" + song + "\", \"title\": \"Eye of the Tiger\", "
             + "\"subtitle\": \"Survivor · ♩ = 109 · 4/4\", \"artist\": \"Survivor\", \"seconds\": 246.0, \"tempo\": 109, "
             + "\"meter\": [4, 4], \"musicxml\": \"/c/e.musicxml\", \"corrections\": {\"tempo\": \"" + tempo
             + "\", \"beats_per_bar\": null, \"first_downbeat\": null, \"simplify\": " + Flag(simplify) + ", \"repeats\": true}, "
             + $"\"correcting\": {Flag(correcting)}, "
-            + (controls ? shown : "")
-            + (sheet is { } number ? $"\"sheet\": {number}, " : "")
-            + "\"can_open\": true, \"can_close\": true" + (exportable ? ", \"can_export\": true" : "") + "}";
+            + (controls ? shown : "\"controls\": null, ")
+            + $"\"sheet\": {sheet}, \"clicks\": null, \"bars\": [], "
+            + "\"can_open\": true, \"can_close\": true" + (exportable ? ", \"can_export\": true" : ", \"can_export\": false, \"can_export_sheet\": false, \"can_export_track\": false") + "}";
         return $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {state}}}";
     }
 
@@ -78,14 +78,14 @@ public sealed class CorrectionsTests
 
     // decoding
 
-    private static ResultScreen Read(string line) => (ResultScreen)((StateEvent)Incoming.Parse(line)).State.Screen;
+    private static ResultScreen Read(string line) => (ResultScreen)((StateEvent)Incoming.Parse(BridgeLines.Complete(line))).State.Screen;
 
     [TestMethod]
     public void AResultCarriesTheControlsTheCoreShowsAndWhetherACorrectionIsWritten()
     {
         var result = Read(ResultLine(1, tempo: "half", simplify: false, correcting: true, sheet: 4));
         Assert.AreEqual(
-            new CorrectionControls(Tempo.Halved, 4, true, true, 1, "Beat 1", false, true, false, true, true),
+            new CorrectionControls(Tempo.Halved, 4, true, true, "Beat 1", false, true, false, true, true, 0),
             result.Controls);
         Assert.IsTrue(result.Correcting);
         Assert.AreEqual(4, result.Sheet);
@@ -93,18 +93,18 @@ public sealed class CorrectionsTests
         Assert.AreEqual(Tempo.Doubled, Read(ResultLine(1, tempo: "double")).Controls!.Tempo);
         Assert.IsFalse(Read(ResultLine(1)).Controls!.Corrected);
         Assert.IsFalse(Read(ResultLine(1)).Correcting);
-        // what a beat divides in: 0 (as detected) in a line from before compound time
+        // what a beat divides in: 0 as detected, 3 in compound time
         Assert.AreEqual(0, Read(ResultLine(1)).Controls!.DividedIn);
-        var inThree = ResultLine(1).Replace("\"corrected\":", "\"divided_in\": 3, \"corrected\":", StringComparison.Ordinal);
+        var inThree = ResultLine(1).Replace("\"divided_in\": 0", "\"divided_in\": 3", StringComparison.Ordinal);
         Assert.AreEqual(3, Read(inThree).Controls!.DividedIn);
-        var unreadable = ResultLine(1).Replace("\"corrected\":", "\"divided_in\": null, \"corrected\":", StringComparison.Ordinal);
-        Assert.AreEqual(0, Read(unreadable).Controls!.DividedIn);
+        var unreadable = ResultLine(1).Replace("\"divided_in\": 0", "\"divided_in\": null", StringComparison.Ordinal);
+        Assert.ThrowsExactly<UnreadableLineException>(() => Read(unreadable));
     }
 
     [TestMethod]
-    public void AResultFromBeforeTheCorrectionsHasNoControlsAndNoSheet()
+    public void AResultWithoutControlsHasNoneAndNoSheet()
     {
-        var result = Read(ResultLine(1, controls: false, sheet: null));
+        var result = Read(ResultLine(1, controls: false, sheet: 0));
         Assert.IsNull(result.Controls);
         Assert.AreEqual(0, result.Sheet);
         Assert.IsFalse(result.Correcting);
@@ -113,9 +113,10 @@ public sealed class CorrectionsTests
     [TestMethod]
     public void AnUnknownTempoOrAMissingControlFieldIsUnreadable()
     {
-        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(ResultLine(1, tempo: "triple")));
-        var missing = ResultLine(1).Replace("\"fewer\": true, ", "", StringComparison.Ordinal);
-        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(missing));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Complete(ResultLine(1, tempo: "triple"))));
+        var missing = System.Text.Json.Nodes.JsonNode.Parse(BridgeLines.Complete(ResultLine(1)))!;
+        Assert.IsTrue(missing["state"]!["controls"]!.AsObject().Remove("fewer"));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(missing.ToJsonString()));
     }
 
     [TestMethod]
@@ -125,7 +126,7 @@ public sealed class CorrectionsTests
         var line = document.Split('\n').Single(l => l.StartsWith("{\"kind\": \"result\"", StringComparison.Ordinal));
         var result = (ResultScreen)AppState.Parse(line).Screen;
         Assert.AreEqual(
-            new CorrectionControls(Tempo.Normal, 4, true, true, 1, "Beat 1", false, true, true, true, false),
+            new CorrectionControls(Tempo.Normal, 4, true, true, "Beat 1", false, true, true, true, false, 0),
             result.Controls);
         Assert.IsFalse(result.Correcting);
     }

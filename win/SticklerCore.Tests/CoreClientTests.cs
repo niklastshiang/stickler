@@ -12,8 +12,8 @@ public sealed class CoreClientTests
         // answers the second command first; the events come in order before the replies
         using var core = Repo.FakeCore(Repo.Hello() + """
             got = [json.loads(raw) for _, raw in zip(range(2), lines())]
-            say({'event': 'state', 'seq': 1, 'state': {'kind': 'empty', 'can_open': True}})
-            say({'event': 'notice', 'seq': 2, 'text': 'hi', 'opens': None})
+            say({'event': 'state', 'seq': 1, 'state': EMPTY})
+            say(notice(2, 'hi'))
             say({'id': got[1]['id'], 'ok': True, 'which': got[1]['cmd']})
             say({'id': got[0]['id'], 'ok': True, 'which': got[0]['cmd']})
             """);
@@ -95,7 +95,7 @@ public sealed class CoreClientTests
         using var core = Repo.FakeCore(Repo.Hello() + """
             import signal, subprocess
             child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
-            say({'event': 'notice', 'seq': 1, 'text': str(child.pid), 'opens': None})
+            say(notice(1, str(child.pid)))
             for raw in lines():
                 pass  # never answers, and keeps running after stdin closes
             time.sleep(60)
@@ -227,7 +227,7 @@ public sealed class CoreClientTests
                 Repo.Uv,
                 ["run", "--no-project", "python", "-c",
                     "import os, sys, json; sys.stdout.write(json.dumps({'event': 'notice', 'seq': 1, "
-                    + "'text': repr((os.environ.get('STICKLER_TEST_AWAY'), os.environ.get('STICKLER_TEST_ADDED'))), 'opens': None}) + '\\n')"],
+                    + "'text': repr((os.environ.get('STICKLER_TEST_AWAY'), os.environ.get('STICKLER_TEST_ADDED'))), 'opens': None, 'shows': None}) + '\\n')"],
                 environment: new Dictionary<string, string> { ["STICKLER_TEST_ADDED"] = "here" },
                 drops: ["STICKLER_TEST_AWAY"]);
             var recorder = new Recorder();

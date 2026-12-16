@@ -47,7 +47,7 @@ internal sealed class ScriptedCore : ICore
         {
             reply = asked.Where(a => a.Command.Name == name).ElementAt(index).Reply;
         }
-        var parsed = Reply.Parse($"{{\"id\": 1, {fields}}}");
+        var parsed = Reply.Parse(BridgeLines.Reply(name, fields));
         if (parsed.Error is { } error)
         {
             reply.SetException(new CoreRefusedException(error));
@@ -94,7 +94,7 @@ public sealed class SheetModelTests
     private readonly List<BridgeError> refusals = [];
 
     private static ResultScreen Result(string song, int sheet, string musicXml = "/c/groove.musicxml") =>
-        new(song, "Groove", "", "", 8.0, 120, [4, 4], musicXml, null, [], sheet);
+        new(song, "Groove", "", 8.0, musicXml, null, [], sheet, null, false, null, null, false, false);
 
     private static ResultScreen Piano(int sheet) => Result("/m/groove.wav", sheet, "/c/groove-piano.musicxml");
 
@@ -228,7 +228,7 @@ public sealed class SheetModelTests
     public async Task AnExportKeepsThePagesAndPausesTheZoom()
     {
         var (sheet, core) = await Shown(Model());
-        sheet.Show(new ExportingScreen("/m/groove.wav", "Groove", "", "/d/x.flac", [], "H"));
+        sheet.Show(new ExportingScreen("Groove", "", [], "H", ExportPurpose.Track));
         Assert.AreEqual(1, sheet.Pages.Count);
         Assert.IsFalse(sheet.CanZoom);
         // a resize meanwhile is owed and asked for when the result is back

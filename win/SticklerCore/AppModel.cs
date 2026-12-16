@@ -537,6 +537,11 @@ public sealed class AppModel : INotifyPropertyChanged
         {
             return null;
         }
+        catch (UnreadableLineException)
+        {
+            // a reply without the fields this release reads: nothing changes
+            return null;
+        }
     }
 
     /// <summary>A refused command says why (translated by the core).</summary>

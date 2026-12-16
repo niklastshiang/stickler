@@ -3,15 +3,12 @@ using System.Text.Json;
 namespace Stickler.Core;
 
 /// <summary>The <c>can_*</c> fields (<c>docs/bridge.md</c>, "States"): which buttons and menu
-/// items are enabled. A field the core does not send means "not allowed", except
-/// <c>can_export_sheet</c>: a core from before <c>empty-sheet</c> does not send it, and every
-/// result it shows has a sheet to export, so <paramref name="ExportSheet"/> follows
-/// <paramref name="Export"/> then.</summary>
+/// items are enabled.</summary>
 /// <param name="Export">There is a result: the Export menu.</param>
 /// <param name="ExportSheet">The result has notes: its PDF and MusicXML (SPEC.md "Say why a
 /// sheet is empty").</param>
 /// <param name="ExportTrack">The drum or piano track can be saved: not while the piano is being
-/// written. As <paramref name="Export"/> in a line of a core from before <c>piano-app</c>.</param>
+/// written.</param>
 /// <param name="ShowInstrument">The switch "Drums, Piano" works (SPEC.md, module <c>piano-app</c>).</param>
 public sealed record Abilities(
     bool Open = false,
@@ -28,18 +25,18 @@ public sealed record Abilities(
     bool ShowInstrument = false)
 {
     internal static Abilities Read(JsonElement s) => new(
-        Json.Flag(s, "can_open"),
-        Json.Flag(s, "can_cancel"),
-        Json.Flag(s, "can_retry"),
-        Json.Flag(s, "can_close"),
-        Json.Flag(s, "can_export"),
-        Json.Flag(s, "can_agree"),
-        Json.Flag(s, "can_not_now"),
-        Json.Flag(s, "can_retry_setup"),
-        Json.Flag(s, "can_remove_models"),
-        Json.Has(s, "can_export_sheet") ? Json.Bool(s, "can_export_sheet") : Json.Flag(s, "can_export"),
-        Json.Has(s, "can_export_track") ? Json.Bool(s, "can_export_track") : Json.Flag(s, "can_export"),
-        Json.Flag(s, "can_show_instrument"));
+        Json.Bool(s, "can_open"),
+        Json.Bool(s, "can_cancel"),
+        Json.Bool(s, "can_retry"),
+        Json.Bool(s, "can_close"),
+        Json.Bool(s, "can_export"),
+        Json.Bool(s, "can_agree"),
+        Json.Bool(s, "can_not_now"),
+        Json.Bool(s, "can_retry_setup"),
+        Json.Bool(s, "can_remove_models"),
+        Json.Bool(s, "can_export_sheet"),
+        Json.Bool(s, "can_export_track"),
+        Json.Bool(s, "can_show_instrument"));
 }
 
 /// <summary>The two sides of a song (SPEC.md, module <c>piano-app</c>; wire names <c>drums</c>,
@@ -55,14 +52,17 @@ internal static class Instruments
 {
     public static string Wire(Instrument instrument) => instrument == Instrument.Piano ? "piano" : "drums";
 
-    /// <summary>The field <paramref name="name"/>; null when the core does not send it.</summary>
-    public static Instrument? Read(JsonElement s, string name) => Json.OptStr(s, name) switch
+    /// <summary>The field <paramref name="name"/>, which is always an instrument.</summary>
+    public static Instrument Read(JsonElement s, string name) => Json.Str(s, name) switch
     {
-        null => null,
         "drums" => Instrument.Drums,
         "piano" => Instrument.Piano,
         var other => throw new UnreadableLineException($"an instrument \"{other}\""),
     };
+
+    /// <summary>The field <paramref name="name"/>, which is an instrument or <c>null</c>.</summary>
+    public static Instrument? ReadOrNull(JsonElement s, string name) =>
+        Json.OptStr(s, name) is null ? null : Read(s, name);
 }
 
 /// <summary>The song a page of its piano stands over: what its header and the playback bar need.</summary>
@@ -132,14 +132,13 @@ public sealed record CorrectionControls(
     int BeatsPerBar,
     bool Fewer,
     bool More,
-    int FirstOne,
     string FirstOneLabel,
     bool Earlier,
     bool Later,
     bool Simplify,
     bool Repeats,
     bool Corrected,
-    int DividedIn = 0) // what a beat divides in: 2, 3, or 0 for "as detected"
+    int DividedIn) // what a beat divides in: 2, 3, or 0 for "as detected"
 {
     internal static CorrectionControls Read(JsonElement s) => new(
         Json.Str(s, "tempo") switch
@@ -152,17 +151,13 @@ public sealed record CorrectionControls(
         Json.Int(s, "beats_per_bar"),
         Json.Bool(s, "fewer"),
         Json.Bool(s, "more"),
-        Json.Int(s, "first_one"),
         Json.Str(s, "first_one_label"),
         Json.Bool(s, "earlier"),
         Json.Bool(s, "later"),
         Json.Bool(s, "simplify"),
         Json.Bool(s, "repeats"),
         Json.Bool(s, "corrected"),
-        // absent in a line of a core from before compound time
-        s.TryGetProperty("divided_in", out var parts) && parts.ValueKind == JsonValueKind.Number
-            ? parts.GetInt32()
-            : 0);
+        Json.Int(s, "divided_in"));
 }
 
 /// <summary>Why a result holds no note (SPEC.md "Say why a sheet is empty"): no hit was heard,
@@ -194,7 +189,7 @@ public sealed record EmptySheet(EmptyReason Reason, string Title, string Descrip
 /// <summary>What the window shows: one screen of the core's states.</summary>
 public abstract record Screen(string Kind)
 {
-    /// <summary>Which side of the song it belongs to; the drums in a line of an older core.</summary>
+    /// <summary>Which side of the song it belongs to; the drums for <c>empty</c>, which has none.</summary>
     public Instrument Side { get; init; }
 
     /// <summary>The open song a page of its piano stands over (its consent, steps or failure);
@@ -215,14 +210,13 @@ public sealed record Prerequisite(string Text, string Link, string Label)
 /// <summary>The consent: the core's words (<paramref name="Heading"/>, <paramref name="Intro"/>, and
 /// <paramref name="Note"/>: how long the piano takes, or the drums' licence).</summary>
 public sealed record ConsentScreen(
-    string? Song, IReadOnlyList<Model> Models, string TotalSize, string Heading, string Intro, string? Note,
-    Prerequisite? Needs = null, bool CheckUpdates = false) : Screen("consent");
+    IReadOnlyList<Model> Models, string TotalSize, string Heading, string Intro, string? Note,
+    Prerequisite? Needs, bool CheckUpdates) : Screen("consent");
 
 public sealed record SettingUpScreen(string? Song, IReadOnlyList<StepRow> Steps, string Heading, string Text)
     : Screen("setting_up");
 
-public sealed record SetupFailedScreen(
-    string? Song, IReadOnlyList<StepRow> Steps, string Step, string Server, string Details) : Screen("setup_failed");
+public sealed record SetupFailedScreen(IReadOnlyList<StepRow> Steps, string Server, string Details) : Screen("setup_failed");
 
 public sealed record AnalysingScreen(string Song, string Name, IReadOnlyList<StepRow> Steps, string Heading, string Text)
     : Screen("analysing");
@@ -231,20 +225,17 @@ public sealed record ResultScreen(
     string Song,
     string Title,
     string Subtitle,
-    string Artist,
     double Seconds,
-    int Tempo,
-    IReadOnlyList<int> Meter,
     string MusicXml,
     string? Clicks,
     IReadOnlyList<SongBar> Bars,
-    int Sheet = 0,
-    CorrectionControls? Controls = null,
-    bool Correcting = false,
-    EmptySheet? Empty = null,
-    Instrument? Writing = null, // the side being written behind this one
-    bool OtherWritten = false, // the other side has its sheet already
-    bool HasUncertain = false) : Screen("result"); // the model was not sure of some notes (release 18)
+    int Sheet,
+    CorrectionControls? Controls,
+    bool Correcting,
+    EmptySheet? Empty,
+    Instrument? Writing, // the side being written behind this one
+    bool OtherWritten, // the other side has its sheet already
+    bool HasUncertain) : Screen("result"); // the model was not sure of some notes (release 18)
 
 /// <summary>What an export's steps are for (<c>purpose</c>, release 18): the instrument's track, the
 /// song without it saved, or the same made for playback (a <c>without</c> event follows).</summary>
@@ -267,8 +258,7 @@ internal static class Purposes
 }
 
 public sealed record ExportingScreen(
-    string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps, string Heading,
-    ExportPurpose Purpose = ExportPurpose.Track) : Screen("exporting");
+    string Title, string Subtitle, IReadOnlyList<StepRow> Steps, string Heading, ExportPurpose Purpose) : Screen("exporting");
 
 public enum FailureReason
 {
@@ -278,7 +268,7 @@ public enum FailureReason
 }
 
 public sealed record FailedScreen(
-    string Song, string Name, FailureReason Reason, string Title, string Description, string Details) : Screen("failed");
+    string Name, FailureReason Reason, string Title, string Description, string Details) : Screen("failed");
 
 /// <summary>A kind this client does not know (a core from a newer release): shown as nothing new.</summary>
 public sealed record UnknownScreen(string Name) : Screen(Name);
@@ -308,18 +298,14 @@ public sealed record AppState(Screen Screen, Abilities Can)
         {
             "empty" => new EmptyScreen(),
             "consent" => new ConsentScreen(
-                Json.OptStr(s, "song"), Json.List(s, "models", Model.Read), Json.Str(s, "total_size"),
+                Json.List(s, "models", Model.Read), Json.Str(s, "total_size"),
                 Json.Str(s, "heading"), Json.Str(s, "intro"), Json.OptStr(s, "note"),
-                Json.Has(s, "needs") ? Prerequisite.Read(Json.Field(s, "needs")) : null,
-                Json.Flag(s, "check_updates")),
+                Json.Opt(s, "needs", Prerequisite.Read),
+                Json.Bool(s, "check_updates")),
             "setting_up" => new SettingUpScreen(
                 Json.OptStr(s, "song"), Json.List(s, "steps", StepRow.Read), Json.Str(s, "heading"), Json.Str(s, "text")),
             "setup_failed" => new SetupFailedScreen(
-                Json.OptStr(s, "song"),
-                Json.List(s, "steps", StepRow.Read),
-                Json.Str(s, "step"),
-                Json.Str(s, "server"),
-                Json.Str(s, "details")),
+                Json.List(s, "steps", StepRow.Read), Json.Str(s, "server"), Json.Str(s, "details")),
             "analysing" => new AnalysingScreen(
                 Json.Str(s, "song"), Json.Str(s, "name"), Json.List(s, "steps", StepRow.Read),
                 Json.Str(s, "heading"), Json.Str(s, "text")),
@@ -327,36 +313,30 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),
                 Json.Str(s, "subtitle"),
-                Json.Str(s, "artist"),
                 Json.Double(s, "seconds"),
-                Json.Int(s, "tempo"),
-                Json.List(s, "meter", e => e.GetInt32()),
                 Json.Str(s, "musicxml"),
                 Json.OptStr(s, "clicks"),
-                Json.OptList(s, "bars", SongBar.Read),
-                Json.OptInt(s, "sheet") ?? 0,
-                Json.Has(s, "controls") ? CorrectionControls.Read(Json.Field(s, "controls")) : null,
-                Json.Flag(s, "correcting"),
-                Json.Has(s, "empty") ? EmptySheet.Read(Json.Field(s, "empty")) : null,
-                Instruments.Read(s, "writing"),
-                Json.Flag(s, "other_written"),
-                Json.Flag(s, "has_uncertain")),
+                Json.List(s, "bars", SongBar.Read),
+                Json.Int(s, "sheet"),
+                Json.Opt(s, "controls", CorrectionControls.Read),
+                Json.Bool(s, "correcting"),
+                Json.Opt(s, "empty", EmptySheet.Read),
+                Instruments.ReadOrNull(s, "writing"),
+                Json.Bool(s, "other_written"),
+                Json.Bool(s, "has_uncertain")),
             "exporting" => new ExportingScreen(
-                Json.Str(s, "song"),
                 Json.Str(s, "title"),
                 Json.Str(s, "subtitle"),
-                Json.Str(s, "dest"),
                 Json.List(s, "steps", StepRow.Read),
                 Json.Str(s, "heading"),
-                Json.OptStr(s, "purpose") switch
+                Json.Str(s, "purpose") switch
                 {
-                    null or "track" => ExportPurpose.Track,
+                    "track" => ExportPurpose.Track,
                     "without" => ExportPurpose.Without,
                     "play" => ExportPurpose.Play,
                     var other => throw new UnreadableLineException($"an export's purpose \"{other}\""),
                 }),
             "failed" => new FailedScreen(
-                Json.Str(s, "song"),
                 Json.Str(s, "name"),
                 Json.Str(s, "reason") switch
                 {
@@ -372,7 +352,7 @@ public sealed record AppState(Screen Screen, Abilities Can)
         };
         screen = screen with
         {
-            Side = Instruments.Read(s, "instrument") ?? Instrument.Drums,
+            Side = kind == "empty" ? Instrument.Drums : Instruments.Read(s, "instrument"),
             OpenSong = Json.Has(s, "open_song") ? OpenSong.Read(Json.Field(s, "open_song")) : null,
         };
         return new AppState(screen, Abilities.Read(s));

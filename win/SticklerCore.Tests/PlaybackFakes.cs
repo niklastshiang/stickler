@@ -254,10 +254,10 @@ internal sealed class PlaybackCore : ICore
         string fields;
         var delay = TimeSpan.Zero;
         Task? until = null;
+        var key = Name(command.Line(0));
         lock (gate)
         {
             commands.Add(command);
-            var key = Name(command.Line(0));
             if (queued.TryGetValue(key, out var waiting) && waiting.Count > 0)
             {
                 (fields, delay, until) = waiting[0];
@@ -284,7 +284,7 @@ internal sealed class PlaybackCore : ICore
         {
             throw new CoreNotRunningException();
         }
-        var reply = Reply.Parse($"{{\"id\": 1, {fields}}}");
+        var reply = Reply.Parse(BridgeLines.Reply(key, fields));
         return reply.Error is { } error ? throw new CoreRefusedException(error) : reply;
     }
 
@@ -302,7 +302,7 @@ internal sealed class PlaybackCore : ICore
                 shown = song.GetString();
             }
         }
-        onEvent(Incoming.Parse(line));
+        onEvent(Incoming.Parse(BridgeLines.Complete(line)));
     }
 
     public void Stop(CoreEnd how) => onEnd(how);

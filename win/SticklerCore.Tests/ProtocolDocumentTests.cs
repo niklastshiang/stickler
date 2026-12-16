@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Stickler.Core.Tests;
 
@@ -7,33 +6,9 @@ namespace Stickler.Core.Tests;
 /// checks) reads as the client means it, and every command the client writes is the
 /// document's line.</summary>
 [TestClass]
-public sealed partial class ProtocolDocumentTests
+public sealed class ProtocolDocumentTests
 {
-    private static readonly string Document =
-        File.ReadAllText(Path.Combine(Repo.Root, "docs", "bridge.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
-
-    /// <summary>The example blocks under each <c>##</c> section: (section, the block's lines).</summary>
-    private static IEnumerable<(string Section, string Heading, string[] Lines)> Blocks()
-    {
-        var section = "";
-        var heading = "";
-        foreach (Match match in Parts().Matches(Document))
-        {
-            if (match.Groups["section"].Success)
-            {
-                section = match.Groups["section"].Value.Trim();
-            }
-            else if (match.Groups["heading"].Success)
-            {
-                heading = match.Groups["heading"].Value.Trim().Trim('`');
-            }
-            else
-            {
-                var lines = match.Groups["json"].Value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                yield return (section, heading, lines);
-            }
-        }
-    }
+    private static IEnumerable<(string Section, string Heading, string[] Lines)> Blocks() => BridgeLines.Blocks();
 
     [TestMethod]
     public void EveryEventReadsAsItsKind()
@@ -73,7 +48,6 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual("Survivor · ♩ = 109 · 4/4", result.Subtitle);
         Assert.AreEqual(12, result.Sheet);
         Assert.AreEqual(2.51, result.Bars[1].Start);
-        Assert.AreEqual("4/4", string.Join("/", result.Meter));
     }
 
     [TestMethod]
@@ -125,8 +99,8 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual(
             new FileNames("Eye of the Tiger.musicxml", "Eye of the Tiger.pdf", "Eye of the Tiger (drums).flac", "Eye of the Tiger (without drums).flac"),
             FileNames.From(Reply.Parse(ReplyOf("file_names"))));
-        Assert.AreEqual(2213400000, RemovalSizes.From(Reply.Parse(ReplyOf("removal_sizes"))).Everything);
-        Assert.AreEqual(12, BackupSummary.From(Reply.Parse(ReplyOf("backup_summary"))).Songs);
+        Assert.StartsWith("This frees 2.2 GB", RemovalSizes.From(Reply.Parse(ReplyOf("removal_sizes"))).ModelsText);
+        Assert.StartsWith("Made on 2026-11-22", BackupSummary.From(Reply.Parse(ReplyOf("backup_summary"))).Text);
         Assert.StartsWith("This removes", UninstallSizes.From(Reply.Parse(ReplyOf("uninstall_sizes"))).KeepText);
         var pages = Pages.From(Reply.Parse(ReplyOf("pages")));
         Assert.AreEqual(1.25, pages.Zoom);
@@ -136,11 +110,10 @@ public sealed partial class ProtocolDocumentTests
         var a4 = A4Pages.From(Reply.Parse(ReplyOf("a4_pages")));
         Assert.AreEqual("Eye of the Tiger", a4.Title);
         Assert.AreEqual(1485.0, a4.Sheets.Single().Height);
-        Assert.AreEqual(new SheetSettings(1.0, "100%"), SheetSettings.From(Reply.Parse(ReplyOf("settings"))));
+        Assert.AreEqual(new SheetSettings(1.0, "100%", "compact", true, false), SheetSettings.From(Reply.Parse(ReplyOf("settings"))));
         Assert.AreEqual(new UpdateAsked(true), UpdateAsked.From(Reply.Parse(ReplyOf("check_update"))));
         Assert.AreEqual(new UpdateSettings(false), UpdateSettings.From(Reply.Parse(ReplyOf("settings"))));
         var shown = NewsReply.From(Reply.Parse(ReplyOf("whats_new"))).News!;
-        Assert.AreEqual(20, shown.Release);
         Assert.AreEqual(2, shown.Items.Count);
         Assert.AreEqual("Show", shown.NoticeButton);
         Assert.AreEqual(new WhatsNewSetting(false), WhatsNewSetting.From(Reply.Parse(ReplyOf("set_whats_new"))));
@@ -251,6 +224,12 @@ public sealed partial class ProtocolDocumentTests
         };
     }
 
-    [GeneratedRegex(@"^## (?<section>[^\n]+)$|^### (?<heading>[^\n]+)$|```json\n(?<json>.*?)```", RegexOptions.Multiline | RegexOptions.Singleline)]
-    private static partial Regex Parts();
+    [TestMethod]
+    public void ASettingsReplyWithoutOneOfItsFieldsIsUnreadableWithTheFieldNamed()
+    {
+        var settings = Blocks().Single(b => b.Section == "Commands" && b.Heading == "settings").Lines[1];
+        Assert.Contains("notation_style", Assert.ThrowsExactly<UnreadableLineException>(() => SheetSettings.From(Reply.Parse(BridgeLines.Without(settings, "notation_style")))).Message);
+        Assert.Contains("uncertain_notes", Assert.ThrowsExactly<UnreadableLineException>(() => SheetSettings.From(Reply.Parse(BridgeLines.Without(settings, "uncertain_notes")))).Message);
+        Assert.Contains("corrections_shown", Assert.ThrowsExactly<UnreadableLineException>(() => SheetSettings.From(Reply.Parse(BridgeLines.Without(settings, "corrections_shown")))).Message);
+    }
 }

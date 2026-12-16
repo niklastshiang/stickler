@@ -1,14 +1,14 @@
 namespace Stickler.Core.Tests;
 
 /// <summary>The piano beside the drums (SPEC.md, module <c>piano-app</c>, design screens W14 to
-/// W18): what the states carry, also from an older core, and what the window, the exports, the
+/// W18): what the states carry, and what the window, the exports, the
 /// sheet, the playback and the corrections make of it.</summary>
 [TestClass]
 public sealed class PianoTests
 {
     private const string Open = "\"open_song\": {\"title\": \"Tiger\", \"subtitle\": \"Survivor\", \"seconds\": 12.0}";
     private const string Over = "\"instrument\": \"piano\", " + Open + ", \"song\": \"/m/e.flac\", \"can_show_instrument\": true, \"can_open\": true, ";
-    private const string Step = "[{\"id\": \"separate\", \"label\": \"Separate the piano\", \"detail\": \"\", \"state\": \"running\"}]";
+    private const string Step = "[{\"id\": \"separate\", \"label\": \"Separate the piano\", \"detail\": \"\", \"state\": \"running\", \"progress\": null}]";
     private const string Analysing = "{\"kind\": \"analysing\", " + Over + "\"name\": \"e\", \"heading\": \"Writing the Piano Part\", \"text\": \"You can go on with the drums.\", \"steps\": " + Step + ", \"can_cancel\": true}";
     private const string SettingUp = "{\"kind\": \"setting_up\", " + Over + "\"heading\": \"Downloading the Models\", \"text\": \"You can go on with the drums.\", \"steps\": " + Step + ", \"can_cancel\": true}";
     private const string SetupFailed = "{\"kind\": \"setup_failed\", " + Over + "\"steps\": " + Step + ", \"step\": \"separate\", \"server\": \"s\", \"details\": \"d\"}";
@@ -38,6 +38,8 @@ public sealed class PianoTests
             + $"\"can_export_sheet\": {(empty is null ? "true" : "false")}, \"can_export_track\": {(track ? "true" : "false")}, \"can_show_instrument\": true}}";
     }
 
+    private static AppState Parse(string state) => AppState.Parse(BridgeLines.Complete(state));
+
     private static string Event(int number, string state) => $"{{\"event\": \"state\", \"seq\": {number}, \"state\": {state}}}";
 
     private AppModel Launched()
@@ -54,31 +56,27 @@ public sealed class PianoTests
     [TestMethod]
     public void AStateSaysItsSideTheOpenSongAndWhatIsBeingWritten()
     {
-        var piano = AppState.Parse(Result("piano"));
+        var piano = Parse(Result("piano"));
         Assert.AreEqual(Instrument.Piano, piano.Screen.Side);
         Assert.IsTrue(piano.Can is { ShowInstrument: true, ExportTrack: true });
-        var drums = AppState.Parse(Result(writing: "piano", track: false));
+        var drums = Parse(Result(writing: "piano", track: false));
         Assert.AreEqual(Instrument.Piano, ((ResultScreen)drums.Screen).Writing);
         Assert.AreEqual(Instrument.Drums, drums.Screen.Side);
         Assert.IsTrue(drums.Can is { Export: true, ExportTrack: false });
         foreach (var state in new[] { Analysing, SettingUp, SetupFailed, Failed, Consent })
         {
-            var screen = AppState.Parse(state).Screen;
+            var screen = Parse(state).Screen;
             Assert.AreEqual(new OpenSong("Tiger", "Survivor", 12), screen.OpenSong, state);
             Assert.AreEqual(Instrument.Piano, screen.Side, state);
         }
-        Assert.AreEqual(EmptyReason.NoPiano, ((ResultScreen)AppState.Parse(Result("piano", empty: "no_piano")).Screen).Empty!.Reason);
+        Assert.AreEqual(EmptyReason.NoPiano, ((ResultScreen)Parse(Result("piano", empty: "no_piano")).Screen).Empty!.Reason);
     }
 
     [TestMethod]
-    public void AnOlderCoreHasTheDrumsAloneAndAnUnknownInstrumentIsUnreadable()
+    public void AnUnknownInstrumentIsUnreadable()
     {
-        var older = AppState.Parse("{\"kind\": \"result\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/m\", \"can_export\": true}");
-        Assert.AreEqual(Instrument.Drums, older.Screen.Side);
-        Assert.IsNull(older.Screen.OpenSong);
-        Assert.IsTrue(older.Can is { ExportTrack: true, ShowInstrument: false }); // the track as can_export
-        Assert.ThrowsExactly<UnreadableLineException>(() => AppState.Parse(Result("violin")));
-        Assert.ThrowsExactly<UnreadableLineException>(() => AppState.Parse(Result(writing: "violin")));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Parse(Result("violin")));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Parse(Result(writing: "violin")));
     }
 
     [TestMethod]
@@ -86,7 +84,7 @@ public sealed class PianoTests
     {
         var ready = (NoticeEvent)Incoming.Parse("{\"event\": \"notice\", \"seq\": 1, \"text\": \"The piano part is ready\", \"opens\": null, \"shows\": \"piano\"}");
         Assert.AreEqual(Instrument.Piano, ready.Notice.Shows);
-        var saved = (NoticeEvent)Incoming.Parse("{\"event\": \"notice\", \"seq\": 1, \"text\": \"Saved\", \"opens\": \"/f\"}");
+        var saved = (NoticeEvent)Incoming.Parse("{\"event\": \"notice\", \"seq\": 1, \"text\": \"Saved\", \"opens\": \"/f\", \"shows\": null}");
         Assert.IsNull(saved.Notice.Shows);
     }
 
@@ -150,13 +148,13 @@ public sealed class PianoTests
     [TestMethod]
     public void ThePianosConsentCarriesTheCoresWordsAndTheDrumsHaveTheirOwn()
     {
-        var both = (ConsentScreen)AppState.Parse(Consent).Screen;
+        var both = (ConsentScreen)Parse(Consent).Screen;
         Assert.AreEqual("The Piano Needs Two More Models", both.Heading);
         Assert.Contains("two more trained models", both.Intro);
         Assert.StartsWith("Writing the piano takes longer", both.Note);
         Assert.HasCount(2, both.Models);
         Assert.AreEqual(Instrument.Piano, both.Side);
-        var first = (ConsentScreen)AppState.Parse(Consent.Replace("\"instrument\": \"piano\"", "\"instrument\": \"drums\"", StringComparison.Ordinal).Replace("\"note\": \"Writing the piano takes longer than the drums.\"", "\"note\": null", StringComparison.Ordinal)).Screen;
+        var first = (ConsentScreen)Parse(Consent.Replace("\"instrument\": \"piano\"", "\"instrument\": \"drums\"", StringComparison.Ordinal).Replace("\"note\": \"Writing the piano takes longer than the drums.\"", "\"note\": null", StringComparison.Ordinal)).Screen;
         Assert.AreEqual(Instrument.Drums, first.Side);
         Assert.IsNull(first.Note);
     }
@@ -453,5 +451,15 @@ public sealed class PianoTests
         Assert.IsTrue(await harness.Settled(() => harness.Playback.Playing)); // loaded again, where it was
         Assert.AreEqual(("/p/e.flac", "/c/e.wav"), player.Loads[^1]);
         Assert.AreEqual(4, player.Seeks[^1]);
+    }
+    [TestMethod]
+    public void AResultOrANoticeWithoutOneOfItsFieldsIsUnreadableWithTheFieldNamed()
+    {
+        var result = BridgeLines.Complete(Event(1, Result("piano")));
+        var notice = BridgeLines.Complete("{\"event\": \"notice\"}");
+        Assert.Contains("instrument", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(result, "state.instrument"))).Message);
+        Assert.Contains("writing", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(result, "state.writing"))).Message);
+        Assert.Contains("other_written", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(result, "state.other_written"))).Message);
+        Assert.Contains("shows", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(notice, "shows"))).Message);
     }
 }

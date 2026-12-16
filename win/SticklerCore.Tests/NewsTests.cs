@@ -52,31 +52,30 @@ public sealed class NewsTests
     }
 
     [TestMethod]
-    public void TheHelloSaysWhetherThereIsNewsAndAMissingFieldMeansNone()
+    public void TheHelloSaysWhetherThereIsNews()
     {
         Assert.AreEqual(
             new HelloLine(new Hello(1, "20", "de", true)),
             Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1, \"version\": \"20\", \"language\": \"de\", \"has_news\": true}"));
-        Assert.IsFalse(((HelloLine)Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1}")).Hello.HasNews);
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1, \"version\": \"20\", \"language\": \"de\"}"));
         model.Launch();
         core.Emit("{\"event\": \"hello\", \"protocol\": 1, \"has_news\": true}");
         Assert.IsTrue(model.HasNews);
     }
 
     [TestMethod]
-    public void TheNewsEventIsReadInBothFormsAndNoNewsReadsAsUnknown()
+    public void TheNewsEventIsReadInBothFormsAndNoNewsIsUnreadable()
     {
         var window = (NewsEvent)Incoming.Parse($"{{\"event\": \"news\", \"seq\": 14, \"form\": \"window\", \"news\": {{{Shown}}}}}");
         Assert.AreEqual(14, window.Seq);
         Assert.AreEqual(NewsForm.Window, window.Form);
-        Assert.AreEqual(20, window.News.Release);
         Assert.AreEqual("Stickler went on a diet.", window.News.Headline);
         CollectionAssert.AreEqual(Items, window.News.Items.ToArray());
         Assert.IsTrue(window.News.On);
         Assert.AreEqual("Continue", window.News.Button);
         Assert.AreEqual("Show", window.News.NoticeButton);
         Assert.AreEqual(NewsForm.Notice, ((NewsEvent)Incoming.Parse($"{{\"event\": \"news\", \"seq\": 1, \"form\": \"notice\", \"news\": {{{Shown}}}}}")).Form);
-        Assert.AreEqual(new UnknownEvent(2, "news"), Incoming.Parse("{\"event\": \"news\", \"seq\": 2, \"form\": \"window\", \"news\": null}"));
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse("{\"event\": \"news\", \"seq\": 2, \"form\": \"window\", \"news\": null}"));
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse($"{{\"event\": \"news\", \"seq\": 3, \"form\": \"banner\", \"news\": {{{Shown}}}}}"));
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(
             $"{{\"event\": \"news\", \"seq\": 3, \"form\": \"window\", \"news\": {{{Shown.Replace("[\"The models are smaller.\"", "[4", StringComparison.Ordinal)}}}}}"));
@@ -243,5 +242,15 @@ public sealed class NewsTests
         var idle = new AppModel(["en"], _ => core, work => work());
         Assert.IsFalse(await idle.SetWhatsNewAsync(false));
         Assert.IsNull(await idle.WhatsNewAsync());
+    }
+    [TestMethod]
+    public void AHelloOrANewsEventWithoutAFieldIsUnreadableWithTheFieldNamed()
+    {
+        var hello = BridgeLines.Complete("{\"event\": \"hello\"}");
+        var news = BridgeLines.Complete("{\"event\": \"news\"}");
+        Assert.Contains("has_news", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(hello, "has_news"))).Message);
+        Assert.Contains("version", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(hello, "version"))).Message);
+        Assert.Contains("news", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(news, "news"))).Message);
+        Assert.Contains("form", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(news, "form"))).Message);
     }
 }

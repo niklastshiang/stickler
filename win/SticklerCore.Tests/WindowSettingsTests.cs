@@ -28,14 +28,14 @@ public sealed class WindowSettingsTests
         });
 
     [TestMethod]
-    public void TheSettingsReplyCarriesTheFlagAndAnOlderOneMeansClosed()
+    public void TheSettingsReplyCarriesTheFlag()
     {
-        var shown = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": true}"));
-        var hidden = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": false}"));
-        var absent = SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\"}"));
+        var shown = SheetSettings.From(Reply.Parse(BridgeLines.Reply("settings", "\"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": true")));
+        var hidden = SheetSettings.From(Reply.Parse(BridgeLines.Reply("settings", "\"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"corrections_shown\": false")));
+        Assert.Contains("corrections_shown", Assert.ThrowsExactly<UnreadableLineException>(() => SheetSettings.From(Reply.Parse(
+            "{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"notation_style\": \"compact\", \"uncertain_notes\": true}"))).Message);
         Assert.IsTrue(shown.CorrectionsShown);
         Assert.IsFalse(hidden.CorrectionsShown);
-        Assert.IsFalse(absent.CorrectionsShown);
         Assert.AreEqual(1.0, shown.Zoom);
         Assert.AreEqual("100%", shown.Percent);
     }

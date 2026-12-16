@@ -1,7 +1,7 @@
 namespace Stickler.Core.Tests;
 
 /// <summary>A result without notes (SPEC.md "Say why a sheet is empty", design screen W12): the
-/// state's <c>empty</c> and <c>can_export_sheet</c>, also from an older core that sends neither,
+/// state's <c>empty</c> and <c>can_export_sheet</c>,
 /// and what the window, the exports, the sheet, the bar steps and the corrections make of it,
 /// with the core played by <see cref="FakeCore"/> and the playback's fakes.</summary>
 [TestClass]
@@ -25,22 +25,19 @@ public sealed class EmptySheetTests
     private readonly List<FakeCore> cores = [];
 
     /// <summary>A result as the core sends it. <paramref name="empty"/> and
-    /// <paramref name="exportSheet"/> are the fields' JSON, null to leave them out (a core from
-    /// before <c>empty-sheet</c>); a sheet with notes has <paramref name="bars"/> and
-    /// <paramref name="controls"/>, an empty one neither.</summary>
+    /// <paramref name="exportSheet"/> are the fields' JSON; a sheet with notes has
+    /// <paramref name="bars"/> and <paramref name="controls"/>, an empty one neither.</summary>
     private static string Result(
-        string? empty = NoDrums,
-        string? exportSheet = "false",
+        string empty = NoDrums,
+        string exportSheet = "false",
         string song = "Silence",
         string bars = "[]",
         string controls = "null") =>
-        "{\"kind\": \"result\", \"song\": \"C:\\\\Music\\\\" + song + ".wav\", \"title\": \"" + song + "\", \"subtitle\": \"Nobody\", "
-        + "\"artist\": \"Nobody\", \"seconds\": 2.0, \"tempo\": 120, \"meter\": [4, 4], \"musicxml\": \"C:\\\\Cache\\\\" + song + ".musicxml\", "
-        + $"\"clicks\": null, \"bars\": {bars}, \"controls\": {controls}, \"sheet\": 1, "
-        + (empty is null ? "" : $"\"empty\": {empty}, ")
-        + "\"can_open\": true, \"can_close\": true, \"can_export\": true"
-        + (exportSheet is null ? "" : $", \"can_export_sheet\": {exportSheet}")
-        + "}";
+        BridgeLines.Complete(
+            "{\"kind\": \"result\", \"song\": \"C:\\\\Music\\\\" + song + ".wav\", \"title\": \"" + song + "\", \"subtitle\": \"Nobody\", "
+            + "\"seconds\": 2.0, \"musicxml\": \"C:\\\\Cache\\\\" + song + ".musicxml\", "
+            + $"\"clicks\": null, \"bars\": {bars}, \"controls\": {controls}, \"sheet\": 1, \"empty\": {empty}, "
+            + $"\"can_open\": true, \"can_close\": true, \"can_export\": true, \"can_export_sheet\": {exportSheet}, \"can_show_instrument\": false}}");
 
     /// <summary>A sheet with notes, as the core sends it since <c>empty-sheet</c>.</summary>
     private static string Notes(string song = "Groove") => Result("null", "true", song, Bars, Controls);
@@ -95,18 +92,13 @@ public sealed class EmptySheetTests
     }
 
     [TestMethod]
-    public void ASheetWithNotesAndAnOlderCoresResultHaveNoEmptyPageAndKeepTheirSheetExports()
+    public void ASheetWithNotesHasNoEmptyPageAndKeepsItsSheetExports()
     {
         var notes = AppState.Parse(Notes());
         Assert.IsNull(((ResultScreen)notes.Screen).Empty);
         Assert.IsTrue(notes.Can.ExportSheet);
-
-        // neither field: a core from before empty-sheet, whose results all have a sheet
-        var older = AppState.Parse(Result(empty: null, exportSheet: null, bars: Bars, controls: Controls));
-        Assert.IsNull(((ResultScreen)older.Screen).Empty);
-        Assert.IsTrue(older.Can.ExportSheet); // as can_export
-        Assert.IsFalse(AppState.Parse("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}").Can.ExportSheet);
-        Assert.AreEqual(new Abilities(Open: true), AppState.Parse("{\"kind\": \"empty\", \"can_open\": true}").Can);
+        Assert.IsFalse(AppState.Parse(BridgeLines.Complete("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}")).Can.ExportSheet);
+        Assert.AreEqual(new Abilities(Open: true), AppState.Parse(BridgeLines.Complete("{\"kind\": \"empty\", \"can_open\": true}")).Can);
 
         // the core's own say wins over the drum track's
         Assert.IsFalse(AppState.Parse(Result(empty: "null", exportSheet: "false", bars: Bars, controls: Controls)).Can.ExportSheet);
@@ -157,8 +149,6 @@ public sealed class EmptySheetTests
         var (notes, core) = Showing(Notes());
         Assert.IsTrue(WindowView.CanExportSheet(notes));
         Assert.IsTrue(CorrectionsPane.Enabled(notes));
-        var (older, _) = Showing(Result(empty: null, exportSheet: null, bars: Bars, controls: Controls));
-        Assert.IsTrue(WindowView.CanExportSheet(older));
         core.Stop(new CoreEnd(CoreEndReason.Exited, 1, "", []));
         Assert.IsFalse(WindowView.CanExportSheet(notes));
     }
@@ -252,5 +242,15 @@ public sealed class EmptySheetTests
         Assert.IsTrue(harness.Read(() => PlaybackMenu.Enabled(harness.Model, PlaybackKey.Right)));
         harness.Core.Emit(PlaybackHarness.EmptyEvent(3));
         Assert.IsTrue(await harness.Settled(() => !harness.Playback.CanStep));
+    }
+    [TestMethod]
+    public void AResultWithoutOneOfItsFieldsIsUnreadableWithTheFieldNamed()
+    {
+        var line = "{\"event\": \"state\", \"seq\": 1, \"state\": " + Notes() + "}";
+        Assert.Contains("empty", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(line, "state.empty"))).Message);
+        Assert.Contains("can_export_sheet", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(line, "state.can_export_sheet"))).Message);
+        Assert.Contains("bars", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(line, "state.bars"))).Message);
+        Assert.Contains("controls", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(line, "state.controls"))).Message);
+        Assert.Contains("sheet", Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(BridgeLines.Without(line, "state.sheet"))).Message);
     }
 }
