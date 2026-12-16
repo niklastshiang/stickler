@@ -6,6 +6,14 @@ every text the reader sees. Swift sends commands and draws the state it gets. Th
 the contract. `tests/app/test_bridge_doc.py` checks it against the code: the commands, the state
 kinds and their fields, the events, and that every example decodes.
 
+Every field this document names is always sent, with `null` only where it says so (the examples
+show them all). The core and the apps ship in one package, so an app never meets an older core:
+it does not guess a value for a missing field. A line it cannot read, a missing field included,
+is a defect of the build; the app logs the line and goes on, and the state, the event or the
+reply it should have carried changes nothing. The one check is the protocol's version in
+`hello`. An event, a state `kind` or an error code a newer core might add is skipped or kept by
+its name.
+
 Source: `src/stickler_app/bridge.py` (the protocol) and `src/stickler_app/controller.py` (the
 flows). Specification: SPEC.md, module `core-bridge`.
 
@@ -61,7 +69,7 @@ event is ever dropped.
 
 The first line. `language` is the catalogue found, `en` without one. `has_news` says whether the
 running release has news to show (SPEC.md "What's New after an update"): it enables the menu
-entry "What's New…". An app that does not know the field reads it as `false`.
+entry "What's New…".
 
 ```json
 {"event": "hello", "protocol": 1, "version": "19", "language": "de", "has_news": true}
@@ -161,8 +169,8 @@ belongs to, `"drums"` or `"piano"`; `empty` has none. A song opens with its drum
 the open song: `open_song` then has what the song's header and the playback bar need, its `title`,
 the `subtitle` of the drums' sheet and its length in `seconds`, e.g. `{"title": "Eye of the Tiger",
 "subtitle": "Survivor · ♩ = 109 · 4/4", "seconds": 246.0}`, and the song plays alone (no clicks,
-no bars). For the drums `open_song` is `null`. An app that does not know these fields shows the
-drums alone, as before.
+no bars). For the drums `open_song` is `null`. Only these five states have `open_song`, and
+`empty` has no `instrument`.
 
 A step row has `id` (stable, not translated), `label`, `detail`, `state` (`waiting`,
 `running` or `done`) and `progress`: how far the running step is, from 0 to 1, for the app's bar

@@ -2211,6 +2211,13 @@ exists.
    - **Lines:** one JSON object per line, UTF-8, on stdout; logs and tracebacks on stderr only.
      The bridge's first line is `{"event": "hello", "protocol": 1, "version": "<release>",
      "language": "<code>"}`.
+   - **One contract, no fallbacks (task 332, B2, 2026-12-16).** The core and the apps ship in one
+     package, so an app never meets an older core: every field `docs/bridge.md` names is always
+     sent, with `null` only where it says so. An app reads a line as it is documented and does
+     not guess a value for a field that is missing: such a line is a defect of the build, not an
+     older core. It ends where any unreadable line ends: the app logs it and goes on (a state,
+     an event or a reply it cannot read changes nothing). Only the protocol's version in
+     `hello` is checked. Unknown events, states and `kind`s of a newer core are still skipped.
    - **Commands** from Swift: `{"id": <int>, "cmd": "<name>", ...arguments}`. Every command gets
      exactly one reply, `{"id": <int>, "ok": true, ...}` or `{"id": <int>, "ok": false,
      "error": {"code": "<stable id>", "message": "<translated>"}}`. A reply comes at once; long
@@ -3651,7 +3658,7 @@ it. A drummer on a Mac fixes a wrong beat in a second, as on Linux.
      exported); `bad_argument` for no change, two changes, an unknown tempo or a wrong type.
    - `docs/bridge.md` documents `correct`, `controls` and `sheet`; the doc test checks them.
 2. **`SticklerCore`** (Linux and macOS):
-   - `SongResult` decodes `controls` (missing in an older line: no inspector content) and
+   - `SongResult` decodes `controls` (null for a sheet without notes: no inspector content) and
      `sheet`; `Command.correct(Correction)` with `Correction` one of `.tempo`, `.beatsPerBar`,
      `.firstOne`, `.simplify`, `.repeats`, `.detected`.
    - `AppModel.correct(_:)` sends it, in the reader's order; the steppers send `_by` steps
@@ -3695,7 +3702,7 @@ bottom sheet (macOS windows keep a minimum size).
   changes with a correction's new notation and not with its start; the doc test; 95 %.
 - `SticklerCore` with a scripted core: each control's command, two quick stepper clicks make
   two steps, a refusal as the notice, pages fetched once per new `sheet` and not at a
-  correction's start, an older line without `controls`; 95 %.
+  correction's start, a result whose `controls` is null; 95 %.
 - App target: `CorrectionsMenu` (title, enabled, the key) under `scripts/xccov_gate.py`;
   screenshots of M11 from fixed states: light with Simplify off, dark while playing and
   correcting.
@@ -5035,7 +5042,7 @@ the pane is open, shows the ring while `correcting`.
 
 **Scope.**
 1. **`SticklerCore`** (done, task 228): `Tempo`, `CorrectionControls`; `ResultScreen.Controls`
-   (none in an older core's line) and `.Correcting`; `AppModel.Correct`; `CorrectionsPane`
+   (none for a sheet without notes) and `.Correcting`; `AppModel.Correct`; `CorrectionsPane`
    (the controls to show, enabled, presented, the entry's words, correcting);
    `WindowView.CanExport` and `Flows.Result`: no export while a correction is written.
 2. **The pane** (W11): at the window's right edge between the header and the playback bar,
@@ -5659,8 +5666,8 @@ A sheet with at least one note is not empty, however few it has.
 2. **The bridge** (`stickler_app.bridge`, `docs/bridge.md`): the `result` state gets
    `empty`: null, or the `reason` (`"no_drums"`, `"no_beat"`) with the page's `title` and
    `description` translated, as a `failed` state sends its texts (the texts live once, in
-   `stickler_app/emptysheet.py`; the native apps need no new ones). The Mac and Windows apps
-   read a missing field as null (an older core).
+   `stickler_app/emptysheet.py`; the native apps need no new ones). The core sends the field in
+   every `result` (null for a sheet with notes), as it sends every field this document names.
 3. **The page, in each app:** in place of the empty sheet, the platform's empty-state view
    (GTK `Adw.StatusPage`, Mac `ContentUnavailableView`, Windows the pattern of W4), centred,
    with the song's title in the header as for any result; the header's second line names the
@@ -7517,7 +7524,7 @@ windows coming; unticked, they stop. The same window is in the menu for anyone w
    ```
    `form` is `window` or `notice`; the app keeps the payload so "Show" needs no second request. The
    event is sent at most once per start and only when due. `news` is null when there is nothing to
-   show. A missing `news` event or `has_news` reads as "none" (as for `empty`). GTK calls `news.py`
+   show. The core sends `has_news` in every `hello`; an app that gets no `news` event shows none. GTK calls `news.py`
    and the controller's hook directly. The bridge test document (`ProtocolDocumentTests` in Swift
    and C#) gets the new lines.
 9. **Look** (mockups: `docs/design/whats-new.html`; the texts in them are stand-ins). The dialog
