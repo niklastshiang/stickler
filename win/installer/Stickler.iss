@@ -306,6 +306,34 @@ begin
     Result := Still('data\adapters') + Still('data\python') + Still('cache');
 end;
 
+{ WebView2's browser processes (msedgewebview2.exe) outlive the app for a moment and keep files of
+  the folder open, so the first deletion leaves it (Inno's log: "Failed to delete directory
+  (145)", release run 48851367144). Microsoft: "wait for the browser process and all child
+  processes to exit before deleting the UDF". The deletion is tried again every half second for
+  at most 30 seconds, until nothing is left; no process is stopped, and only this folder is
+  touched, never another program's WebView2. }
+procedure RemoveWebView2Folder();
+var
+  Folder: String;
+  Tries: Integer;
+begin
+  Folder := ExpandConstant('{localappdata}\Stickler\WebView2');
+  Tries := 0;
+  while DirExists(Folder) and (Tries < 60) do
+  begin
+    if Tries > 0 then
+      Sleep(500);
+    DelTree(Folder, True, True, True);
+    Tries := Tries + 1;
+  end;
+  if DirExists(Folder) then
+    Log('WebView2''s folder is still there after 30 seconds: ' + Folder)
+  else
+    Log(Format('WebView2''s folder is gone (%d tries)', [Tries]));
+  { Stickler's own folder, if nothing is left in it (the settings, if kept, stay) }
+  RemoveDir(ExpandConstant('{localappdata}\Stickler'));
+end;
+
 { Settings > Apps starts the uninstaller without switches. Inno asks its own question first
   (its text is Stickler's: "Uninstall Stickler? This removes Stickler, its models and the saved
   analyses..."); then comes the second one, No by default; then the installed core removes
@@ -317,6 +345,10 @@ var
   Code: Integer;
   Arguments: String;
 begin
+  { WebView2's folder goes with a silent uninstall as with the other (it holds no data of the
+    user's), once the browser processes that held it have ended }
+  if CurUninstallStep = usPostUninstall then
+    RemoveWebView2Folder();
   if UninstallSilent() then
     Exit;
   case CurUninstallStep of
