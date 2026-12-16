@@ -444,28 +444,28 @@
       }
     },
     "2026-12-15": {
-      "active_minutes": 168,
+      "active_minutes": 298,
       "models": {
         "<synthetic>": {
-          "responses": 1196,
+          "responses": 2521,
           "input": 0,
           "output": 0,
           "cache_read": 0,
           "cache_write": 0
         },
         "claude-fable-5-2": {
-          "responses": 126,
-          "input": 282,
-          "output": 96017,
-          "cache_read": 24830654,
-          "cache_write": 590813
+          "responses": 198,
+          "input": 464,
+          "output": 154798,
+          "cache_read": 38124247,
+          "cache_write": 1048144
         },
         "claude-sonnet-5-5": {
-          "responses": 50,
-          "input": 100,
-          "output": 40733,
-          "cache_read": 2640875,
-          "cache_write": 125065
+          "responses": 518,
+          "input": 1042,
+          "output": 478150,
+          "cache_read": 54873579,
+          "cache_write": 1712296
         }
       }
     }
