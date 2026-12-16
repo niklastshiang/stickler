@@ -1,11 +1,12 @@
 """Export of MusicXML and the drum track (design screen 8), without GTK."""
 
+import gettext
 from pathlib import Path
 
 import pytest
 
 from stickler import api
-from stickler_app import exports, paths, session, steps
+from stickler_app import exports, i18n, paths, session, steps
 
 
 def _result(title="Eye of the Tiger", seconds=246.0):
@@ -112,4 +113,64 @@ def test_a_failed_export_says_so_and_does_not_offer_to_analyse_again():
 def test_the_pdf_is_named_like_the_opened_file():
     assert exports.pdf_name(Path("/music/Survivor - Eye of the Tiger.flac")) == (
         "Survivor - Eye of the Tiger.pdf"
+    )
+
+
+class _German(gettext.NullTranslations):
+    """The few texts the names are made of, as po/de.po translates them."""
+
+    TEXTS = {
+        "{title} (piano)": "{title} (Klavier)",
+        "{title} (drums)": "{title} (Schlagzeug)",
+        "{title} (without piano)": "{title} (ohne Klavier)",
+        "{title} (without drums)": "{title} (ohne Schlagzeug)",
+    }
+
+    def gettext(self, message):
+        return self.TEXTS.get(message, message)
+
+
+def _names(song):
+    return {
+        "musicxml": (exports.musicxml_name(song), exports.musicxml_name(song, "piano")),
+        "pdf": (exports.pdf_name(song), exports.pdf_name(song, "piano")),
+        "track": (exports.drum_track_name(song), exports.piano_track_name(song)),
+        "without": (
+            exports.song_without_name(song, "drums"),
+            exports.song_without_name(song, "piano"),
+        ),
+    }
+
+
+def test_every_name_on_disk_is_pinned_in_english():
+    """The names the save dialogs propose, as released: the drums' and the piano's of each."""
+    assert _names(Path("/music/Eye of the Tiger.flac")) == {
+        "musicxml": ("Eye of the Tiger.musicxml", "Eye of the Tiger (piano).musicxml"),
+        "pdf": ("Eye of the Tiger.pdf", "Eye of the Tiger (piano).pdf"),
+        "track": ("Eye of the Tiger (drums).flac", "Eye of the Tiger (piano).flac"),
+        "without": (
+            "Eye of the Tiger (without drums).flac",
+            "Eye of the Tiger (without piano).flac",
+        ),
+    }
+
+
+def test_every_name_on_disk_is_pinned_in_german(monkeypatch):
+    monkeypatch.setattr(i18n, "_translation", _German())
+    assert _names(Path("/music/Eye of the Tiger.flac")) == {
+        "musicxml": ("Eye of the Tiger.musicxml", "Eye of the Tiger (Klavier).musicxml"),
+        "pdf": ("Eye of the Tiger.pdf", "Eye of the Tiger (Klavier).pdf"),
+        "track": ("Eye of the Tiger (Schlagzeug).flac", "Eye of the Tiger (Klavier).flac"),
+        "without": (
+            "Eye of the Tiger (ohne Schlagzeug).flac",
+            "Eye of the Tiger (ohne Klavier).flac",
+        ),
+    }
+
+
+def test_a_blank_file_name_becomes_stickler_and_only_the_last_suffix_goes():
+    assert exports.musicxml_name(Path("/music/ .flac")) == "Stickler.musicxml"
+    assert exports.drum_track_name(Path("/music/ .flac")) == "Stickler (drums).flac"
+    assert exports.song_without_name(Path("/music/a.b.mp3"), "piano") == (
+        "a.b (without piano).flac"
     )
