@@ -1,6 +1,8 @@
 """The piano in the GTK window (SPEC.md, module `piano-app`; design screens 14 to 19): the
 switch, its pages with the playback bar below them, the drums meanwhile, the exports."""
 
+import time
+
 import pytest
 from test_widgets import _FakePlayer, _labels, _wait
 
@@ -202,6 +204,28 @@ def test_the_piano_has_no_notation_style_and_its_own_track(made, monkeypatch, tm
     assert names == ["eye (piano).pdf", "eye (piano).musicxml", "eye (piano).flac"]
     asked[2][1](tmp_path / "saved.wav")
     assert _wait(lambda: (tmp_path / "saved.wav").exists())
+
+
+def test_a_track_is_not_saved_when_the_side_changed_while_the_chooser_was_open(
+    made, monkeypatch, tmp_path
+):
+    from stickler import api
+
+    window, _fake = made()
+    stem = tmp_path / "piano.wav"
+    stem.write_bytes(b"the piano")
+    monkeypatch.setattr(api, "piano_stem", lambda song, **kw: stem)
+    asked = []
+    monkeypatch.setattr(window, "_save_dialog", lambda name, then: asked.append((name, then)))
+    window.show_instrument("piano")
+    assert _wait(lambda: _piano_shown(window))
+    window.activate_action("win.export-piano", None)
+    assert [name for name, _then in asked] == ["eye (piano).flac"]
+    window.show_instrument("drums")  # the chooser stays open meanwhile
+    assert _wait(lambda: not _piano_shown(window))
+    asked[0][1](tmp_path / "late.wav")
+    time.sleep(0.3)
+    assert not (tmp_path / "late.wav").exists()
 
 
 def test_no_drums_found_offers_the_piano_and_no_piano_found_says_so(made):

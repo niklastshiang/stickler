@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-16 08:48+0100\n"
+"POT-Creation-Date: 2026-12-16 09:13+0100\n"
 "PO-Revision-Date: 2026-11-14 16:03+0100\n"
 "Last-Translator: Stickler maintainers\n"
 "Language-Team: none\n"
@@ -877,20 +877,20 @@ msgstr ""
 "Du kannst mit dem Schlagzeug weitermachen. Stickler sagt dir, wenn das "
 "Klavier fertig ist."
 
-#: src/stickler_app/steps.py:121
-msgid "Takes about 15 seconds"
-msgstr "Dauert etwa 15 Sekunden"
-
-#. Translators: under "Writing the Drum Part"
-#: src/stickler_app/steps.py:121
+#: src/stickler_app/steps.py:120
 msgid "Writing the Drum Part"
 msgstr "Schlagzeugstimme wird geschrieben"
 
-#: src/stickler_app/steps.py:128 src/stickler_app/steps.py:132
+#. Translators: under "Writing the Drum Part"
+#: src/stickler_app/steps.py:122
+msgid "Takes about 15 seconds"
+msgstr "Dauert etwa 15 Sekunden"
+
+#: src/stickler_app/steps.py:129 src/stickler_app/steps.py:133
 msgid "Downloading the Models"
 msgstr "Die Modelle werden heruntergeladen"
 
-#: src/stickler_app/steps.py:129
+#: src/stickler_app/steps.py:130
 msgid ""
 "You can go on with the drums. If this is interrupted, Stickler picks up "
 "where it stopped the next time you switch to the piano."
@@ -898,7 +898,7 @@ msgstr ""
 "Du kannst mit dem Schlagzeug weitermachen. Wird das unterbrochen, macht "
 "Stickler beim nächsten Wechsel zum Klavier dort weiter, wo es aufgehört hat."
 
-#: src/stickler_app/steps.py:133
+#: src/stickler_app/steps.py:134
 msgid ""
 "If this is interrupted, Stickler picks up where it stopped the next time you "
 "open it."

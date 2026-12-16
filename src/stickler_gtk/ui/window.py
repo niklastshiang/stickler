@@ -711,8 +711,21 @@ class Window(Adw.ApplicationWindow):
         names = exports.names(result.song, result.instrument)
         name = names.without if purpose == "without" else names.track
 
+        def shown() -> bool:
+            # the question or the chooser can stay open while the song or the side changes
+            now = self.state
+            return (
+                isinstance(now, session.Result)
+                and now.song == result.song
+                and now.instrument == result.instrument
+            )
+
         def choose() -> None:
-            self._save_dialog(name, lambda dest: self.controller.export_track(dest, purpose))
+            if shown():
+                self._save_dialog(
+                    name,
+                    lambda dest: shown() and self.controller.export_track(dest, purpose),
+                )
 
         if cost.minutes or (purpose == "track" and result.instrument == "drums"):
             heading, accept = without.words(result.instrument, purpose)
@@ -1194,7 +1207,7 @@ class Window(Adw.ApplicationWindow):
         self._title(state.song.stem)
         title, text = steps.analysing_words("piano" if piano_page else "drums")
         self.analysing.set_title(title)
-        self.analysing.set_description(text or "")
+        self.analysing.set_description(text)
         self._show_steps(state.steps)
 
     def _show_result(self, state: session.Result) -> None:

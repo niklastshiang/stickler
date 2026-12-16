@@ -190,3 +190,55 @@ def test_the_names_of_a_song_are_one_set_for_the_side_shown():
         "Eye of the Tiger (piano).flac",
         "Eye of the Tiger (without piano).flac",
     )
+
+
+def test_a_name_with_blanks_around_it_is_trimmed():
+    song = Path("/m/ two words .mp3")
+    assert exports.names(song, "drums") == exports.Names(
+        "two words.musicxml",
+        "two words.pdf",
+        "two words (drums).flac",
+        "two words (without drums).flac",
+    )
+    assert exports.musicxml_name(song, "piano") == "two words (piano).musicxml"
+
+
+class _Catalogue(gettext.NullTranslations):
+    """A language as po/<language>.po says it, read from the real catalogue."""
+
+    def __init__(self, language):
+        super().__init__()
+        from test_translations import PO, _po_entries
+
+        entries = _po_entries(PO / f"{language}.po")
+        self.texts = {k: v for k, (v, fuzzy) in entries.items() if v and not fuzzy}
+
+    def gettext(self, message):
+        return self.texts.get(message, message)
+
+
+@pytest.mark.parametrize(
+    ("language", "drums", "piano", "without_drums", "without_piano"),
+    [
+        ("de", "Schlagzeug", "Klavier", "ohne Schlagzeug", "ohne Klavier"),
+        ("es", "batería", "piano", "sin batería", "sin piano"),
+        ("fr", "batterie", "piano", "sans batterie", "sans piano"),
+    ],
+)
+def test_the_names_follow_the_real_catalogues(
+    monkeypatch, language, drums, piano, without_drums, without_piano
+):
+    monkeypatch.setattr(i18n, "_translation", _Catalogue(language))
+    song = Path("/music/Eye of the Tiger.flac")
+    assert exports.names(song, "drums") == exports.Names(
+        "Eye of the Tiger.musicxml",
+        "Eye of the Tiger.pdf",
+        f"Eye of the Tiger ({drums}).flac",
+        f"Eye of the Tiger ({without_drums}).flac",
+    )
+    assert exports.names(song, "piano") == exports.Names(
+        f"Eye of the Tiger ({piano}).musicxml",
+        f"Eye of the Tiger ({piano}).pdf",
+        f"Eye of the Tiger ({piano}).flac",
+        f"Eye of the Tiger ({without_piano}).flac",
+    )

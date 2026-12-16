@@ -1467,3 +1467,41 @@ def test_an_empty_piano_sheet_has_its_own_words(tmp_path):
     drums, piano = empty("no_beat", "drums"), empty("no_beat", "piano")
     assert drums["title"] == piano["title"] == "No Beat Found"
     assert "drums" in drums["description"] and "piano" in piano["description"]
+
+
+def test_the_pianos_states_and_names_come_through_the_bridge(tmp_path):
+    song = tmp_path / "eye.flac"
+    info = api.SongInfo("Eye of the Tiger", "", 246.0)
+    drums = session.Result(song, info, _notation(tmp_path))
+    analysing = bridge.encode(session.write_piano(drums, "about 2 minutes"))
+    assert analysing["instrument"] == "piano"
+    assert (analysing["heading"], analysing["text"]) == (
+        "Writing the Piano Part",
+        "You can go on with the drums. Stickler tells you when the piano is ready.",
+    )
+    setting_up = bridge.encode(session.start_setup(("environment:transkun",), song, (), drums))
+    assert setting_up["instrument"] == "piano"
+    assert setting_up["heading"] == "Downloading the Models"
+    assert setting_up["text"].startswith("You can go on with the drums. If this is interrupted")
+    assert setting_up["text"].endswith("the next time you switch to the piano.")
+    exporting = bridge.encode(
+        session.export_piano(drums, tmp_path / "p.flac", "about 2 minutes", setup=False)
+    )
+    assert exporting["instrument"] == "piano"
+    assert exporting["heading"] == "Saving the Piano Track"
+
+
+def test_the_pianos_file_names_come_from_the_core(monkeypatch, tmp_path, running):
+    FakePiano(monkeypatch)
+    running.send("open", path=str(tmp_path / "eye.flac"))
+    running.until("result")
+    assert running.send("file_names")["track"] == "eye (drums).flac"
+    running.send("show_instrument", instrument="piano")
+    assert wait(lambda: running.state().get("instrument") == "piano" and "sheet" in running.state())
+    names = running.send("file_names")
+    assert (names["musicxml"], names["pdf"], names["track"], names["without"]) == (
+        "eye (piano).musicxml",
+        "eye (piano).pdf",
+        "eye (piano).flac",
+        "eye (without piano).flac",
+    )

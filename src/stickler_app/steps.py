@@ -110,15 +110,16 @@ def took(seconds: float) -> str:
     )
 
 
-def analysing_words(instrument: str) -> tuple[str, str | None]:
+def analysing_words(instrument: str) -> tuple[str, str]:
     """The heading and the sentence over the steps of an analysis (design screens 5 and 16): the
     drums' says how long it takes, the piano's that the drums stay in reach."""
     if instrument == "piano":
         return _("Writing the Piano Part"), _(
             "You can go on with the drums. Stickler tells you when the piano is ready."
         )
+    heading = _("Writing the Drum Part")
     # Translators: under "Writing the Drum Part"
-    return _("Writing the Drum Part"), _("Takes about 15 seconds")
+    return heading, _("Takes about 15 seconds")
 
 
 def setting_up_words(instrument: str) -> tuple[str, str]:

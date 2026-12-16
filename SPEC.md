@@ -7735,6 +7735,23 @@ commands are removed, not kept (the protocol stays 1).
    module are removed from those two files and extracted from the core's code instead.
 5. **GTK** asks the same functions: one flow for the track, the song without the instrument and
    the question before it.
+6. **What Windows and Linux users see anew** (the Mac showed it already; owner 2026-12-15, "alles
+   wie vorgeschlagen"): the steps page of the drums' analysis has the heading "Writing the Drum
+   Part" and the sentence "Takes about 15 seconds" under it (before, only the piano's page had a
+   heading and a sentence, W16); every export's steps page has a heading ("Saving the Drum
+   Track", "Saving the Song without Piano" and so on); the question before the song without an
+   instrument is saved reads "Save the Song Without the Drums?" (before: "…without Drums?"); on
+   Linux the without-export's question was the track's and is now its own. A state whose `text`
+   is empty (every export) shows no sentence and leaves no gap under the heading. No older text
+   of this specification says that the drums' steps stand alone; this one is the rule.
+7. **One rule for the names.** The core builds every name, for every app: the song's name is its
+   file name without the suffix, trimmed of blanks around it ("/m/ two words .mp3" gives "two
+   words"), and "Stickler" when nothing is left. The Windows app did not trim or fall back
+   before; it now does, as the Mac and Linux apps always did.
+8. **The shown side can change while a dialog is open.** `track_cost`, `file_names` and
+   `export_track` each answer for the side shown when they arrive. An app therefore notes the
+   song and the side it asked about, and stops, sending nothing, when either has changed once the
+   reader has answered the alerts and the save panel. The protocol has no field for it.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

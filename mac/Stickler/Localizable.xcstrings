@@ -6635,6 +6635,7 @@
       }
     },
     "Takes about 15 seconds" : {
+      "comment" : "Translators: under \"Writing the Drum Part\"",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -8226,7 +8227,6 @@
       }
     },
     "Writing the Drum Part" : {
-      "comment" : "Translators: under \"Writing the Drum Part\"",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
