@@ -7748,10 +7748,21 @@ commands are removed, not kept (the protocol stays 1).
    file name without the suffix, trimmed of blanks around it ("/m/ two words .mp3" gives "two
    words"), and "Stickler" when nothing is left. The Windows app did not trim or fall back
    before; it now does, as the Mac and Linux apps always did.
-8. **The shown side can change while a dialog is open.** `track_cost`, `file_names` and
-   `export_track` each answer for the side shown when they arrive. An app therefore notes the
-   song and the side it asked about, and stops, sending nothing, when either has changed once the
-   reader has answered the alerts and the save panel. The protocol has no field for it.
+8. **The shown song or side can change between the steps of an export.** `track_cost`,
+   `file_names`, `a4_pages` and `export_track` each answer for the song and side the core shows
+   when they arrive, and the old apps asked once. An app therefore notes the song and the side
+   it asked about and stops, sending and writing nothing, when either has changed. The protocol
+   has no field for it. Where the check stands differs by app:
+   - **Mac:** the alerts and panels are modal and answer at once, and the model takes the core's
+     events in on the main actor, so nothing changes while one is up; a change arrives at an
+     `await`. The track, the song without it and the MusicXML check after the last await before
+     anything is shown or sent (after `file_names`); the PDF also after `a4_pages`, the pages
+     being the other side's otherwise; playing without checks after `track_cost`.
+   - **Windows and Linux:** their dialogs are asynchronous and the window stays usable under
+     them, so the song or the side can change while a question or a file chooser is open. The
+     check stands after the dialogs, where the file is chosen (Windows: the track, the song
+     without it, the MusicXML, the PDF and playing without; Linux: the track, the song without
+     it, the MusicXML and the PDF).
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

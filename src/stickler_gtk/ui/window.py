@@ -659,12 +659,25 @@ class Window(Adw.ApplicationWindow):
             if target is not None:
                 self.playbar.seek(target)
 
+    def _still_shown(self, asked: session.Result) -> bool:
+        """Whether the song and the side a dialog was opened for are still shown: its question
+        or file chooser can stay open (they do not block the window) while the reader opens
+        another song or switches the side; then nothing is saved."""
+        now = self.state
+        return (
+            isinstance(now, session.Result)
+            and now.song == asked.song
+            and now.instrument == asked.instrument
+        )
+
     def export_pdf(self) -> None:
         result = self.state
         if not isinstance(result, session.Result):
             return
 
         def save(dest: Path) -> None:
+            if not self._still_shown(result):
+                return
             try:
                 xml = result.notation.musicxml.read_text(encoding="utf-8")
                 # the legend (module `legend`) is deferred (owner, 2026-11-17); to switch it
@@ -688,7 +701,10 @@ class Window(Adw.ApplicationWindow):
         result = self.state
         if isinstance(result, session.Result):
             name = exports.musicxml_name(result.song, result.instrument)
-            self._save_dialog(name, self.controller.export_musicxml)
+            self._save_dialog(
+                name,
+                lambda dest: self._still_shown(result) and self.controller.export_musicxml(dest),
+            )
 
     def export_track(self) -> None:
         """The shown side's track: its cost is said first (always for the drums, which are
@@ -711,20 +727,13 @@ class Window(Adw.ApplicationWindow):
         names = exports.names(result.song, result.instrument)
         name = names.without if purpose == "without" else names.track
 
-        def shown() -> bool:
-            # the question or the chooser can stay open while the song or the side changes
-            now = self.state
-            return (
-                isinstance(now, session.Result)
-                and now.song == result.song
-                and now.instrument == result.instrument
-            )
-
         def choose() -> None:
-            if shown():
+            if self._still_shown(result):
                 self._save_dialog(
                     name,
-                    lambda dest: shown() and self.controller.export_track(dest, purpose),
+                    lambda dest: (
+                        self._still_shown(result) and self.controller.export_track(dest, purpose)
+                    ),
                 )
 
         if cost.minutes or (purpose == "track" and result.instrument == "drums"):

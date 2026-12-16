@@ -26,12 +26,12 @@ enum Without {
         guard model.playback.canWithout, !model.playback.withoutOn,
             let cost = await model.trackCost(.play)
         else { return }
+        // the reader may have moved on while the cost was awaited (the alert is modal)
+        guard let asked, Exports.stillShown(asked, side, model) else { return }
         if cost.minutes > 0,
             !Ask.reader.separation(cost.question, cost: cost.text, action: cost.action) {
             return
         }
-        // the reader may have moved on while the alert was up: another song or the other side
-        guard let asked, Exports.stillShown(asked, side, model) else { return }
         model.playback.playWithout()
     }
 

@@ -73,9 +73,12 @@ enum Exports {
     /// The sheet music as an A4 PDF, written by the app (the core engraves the pages).
     static func pdf(_ model: AppModel) async {
         let side = model.side
+        // each await can see the reader open another song or switch the side: the name and the
+        // pages must be of the one asked about (the panel in between is modal)
         guard let asked = sheet(model), let names = await model.fileNames(),
+            stillShown(asked, side, model),
             let dest = Ask.reader.saveLocation(named: names.pdf, endings: []),
-            stillShown(asked, side, model), let pages = await model.a4Pages()
+            let pages = await model.a4Pages(), stillShown(asked, side, model)
         else { return }
         do {
             try await SheetPDF.make(pages).write(to: dest)
@@ -90,8 +93,8 @@ enum Exports {
     static func musicXML(_ model: AppModel) async {
         let side = model.side
         guard let asked = sheet(model), let names = await model.fileNames(),
-            let dest = Ask.reader.saveLocation(named: names.musicxml, endings: []),
-            stillShown(asked, side, model)
+            stillShown(asked, side, model),
+            let dest = Ask.reader.saveLocation(named: names.musicxml, endings: [])
         else { return }
         model.exportMusicXML(to: dest.path)
     }
@@ -133,22 +136,26 @@ enum Exports {
         _ model: AppModel, _ purpose: Exporting.Purpose, name: (FileNames) -> String
     ) async {
         let side = model.side
+        // the cost and the name come in two replies: the reader can switch the side or open
+        // another song between them, so the last await checks; the alert and the panel after it
+        // are modal, nothing changes while they are up
         guard canSaveTrack(model), let asked = result(model),
-            let cost = await model.trackCost(purpose), let names = await model.fileNames()
+            let cost = await model.trackCost(purpose), let names = await model.fileNames(),
+            stillShown(asked, side, model)
         else { return }
         if cost.minutes > 0,
             !Ask.reader.separation(cost.question, cost: cost.text, action: cost.action) {
             return
         }
-        guard let dest = Ask.reader.saveLocation(named: name(names), endings: trackEndings),
-            stillShown(asked, side, model)
+        guard let dest = Ask.reader.saveLocation(named: name(names), endings: trackEndings)
         else { return }
         model.exportTrack(to: dest.path, purpose: purpose)
     }
 
-    /// Whether the song and the side that were asked about are still the ones shown: an alert or
-    /// a save panel can stay open while the reader opens another song or switches the side, and
-    /// the name and the cost the core gave were for the other one.
+    /// Whether the song and the side that were asked about are still the ones shown. The reader
+    /// can open another song or switch the side while a reply is awaited, and the cost, the name
+    /// or the pages the core gave were for the other one. The model takes the core's events in on
+    /// the main actor, so the change is seen at an await, never while a modal panel is up.
     static func stillShown(_ asked: SongResult, _ side: Instrument, _ model: AppModel) -> Bool {
         result(model)?.song == asked.song && model.side == side
     }

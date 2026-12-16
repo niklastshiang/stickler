@@ -3,56 +3,102 @@ import XCTest
 
 @testable import Stickler
 
-/// The song or the side changing while an alert or a save panel is up (Task 332, B1): the old
-/// apps asked once; the name and the cost now come in steps, so the last step checks.
-extension WithoutTests {
-    /// The result the window shows, sent again as the core would after the reader changed the
-    /// window meanwhile: the other song, or the piano's side.
-    private func changed(_ song: String? = nil, piano: Bool = false) -> String {
-        var line = CorrectionsTests.result(bars: true)
-            .replacingOccurrences(
-                of: #""seq": \d+"#, with: #""seq": 99"#, options: .regularExpression)
-        if let song {
-            line = line.replacingOccurrences(
-                of: #""song": "[^"]*""#, with: #""song": "\#(song)""#, options: .regularExpression)
+/// `base` as the core sends it after the reader changed the window: the other song, or the
+/// piano's side.
+@MainActor
+private func changed(_ base: String, song: String? = nil, piano: Bool = false) -> String {
+    var line = base.replacingOccurrences(
+        of: #""seq": \d+"#, with: #""seq": 99"#, options: .regularExpression)
+    if let song {
+        line = line.replacingOccurrences(
+            of: #""song": "[^"]*""#, with: #""song": "\#(song)""#, options: .regularExpression)
+    }
+    if piano {
+        line = line.replacingOccurrences(
+            of: #""kind": "result","#, with: #""kind": "result", "instrument": "piano","#)
+    }
+    return line
+}
+
+/// The core sends `line` before it answers `command`, and the reply waits until the model has
+/// taken the line in (`shown` says so).
+private func change(
+    _ core: ScriptedCore, _ model: AppModel, before command: String, to line: String,
+    until shown: @escaping @MainActor @Sendable (AppModel) -> Bool
+) {
+    core.beforeReply { sent in
+        guard sent.name == command else { return }
+        core.emit(line)
+        var waited = 0
+        while waited < 500, !(await MainActor.run { shown(model) }) {
+            waited += 1
+            try? await Task.sleep(for: .milliseconds(10))
         }
-        if piano {
-            line = line.replacingOccurrences(
-                of: #""kind": "result","#, with: #""kind": "result", "instrument": "piano","#)
+    }
+}
+
+/// The song or the side changing while a flow waits for the core (Task 332, B1). The name, the
+/// cost and the pages each come in a reply of their own; the reader can open another song or
+/// switch the side between two of them, and the answers would be for different ones. The
+/// alerts and panels are modal and sync: nothing changes while one is up. So the flows check
+/// after their last await, and the core here sends the other result before it answers.
+extension LogicTests {
+    private static let replies = [
+        "track_cost": LogicTests.cost, "file_names": LogicTests.names
+    ]
+
+    func testNothingIsAskedOrSavedWhenTheSideChangedBeforeTheNamesCame() async throws {
+        for save in [Exports.track, Exports.songWithout] {
+            asking = FakeAsking()
+            Ask.reader = asking
+            let (model, core) = try await model(replies: Self.replies)
+            let line = changed(ScreenshotTests.result, piano: true)
+            change(core, model, before: "file_names", to: line) { $0.side == .piano }
+            asking.save = temporary("x.flac")
+            await save(model)
+            XCTAssertEqual(model.side, .piano, "the model had taken the other side in")
+            XCTAssertTrue(asking.separations.isEmpty && asking.offered.isEmpty)
+            XCTAssertFalse(core.sent.contains { $0.name == "export_track" })
         }
-        return line
     }
 
-    /// An alert or a save panel can stay open while the reader opens another song or switches
-    /// the side: what was asked (the cost, the name) was for the other one.
-    func testNothingIsSavedWhenTheSongOrTheSideChangedWhileAPanelWasUp() async throws {
-        let replies = [
-            "track_cost": Self.saving, "file_names": Self.names.replacingOccurrences(
-                of: #""musicxml": """#, with: #""musicxml": "e.musicxml""#)
-        ]
-        let (model, core) = try await model(replies: replies)
-        asking.goOn = true
-        asking.save = FileManager.default.temporaryDirectory.appendingPathComponent("x.flac")
-        let now = changed(piano: true)
-        asking.meanwhile = {
-            core.emit(now)
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))  // as a modal panel does
+    func testNothingIsSavedWhenTheSongChangedBeforeTheMusicXMLsNameCame() async throws {
+        let (model, core) = try await model(replies: Self.replies)
+        let line = changed(ScreenshotTests.result, song: "/m/other.flac")
+        change(core, model, before: "file_names", to: line) {
+            Exports.result($0)?.song == "/m/other.flac"
         }
-        await Exports.songWithout(model)
-        XCTAssertEqual(model.side, .piano, "the window changed while the alert was up")
-        XCTAssertEqual(asking.offered.count, 1, "the panel was up too")
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertFalse(core.sent.contains { $0.name == "export_track" })
+        asking.save = temporary("x.musicxml")
+        await Exports.musicXML(model)
+        XCTAssertTrue(asking.offered.isEmpty)
+        XCTAssertFalse(core.sent.contains { $0.name == "export_musicxml" })
+    }
 
-        let (other, otherCore) = try await self.model(replies: replies)
-        let elsewhere = changed("/m/other.flac")
-        asking.meanwhile = {
-            otherCore.emit(elsewhere)
-            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
-        }
-        await Exports.musicXML(other)
-        await Exports.track(other)
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertFalse(otherCore.sent.contains { $0.name.hasPrefix("export_") })
+    func testNoPDFIsWrittenWhenTheSideChangedBeforeTheirPagesCame() async throws {
+        let (model, core) = try await model(
+            replies: ["file_names": Self.names, "a4_pages": try a4Pages()])
+        let line = changed(ScreenshotTests.result, piano: true)
+        change(core, model, before: "a4_pages", to: line) { $0.side == .piano }
+        let dest = temporary("eye.pdf")
+        asking.save = dest
+        await Exports.pdf(model)
+        XCTAssertEqual(asking.offered, ["Eye of the Tiger.pdf"], "asked before the change")
+        XCTAssertEqual(model.side, .piano)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path))
+        XCTAssertNil(model.notice)
+    }
+}
+
+extension WithoutTests {
+    func testTheSwitchStaysOffWhenTheSideChangedBeforeTheCostCame() async throws {
+        let (model, core) = try await model(replies: ["track_cost": Self.cost])
+        XCTAssertTrue(model.playback.canWithout, "the switch works before the change")
+        let line = changed(CorrectionsTests.result(bars: true), piano: true)
+        change(core, model, before: "track_cost", to: line) { $0.side == .piano }
+        await Without.choose(true, model)
+        XCTAssertEqual(model.side, .piano, "the model had taken the other side in")
+        XCTAssertTrue(asking.separations.isEmpty)
+        XCTAssertFalse(model.playback.withoutOn)
+        XCTAssertFalse(core.sent.contains { $0.name == "play_without" })
     }
 }

@@ -9,6 +9,7 @@ public final class ScriptedCore: Core, @unchecked Sendable {
     private let lock = NSLock()
     private var commands: [Command] = []
     private var deliver: (@Sendable (Incoming) -> Void)?
+    private var hook: (@Sendable (Command) async -> Void)?
 
     /// `replies`: a command's name → its reply's fields after the id, e.g. `"ok": true, …`.
     public init(lines: [String], replies: [String: String] = [:]) {
@@ -31,7 +32,13 @@ public final class ScriptedCore: Core, @unchecked Sendable {
         }
     }
 
-    /// One more line from the core, after the start: the window changes while a dialog is up.
+    /// Runs when a command arrives, before it is answered: a test lets the core say something
+    /// else first (an event) and waits until the app has taken it in.
+    public func beforeReply(_ run: @escaping @Sendable (Command) async -> Void) {
+        lock.withLock { hook = run }
+    }
+
+    /// One more line from the core, after the start.
     public func emit(_ line: String) {
         let deliver = lock.withLock { self.deliver }
         if let incoming = try? Incoming(line: Data(line.utf8)) {
@@ -41,6 +48,7 @@ public final class ScriptedCore: Core, @unchecked Sendable {
 
     public func send(_ command: Command) async throws -> Reply {
         lock.withLock { commands.append(command) }
+        if let run = lock.withLock({ hook }) { await run(command) }
         let fields = replies[command.name] ?? #""ok": true"#
         let reply = try Reply(line: Data("{\"id\": 0, \(fields)}".utf8))
         if let error = reply.error {

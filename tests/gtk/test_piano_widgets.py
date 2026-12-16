@@ -228,6 +228,24 @@ def test_a_track_is_not_saved_when_the_side_changed_while_the_chooser_was_open(
     assert not (tmp_path / "late.wav").exists()
 
 
+def test_a_sheet_is_not_saved_when_the_side_changed_while_the_chooser_was_open(made, tmp_path):
+    window, _fake = made()
+    asked = []
+    window._save_dialog = lambda name, then: asked.append((name, then))
+    window.activate_action("win.export-musicxml", None)
+    window.activate_action("win.export-pdf", None)
+    assert [name for name, _then in asked] == ["eye.musicxml", "eye.pdf"]
+    window.show_instrument("piano")  # the choosers stay open meanwhile
+    assert _wait(lambda: _piano_shown(window))
+    for (_name, then), ending in zip(asked, ("musicxml", "pdf"), strict=True):
+        then(tmp_path / f"late.{ending}")
+    time.sleep(0.3)
+    assert not list(tmp_path.glob("late.*"))
+    window.activate_action("win.export-musicxml", None)  # the same, asked again, is saved
+    asked[-1][1](tmp_path / "now.musicxml")
+    assert _wait(lambda: (tmp_path / "now.musicxml").exists())
+
+
 def test_no_drums_found_offers_the_piano_and_no_piano_found_says_so(made):
     window, fake = made(empty="no_drums")
     fake.no_piano = "no_piano"
