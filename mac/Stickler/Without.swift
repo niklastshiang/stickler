@@ -22,6 +22,7 @@ enum Without {
             return
         }
         let side = model.side
+        let asked = Exports.result(model)
         guard model.playback.canWithout, !model.playback.withoutOn,
             let cost = await model.trackCost(.play)
         else { return }
@@ -29,8 +30,8 @@ enum Without {
             !Ask.reader.separation(cost.question, cost: cost.text, action: cost.action) {
             return
         }
-        // the reader may have moved on while the alert was up: the model asks again
-        guard model.side == side else { return }
+        // the reader may have moved on while the alert was up: another song or the other side
+        guard let asked, Exports.stillShown(asked, side, model) else { return }
         model.playback.playWithout()
     }
 

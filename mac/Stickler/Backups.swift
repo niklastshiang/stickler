@@ -1,3 +1,4 @@
+import Foundation
 import SticklerCore
 
 /// Stickler › "Back Up…" and "Restore Backup…" (SPEC.md "Release 10 (proposed): keep and

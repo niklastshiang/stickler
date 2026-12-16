@@ -8,6 +8,7 @@ public final class ScriptedCore: Core, @unchecked Sendable {
     private let replies: [String: String]
     private let lock = NSLock()
     private var commands: [Command] = []
+    private var deliver: (@Sendable (Incoming) -> Void)?
 
     /// `replies`: a command's name → its reply's fields after the id, e.g. `"ok": true, …`.
     public init(lines: [String], replies: [String: String] = [:]) {
@@ -22,10 +23,19 @@ public final class ScriptedCore: Core, @unchecked Sendable {
         onEvent: @escaping @Sendable (Incoming) -> Void,
         onEnd _: @escaping @Sendable (CoreEnd) -> Void
     ) {
+        lock.withLock { deliver = onEvent }
         for line in lines {
             if let incoming = try? Incoming(line: Data(line.utf8)) {
                 onEvent(incoming)
             }
+        }
+    }
+
+    /// One more line from the core, after the start: the window changes while a dialog is up.
+    public func emit(_ line: String) {
+        let deliver = lock.withLock { self.deliver }
+        if let incoming = try? Incoming(line: Data(line.utf8)) {
+            deliver?(incoming)
         }
     }
 

@@ -83,7 +83,7 @@ final class LogicTests: XCTestCase {
     // MARK: Exports
 
     func testMusicXMLIsSavedWhereTheReaderSaysUnderTheCoresName() async throws {
-        let (model, core) = try await model()
+        let (model, core) = try await model(replies: ["file_names": Self.names])
         let dest = temporary("eye.musicxml")
         asking.save = dest
         await Exports.musicXML(model)

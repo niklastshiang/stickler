@@ -24,8 +24,12 @@ final class FakeAsking: Asking {
 
     private(set) var endings: [[String]] = []
 
+    /// Runs while a panel or an alert is up, before it is answered: the window changes meanwhile.
+    var meanwhile: (() -> Void)?
+
     func saveLocation(named name: String, endings: [String]) -> URL? {
         offered.append(name)
+        meanwhile?()
         self.endings.append(endings)
         return save
     }
@@ -38,6 +42,7 @@ final class FakeAsking: Asking {
 
     func separation(_ question: String, cost: String, action: String) -> Bool {
         separations.append(Separation(question: question, cost: cost, action: action))
+        meanwhile?()
         return goOn
     }
 

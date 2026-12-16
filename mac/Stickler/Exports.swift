@@ -72,9 +72,10 @@ enum Exports {
 
     /// The sheet music as an A4 PDF, written by the app (the core engraves the pages).
     static func pdf(_ model: AppModel) async {
-        guard sheet(model) != nil, let names = await model.fileNames(),
+        let side = model.side
+        guard let asked = sheet(model), let names = await model.fileNames(),
             let dest = Ask.reader.saveLocation(named: names.pdf, endings: []),
-            let pages = await model.a4Pages()
+            stillShown(asked, side, model), let pages = await model.a4Pages()
         else { return }
         do {
             try await SheetPDF.make(pages).write(to: dest)
@@ -87,8 +88,10 @@ enum Exports {
     }
 
     static func musicXML(_ model: AppModel) async {
-        guard sheet(model) != nil, let names = await model.fileNames(),
-            let dest = Ask.reader.saveLocation(named: names.musicxml, endings: [])
+        let side = model.side
+        guard let asked = sheet(model), let names = await model.fileNames(),
+            let dest = Ask.reader.saveLocation(named: names.musicxml, endings: []),
+            stillShown(asked, side, model)
         else { return }
         model.exportMusicXML(to: dest.path)
     }
@@ -129,16 +132,25 @@ enum Exports {
     private static func save(
         _ model: AppModel, _ purpose: Exporting.Purpose, name: (FileNames) -> String
     ) async {
-        guard canSaveTrack(model), let cost = await model.trackCost(purpose),
-            let names = await model.fileNames()
+        let side = model.side
+        guard canSaveTrack(model), let asked = result(model),
+            let cost = await model.trackCost(purpose), let names = await model.fileNames()
         else { return }
         if cost.minutes > 0,
             !Ask.reader.separation(cost.question, cost: cost.text, action: cost.action) {
             return
         }
-        guard let dest = Ask.reader.saveLocation(named: name(names), endings: trackEndings)
+        guard let dest = Ask.reader.saveLocation(named: name(names), endings: trackEndings),
+            stillShown(asked, side, model)
         else { return }
         model.exportTrack(to: dest.path, purpose: purpose)
+    }
+
+    /// Whether the song and the side that were asked about are still the ones shown: an alert or
+    /// a save panel can stay open while the reader opens another song or switches the side, and
+    /// the name and the cost the core gave were for the other one.
+    static func stillShown(_ asked: SongResult, _ side: Instrument, _ model: AppModel) -> Bool {
+        result(model)?.song == asked.song && model.side == side
     }
 
     /// What a track can be saved as: the app's own ffmpeg writes these two only (SPEC.md,
