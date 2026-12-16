@@ -78,6 +78,11 @@ public struct NotationStyleSetting: Decodable, Equatable, Sendable {
     public var notationStyle: String
 }
 
+/// `set_whats_new`: the value now stored (the old one when it could not be saved).
+public struct WhatsNewSetting: Decodable, Equatable, Sendable {
+    public var whatsNew: Bool
+}
+
 /// `set_uncertain_notes`: the value now stored (the old one when it could not be saved).
 public struct UncertainNotesSetting: Decodable, Equatable, Sendable {
     public var uncertainNotes: Bool

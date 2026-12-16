@@ -28,6 +28,11 @@ extension AppModel {
     /// result then carries the notice) or another sheet is up (the notice stands in); a notice
     /// is shown as it is.
     func came(_ news: News, as form: NewsForm) {
+        newsStored = news.isOn  // the core's value as of now
+        route(news, as: form)
+    }
+
+    private func route(_ news: News, as form: NewsForm) {
         switch form {
         case .notice:
             tellNews(news)
@@ -40,9 +45,10 @@ extension AppModel {
         }
     }
 
+    /// The box shows the last value known to be stored, not the payload's (a notice's may be old).
     private func present(_ news: News) {
         newsSheet = news
-        newsOn = news.isOn
+        newsOn = newsStored ?? news.isOn
     }
 
     private func tellNews(_ news: News) {
@@ -56,7 +62,8 @@ extension AppModel {
             songOnItsWay = false
         }
         if setupSheetUp { newsSheet = nil }
-        if let held = heldNews, case .result = state.screen {
+        guard let held = heldNews, case .result(let result) = state.screen else { return }
+        if !result.correcting && result.writing == nil {  // not corrected, no piano being written
             heldNews = nil
             tellNews(held)
         }
@@ -67,7 +74,7 @@ extension AppModel {
         songOnItsWay = false
         if let held = heldNews {
             heldNews = nil
-            came(held, as: .window)
+            route(held, as: .window)
         }
     }
 
@@ -81,8 +88,9 @@ extension AppModel {
     /// Stickler › "What's New…": the window for the running release, whatever the box says.
     public func whatsNew() async {
         guard canAskNews, let reply = await ask(.whatsNew, NewsReply.self) else { return }
-        if let news = reply.news, canShowNews {
-            present(news)
+        if let news = reply.news {
+            newsStored = news.isOn
+            if canShowNews { present(news) }
         }
     }
 
@@ -91,9 +99,24 @@ extension AppModel {
         newsSheet = nil
     }
 
-    /// The box "Show what's new after an update", saved at once.
+    /// The box "Show what's new after an update": shown at once; the core replies with the value
+    /// it stored (the old one when it could not save it), and a refusal or a core that cannot be
+    /// asked gives the box back its value before.
     public func setWhatsNew(_ ticked: Bool) {
+        guard let core else { return }
+        let before = newsOn
         newsOn = ticked
-        send(.setWhatsNew(ticked))
+        Task {
+            do {
+                let reply = try await core.send(.setWhatsNew(ticked))
+                let stored = try reply.payload(WhatsNewSetting.self)
+                guard core === self.core else { return }  // a core replaced meanwhile
+                newsStored = stored.whatsNew
+                newsOn = stored.whatsNew
+            } catch {
+                newsOn = before
+                refused(error)
+            }
+        }
     }
 }

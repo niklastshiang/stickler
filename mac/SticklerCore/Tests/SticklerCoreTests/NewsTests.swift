@@ -75,6 +75,82 @@ let diet = News(
         #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
     }
 
+    @Test func theBoxShowsTheChoiceAtOnceThenWhatTheCoreStored() async throws {
+        let (harness, model) = try await quiet()
+        try harness.core.emit(newsLine(seq: 2))
+        #expect(await settled { model.newsSheet != nil })
+        // the core could not save it: its reply holds the old value
+        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": true"#)
+        model.setWhatsNew(false)
+        #expect(!model.newsOn)  // at once
+        #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
+        #expect(await settled { model.newsOn })  // what is stored
+        // saved: the reply agrees
+        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": false"#)
+        model.setWhatsNew(false)
+        #expect(await settled { harness.core.sent.filter { $0 == .setWhatsNew(false) }.count == 2 })
+        #expect(!model.newsOn)
+    }
+
+    @Test func aRefusedBoxGoesBackToTheValueBefore() async throws {
+        let (harness, model) = try await quiet()
+        try harness.core.emit(newsLine(seq: 2))
+        #expect(await settled { model.newsSheet != nil })
+        harness.core.answer("set_whats_new", with: refusal("Nicht jetzt."))
+        model.setWhatsNew(false)
+        #expect(!model.newsOn)
+        #expect(await settled { model.notice?.text == "Nicht jetzt." })
+        #expect(model.newsOn)
+    }
+
+    @Test func aCoreThatCannotBeAskedGivesTheBoxBack() async throws {
+        let (harness, model) = try await quiet()
+        try harness.core.emit(newsLine(seq: 2))
+        #expect(await settled { model.newsSheet != nil })
+        harness.core.answer("set_whats_new", with: "not running")
+        model.setWhatsNew(false)
+        #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
+        #expect(await settled { model.newsOn })
+    }
+
+    @Test func aNoticesShowOpensTheBoxAsLastStoredNotAsTheNoticeWas() async throws {
+        let (harness, model) = try await quiet()
+        try harness.core.emit(newsLine(seq: 2, form: "notice"))  // the box was ticked then
+        #expect(await settled { model.notice != nil })
+        // the menu's window: untick the box, close it
+        harness.core.answer("whats_new", with: #""ok": true, "news": \#(newsFields())"#)
+        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": false"#)
+        await model.whatsNew()
+        #expect(model.newsSheet != nil)
+        model.setWhatsNew(false)
+        #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
+        model.closeNews()
+        model.showNews(diet)  // the notice is still up, its payload says ticked
+        #expect(model.newsSheet == diet)
+        #expect(!model.newsOn)
+    }
+
+    @Test func aHeldNoticeWaitsWhileTheResultIsCorrectedOrAWriterRuns() async throws {
+        let (harness, model) = try await quiet()
+        model.open("/m/e.flac")
+        try harness.core.emit(newsLine(seq: 2))
+        let base = emptyResultEvent(seq: 3)
+        let correcting = base.replacingOccurrences(
+            of: #""correcting": false"#, with: #""correcting": true"#)
+        try harness.core.emit(correcting)
+        #expect(await settled { model.state.screen != .empty })
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.notice == nil)  // being corrected
+        let writing = base.replacingOccurrences(
+            of: #""writing": null"#, with: #""writing": "piano""#
+        ).replacingOccurrences(of: #""seq": 3"#, with: #""seq": 4"#)
+        try harness.core.emit(writing)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.notice == nil)  // the piano is being written
+        try harness.core.emit(emptyResultEvent(seq: 5))
+        #expect(await settled { model.notice?.news == diet })  // at rest
+    }
+
     @Test func aNoticeIsShownAsItIsAndItsShowOpensTheKeptPayload() async throws {
         let (harness, model) = try await quiet()
         try harness.core.emit(newsLine(seq: 2, form: "notice"))

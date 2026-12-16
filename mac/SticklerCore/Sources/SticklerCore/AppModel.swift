@@ -51,6 +51,8 @@ public final class AppModel {
     public internal(set) var newsSheet: News?
     /// The window's box, changed at once.
     public internal(set) var newsOn = false
+    /// The box's last value known to be stored: the core's at the last `news`, then its replies.
+    var newsStored: Bool?
     /// The core's language (`hello`).
     public private(set) var language: String?
     /// The sheet music of the shown result (module `mac-sheet`).
@@ -86,7 +88,7 @@ public final class AppModel {
     private let defaults: UserDefaults
     private let languages: [String]
     private let makeCore: @Sendable ([String]) -> any Core
-    private var core: (any Core)?
+    private(set) var core: (any Core)?
     private var listener: Task<Void, Never>?
     private var outbox: AsyncStream<Command>.Continuation?  // commands, in the reader's order
     private var lastSeq = 0
@@ -178,6 +180,7 @@ public final class AppModel {
         newsSheet = nil
         songOnItsWay = false
         heldNews = nil
+        newsStored = nil
         phase = .running
         sheet.attach(next)
         playback.attach(next)
@@ -339,7 +342,7 @@ public final class AppModel {
     }
 
     /// A refused command says why (translated by the core); a stopped core shows its page.
-    private func refused(_ error: any Error) {
+    func refused(_ error: any Error) {
         if case CoreClientError.refused(let reason) = error {
             notice = Notice(text: reason.message, opens: nil)
         }

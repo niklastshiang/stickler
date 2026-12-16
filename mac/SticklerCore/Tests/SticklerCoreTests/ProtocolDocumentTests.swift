@@ -256,6 +256,7 @@ let payloads: [String: @Sendable (Reply, NSDictionary) throws -> Void] = [
     "set_check_updates": decodes(CheckUpdatesSetting.self),
     "set_notation_style": decodes(NotationStyleSetting.self),
     "set_uncertain_notes": decodes(UncertainNotesSetting.self),
+    "set_whats_new": decodes(WhatsNewSetting.self),
     "whats_new": { reply, documented in
         let news = try #require(try reply.payload(NewsReply.self).news)
         try expectNews(news, as: try #require(documented["news"] as? NSDictionary))
