@@ -804,6 +804,43 @@ def test_a_play_before_the_copy_is_made_waits_for_it(monkeypatch, tmp_path):
         window.close()
 
 
+@pytest.mark.parametrize(("presses", "plays"), [(2, False), (3, True), (4, False), (5, True)])
+def test_each_press_while_the_copy_is_made_says_the_other_wish(
+    monkeypatch, tmp_path, presses, plays
+):
+    import threading
+
+    release = threading.Event()
+    made: list = []
+
+    def held(song):
+        made.append(song)
+        release.wait(10)
+        return tmp_path / "copy.flac"
+
+    window = _an_mp3_window(monkeypatch, tmp_path, held)
+    try:
+        bar = window.playbar
+        assert _wait(lambda: made == [tmp_path / "eye.flac"])
+        for _ in range(presses):
+            window.activate_action("win.play", None)
+        player = _FakePlayer.made[-1]
+        assert bar.waiting is plays
+        assert not player.is_playing and player.loaded is None  # the copy is still held
+        assert bar.play.get_icon_name() == "media-playback-start-symbolic"
+        release.set()
+        assert _wait(lambda: bar.sound == tmp_path / "copy.flac")
+        assert _wait(lambda: player.is_playing is plays)
+        assert made == [tmp_path / "eye.flac"]  # on, off, on never made a second copy
+        if not plays:
+            assert not bar.waiting and player.loaded is None  # the copy came, nothing started
+            window.activate_action("win.play", None)  # the next Play starts at once
+            assert player.is_playing and player.loaded[0] == tmp_path / "copy.flac"
+    finally:
+        release.set()
+        window.close()
+
+
 def test_a_copy_that_cannot_be_made_is_the_notice_not_the_mp3_and_the_next_play_tries_again(
     monkeypatch, tmp_path
 ):

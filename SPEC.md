@@ -7656,7 +7656,7 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
      one is made; Remove and Uninstall remove the cache folder with it.
    - **Never in the way of the window:** the GTK app prepares the copy in a thread when a result
      is shown, so it is usually there at the first Play; a Play pressed before it waits and
-     starts when it is made. The Mac and Windows apps do the same through the bridge: when a song
+     starts when it is made, and each further press while it waits says the other wish (off, on, off …: the last one counts, in all three apps; a start called off stays off when the copy comes, and the next Play starts at once). The Mac and Windows apps do the same through the bridge: when a song
      is shown they ask `playable` with `as_is` (quietly; a refusal is told at the first Play,
      which asks again) and load the path in the reply, the song's own path for any other format;
      the plain `playable` stays the fallback for a format the player refuses. The bridge makes

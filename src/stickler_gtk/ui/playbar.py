@@ -38,7 +38,9 @@ class PlayBar(Gtk.Box):
         self.bars: list[api.BarTime] = []
         self.loaded = False
         self.at_end = False
-        self.waiting = False  # Play was pressed before the song's copy was made
+        # Play was pressed before the song's copy was made and the last press wants it to play
+        # (each press while the copy is made says the other wish, as in the Mac and Windows apps)
+        self.waiting = False
         self._generation = 0  # which song's copy is being made
         self._preparing = False
         self._ticking = 0
@@ -269,8 +271,8 @@ class PlayBar(Gtk.Box):
             self._stopped_ticking()
             return
         if self.sound is None:
-            self.waiting = True
-            self._prepare()
+            self.waiting = not self.waiting  # off, on, off ...: the last press counts
+            self._prepare()  # a copy being made is not made twice
             return
         if not self.loaded:
             self._load(self.position.get_value())
