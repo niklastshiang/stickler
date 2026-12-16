@@ -49,8 +49,8 @@ def test_the_export_entry_follows_the_instrument():
 
 
 def test_the_export_asks_what_the_track_asks():
-    assert without.export_heading("drums") == "Save the Drum Track?"
-    assert without.export_heading("piano") == "Save the Piano Track?"
+    assert without.words("drums", "track") == ("Save the Drum Track?", "Choose Where to Save…")
+    assert without.words("piano", "track") == ("Save the Piano Track?", "Choose Where to Save…")
 
 
 def test_the_saved_song_is_named_after_the_file_and_what_is_left_out():

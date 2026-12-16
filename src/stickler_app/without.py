@@ -75,11 +75,6 @@ def export_entry(instrument: str) -> tuple[str, str]:
     return title, _("As FLAC or WAV")
 
 
-def export_heading(instrument: str) -> str:
-    """The question before a separation for the export is the instrument's track's."""
-    return _("Save the Piano Track?") if instrument == "piano" else _("Save the Drum Track?")
-
-
 def stays_on(was: Shown, now: Shown) -> bool:
     """Decision 9: off again when another song is opened or the other instrument is shown."""
     return was == now and now[0] is not None

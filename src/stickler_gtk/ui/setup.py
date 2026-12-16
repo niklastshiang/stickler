@@ -7,32 +7,8 @@ from __future__ import annotations
 from gi.repository import Adw, Gtk
 
 from stickler_app import setup
-from stickler_app.i18n import _, ngettext
+from stickler_app.i18n import _
 from stickler_app.steps import model_name
-
-
-def _intro(count: int) -> str:
-    return ngettext(
-        "To hear the drums, Stickler needs a trained model. It is downloaded once; after "
-        "that, everything runs on this computer, offline.",
-        "To hear the drums, Stickler needs {count} trained models. They are downloaded once; "
-        "after that, everything runs on this computer, offline.",
-        count,
-    ).format(count=count)
-
-
-def _piano_intro(count: int) -> tuple[str, str]:
-    """The piano's title and text: both models are missing, or after an interrupted download
-    perhaps one."""
-    if count == 1:
-        return _("The Piano Needs One More Model"), _(
-            "To write the piano part, Stickler needs one more trained model. It is downloaded "
-            "once; after that, everything runs on this computer, offline."
-        )
-    return _("The Piano Needs Two More Models"), _(
-        "To write the piano part, Stickler needs two more trained models. They are downloaded "
-        "once; after that, everything runs on this computer, offline."
-    )
 
 
 def _note(text: str) -> Gtk.Widget:
@@ -68,24 +44,9 @@ def consent_page(missing: tuple[str, ...], instrument: str = "drums") -> Gtk.Wid
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
     box.append(Adw.Clamp(maximum_size=520, child=models))
     piano = instrument == "piano"
-    if piano:
-        box.append(
-            _note(
-                _(
-                    "Writing the piano takes longer than the drums: about 10 minutes for a song "
-                    "of 4 minutes, more on a slower computer."
-                )
-            )
-        )
-    elif "adtof" in missing:
-        box.append(
-            _note(
-                _(
-                    "By downloading, you accept that ADTOF’s model is used for non-commercial "
-                    "purposes only."
-                )
-            )
-        )
+    title, text, note = setup.consent_words(missing, instrument)
+    if note is not None:
+        box.append(_note(note))
     if not piano:
         # SPEC.md "Check for updates": ticked until the user has chosen (the window sets it)
         box.append(
@@ -106,12 +67,7 @@ def consent_page(missing: tuple[str, ...], instrument: str = "drums") -> Gtk.Wid
     buttons.append(later)
     buttons.append(download)
     box.append(buttons)
-    if piano:
-        title, text = _piano_intro(len(missing))
-        icon = "ng.tshia.Stickler.piano-symbolic"
-    else:
-        title, text = _("Welcome to Stickler"), _intro(len(missing))
-        icon = "ng.tshia.Stickler"
+    icon = "ng.tshia.Stickler.piano-symbolic" if piano else "ng.tshia.Stickler"
     return Adw.StatusPage(icon_name=icon, title=title, description=text, child=box)
 
 

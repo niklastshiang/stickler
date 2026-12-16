@@ -28,6 +28,7 @@ from stickler_app import (
     session,
     settings,
     setup,
+    steps,
     uninstall,
     updates,
     without,
@@ -232,7 +233,9 @@ class Window(Adw.ApplicationWindow):
         analysing_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         analysing_box.append(Adw.Clamp(maximum_size=460, child=self.steps))
         analysing_box.append(cancel_button)
-        self.analysing = Adw.StatusPage(title=_("Writing the Drum Part"), child=analysing_box)
+        self.analysing = Adw.StatusPage(
+            title=steps.analysing_words("drums")[0], child=analysing_box
+        )
 
         self.error_details = Gtk.Label(selectable=True, wrap=True, xalign=0)
         self.error_details.add_css_class("monospace")
@@ -352,8 +355,8 @@ class Window(Adw.ApplicationWindow):
             ("export-pdf", self.export_pdf),
             ("export-musicxml", self.export_musicxml),
             ("open-with", self.open_with),
-            ("export-drums", self.export_drums),
-            ("export-piano", self.export_piano),
+            ("export-drums", self.export_track),
+            ("export-piano", self.export_track),
             ("export-without", self.export_without),
             ("close", self.close_song_or_window),
             ("close-song", self.controller.close),
@@ -604,7 +607,7 @@ class Window(Adw.ApplicationWindow):
         if not button.get_active():
             self._without_off()
             return
-        cost = self.controller.without_cost()
+        cost = self.controller.track_cost("play")
         if not isinstance(result, session.Result) or cost is None:
             self._without_off()
             return
@@ -687,68 +690,36 @@ class Window(Adw.ApplicationWindow):
             name = exports.musicxml_name(result.song, result.instrument)
             self._save_dialog(name, self.controller.export_musicxml)
 
-    def export_drums(self) -> None:
-        result = self.state
-        cost = self.controller.drum_track_cost()
-        if not isinstance(result, session.Result) or cost is None:
-            return
-        # the controller checks again whether a result is shown and whether Demucs is missing
-        # (the cost the dialog named is only what it saw then)
-        self._export_track(
-            _("Save the Drum Track?"),
-            cost,
-            exports.drum_track_name(result.song),
-            self.controller.export_drum_track,
-            always_ask=True,
-        )
-
-    def export_piano(self) -> None:
-        """At once from the separated piano; when that is gone, its cost is said first."""
-        result = self.state
-        cost = self.controller.piano_track_cost()
-        if not isinstance(result, session.Result) or cost is None:
-            return
-        self._export_track(
-            _("Save the Piano Track?"),
-            cost,
-            exports.piano_track_name(result.song),
-            self.controller.export_piano_track,
-        )
+    def export_track(self) -> None:
+        """The shown side's track: its cost is said first (always for the drums, which are
+        separated again; for the piano only when its separated stem is gone)."""
+        self._export_file("track")
 
     def export_without(self) -> None:
         """The song without the shown instrument: its track's question when a separation is
         needed, then the file chooser (FLAC or WAV by the name's ending)."""
+        self._export_file("without")
+
+    def _export_file(self, purpose: str) -> None:
+        """The file chooser for an exported track, after the question what it costs. The
+        controller checks again whether a result is shown and whether Demucs is missing (the
+        cost the dialog named is only what it saw then)."""
         result = self.state
-        cost = self.controller.without_cost(saving=True)
+        cost = self.controller.track_cost(purpose)
         if not isinstance(result, session.Result) or cost is None:
             return
-        self._export_track(
-            without.export_heading(result.instrument),
-            cost,
-            exports.song_without_name(result.song, result.instrument),
-            self.controller.export_song_without,
-        )
-
-    def _export_track(
-        self,
-        heading: str,
-        cost: controller.TrackCost,
-        name: str,
-        save: Callable[[Path], object],
-        *,
-        always_ask: bool = False,
-    ) -> None:
-        """The file chooser for an exported track, after the question what it costs: always
-        for the drums, for the others only when a separation is needed (`cost.minutes`)."""
+        names = exports.names(result.song, result.instrument)
+        name = names.without if purpose == "without" else names.track
 
         def choose() -> None:
-            self._save_dialog(name, save)
+            self._save_dialog(name, lambda dest: self.controller.export_track(dest, purpose))
 
-        if always_ask or cost.minutes:
+        if cost.minutes or (purpose == "track" and result.instrument == "drums"):
+            heading, accept = without.words(result.instrument, purpose)
             _ask(
                 heading,
                 cost.text,
-                ("save", _("Choose Where to Save…")),
+                ("save", accept),
                 choose,
                 appearance=Adw.ResponseAppearance.SUGGESTED,
             ).present(self)
@@ -1209,17 +1180,8 @@ class Window(Adw.ApplicationWindow):
 
     def _show_setting_up(self, state: session.SettingUp, *, piano_page: bool) -> None:
         self._title(APP_NAME)
-        self.analysing.set_title(_("Downloading the Models"))
-        if piano_page:
-            text = _(
-                "You can go on with the drums. If this is interrupted, Stickler picks up "
-                "where it stopped the next time you switch to the piano."
-            )
-        else:
-            text = _(
-                "If this is interrupted, Stickler picks up where it stopped the next time "
-                "you open it."
-            )
+        title, text = steps.setting_up_words("piano" if piano_page else "drums")
+        self.analysing.set_title(title)
         self.analysing.set_description(text)
         self._show_steps(setup.rows(state))
 
@@ -1230,13 +1192,9 @@ class Window(Adw.ApplicationWindow):
 
     def _show_analysing(self, state: session.Analysing, *, piano_page: bool) -> None:
         self._title(state.song.stem)
-        if piano_page:
-            self.analysing.set_title(_("Writing the Piano Part"))
-            self.analysing.set_description(
-                _("You can go on with the drums. Stickler tells you when the piano is ready.")
-            )
-        else:
-            self.analysing.set_title(_("Writing the Drum Part"))
+        title, text = steps.analysing_words("piano" if piano_page else "drums")
+        self.analysing.set_title(title)
+        self.analysing.set_description(text or "")
         self._show_steps(state.steps)
 
     def _show_result(self, state: session.Result) -> None:
