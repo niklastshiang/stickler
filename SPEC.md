@@ -2235,7 +2235,7 @@ exists.
      result as SVG with width, height and the written bars' rectangles, from
      `engraving.engrave`), `a4_pages` (the A4 pages for the PDF), `export_musicxml {dest}`,
      `drum_track_cost` (reply: minutes, text, whether Demucs is downloaded first),
-     `export_drum_track {dest}`, `forget_recent {path}`, `settings` and `set_zoom {zoom}`,
+     `export_drum_track {dest}` (both replaced in release 20 by `track_cost` and `export_track`, module `bridge-texts`), `forget_recent {path}`, `settings` and `set_zoom {zoom}`,
      `zoom_in`, `zoom_out`, `actual_size` (reply: the new zoom), `removal_sizes` and
      `remove_models {everything}`, `quit`.
    - **Errors:** a line that is not JSON, an unknown command or a wrong argument gets an error
@@ -7696,6 +7696,45 @@ every app play an MP3 from the decoded copy (S to M, after a): the core and the 
 the Mac and Windows apps ask `playable` with `as_is` when a song is shown and load the path they get. Checks: `scripts/check.sh task`; no benchmark, no mutation run.
 
 **Out of scope.** Honouring the tag, our own header parser, a new benchmark, a change of any model.
+
+## Texts and file names through the bridge (module `bridge-texts`, Task 332 B1; owner 2026-12-15; release 20)
+
+> The Mac and Windows apps kept their own copies of texts and file names that the core has: the
+> consent's words, the headings over the steps, the questions before a separation, the names
+> the save dialogs propose. Each copy had to follow the core by hand, and the apps had begun to
+> differ ("Save the Song Without the Drums?" on the Mac, "Save the Song without Drums?" on
+> Windows; "Takes about 15 seconds" on the Mac only). They now come from the core.
+
+**Decided (owner, 2026-12-15, "ja, alles wie vorgeschlagen"):** the bridge sends the Mac's
+wording for every app, for example "Save the Song Without the Drums?" and "Takes about 15
+seconds". The GTK app calls the same core functions, so a text lives once. What a user sees
+changes only in wording on Windows and Linux. The apps and the core ship together, so the old
+commands are removed, not kept (the protocol stays 1).
+
+1. **The states carry their words.** `consent` has `heading`, `intro` and `note` (the piano's
+   time, or on the drums' consent with ADTOF the licence sentence; `null` otherwise);
+   `setting_up`, `analysing` and `exporting` have `heading` and `text` (`null` where there
+   is no sentence). Python builds them in `setup.consent_words`, `steps.analysing_words`,
+   `steps.setting_up_words` and `without.steps_title`; the apps draw them as they are.
+2. **One track for the shown side.** `track_cost {purpose}` and `export_track {dest, purpose}`
+   replace `drum_track_cost`, `piano_track_cost`, `song_without_cost`, `export_drum_track`,
+   `export_piano_track` and `export_song_without`. `purpose` is `track` (the instrument's
+   track), `without` (the song without it, saved) or, for `track_cost` only, `play` (the same,
+   made for playback; `play_without` starts it). The reply of `track_cost` says, beside
+   `minutes`, `text` and `download`, the `question` (the alert's heading) and the `action`
+   (the button that goes on): "Save the Drum Track?" and "Choose Where to Save…", "Save the Song
+   Without the Piano?", "Play Without the Drums?" and "Separate the Drums". The app asks only
+   when `minutes` is more than 0.
+3. **The names.** `file_names` replies with `musicxml`, `pdf`, `track` and `without`, the names
+   the save dialogs propose for the shown side's song; `backup_name` with the backup's. They stay
+   exactly as before (`Eye of the Tiger (drums).flac`, `… (piano).musicxml`, `… (without
+   drums).flac`, `Stickler Backup 2026-12-16.zip`), pinned by tests in the core.
+4. **Texts the apps keep:** menu titles, labels and tooltips that name a control (the switch
+   "Without Drums", the export entries), system dialogs, and the words that mark a step's state.
+   They come from `po/` through `mac_texts.py` and `win_texts.py` as before; the texts of this
+   module are removed from those two files and extracted from the core's code instead.
+5. **GTK** asks the same functions: one flow for the track, the song without the instrument and
+   the question before it.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
