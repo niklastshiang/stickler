@@ -46,6 +46,13 @@ targets:
     info:
       path: build/Info.plist
       properties:
+        # XcodeGen adds its own defaults to this file (InfoPlistGenerator.swift, 2.46.0): among
+        # them CFBundleShortVersionString "1.0" and CFBundleVersion "1", which would call every
+        # release 1.0; so the project's version is named here. Its other defaults (identifier,
+        # name, development region, executable, package type APPL) are the build settings'
+        # values the app had before.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDocumentTypes:
           # the types Apple documents (UTType, AVFileType) and FLAC's, imported below; a subtype
           # such as .m4a's com.apple.m4a-audio matches its declared parent
@@ -58,7 +65,8 @@ targets:
               - public.aiff-audio
               - public.mpeg-4-audio
               - org.xiph.flac
-          # no identifier for these in Apple's list: the entry names the extensions
+          # no identifier found for these in Apple's list or IANA's registrations (2026-12-16): the
+          # entry names the extensions
           - CFBundleTypeName: Song
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate

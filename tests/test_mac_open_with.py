@@ -3,6 +3,7 @@ owner's decision 2026-12-16): Stickler is offered for the songs it reads, as a v
 Alternate, never as the default program. `mac/project.yml` declares the types; this test keeps
 them equal to the formats the core accepts (`stickler_app.paths.AUDIO_SUFFIXES`)."""
 
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -24,7 +25,9 @@ SYSTEM_TYPES = {
 # FLAC has an identifier registered with IANA (audio/flac: org.xiph.flac, conforming to
 # public.audio) but none in Apple's list of system types, so the app imports it.
 IMPORTED_TYPES = {"org.xiph.flac": {".flac"}}
-# Ogg, Opus and raw AAC have no identifier in either list: the entry names their extensions.
+# Ogg, Opus and raw AAC: no identifier was found in Apple's list of system types or in IANA's
+# registrations (checked 2026-12-16; a system or third-party identifier may exist), so the entry
+# names their extensions.
 EXTENSION_ONLY = {".ogg", ".oga", ".opus", ".aac"}
 
 
@@ -86,6 +89,22 @@ def test_an_imported_type_is_audio_with_its_extension_and_only_where_needed():
     assert not set(IMPORTED_TYPES) & set(SYSTEM_TYPES)
 
 
+def test_the_plist_keeps_the_projects_version():
+    """XcodeGen fills a plist it writes with CFBundleShortVersionString "1.0" and CFBundleVersion
+    "1" (InfoPlistGenerator.swift, 2.46.0), which would call Stickler 1.0; the plist names the
+    build settings instead, which are the project's version."""
+    info = _info()
+    assert info["CFBundleShortVersionString"] == "$(MARKETING_VERSION)"
+    assert info["CFBundleVersion"] == "$(CURRENT_PROJECT_VERSION)"
+    base = yaml.safe_load((ROOT / "mac" / "project.yml").read_text(encoding="utf-8"))["settings"][
+        "base"
+    ]
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "version"
+    ]
+    assert base["MARKETING_VERSION"] == base["CURRENT_PROJECT_VERSION"] == version
+
+
 def test_the_declaration_reaches_the_released_app():
     """CI and the release workflow both build from the generated project, so the declaration
     lives in project.yml; a hand-made Info.plist would not be the one the build uses."""
@@ -96,3 +115,4 @@ def test_the_declaration_reaches_the_released_app():
     for workflow in ("mac.yml", "release.yml"):
         text = (ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
         assert "generate --spec mac/project.yml" in text
+        assert "Print :CFBundleShortVersionString" in text

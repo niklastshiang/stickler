@@ -178,6 +178,10 @@ jobs:
             test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:LSHandlerRank" "$plist")" = Alternate
           done
           /usr/libexec/PlistBuddy -c 'Print :UTImportedTypeDeclarations:0:UTTypeIdentifier' "$plist" | grep -qx org.xiph.flac
+          version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+          test -n "$version"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

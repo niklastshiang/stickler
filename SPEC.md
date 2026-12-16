@@ -2426,7 +2426,8 @@ with `mac-package`.
    program**; a double click keeps opening what the reader has chosen. The declaration is in
    `mac/project.yml` (`info`), so the CI build and the release build carry it; FLAC, which
    Apple's list of system types lacks, is an imported type (`org.xiph.flac`, registered with
-   IANA); Ogg, Opus and AAC have no identifier anywhere and are declared by extension.
+   IANA); for Ogg, Opus and AAC no identifier was found in Apple's list of system types or in IANA's
+   registrations (2026-12-16; one may exist elsewhere), so they are declared by extension.
    `tests/test_mac_open_with.py` fails when the declared formats and the core's list drift
    apart, or the role or rank change. A song handed over this way takes the same path as one
    dropped on the window (`application(_:open:)`, held until the core runs).
