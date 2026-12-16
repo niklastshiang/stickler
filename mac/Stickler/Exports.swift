@@ -229,6 +229,13 @@ struct NoticeBar: View {
                     model.showUpdate(details)
                 }
             }
+            if let news = notice.news {
+                Button {
+                    model.showNews(news)
+                } label: {
+                    Text(verbatim: news.noticeButton)  // the core's word, translated
+                }
+            }
             Button {
                 model.dismissNotice()
             } label: {

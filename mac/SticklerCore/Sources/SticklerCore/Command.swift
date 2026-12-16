@@ -43,6 +43,10 @@ public enum Command: Equatable, Sendable {
     case correct(Correction)
     case checkUpdate(atStart: Bool)
     case setCheckUpdates(Bool)
+    /// The running release's What's New window, whatever the box says.
+    case whatsNew
+    /// The window's box: whether What's New comes after an update.
+    case setWhatsNew(Bool)
     /// How drums are written, for every song: "compact" or "gould".
     case setNotationStyle(String)
     /// Whether the notes the model was not sure of are drawn paler, for every song.
@@ -91,6 +95,8 @@ public enum Command: Equatable, Sendable {
         case .correct: "correct"
         case .checkUpdate: "check_update"
         case .setCheckUpdates: "set_check_updates"
+        case .whatsNew: "whats_new"
+        case .setWhatsNew: "set_whats_new"
         case .setNotationStyle: "set_notation_style"
         case .setUncertainNotes: "set_uncertain_notes"
         case .quit: "quit"
@@ -157,8 +163,8 @@ private struct CommandWire: Encodable {
             try container.encode(src, forKey: .src)
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
-        case .agree, .notNow, .setCheckUpdates, .setUncertainNotes, .setNotationStyle,
-            .showInstrument, .jump, .step, .volumes, .correct:
+        case .agree, .notNow, .setCheckUpdates, .setWhatsNew, .setUncertainNotes,
+            .setNotationStyle, .showInstrument, .jump, .step, .volumes, .correct:
             try encodeChoices(command, into: &container)
         default:
             break
@@ -172,7 +178,8 @@ private struct CommandWire: Encodable {
         switch command {
         case .agree(let checks), .notNow(let checks):
             try box.encodeIfPresent(checks, forKey: .checkUpdates)  // the welcome page's box
-        case .setCheckUpdates(let enabled), .setUncertainNotes(let enabled):
+        case .setCheckUpdates(let enabled), .setWhatsNew(let enabled),
+            .setUncertainNotes(let enabled):
             try box.encode(enabled, forKey: .enabled)
 
         case .setNotationStyle(let style):

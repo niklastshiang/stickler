@@ -24,11 +24,13 @@ struct SticklerApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel(player: Player())
     private var homeKey: Any?
+    /// A song handed over before the core runs (double click, Open With): opened after `start`.
+    private var handedOver: String?
 
     func applicationDidFinishLaunching(_: Notification) {
         // the tests host the app: they build their own models, and no core is started
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            model.launch()
+            model.launch(song: handedOver)
         }
         // Home goes to the start too (the Controls menu's key is ⌥←); a panel's text field
         // keeps its Home
@@ -44,6 +46,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             else { return event }
             model.playback.goToStart()
             return nil
+        }
+    }
+
+    func application(_: NSApplication, open urls: [URL]) {
+        guard let song = urls.first(where: Panels.isSong) else { return }
+        if model.phase == .launching {
+            handedOver = song.path
+        } else {
+            model.open(song.path)
         }
     }
 

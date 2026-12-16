@@ -186,11 +186,14 @@ final class ScreenshotTests: XCTestCase {
 
     /// A sheet's content alone (a sheet is a window of its own, not in the window's picture).
     func shootSheet(_ model: AppModel, _ name: String) throws {
+        try shootSheet(name, SetupSheetView(model: model))
+    }
+
+    func shootSheet(_ name: String, _ sheet: some View) throws {
         for (appearance, look) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
             // a sheet draws on its window's background; alone it would be transparent
             let host = NSHostingView(
-                rootView: SetupSheetView(model: model)
-                    .background(Color(nsColor: .windowBackgroundColor)))
+                rootView: sheet.background(Color(nsColor: .windowBackgroundColor)))
             host.appearance = NSAppearance(named: appearance)
             host.frame.size = host.fittingSize
             let window = NSWindow(

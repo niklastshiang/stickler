@@ -77,10 +77,6 @@ func documentSections(under top: String) throws -> Set<String> {
     return names
 }
 
-/// What the document names and the Mac app does not draw yet (What's New, task 342e): its
-/// event is read as an unknown one and ignored, and its commands are not sent.
-let notYetDrawn: Set<String> = ["news", "whats_new", "set_whats_new"]
-
 @Test func everyStateDecodesToItsKindAndSaysWhatTheDocumentSays() throws {
     let states = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"kind""#) }
     #expect(states.count == 8)
@@ -113,61 +109,68 @@ let notYetDrawn: Set<String> = ["news", "whats_new", "set_whats_new"]
     #expect(kinds == (try documentSections(under: "States")))
 }
 
-/// The event of What's New is ignored for now, as any event the app does not know.
-private func expectNewsIgnored(in events: [String]) throws {
-    let newsLine = try #require(events.first { $0.contains(#""event": "news""#) })
-    guard case .event(_, .unknown(let ignoredName)) = try Incoming(line: Data(newsLine.utf8)) else {
-        Issue.record("the news event should read as unknown for now")
-        return
+/// The news as the document's example writes them.
+func expectNews(_ news: News, as documented: NSDictionary) throws {
+    expectDecoded(news, as: documented, "news")
+    #expect(news.release == documented["release"] as? Int)
+    #expect(news.items == documented["items"] as? [String])
+    #expect(news.isOn == documented["on"] as? Bool)
+}
+
+/// The event as the document's example writes it; `names` gets its name.
+func expectEvent(_ event: Event, as dict: NSDictionary, into names: inout Set<String>) throws {
+    switch event {
+    case .state(let state):
+        names.insert("state")
+        let documented = try #require(dict["state"] as? NSDictionary)
+        #expect(documented["kind"] as? String == state.screen.kind)
+        expectFlags(state.can, as: documented, "state")
+    case .recent(let rows):
+        names.insert("recent")
+        #expect(rows.count == (dict["rows"] as? NSArray)?.count)
+        #expect(rows.first?.title == "Eye of the Tiger")
+    case .notice(let notice):
+        names.insert("notice")
+        expectDecoded(notice, as: dict, "notice")
+    case .without(let ready):
+        names.insert("without")
+        expectDecoded(ready, as: dict, "without")
+        #expect(ready.instrument.rawValue == dict["instrument"] as? String)
+    case .update(let atStart, let result):
+        names.insert("update")
+        #expect(atStart == dict["at_start"] as? Bool)
+        let documented = try #require(dict["result"] as? NSDictionary)
+        expectDecoded(result, as: documented, "update")
+        #expect(result.show == documented["show"] as? Bool)
+        #expect(result.current == documented["current"] as? Int)
+    case .news(let form, let news):
+        names.insert("news")
+        #expect(form.rawValue == dict["form"] as? String)
+        try expectNews(news, as: try #require(dict["news"] as? NSDictionary))
+    case .unknown(let name):
+        Issue.record("unknown event \(name)")
     }
-    #expect(ignoredName == "news")
 }
 
 @Test func everyEventDecodesWithItsSequenceNumber() throws {
     let events = try documentExamples().flatMap(\.lines).filter { $0.hasPrefix(#"{"event""#) }
     var names: Set<String> = []
-    try expectNewsIgnored(in: events)
-    for line in events where !line.contains(#""event": "news""#) {
+    for line in events {
         let dict = try object(line)
         switch try Incoming(line: Data(line.utf8)) {
         case .hello(let hello):
             names.insert("hello")
             #expect(hello.protocol == BridgeProtocol.version)
             expectDecoded(hello, as: dict, "hello")
+            #expect(hello.hasNews == dict["has_news"] as? Bool)
         case .event(let seq, let event):
             #expect(seq == dict["seq"] as? Int)
-            switch event {
-            case .state(let state):
-                names.insert("state")
-                let documented = try #require(dict["state"] as? NSDictionary)
-                #expect(documented["kind"] as? String == state.screen.kind)
-                expectFlags(state.can, as: documented, "state")
-            case .recent(let rows):
-                names.insert("recent")
-                #expect(rows.count == (dict["rows"] as? NSArray)?.count)
-                #expect(rows.first?.title == "Eye of the Tiger")
-            case .notice(let notice):
-                names.insert("notice")
-                expectDecoded(notice, as: dict, "notice")
-            case .without(let ready):
-                names.insert("without")
-                expectDecoded(ready, as: dict, "without")
-                #expect(ready.instrument.rawValue == dict["instrument"] as? String)
-            case .update(let atStart, let result):
-                names.insert("update")
-                #expect(atStart == dict["at_start"] as? Bool)
-                let documented = try #require(dict["result"] as? NSDictionary)
-                expectDecoded(result, as: documented, "update")
-                #expect(result.show == documented["show"] as? Bool)
-                #expect(result.current == documented["current"] as? Int)
-            case .unknown(let name):
-                Issue.record("unknown event \(name)")
-            }
+            try expectEvent(event, as: dict, into: &names)
         case .reply:
             Issue.record("an event read as a reply: \(line)")
         }
     }
-    #expect(names == (try documentSections(under: "Events")).subtracting(notYetDrawn))
+    #expect(names == (try documentSections(under: "Events")))
 }
 
 /// The commands as the documents' examples write them.
@@ -189,7 +192,7 @@ let sampleCommands: [Command] = [
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
     .volumes(hear: .hits, song: 0.6, hits: nil), .playable, .correct(.tempo(.half)),
     .checkUpdate(atStart: true), .setCheckUpdates(true), .setNotationStyle("gould"),
-    .setUncertainNotes(false), .quit
+    .setUncertainNotes(false), .whatsNew, .setWhatsNew(false), .quit
 ]
 
 /// The commands only the Windows app sends (its corrections pane): the Mac app keeps its own
@@ -199,12 +202,11 @@ let windowsOnly: Set<String> = ["set_corrections_shown"]
 @Test func everyCommandIsWrittenAsTheDocumentShowsIt() throws {
     let commands = try documentExamples().flatMap(\.lines).filter { $0.contains(#""cmd""#) }
     let documented = try documentSections(under: "Commands").subtracting(windowsOnly)
-        .subtracting(notYetDrawn)
     #expect(Set(sampleCommands.map(\.name)) == documented)
     for line in commands {
         let dict = try object(line)
         let name = try #require(dict["cmd"] as? String)
-        guard !windowsOnly.contains(name), !notYetDrawn.contains(name) else { continue }
+        guard !windowsOnly.contains(name) else { continue }
         let command = try #require(sampleCommands.first { $0.name == name })
         let id = try #require(dict["id"] as? Int)
         let written = try #require(
@@ -253,7 +255,12 @@ let payloads: [String: @Sendable (Reply, NSDictionary) throws -> Void] = [
     "check_update": decodes(Checking.self),
     "set_check_updates": decodes(CheckUpdatesSetting.self),
     "set_notation_style": decodes(NotationStyleSetting.self),
-    "set_uncertain_notes": decodes(UncertainNotesSetting.self)
+    "set_uncertain_notes": decodes(UncertainNotesSetting.self),
+    "set_whats_new": decodes(WhatsNewSetting.self),
+    "whats_new": { reply, documented in
+        let news = try #require(try reply.payload(NewsReply.self).news)
+        try expectNews(news, as: try #require(documented["news"] as? NSDictionary))
+    }
 ]
 
 @Test func everyReplyDecodesWithItsFields() throws {

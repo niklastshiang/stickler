@@ -100,6 +100,9 @@ struct ContentView: View {
             .sheet(isPresented: updateShown) {
                 UpdateSheet(model: model)
             }
+            .sheet(item: newsShown) { news in
+                NewsSheet(model: model, news: news)
+            }
             .dropDestination(for: URL.self) { urls, _ in
                 guard canOpen, let song = urls.first(where: Panels.isSong) else { return false }
                 model.open(song.path)
@@ -120,6 +123,13 @@ struct ContentView: View {
         Binding(
             get: { model.update != nil },
             set: { if !$0 { model.closeUpdate() } })
+    }
+
+    /// "What's New" shows its window while the model has one.
+    private var newsShown: Binding<News?> {
+        Binding(
+            get: { model.newsSheet },
+            set: { if $0 == nil { model.closeNews() } })
     }
 
     /// The inspector is on the window when left open and there is a result to correct.
