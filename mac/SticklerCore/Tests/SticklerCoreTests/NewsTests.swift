@@ -79,16 +79,18 @@ let diet = News(
         let (harness, model) = try await quiet()
         try harness.core.emit(newsLine(seq: 2))
         #expect(await settled { model.newsSheet != nil })
-        // the core could not save it: its reply holds the old value
-        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": true"#)
+        // the core could not save it: its reply, a moment later, holds the old value
+        harness.core.queue(
+            "set_whats_new", with: #""ok": true, "whats_new": true"#, after: .milliseconds(100))
         model.setWhatsNew(false)
         #expect(!model.newsOn)  // at once
-        #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
-        #expect(await settled { model.newsOn })  // what is stored
+        #expect(await settled { model.newsStored == true && model.newsOn })  // what is stored
         // saved: the reply agrees
-        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": false"#)
+        harness.core.queue(
+            "set_whats_new", with: #""ok": true, "whats_new": false"#, after: .milliseconds(100))
         model.setWhatsNew(false)
-        #expect(await settled { harness.core.sent.filter { $0 == .setWhatsNew(false) }.count == 2 })
+        #expect(!model.newsOn)  // at once, while the reply is on its way
+        #expect(await settled { model.newsStored == false })  // the reply is taken in
         #expect(!model.newsOn)
     }
 
@@ -96,9 +98,10 @@ let diet = News(
         let (harness, model) = try await quiet()
         try harness.core.emit(newsLine(seq: 2))
         #expect(await settled { model.newsSheet != nil })
-        harness.core.answer("set_whats_new", with: refusal("Nicht jetzt."))
+        harness.core.queue(
+            "set_whats_new", with: refusal("Nicht jetzt."), after: .milliseconds(100))
         model.setWhatsNew(false)
-        #expect(!model.newsOn)
+        #expect(!model.newsOn)  // at once, while the refusal is on its way
         #expect(await settled { model.notice?.text == "Nicht jetzt." })
         #expect(model.newsOn)
     }
@@ -107,10 +110,11 @@ let diet = News(
         let (harness, model) = try await quiet()
         try harness.core.emit(newsLine(seq: 2))
         #expect(await settled { model.newsSheet != nil })
-        harness.core.answer("set_whats_new", with: "not running")
+        harness.core.queue("set_whats_new", with: "not running", after: .milliseconds(100))
         model.setWhatsNew(false)
+        #expect(!model.newsOn)  // at once
         #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
-        #expect(await settled { model.newsOn })
+        #expect(await settled { model.newsOn })  // and back, the core could not be asked
     }
 
     @Test func aNoticesShowOpensTheBoxAsLastStoredNotAsTheNoticeWas() async throws {
@@ -119,15 +123,20 @@ let diet = News(
         #expect(await settled { model.notice != nil })
         // the menu's window: untick the box, close it
         harness.core.answer("whats_new", with: #""ok": true, "news": \#(newsFields())"#)
-        harness.core.answer("set_whats_new", with: #""ok": true, "whats_new": false"#)
+        harness.core.queue(
+            "set_whats_new", with: #""ok": true, "whats_new": false"#, after: .milliseconds(300))
         await model.whatsNew()
         #expect(model.newsSheet != nil)
         model.setWhatsNew(false)
-        #expect(await settled { harness.core.sent.contains(.setWhatsNew(false)) })
+        #expect(await settled { model.newsStored == false })  // the reply is taken in
         model.closeNews()
         model.showNews(diet)  // the notice is still up, its payload says ticked
         #expect(model.newsSheet == diet)
         #expect(!model.newsOn)
+    }
+
+    private static func writes(_ state: AppState) -> Bool {
+        if case .result(let result) = state.screen { result.writing == .piano } else { false }
     }
 
     @Test func aHeldNoticeWaitsWhileTheResultIsCorrectedOrAWriterRuns() async throws {
@@ -138,14 +147,13 @@ let diet = News(
         let correcting = base.replacingOccurrences(
             of: #""correcting": false"#, with: #""correcting": true"#)
         try harness.core.emit(correcting)
-        #expect(await settled { model.state.screen != .empty })
-        try await Task.sleep(for: .milliseconds(50))
+        #expect(await settled { model.state.screen != .empty })  // the state's rules have run
         #expect(model.notice == nil)  // being corrected
         let writing = base.replacingOccurrences(
             of: #""writing": null"#, with: #""writing": "piano""#
         ).replacingOccurrences(of: #""seq": 3"#, with: #""seq": 4"#)
         try harness.core.emit(writing)
-        try await Task.sleep(for: .milliseconds(50))
+        #expect(await settled { Self.writes(model.state) })
         #expect(model.notice == nil)  // the piano is being written
         try harness.core.emit(emptyResultEvent(seq: 5))
         #expect(await settled { model.notice?.news == diet })  // at rest
