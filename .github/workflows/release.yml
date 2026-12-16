@@ -544,7 +544,11 @@ jobs:
           Check 'the program folder is gone' (-not (Test-Path $app))
           Check 'the Settings > Apps entry is gone' (-not (Test-Path $key))
           Check 'the Start menu entry and the desktop icon are gone' (-not (Test-Path $menu) -and -not (Test-Path $desktop))
-          Check "WebView2's folder is gone" (-not (Test-Path "$data\WebView2"))
+          # the uninstaller waits for WebView2's processes itself (Stickler.iss, RemoveWebView2Folder),
+          # so this stays strict; if it fails, it says what is left and who holds it
+          $left = if (Test-Path "$data\WebView2") { Get-ChildItem "$data\WebView2" -Recurse -Force | ForEach-Object FullName | Select-Object -First 20 }
+          $holders = Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*$data\WebView2*" } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
+          Check "WebView2's folder is gone (left: $($left -join '; '); processes of it: $($holders -join '; '))" (-not (Test-Path "$data\WebView2"))
           Check 'a silent uninstall keeps the data' ((Test-Path "$data\config\settings.json") -and (Test-Path "$data\data\adapters\x") -and (Test-Path "$data\cache\results"))
       - name: The logs
         if: always()
