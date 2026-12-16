@@ -495,19 +495,23 @@ public sealed partial class MainWindow : Window
             shownCanOpen = state.Can.Open;
             RecentRowsAndMenu(); // not twice a second while a download reports progress
         }
-        StepsIntro.Visibility = Shown(state.Screen is AnalysingScreen or ExportingScreen or SettingUpScreen { OpenSong: not null });
+        var intro = WindowView.StepsIntro(model);
+        StepsIntro.Visibility = Shown(intro is not null);
+        if (intro is not null)
+        {
+            StepsTitle.Text = intro.Heading;
+            StepsText.Text = intro.Text;
+            StepsText.Visibility = Shown(intro.HasText); // no sentence, no gap under the heading
+        }
         switch (state.Screen)
         {
             case AnalysingScreen analysing:
-                StepsHeading(analysing.Heading, analysing.Text);
                 Steps(StepRows, analysing.Steps);
                 break;
             case SettingUpScreen { OpenSong: not null } settingUp: // the piano's download
-                StepsHeading(settingUp.Heading, settingUp.Text);
                 Steps(StepRows, settingUp.Steps);
                 break;
             case ExportingScreen exporting:
-                StepsHeading(exporting.Heading, "");
                 Steps(StepRows, exporting.Steps);
                 break;
             case FailedScreen failed:
@@ -585,14 +589,6 @@ public sealed partial class MainWindow : Window
     }
 
     // a step list (W2, W5): done, running with a ring, waiting
-
-    /// <summary>What stands over the steps (W5, W16): the core's heading, and its sentence when it has one.</summary>
-    private void StepsHeading(string heading, string text)
-    {
-        StepsTitle.Text = heading;
-        StepsText.Text = text;
-        StepsText.Visibility = Shown(text.Length > 0);
-    }
 
     private void Steps(StackPanel into, IReadOnlyList<StepRow> steps)
     {

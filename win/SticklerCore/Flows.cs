@@ -61,9 +61,10 @@ public sealed class Flows
 
     public async Task ExportMusicXmlAsync()
     {
-        if (SheetResult is not null
+        if (SheetResult is { } result
             && await model.FileNamesAsync().ConfigureAwait(true) is { } names
-            && await ask.SaveFileAsync(names.MusicXml, ["musicxml"]).ConfigureAwait(true) is { } dest)
+            && await ask.SaveFileAsync(names.MusicXml, ["musicxml"]).ConfigureAwait(true) is { } dest
+            && Shown(result))
         {
             model.ExportMusicXml(dest);
         }
@@ -80,7 +81,7 @@ public sealed class Flows
 
     private async Task SaveTrackAsync(ExportPurpose purpose, Func<FileNames, string> name)
     {
-        if (Result is null || !model.State.Can.ExportTrack
+        if (Result is not { } result || !model.State.Can.ExportTrack
             || await model.TrackCostAsync(purpose).ConfigureAwait(true) is not { } cost
             || await model.FileNamesAsync().ConfigureAwait(true) is not { } names)
         {
@@ -90,11 +91,16 @@ public sealed class Flows
         {
             return;
         }
-        if (await ask.SaveFileAsync(name(names), TrackEndings).ConfigureAwait(true) is { } dest)
+        if (await ask.SaveFileAsync(name(names), TrackEndings).ConfigureAwait(true) is { } dest && Shown(result))
         {
             model.ExportTrack(dest, purpose);
         }
     }
+
+    /// <summary>Whether the song and the side that were asked about are still the ones shown: a dialog
+    /// can stay open while the reader opens another song or switches the side, and the name or the
+    /// cost the core gave was for the other one.</summary>
+    private bool Shown(ResultScreen asked) => Result is { } now && now.Song == asked.Song && now.Side == asked.Side;
 
     /// <summary>The toggle "Without Drums" ("…Piano", release 18) was switched by the reader. Off:
     /// the song again. On: the cost first, and when a separation must run (the drums' first time,
@@ -121,7 +127,7 @@ public sealed class Flows
             return;
         }
         // the question can stay open while the song is closed or the other side is shown
-        if (Result is { } now && now.Song == result.Song && now.Side == result.Side)
+        if (Shown(result))
         {
             playback.PlayWithout();
         }
@@ -136,9 +142,10 @@ public sealed class Flows
     public async Task ExportPdfAsync(Func<A4Pages, string, Task<bool>> print)
     {
         ArgumentNullException.ThrowIfNull(print);
-        if (SheetResult is null
+        if (SheetResult is not { } result
             || await model.FileNamesAsync().ConfigureAwait(true) is not { } names
-            || await ask.SaveFileAsync(names.Pdf, ["pdf"]).ConfigureAwait(true) is not { } dest)
+            || await ask.SaveFileAsync(names.Pdf, ["pdf"]).ConfigureAwait(true) is not { } dest
+            || !Shown(result))
         {
             return;
         }

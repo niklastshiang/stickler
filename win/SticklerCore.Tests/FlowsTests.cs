@@ -16,9 +16,13 @@ internal sealed class FakeAsk : IAsk
     /// <summary>Runs when a question is asked, before it is answered (the window changes meanwhile).</summary>
     public Action? OnConfirm { get; set; }
 
+    /// <summary>Runs when the save dialog is up, before it is answered (the window changes meanwhile).</summary>
+    public Action? OnSave { get; set; }
+
     public Task<string?> SaveFileAsync(string name, IReadOnlyList<string> endings)
     {
         Asked.Add($"save {name} [{string.Join(",", endings)}]");
+        OnSave?.Invoke();
         return Task.FromResult(Save);
     }
 
@@ -381,5 +385,21 @@ public sealed class WindowViewTests
         Assert.AreEqual("Takes about 15 seconds", analysing.Text);
         var exporting = (ExportingScreen)Shown("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"heading\": \"Saving the Drum Track\", \"steps\": []}").State.Screen;
         Assert.AreEqual("Saving the Drum Track", exporting.Heading);
+    }
+
+    [TestMethod]
+    public void TheHeadingAndTheSentenceStandOverTheStepsOfTheAnalysisTheExportsAndThePianosDownload()
+    {
+        var analysing = WindowView.StepsIntro(Shown("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"Writing the Drum Part\", \"text\": \"Takes about 15 seconds\", \"steps\": []}"));
+        Assert.AreEqual(new WindowView.StepsWords("Writing the Drum Part", "Takes about 15 seconds"), analysing);
+        Assert.IsTrue(analysing!.HasText);
+        var exporting = WindowView.StepsIntro(Shown("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"heading\": \"Saving the Drum Track\", \"steps\": []}"));
+        Assert.AreEqual("Saving the Drum Track", exporting!.Heading);
+        Assert.IsFalse(exporting.HasText); // no sentence: no line, no gap
+        var piano = WindowView.StepsIntro(Shown("{\"kind\": \"setting_up\", \"song\": \"/a\", \"open_song\": {\"title\": \"a\", \"subtitle\": \"\", \"seconds\": 1.0}, \"heading\": \"Downloading the Models\", \"text\": \"You can go on.\", \"steps\": []}"));
+        Assert.AreEqual(new WindowView.StepsWords("Downloading the Models", "You can go on."), piano);
+        Assert.IsNull(WindowView.StepsIntro(Shown("{\"kind\": \"setting_up\", \"song\": null, \"heading\": \"H\", \"text\": \"T\", \"steps\": []}")));
+        Assert.IsNull(WindowView.StepsIntro(Shown("{\"kind\": \"empty\"}")));
+        Assert.IsNull(WindowView.StepsIntro(Shown("{\"kind\": \"result\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/m\"}")));
     }
 }

@@ -73,6 +73,28 @@ public static class WindowView
     public static bool ShowsHeader(AppModel model) =>
         Page(model) is Core.Page.Steps or Core.Page.Failed or Core.Page.Result;
 
+    /// <summary>What stands over a step list (W5, W16): the core's heading and its sentence.
+    /// An empty sentence is shown as no line at all (<see cref="HasText"/>), so it leaves no gap.</summary>
+    public sealed record StepsWords(string Heading, string Text)
+    {
+        public bool HasText => Text.Length > 0;
+    }
+
+    /// <summary>The heading and the sentence over the steps of the analysis (the drums' and the
+    /// piano's), of every export and of the piano's download; null on every other screen, and on
+    /// the download that belongs to no open song (it is the dialog).</summary>
+    public static StepsWords? StepsIntro(AppModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.State.Screen switch
+        {
+            AnalysingScreen analysing => new StepsWords(analysing.Heading, analysing.Text),
+            ExportingScreen exporting => new StepsWords(exporting.Heading, ""),
+            SettingUpScreen { OpenSong: not null } settingUp => new StepsWords(settingUp.Heading, settingUp.Text),
+            _ => null,
+        };
+    }
+
     /// <summary>The playback bar: under a result and under the pages of the song's piano (W16).</summary>
     public static bool ShowsPlaybar(AppModel model)
     {

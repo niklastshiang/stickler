@@ -389,6 +389,38 @@ public sealed class WithoutTests
     }
 
     [TestMethod]
+    public async Task ATrackOrASongWithoutItIsNotSavedWhenTheSongOrTheSideChangedWhileADialogWasOpen()
+    {
+        var flow = await Flowing(Costly);
+        flow.Ask.OnConfirm = () => Changed(flow, Result(2, song: "/m/other.flac"));
+        await flow.Flows.ExportSongWithoutAsync();
+        Assert.HasCount(2, flow.Ask.Asked); // the question and the save dialog were up
+        Assert.AreEqual(0, flow.Harness.Count("export_track"));
+
+        flow = await Flowing();
+        flow.Ask.OnSave = () => Changed(flow, Result(2, instrument: "piano"));
+        await flow.Flows.ExportTrackAsync();
+        Assert.HasCount(1, flow.Ask.Asked);
+        Assert.AreEqual(0, flow.Harness.Count("export_track"));
+
+        flow = await Flowing();
+        flow.Ask.OnSave = () => Changed(flow, Result(2, instrument: "piano"));
+        await flow.Flows.ExportMusicXmlAsync();
+        Assert.HasCount(1, flow.Ask.Asked);
+        Assert.AreEqual(0, flow.Harness.Count("export_musicxml"));
+
+        flow = await Flowing();
+        await flow.Flows.ExportTrackAsync(); // nothing changed: it is saved
+        Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Count("export_track") == 1));
+    }
+
+    private static void Changed(Flow flow, string line)
+    {
+        flow.Harness.Core.Emit(line);
+        flow.Harness.Flush();
+    }
+
+    [TestMethod]
     public async Task ARefusedCostOrNoResultAsksNothing()
     {
         var flow = await Flowing(PlaybackHarness.Refusal("No."));
