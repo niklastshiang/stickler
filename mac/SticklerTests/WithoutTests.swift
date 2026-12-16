@@ -26,8 +26,15 @@ final class WithoutTests: XCTestCase {
     }
 
     static let cost = #""ok": true, "minutes": 8, "text": "Takes about 8 minutes.", "#
-        + #""download": true"#
-    static let free = #""ok": true, "minutes": 0, "text": "", "download": false"#
+        + #""download": true, "question": "Play Without the Drums?", "#
+        + #""action": "Separate the Drums""#
+    static let free = #""ok": true, "minutes": 0, "text": "", "download": false, "#
+        + #""question": "Play Without the Drums?", "action": "Separate the Drums""#
+    static let saving = #""ok": true, "minutes": 8, "text": "Takes about 8 minutes.", "#
+        + #""download": true, "question": "Save the Song Without the Drums?", "#
+        + #""action": "Choose Where to Save…""#
+    static let names = #""ok": true, "musicxml": "", "pdf": "", "track": "", "#
+        + #""without": "Eye of the Tiger (without drums).flac""#
 
     /// A model showing a result that plays; `uncertain` says the model was not sure of notes.
     func model(
@@ -65,16 +72,16 @@ final class WithoutTests: XCTestCase {
     // MARK: The switch
 
     func testTheSwitchAsksNothingWhenTheFileOrTheStemIsThere() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.free])
+        let (model, core) = try await model(replies: ["track_cost": Self.free])
         await Without.choose(true, model)
         XCTAssertTrue(asking.separations.isEmpty)
         XCTAssertTrue(model.playback.withoutOn)
         try await until { core.sent.contains(.playWithout) }
-        XCTAssertTrue(core.sent.contains(.songWithoutCost(saving: false)))
+        XCTAssertTrue(core.sent.contains(.trackCost(.play)))
     }
 
     func testTheDrumsAskTheQuestionOfM20BeforeTheFirstSeparation() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.cost])
+        let (model, core) = try await model(replies: ["track_cost": Self.cost])
         asking.goOn = true
         await Without.choose(true, model)
         XCTAssertEqual(asking.separations.count, 1)
@@ -86,7 +93,7 @@ final class WithoutTests: XCTestCase {
     }
 
     func testCancellingTheQuestionLeavesTheSwitchOffAndSendsNothing() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.cost])
+        let (model, core) = try await model(replies: ["track_cost": Self.cost])
         asking.goOn = false
         await Without.choose(true, model)
         try await Task.sleep(for: .milliseconds(100))
@@ -95,11 +102,11 @@ final class WithoutTests: XCTestCase {
     }
 
     func testTurningItOffIsAtOnceAndAsksNothing() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.free])
+        let (model, core) = try await model(replies: ["track_cost": Self.free])
         await Without.choose(true, model)
         await Without.choose(false, model)
         XCTAssertFalse(model.playback.withoutOn)
-        XCTAssertEqual(core.sent.filter { $0.name == "song_without_cost" }.count, 1)
+        XCTAssertEqual(core.sent.filter { $0.name == "track_cost" }.count, 1)
     }
 
     func testTheSwitchWorksWithoutAResultOnlyAsAnUnansweredWish() async throws {
@@ -111,12 +118,12 @@ final class WithoutTests: XCTestCase {
         model.launch()
         await Without.choose(true, model)
         XCTAssertFalse(model.playback.withoutOn)
-        XCTAssertFalse(core.sent.contains { $0.name == "song_without_cost" })
+        XCTAssertFalse(core.sent.contains { $0.name == "track_cost" })
         XCTAssertFalse(ControlsMenu.withoutEnabled(model))
     }
 
     func testTheBindingReadsTheWishAndSetsItThroughTheQuestion() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.free])
+        let (model, core) = try await model(replies: ["track_cost": Self.free])
         let binding = Without.binding(model)
         XCTAssertFalse(binding.wrappedValue)
         binding.wrappedValue = true
@@ -126,11 +133,7 @@ final class WithoutTests: XCTestCase {
         try await until { !binding.wrappedValue }
     }
 
-    func testTheTextsFollowTheInstrument() {
-        XCTAssertEqual(Without.question(.drums), "Play Without the Drums?")
-        XCTAssertEqual(Without.question(.piano), "Play Without the Piano?")
-        XCTAssertEqual(Without.action(.drums), "Separate the Drums")
-        XCTAssertEqual(Without.action(.piano), "Separate the Piano")
+    func testTheHintFollowsTheInstrument() {
         XCTAssertEqual(Without.hint(.drums), "Play the song without its drums")
         XCTAssertEqual(Without.hint(.piano), "Play the song without its piano")
     }
@@ -146,7 +149,7 @@ final class WithoutTests: XCTestCase {
     }
 
     func testTheCapsuleAndTheMenuBuildWithTheSwitch() async throws {
-        let (model, _) = try await model(replies: ["song_without_cost": Self.free])
+        let (model, _) = try await model(replies: ["track_cost": Self.free])
         _ = Playbar(playback: model.playback).body
         _ = PlaybackOverlay(model: model).body
         _ = ControlsItems(model: model).body
@@ -155,48 +158,70 @@ final class WithoutTests: XCTestCase {
     // MARK: Export
 
     func testTheSongWithoutShowsTheTracksCostFirstAndIsSavedWithItsName() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.cost])
+        let (model, core) = try await model(
+            replies: ["track_cost": Self.saving, "file_names": Self.names])
         let dest = FileManager.default.temporaryDirectory
             .appendingPathComponent("without-\(UUID().uuidString).flac")
         asking.save = dest
         await Exports.songWithout(model)
-        XCTAssertEqual(asking.headings, ["Save the Song Without the Drums?"])
-        XCTAssertEqual(asking.costs, ["Takes about 8 minutes."])
+        XCTAssertEqual(
+            asking.separations.map(\.question), ["Save the Song Without the Drums?"])
+        XCTAssertEqual(asking.separations.map(\.cost), ["Takes about 8 minutes."])
         XCTAssertEqual(asking.offered, ["Eye of the Tiger (without drums).flac"])
         XCTAssertEqual(asking.endings, [["flac", "wav"]])
-        try await until { core.sent.contains(.exportSongWithout(dest: dest.path)) }
-        XCTAssertTrue(core.sent.contains(.songWithoutCost(saving: true)))
+        try await until { core.sent.contains(.exportTrack(dest: dest.path, purpose: .without)) }
+        XCTAssertTrue(core.sent.contains(.trackCost(.without)))
     }
 
     func testNothingIsAskedWhenTheSongWithoutIsThereAndCancellingSendsNothing() async throws {
-        let (model, core) = try await model(replies: ["song_without_cost": Self.free])
+        let (model, core) = try await model(
+            replies: ["track_cost": Self.free, "file_names": Self.names])
         asking.save = nil
         await Exports.songWithout(model)
-        XCTAssertTrue(asking.headings.isEmpty)
+        XCTAssertTrue(asking.separations.isEmpty)
         XCTAssertEqual(asking.offered.count, 1)  // the save panel only
         asking.goOn = false
-        let (other, otherCore) = try await self.model(replies: ["song_without_cost": Self.cost])
+        let (other, otherCore) = try await self.model(
+            replies: ["track_cost": Self.saving, "file_names": Self.names])
         await Exports.songWithout(other)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(asking.offered.count, 1)  // declined before the panel
-        XCTAssertFalse(core.sent.contains { $0.name == "export_song_without" })
-        XCTAssertFalse(otherCore.sent.contains { $0.name == "export_song_without" })
+        XCTAssertFalse(core.sent.contains { $0.name == "export_track" })
+        XCTAssertFalse(otherCore.sent.contains { $0.name == "export_track" })
     }
 
-    func testTheEntryFollowsTheSideAndNamesAreInTheReadersLanguage() {
+    func testThePianosQuestionsAreTheCoresWords() async throws {
+        let play = #""ok": true, "minutes": 7, "text": "About 7 minutes.", "download": true, "#
+            + #""question": "Play Without the Piano?", "action": "Separate the Piano""#
+        let (model, _) = try await model(replies: ["track_cost": play])
+        asking.goOn = false
+        await Without.choose(true, model)
+        XCTAssertEqual(asking.separations.count, 1)
+        XCTAssertEqual(asking.separations.first?.question, "Play Without the Piano?")
+        XCTAssertEqual(asking.separations.first?.cost, "About 7 minutes.")
+        XCTAssertEqual(asking.separations.first?.action, "Separate the Piano")
+        XCTAssertFalse(model.playback.withoutOn)
+    }
+
+    func testTheSongWithoutAsksForTheNameAndTheCostOfTheTrackNotOfPlaying() async throws {
+        let (model, core) = try await model(
+            replies: ["track_cost": Self.saving, "file_names": Self.names])
+        asking.goOn = false
+        await Exports.songWithout(model)
+        XCTAssertEqual(asking.separations.map(\.action), ["Choose Where to Save…"])
+        XCTAssertTrue(asking.offered.isEmpty)
+        XCTAssertTrue(core.sent.contains(.trackCost(.without)))
+        XCTAssertFalse(core.sent.contains(.trackCost(.play)))
+        XCTAssertTrue(core.sent.contains(.fileNames))
+    }
+
+    func testTheEntryFollowsTheSide() {
         XCTAssertEqual(Exports.withoutTitle(.drums), "Song without Drums…")
         XCTAssertEqual(Exports.withoutTitle(.piano), "Song without Piano…")
         XCTAssertEqual(
             Exports.withoutHint(.drums), "The song with the drums taken out, as FLAC or WAV")
         XCTAssertEqual(
             Exports.withoutHint(.piano), "The song with the piano taken out, as FLAC or WAV")
-        XCTAssertEqual(Exports.withoutQuestion(.piano), "Save the Song Without the Piano?")
-        XCTAssertEqual(
-            Exports.withoutName("/m/Eye of the Tiger.flac", .drums),
-            "Eye of the Tiger (without drums).flac")
-        XCTAssertEqual(
-            Exports.withoutName("/m/Eye of the Tiger.flac", .piano),
-            "Eye of the Tiger (without piano).flac")
     }
 
     func testNothingIsSavedWithoutAResult() async throws {
@@ -207,7 +232,7 @@ final class WithoutTests: XCTestCase {
         asking.save = FileManager.default.temporaryDirectory.appendingPathComponent("x")
         await Exports.songWithout(model)
         XCTAssertTrue(asking.offered.isEmpty)
-        XCTAssertFalse(core.sent.contains { $0.name == "song_without_cost" })
+        XCTAssertFalse(core.sent.contains { $0.name == "track_cost" })
     }
 
     // MARK: Uncertain notes

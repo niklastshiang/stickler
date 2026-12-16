@@ -86,15 +86,15 @@ final class LogicTests: XCTestCase {
         let (model, core) = try await model()
         let dest = temporary("eye.musicxml")
         asking.save = dest
-        Exports.musicXML(model)
+        await Exports.musicXML(model)
         try await until { core.sent.contains(.exportMusicXML(dest: dest.path)) }
         XCTAssertEqual(asking.offered, ["Eye of the Tiger.musicxml"])
     }
 
     func testACancelledSaveSendsNothing() async throws {
-        let (model, core) = try await model()
+        let (model, core) = try await model(replies: ["file_names": Self.names])
         asking.save = nil
-        Exports.musicXML(model)
+        await Exports.musicXML(model)
         await Exports.pdf(model)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertFalse(core.sent.contains { $0.name == "export_musicxml" || $0.name == "a4_pages" })
@@ -104,7 +104,7 @@ final class LogicTests: XCTestCase {
         let (model, core) = try await model([ScreenshotTests.empty])
         asking.save = temporary("x")
         XCTAssertNil(Exports.result(model))
-        Exports.musicXML(model)
+        await Exports.musicXML(model)
         Exports.openWith(model)
         await Exports.track(model)
         try await Task.sleep(for: .milliseconds(100))
@@ -113,28 +113,47 @@ final class LogicTests: XCTestCase {
     }
 
     static let cost = #""ok": true, "minutes": 8, "text": "Takes about 8 minutes.", "#
-        + #""download": true"#
+        + #""download": true, "question": "Save the Drum Track?", "#
+        + #""action": "Choose Where to Save…""#
+
+    /// The names the core proposes for the files of the shown result.
+    static let names = #""ok": true, "musicxml": "Eye of the Tiger.musicxml", "#
+        + #""pdf": "Eye of the Tiger.pdf", "track": "Eye of the Tiger (drums).flac", "#
+        + #""without": "Eye of the Tiger (without drums).flac""#
 
     func testTheDrumTrackShowsItsCostFirstAndIsSavedWithItsName() async throws {
-        let (model, core) = try await model(replies: ["drum_track_cost": Self.cost])
+        let (model, core) = try await model(
+            replies: ["track_cost": Self.cost, "file_names": Self.names])
         let dest = temporary("drums.flac")
         asking.save = dest
         asking.goOn = true
         await Exports.track(model)
-        XCTAssertEqual(asking.headings, ["Save the Drum Track?"])
-        XCTAssertEqual(asking.costs, ["Takes about 8 minutes."])
+        XCTAssertEqual(asking.separations.map(\.question), ["Save the Drum Track?"])
+        XCTAssertEqual(asking.separations.map(\.cost), ["Takes about 8 minutes."])
+        XCTAssertEqual(asking.separations.map(\.action), ["Choose Where to Save…"])
         XCTAssertEqual(asking.offered, ["Eye of the Tiger (drums).flac"])
         XCTAssertEqual(asking.endings, [["flac", "wav"]], "what the app's ffmpeg writes")
-        try await until { core.sent.contains(.exportDrumTrack(dest: dest.path)) }
+        try await until { core.sent.contains(.exportTrack(dest: dest.path, purpose: .track)) }
+    }
+
+    func testEachSavePanelProposesTheNameTheCoreGave() async throws {
+        let (model, core) = try await model(replies: ["file_names": Self.names])
+        asking.save = nil
+        await Exports.musicXML(model)
+        XCTAssertEqual(asking.offered, ["Eye of the Tiger.musicxml"])
+        XCTAssertEqual(asking.endings, [[]])
+        XCTAssertEqual(core.sent.filter { $0.name == "file_names" }.count, 1)
+        XCTAssertFalse(core.sent.contains { $0.name == "export_musicxml" })
     }
 
     func testTheDrumTrackStopsWhenTheReaderDeclinesItsCost() async throws {
-        let (model, core) = try await model(replies: ["drum_track_cost": Self.cost])
+        let (model, core) = try await model(
+            replies: ["track_cost": Self.cost, "file_names": Self.names])
         asking.save = temporary("drums.flac")
         asking.goOn = false
         await Exports.track(model)
         XCTAssertTrue(asking.offered.isEmpty)
-        XCTAssertFalse(core.sent.contains { $0.name == "export_drum_track" })
+        XCTAssertFalse(core.sent.contains { $0.name == "export_track" })
     }
 
     func testOpenWithHandsTheMusicXMLToTheChosenProgram() async throws {
@@ -161,7 +180,8 @@ final class LogicTests: XCTestCase {
     }
 
     func testThePDFIsWrittenAndTheBarOffersToShowIt() async throws {
-        let (model, _) = try await model(replies: ["a4_pages": try a4Pages()])
+        let (model, _) = try await model(
+            replies: ["a4_pages": try a4Pages(), "file_names": Self.names])
         let dest = temporary("eye.pdf")
         asking.save = dest
         await Exports.pdf(model)
@@ -172,7 +192,8 @@ final class LogicTests: XCTestCase {
     }
 
     func testAPDFThatCannotBeWrittenSaysSo() async throws {
-        let (model, _) = try await model(replies: ["a4_pages": try a4Pages()])
+        let (model, _) = try await model(
+            replies: ["a4_pages": try a4Pages(), "file_names": Self.names])
         asking.save = URL(fileURLWithPath: "/no-such-folder-\(UUID().uuidString)/eye.pdf")
         await Exports.pdf(model)
         XCTAssertNotNil(model.notice)
@@ -329,12 +350,10 @@ extension LogicTests {
         + #""text": "Made on 2026-11-22.""#
 
     func testABackupIsSavedUnderItsDatedName() async throws {
-        let (model, core) = try await model()
+        let (model, core) = try await model(
+            replies: ["backup_name": #""ok": true, "name": "Stickler Backup 2026-11-22.zip""#])
         asking.save = URL(fileURLWithPath: "/Users/me/b.zip")
-        let day = try XCTUnwrap(
-            Calendar(identifier: .gregorian).date(from: DateComponents(
-                year: 2026, month: 11, day: 22, hour: 12)))
-        Backups.backUp(model, on: day)
+        await Backups.backUp(model)
         XCTAssertEqual(asking.offered.last, "Stickler Backup 2026-11-22.zip")
         XCTAssertEqual(asking.endings.last, ["zip"])
         try await until { core.sent.contains(.backUp(dest: "/Users/me/b.zip")) }
@@ -343,7 +362,7 @@ extension LogicTests {
     func testACancelledBackupSendsNothing() async throws {
         let (model, core) = try await model()
         asking.save = nil
-        Backups.backUp(model)
+        await Backups.backUp(model)
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertFalse(core.sent.contains { $0.name == "back_up" })
     }
@@ -370,28 +389,5 @@ extension LogicTests {
         await Backups.restore(model)
         XCTAssertTrue(asking.questions.isEmpty)
         XCTAssertFalse(core.sent.contains { $0.name == "backup_summary" })
-    }
-}
-
-// MARK: A sheet without notes (an extension, as the backups)
-
-extension LogicTests {
-    func testASheetWithoutNotesOffersOnlyItsDrumTrack() async throws {
-        let (model, core) = try await model(
-            [ScreenshotTests.noDrums], replies: ["drum_track_cost": Self.cost])
-        try await until { Exports.result(model) != nil }
-        XCTAssertNil(Exports.sheet(model))
-        asking.save = temporary("x")
-        asking.program = URL(fileURLWithPath: "/Applications/MuseScore 4.app")
-        Exports.musicXML(model)
-        Exports.openWith(model)
-        await Exports.pdf(model)
-        XCTAssertTrue(asking.offered.isEmpty && asking.opened.isEmpty)
-        asking.goOn = true
-        await Exports.track(model)
-        XCTAssertEqual(asking.offered, ["Silence (drums).flac"])
-        try await until { core.sent.contains { $0.name == "export_drum_track" } }
-        XCTAssertFalse(
-            core.sent.contains { $0.name == "a4_pages" || $0.name == "export_musicxml" })
     }
 }

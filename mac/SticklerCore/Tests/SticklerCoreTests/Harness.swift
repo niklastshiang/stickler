@@ -170,5 +170,6 @@ func settled(tries: Int = 500, _ condition: () -> Bool) async -> Bool {
 }
 
 let emptyState = #"{"kind": "empty", "can_open": true}"#
-let analysing = #"{"kind": "analysing", "song": "/m/a.flac", "name": "a", "steps": [], "#
+let analysing = #"{"kind": "analysing", "song": "/m/a.flac", "name": "a", "heading": "H", "#
+    + #""text": "T", "steps": [], "#
     + #""can_open": true, "can_cancel": true}"#

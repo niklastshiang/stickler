@@ -28,6 +28,18 @@ import Testing
     #expect(tail.lines == ["d", "(not UTF-8)", "last"])
 }
 
+@Test func theNamesTheCoreProposesAreRead() throws {
+    let line = #"{"musicxml": "a.musicxml", "pdf": "a.pdf", "track": "a (drums).flac", "#
+        + #""without": "a (without drums).flac"}"#
+    let names = try JSONDecoder().decode(FileNames.self, from: Data(line.utf8))
+    #expect(names.musicxml == "a.musicxml")
+    #expect(names.pdf == "a.pdf")
+    #expect(names.track == "a (drums).flac")
+    #expect(names.without == "a (without drums).flac")
+    let backup = try JSONDecoder().decode(BackupName.self, from: Data(#"{"name": "b.zip"}"#.utf8))
+    #expect(backup.name == "b.zip")
+}
+
 @Test func theEndSaysHowTheCoreEnded() {
     let ends: [(CoreEnd.Reason, String)] = [
         (.exited(3), "The core exited with status 3."),
@@ -40,11 +52,4 @@ import Testing
     }
     let end = CoreEnd(reason: .exited(1), details: ["Traceback", "MemoryError"])
     #expect(end.technicalDetails == "The core exited with status 1.\nTraceback\nMemoryError")
-}
-
-@Test func theSavePanelsProposeTheGTKAppsNames() {
-    #expect(ExportName.musicXML("/m/Eye of the Tiger.flac") == "Eye of the Tiger.musicxml")
-    #expect(ExportName.pdf("/m/Eye of the Tiger.flac") == "Eye of the Tiger.pdf")
-    #expect(ExportName.base(of: "/m/ two words .mp3") == "two words")
-    #expect(ExportName.base(of: "/m/ .flac") == "Stickler")
 }

@@ -25,6 +25,7 @@ extension ScreenshotTests {
 
     static let siteAnalysing = #"{"event": "state", "seq": 3, "state": {"kind": "analysing", "#
         + #""song": "/Users/me/Music/Reach The Top.mp3", "name": "Reach The Top", "#
+        + #""heading": "Writing the Drum Part", "text": "Takes about 15 seconds", "#
         + #""steps": [{"id": "transcribe", "label": "Detect the hits", "#
         + #""detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, "#
         + #"{"id": "beats", "label": "Find the beat and the bars", "#

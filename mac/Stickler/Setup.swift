@@ -40,12 +40,8 @@ struct SetupSheetView: View {
                     model: model, consent: consent, instrument: model.state.instrument)
             case .settingUp(let settingUp):
                 StepsPage(
-                    title: "Downloading the Models",
-                    subtitle: LocalizedStringKey(
-                        "If this is interrupted, Stickler picks up where it stopped the next "
-                            + "time you open it."),
-                    steps: settingUp.steps, canCancel: model.state.can.cancel,
-                    cancel: model.cancel)
+                    title: settingUp.heading, subtitle: settingUp.text, steps: settingUp.steps,
+                    canCancel: model.state.can.cancel, cancel: model.cancel)
             case .setupFailed(let failed):
                 SetupFailedSheet(model: model, failed: failed)
             default:
@@ -54,37 +50,6 @@ struct SetupSheetView: View {
         }
         .frame(width: 560)
         .interactiveDismissDisabled()
-    }
-}
-
-/// The consent's own words: the first start's welcome (M1), or what the piano needs and how
-/// long it takes (M15).
-struct ConsentWords: Equatable {
-    let title: String
-    let intro: String
-    let note: String?
-
-    init(_ instrument: Instrument, models count: Int) {
-        guard instrument == .piano else {
-            title = localized("Welcome to Stickler")
-            intro = localized(
-                "To hear the drums, Stickler needs %1$lld trained models. They are downloaded "
-                    + "once; after that, everything runs on this computer, offline.",
-                count)
-            note = nil
-            return
-        }
-        title = localized(
-            count == 1 ? "The Piano Needs One More Model" : "The Piano Needs Two More Models")
-        intro = localized(
-            count == 1
-                ? "To write the piano part, Stickler needs one more trained model. It is "
-                    + "downloaded once; after that, everything runs on this computer, offline."
-                : "To write the piano part, Stickler needs two more trained models. They are "
-                    + "downloaded once; after that, everything runs on this computer, offline.")
-        note = localized(
-            "Writing the piano takes longer than the drums: about 10 minutes for a song of "
-                + "4 minutes, more on a slower computer.")
     }
 }
 
@@ -107,14 +72,13 @@ struct ConsentSheet: View {
     private var box: Bool? { instrument == .piano ? nil : checksUpdates }
 
     var body: some View {
-        let words = ConsentWords(instrument, models: consent.models.count)
         VStack(spacing: 18) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
                 .frame(width: 64, height: 64)
-            Text(verbatim: words.title)
+            Text(verbatim: consent.heading)
                 .font(.title2.bold())
-            Text(verbatim: words.intro)
+            Text(verbatim: consent.intro)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             GroupBox {
@@ -145,16 +109,7 @@ struct ConsentSheet: View {
                     .padding(.vertical, 6)
                 }
             }
-            if consent.models.contains(where: { $0.id == "adtof" }) {
-                Text(
-                    LocalizedStringKey(
-                        "By downloading, you accept that ADTOF’s model is used for "
-                            + "non-commercial purposes only."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            if let note = words.note {
+            if let note = consent.note {
                 Text(verbatim: note)
                     .font(.caption)
                     .foregroundStyle(.secondary)

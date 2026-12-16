@@ -16,8 +16,10 @@ func overSong(_ kind: String, _ fields: String) -> String {
 
 private let step = #"[{"id": "separate", "label": "Separate the piano", "detail": "", "#
     + #""state": "running"}]"#
-let pianoAnalysing = overSong("analysing", #""name": "e", "steps": \#(step)"#)
-private let pianoDownload = overSong("setting_up", #""steps": \#(step)"#)
+let pianoAnalysing = overSong(
+    "analysing", #""name": "e", "heading": "H", "text": "T", "steps": \#(step)"#)
+private let pianoDownload = overSong(
+    "setting_up", #""heading": "H", "text": "T", "steps": \#(step)"#)
 private let pianoSetupFailed = overSong(
     "setup_failed",
     #""steps": \#(step), "step": "separate", "server": "s", "details": "d""#)
@@ -25,7 +27,9 @@ private let pianoFailed = overSong(
     "failed",
     #""name": "e", "reason": "analysis", "title": "T", "description": "D", "details": "x""#)
 private let pianoConsent = overSong(
-    "consent", #""models": [], "total_size": "3 GB", "check_updates": false"#)
+    "consent",
+    #""heading": "H", "intro": "I", "note": null, "models": [], "total_size": "3 GB", "#
+        + #""check_updates": false"#)
 
 /// A result of one side.
 struct SideResult {
@@ -167,7 +171,8 @@ struct SideCase: Sendable {
         let quiet = SideResult(empty: "no_drums")
         let none = SideResult(side: "piano", empty: "no_piano", other: true)
         let written = SideResult(empty: "no_drums", other: true)
-        let cancelled = #"{"kind": "analysing", "song": "/a", "name": "a", "steps": []}"#
+        let cancelled = #"{"kind": "analysing", "song": "/a", "name": "a", "heading": "H", "#
+            + #""text": "T", "steps": []}"#
         var writing = quiet
         writing.writing = "piano"
         var other = quiet
@@ -198,15 +203,24 @@ struct SideCase: Sendable {
         try harness.core.show(2, SideResult(side: "piano").line)
         #expect(await settled { model.side == .piano })
         model.show(.drums)
-        model.exportPianoTrack(to: "/d/e (piano).flac")
+        model.exportTrack(to: "/d/e (piano).flac", purpose: .track)
         #expect(
             await settled {
                 harness.core.actions.suffix(2)
-                    == [.showInstrument(.drums), .exportPianoTrack(dest: "/d/e (piano).flac")]
+                    == [
+                        .showInstrument(.drums),
+                        .exportTrack(dest: "/d/e (piano).flac", purpose: .track)
+                    ]
             })
         harness.core.answer(
-            "piano_track_cost", with: #""ok": true, "minutes": 0, "text": "", "download": false"#)
-        #expect(await model.pianoTrackCost() == TrackCost(minutes: 0, text: "", download: false))
+            "track_cost",
+            with: #""ok": true, "minutes": 0, "text": "", "download": false, "#
+                + #""question": "Save the Piano Track?", "action": "Choose Where to Save…""#)
+        #expect(
+            await model.trackCost(.track)
+                == TrackCost(
+                    minutes: 0, text: "", download: false, question: "Save the Piano Track?",
+                    action: "Choose Where to Save…"))
     }
 
     @Test func backAtTheDrumsTheirPagesAreStillThere() async throws {

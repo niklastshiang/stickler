@@ -66,11 +66,16 @@ extension ScreenshotTests {
     static let pianoAnalysing = event(
         4,
         #""kind": "analysing", \#(openSong)"name": "Eye of the Tiger", "can_cancel": true, "#
+            + #""heading": "Writing the Piano Part", "text": "You can go on with the drums. "#
+            + #"Stickler tells you when the piano is ready.", "#
             + #""steps": \#(pianoSteps(done: 1))"#)
 
     static let pianoDownload = event(
         4,
         #""kind": "setting_up", \#(openSong)"can_cancel": true, "#
+            + #""heading": "Downloading the Models", "text": "You can go on with the drums. "#
+            + #"If this is interrupted, Stickler picks up where it stopped the next time you "#
+            + #"switch to the piano.", "#
             + #""steps": \#(pianoSteps(done: 0))"#)
 
     static let pianoFailed = event(
@@ -82,7 +87,12 @@ extension ScreenshotTests {
 
     static let pianoConsent = event(
         4,
-        #""kind": "consent", \#(openSong)"models": [{"id": "roformer_piano", "#
+        #""kind": "consent", \#(openSong)"heading": "The Piano Needs Two More Models", "#
+            + #""intro": "To write the piano part, Stickler needs two more trained models. They "#
+            + #"are downloaded once; after that, everything runs on this computer, offline.", "#
+            + #""note": "Writing the piano takes longer than the drums: about 10 minutes for a "#
+            + #"song of 4 minutes, more on a slower computer.", "#
+            + #""models": [{"id": "roformer_piano", "#
             + #""name": "BS-RoFormer", "does": "separates the piano from the song", "#
             + #""licence": "Licence unknown", "#
             + #""size": "2 GB"}, {"id": "transkun", "name": "Transkun", "#
@@ -139,22 +149,37 @@ extension ScreenshotTests {
             "M14-corrections")
     }
 
+    func testThePianosPagesCarryTheWordsTheCoreSent() async throws {
+        let (writing, _) = try await sideModel([Self.sideResult("drums"), Self.pianoAnalysing])
+        guard case .analysing(let analysing) = writing.state.screen else {
+            return XCTFail("no analysis")
+        }
+        XCTAssertEqual(analysing.heading, "Writing the Piano Part")
+        XCTAssertTrue(analysing.text.hasPrefix("You can go on with the drums."))
+        XCTAssertEqual(analysing.steps.count, 4)
+        let (loading, _) = try await sideModel([Self.sideResult("drums"), Self.pianoDownload])
+        guard case .settingUp(let download) = loading.state.screen else {
+            return XCTFail("no download")
+        }
+        XCTAssertEqual(download.heading, "Downloading the Models")
+        XCTAssertTrue(download.text.hasPrefix("You can go on with the drums."))
+        XCTAssertTrue(download.text.hasSuffix("you switch to the piano."))
+        let (asking, _) = try await sideModel([Self.sideResult("drums"), Self.pianoConsent])
+        guard case .consent(let consent) = asking.state.screen else { return XCTFail("no consent") }
+        XCTAssertEqual(consent.heading, "The Piano Needs Two More Models")
+        XCTAssertTrue(consent.intro.contains("two more trained models"))
+        XCTAssertEqual(consent.models.count, 2)
+        XCTAssertEqual(consent.note?.hasPrefix("Writing the piano takes longer"), true)
+    }
+
     func testThePianosConsentLiesOverTheDrums() async throws {
         let (model, core) = try await sideModel([Self.sideResult("drums"), Self.pianoConsent])
         XCTAssertEqual(SetupSheet(model.state), .consent)
         XCTAssertEqual(model.side, .drums)
         XCTAssertNotNil(model.result, "the drums' sheet stays in the window")
-        let words = ConsentWords(.piano, models: 2)
-        XCTAssertEqual(words.title, "The Piano Needs Two More Models")
-        XCTAssertTrue(words.intro.contains("two more trained models"))
-        XCTAssertEqual(words.note?.hasPrefix("Writing the piano takes longer"), true)
-        let one = ConsentWords(.piano, models: 1)
-        XCTAssertEqual(one.title, "The Piano Needs One More Model")
-        XCTAssertTrue(one.intro.contains("one more trained model."))
-        let first = ConsentWords(.drums, models: 2)
-        XCTAssertEqual(first.title, "Welcome to Stickler")
-        XCTAssertTrue(first.intro.contains("2 trained models"))
-        XCTAssertNil(first.note)
+        guard case .consent(let consent) = model.state.screen else { return XCTFail("no consent") }
+        XCTAssertEqual(consent.heading, "The Piano Needs Two More Models")
+        XCTAssertEqual(consent.note?.hasPrefix("Writing the piano takes longer"), true)
         try shootSheet(model, "M15-consent")
         model.agree(checkUpdates: nil)  // no box: the setting stays as it is
         try await wait(2) { core.sent.contains(.agree(checkUpdates: nil)) }
@@ -186,19 +211,6 @@ extension ScreenshotTests {
             try await shoot(model, name)
             try assertNoLineBesideThePage(name)
         }
-        XCTAssertEqual(StepsWords.analysing(.piano).title, "Writing the Piano Part")
-        XCTAssertEqual(StepsWords.analysing(.drums).text, "Takes about 15 seconds")
-        XCTAssertEqual(StepsWords.exporting(.piano, .track).title, "Saving the Piano Track")
-        XCTAssertEqual(StepsWords.exporting(.drums, .track).title, "Saving the Drum Track")
-        XCTAssertEqual(StepsWords.exporting(.drums, nil).title, "Saving the Drum Track")
-        XCTAssertEqual(
-            StepsWords.exporting(.drums, .without).title, "Saving the Song without Drums")
-        XCTAssertEqual(
-            StepsWords.exporting(.piano, .without).title, "Saving the Song without Piano")
-        XCTAssertEqual(
-            StepsWords.exporting(.drums, .play).title, "Preparing the Song without Drums")
-        XCTAssertEqual(
-            StepsWords.exporting(.piano, .play).title, "Preparing the Song without Piano")
     }
 
     /// Between the toolbar and the controls the window's left edge has one colour: centred by the
@@ -251,39 +263,77 @@ extension ScreenshotTests {
     }
 }
 
+// MARK: A sheet without notes (an extension, as the backups)
+
+extension LogicTests {
+    func testASheetWithoutNotesOffersOnlyItsDrumTrack() async throws {
+        let (model, core) = try await model(
+            [ScreenshotTests.noDrums],
+            replies: [
+                "track_cost": Self.cost,
+                "file_names": #""ok": true, "musicxml": "", "pdf": "", "#
+                    + #""track": "Silence (drums).flac", "without": """#
+            ])
+        try await until { Exports.result(model) != nil }
+        XCTAssertNil(Exports.sheet(model))
+        asking.save = temporary("x")
+        asking.program = URL(fileURLWithPath: "/Applications/MuseScore 4.app")
+        await Exports.musicXML(model)
+        Exports.openWith(model)
+        await Exports.pdf(model)
+        XCTAssertTrue(asking.offered.isEmpty && asking.opened.isEmpty)
+        asking.goOn = true
+        await Exports.track(model)
+        XCTAssertEqual(asking.offered, ["Silence (drums).flac"])
+        try await until { core.sent.contains { $0.name == "export_track" } }
+        XCTAssertFalse(
+            core.sent.contains { $0.name == "a4_pages" || $0.name == "export_musicxml" })
+    }
+}
+
 // MARK: The piano's exports (an extension, as the backups)
 
 extension LogicTests {
     func testThePianosExportsHaveItsName() async throws {
-        let (model, core) = try await model([ScreenshotTests.sideResult("piano")])
+        let (model, core) = try await model(
+            [ScreenshotTests.sideResult("piano")],
+            replies: [
+                "file_names": #""ok": true, "musicxml": "Eye of the Tiger (piano).musicxml", "#
+                    + #""pdf": "", "track": "", "without": """#
+            ])
         try await until { Exports.sheet(model) != nil }
         let dest = temporary("piano.musicxml")
         asking.save = dest
-        Exports.musicXML(model)
+        await Exports.musicXML(model)
         XCTAssertEqual(asking.offered, ["Eye of the Tiger (piano).musicxml"])
         try await until { core.sent.contains(.exportMusicXML(dest: dest.path)) }
-        XCTAssertEqual(Exports.sheetName("/m/a.flac", .piano), "a (piano)")
-        XCTAssertEqual(Exports.sheetName("/m/a.flac", .drums), "a")
     }
 
     func testThePianoTrackAsksOnlyWhenItCosts() async throws {
-        let free = #""ok": true, "minutes": 0, "text": "", "download": false"#
-        let dear = #""ok": true, "minutes": 7, "text": "About 7 minutes.", "download": false"#
+        let free = #""ok": true, "minutes": 0, "text": "", "download": false, "#
+            + #""question": "Save the Piano Track?", "action": "Choose Where to Save…""#
+        let dear = #""ok": true, "minutes": 7, "text": "About 7 minutes.", "download": false, "#
+            + #""question": "Save the Piano Track?", "action": "Choose Where to Save…""#
+        let names = #""ok": true, "musicxml": "", "pdf": "", "#
+            + #""track": "Eye of the Tiger (piano).flac", "without": """#
         let dest = temporary("piano.flac")
         asking.save = dest
         asking.goOn = false
         for (cost, saved) in [(free, true), (dear, false)] {
             let (model, core) = try await model(
-                [ScreenshotTests.sideResult("piano")], replies: ["piano_track_cost": cost])
+                [ScreenshotTests.sideResult("piano")],
+                replies: ["track_cost": cost, "file_names": names])
             try await until { Exports.canSaveTrack(model) }
             await Exports.track(model)
             if saved {
-                XCTAssertTrue(asking.costs.isEmpty, "the separated piano is there")
-                try await until { core.sent.contains(.exportPianoTrack(dest: dest.path)) }
+                XCTAssertTrue(asking.separations.isEmpty, "the separated piano is there")
+                try await until {
+                    core.sent.contains(.exportTrack(dest: dest.path, purpose: .track))
+                }
             } else {
-                XCTAssertEqual(asking.headings, ["Save the Piano Track?"])
-                XCTAssertEqual(asking.costs, ["About 7 minutes."])
-                XCTAssertFalse(core.sent.contains { $0.name == "export_piano_track" })
+                XCTAssertEqual(asking.separations.map(\.question), ["Save the Piano Track?"])
+                XCTAssertEqual(asking.separations.map(\.cost), ["About 7 minutes."])
+                XCTAssertFalse(core.sent.contains { $0.name == "export_track" })
             }
         }
         XCTAssertEqual(asking.offered, ["Eye of the Tiger (piano).flac"])
@@ -295,8 +345,8 @@ extension LogicTests {
             [ScreenshotTests.sideResult("drums", writing: "piano")])
         try await until { Exports.sheet(model) != nil }
         await Exports.track(model)
-        XCTAssertTrue(asking.costs.isEmpty && asking.offered.isEmpty)
-        XCTAssertFalse(core.sent.contains { $0.name == "drum_track_cost" })
+        XCTAssertTrue(asking.separations.isEmpty && asking.offered.isEmpty)
+        XCTAssertFalse(core.sent.contains { $0.name == "track_cost" })
     }
 
     func testTheSidesHaveTheirNamesAndKeys() {

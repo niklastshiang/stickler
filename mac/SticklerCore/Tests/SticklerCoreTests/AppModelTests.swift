@@ -199,7 +199,7 @@ func refusal(_ message: String) -> String {
         model.retrySetup()
         model.forget("/m/gone.flac")
         model.exportMusicXML(to: "/d/a.musicxml")
-        model.exportDrumTrack(to: "/d/a.flac")
+        model.exportTrack(to: "/d/a.flac", purpose: .track)
         model.removeModels(everything: true)
         model.backUp(to: "/d/b.zip")
         model.restore(from: "/d/b.zip")
@@ -208,7 +208,7 @@ func refusal(_ message: String) -> String {
             .agree(checkUpdates: true), .notNow(checkUpdates: false), .notNow(checkUpdates: nil),
             .retrySetup, .forgetRecent(path: "/m/gone.flac"),
             .exportMusicXML(dest: "/d/a.musicxml"),
-            .exportDrumTrack(dest: "/d/a.flac"), .removeModels(everything: true),
+            .exportTrack(dest: "/d/a.flac", purpose: .track), .removeModels(everything: true),
             .backUp(dest: "/d/b.zip"), .restore(src: "/d/b.zip")
         ]
         #expect(await settled { harness.core.actions.count == expected.count })
@@ -282,15 +282,31 @@ func refusal(_ message: String) -> String {
         let model = harness.model()
         model.launch()
         harness.core.answer(
-            "drum_track_cost",
-            with: #""ok": true, "minutes": 8, "text": "8 min", "download": true"#)
+            "track_cost",
+            with: #""ok": true, "minutes": 8, "text": "8 min", "download": true, "#
+                + #""question": "Save the Drum Track?", "action": "Choose Where to Save…""#)
+        harness.core.answer(
+            "file_names",
+            with: #""ok": true, "musicxml": "a.musicxml", "pdf": "a.pdf", "#
+                + #""track": "a (drums).flac", "without": "a (without drums).flac""#)
+        harness.core.answer(
+            "backup_name", with: #""ok": true, "name": "Stickler Backup 2026-12-16.zip""#)
         harness.core.answer("a4_pages", with: #""ok": true, "title": "A", "pages": []"#)
         harness.core.answer(
             "removal_sizes",
             with: #""ok": true, "models": 2, "everything": 3, "models_text": "2 B", "#
                 + #""everything_text": "3 B""#)
-        let cost = await model.drumTrackCost()
-        #expect(cost == TrackCost(minutes: 8, text: "8 min", download: true))
+        let cost = await model.trackCost(.track)
+        let wanted = TrackCost(
+            minutes: 8, text: "8 min", download: true, question: "Save the Drum Track?",
+            action: "Choose Where to Save…")
+        #expect(cost == wanted)
+        #expect(
+            await model.fileNames()
+                == FileNames(
+                    musicxml: "a.musicxml", pdf: "a.pdf", track: "a (drums).flac",
+                    without: "a (without drums).flac"))
+        #expect(await model.backupName() == "Stickler Backup 2026-12-16.zip")
         #expect(await model.a4Pages() == A4Pages(title: "A", pages: []))
         #expect(await model.removalSizes()?.everythingText == "3 B")
         harness.core.answer(
@@ -321,7 +337,7 @@ func refusal(_ message: String) -> String {
 
     @Test func withoutACoreQuestionsHaveNoAnswer() async throws {
         let model = try Harness().model()
-        #expect(await model.drumTrackCost() == nil)
+        #expect(await model.trackCost(.track) == nil)
         model.open("/m/a.flac")  // nothing happens
         #expect(model.phase == .launching)
     }

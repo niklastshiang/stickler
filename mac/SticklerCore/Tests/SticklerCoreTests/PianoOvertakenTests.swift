@@ -15,7 +15,10 @@ import Testing
         try harness.core.show(3, SideResult(sheet: 2, other: true).line)  // still this song
         #expect(await settled { model.result?.sheet == 2 })
         #expect(model.notice?.text == "Ready")
-        try harness.core.show(4, #"{"kind": "analysing", "song": "/b", "name": "b", "steps": []}"#)
+        try harness.core.show(
+            4,
+            #"{"kind": "analysing", "song": "/b", "name": "b", "heading": "H", "text": "T", "#
+                + #""steps": []}"#)
         #expect(await settled { model.notice == nil })
         model.tell(Notice(text: "Saved", opens: "/f"))
         try harness.core.show(5, emptyState)

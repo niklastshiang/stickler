@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-16 07:46+0100\n"
+"POT-Creation-Date: 2026-12-16 08:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -437,13 +437,13 @@ msgstr ""
 #. Translators: Windows app, Export menu (design screen W21): saves the song without the drums
 #. or the piano, as FLAC or WAV, beside the instrument's track
 #: src/stickler_app/mac_texts.py:61 src/stickler_app/win_texts.py:116
-#: src/stickler_app/without.py:72
+#: src/stickler_app/without.py:74
 msgid "Song without Drums…"
 msgstr ""
 
 #. Translators: Mac app, Export menu, under "Piano Track…"
 #: src/stickler_app/mac_texts.py:63 src/stickler_app/win_texts.py:117
-#: src/stickler_app/without.py:72
+#: src/stickler_app/without.py:74
 msgid "Song without Piano…"
 msgstr ""
 
@@ -1157,54 +1157,54 @@ msgstr ""
 msgid "Separate the Drums"
 msgstr ""
 
-#: src/stickler_app/without.py:54
+#: src/stickler_app/without.py:55
 msgid "Save the Song Without the Piano?"
 msgstr ""
 
-#: src/stickler_app/without.py:55
+#: src/stickler_app/without.py:57
 msgid "Save the Song Without the Drums?"
 msgstr ""
 
-#: src/stickler_app/without.py:58 src/stickler_app/without.py:78
+#: src/stickler_app/without.py:60 src/stickler_app/without.py:80
 #: src/stickler_gtk/ui/window.py:698
 msgid "Save the Drum Track?"
 msgstr ""
 
-#: src/stickler_app/without.py:58 src/stickler_app/without.py:78
+#: src/stickler_app/without.py:60 src/stickler_app/without.py:80
 #: src/stickler_gtk/ui/window.py:712
 msgid "Save the Piano Track?"
 msgstr ""
 
-#: src/stickler_app/without.py:59 src/stickler_gtk/ui/window.py:751
+#: src/stickler_app/without.py:61 src/stickler_gtk/ui/window.py:751
 msgid "Choose Where to Save…"
 msgstr ""
 
-#: src/stickler_app/without.py:73 src/stickler_gtk/ui/window.py:423
+#: src/stickler_app/without.py:75 src/stickler_gtk/ui/window.py:423
 #: src/stickler_gtk/ui/window.py:425
 msgid "As FLAC or WAV"
 msgstr ""
 
-#: src/stickler_app/without.py:97
+#: src/stickler_app/without.py:99
 msgid "Saving the Song without Drums"
 msgstr ""
 
-#: src/stickler_app/without.py:97
+#: src/stickler_app/without.py:99
 msgid "Saving the Song without Piano"
 msgstr ""
 
-#: src/stickler_app/without.py:100
+#: src/stickler_app/without.py:102
 msgid "Preparing the Song without Piano"
 msgstr ""
 
-#: src/stickler_app/without.py:102
+#: src/stickler_app/without.py:104
 msgid "Preparing the Song without Drums"
 msgstr ""
 
-#: src/stickler_app/without.py:104
+#: src/stickler_app/without.py:106
 msgid "Saving the Drum Track"
 msgstr ""
 
-#: src/stickler_app/without.py:104
+#: src/stickler_app/without.py:106
 msgid "Saving the Piano Track"
 msgstr ""
 

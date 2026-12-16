@@ -13,16 +13,17 @@ public enum Command: Equatable, Sendable {
     case pages(width: Double, zoom: Double?)
     case a4Pages
     case exportMusicXML(dest: String)
-    case drumTrackCost
-    case exportDrumTrack(dest: String)
     case showInstrument(Instrument)
-    case pianoTrackCost
-    case exportPianoTrack(dest: String)
-    /// What the song without the shown instrument costs now, to play or (`saving`) to save.
-    case songWithoutCost(saving: Bool)
+    /// What the shown side's file costs now, with the question to ask and its button: the
+    /// instrument's track (`.track`), the song without it saved (`.without`) or made to play
+    /// (`.play`).
+    case trackCost(Exporting.Purpose)
+    /// Saves the shown side's track (`.track`) or the song without it (`.without`).
+    case exportTrack(dest: String, purpose: Exporting.Purpose)
+    /// The names the save panels propose for the shown side's song.
+    case fileNames
     /// Makes the song without the shown instrument for playback; a `without` event follows.
     case playWithout
-    case exportSongWithout(dest: String)
     case forgetRecent(path: String)
     case settings
     case setZoom(Double)
@@ -32,6 +33,8 @@ public enum Command: Equatable, Sendable {
     case removalSizes
     case removeModels(everything: Bool)
     case backUp(dest: String)
+    /// The name the save panel proposes for a backup.
+    case backupName
     case backupSummary(src: String)
     case restore(src: String)
     case uninstallSizes
@@ -55,6 +58,14 @@ public enum Command: Equatable, Sendable {
     case setUncertainNotes(Bool)
     case quit
 
+    /// What the track's cost or export is for, when the command says.
+    var purpose: Exporting.Purpose? {
+        switch self {
+        case .trackCost(let purpose), .exportTrack(_, let purpose): purpose
+        default: nil
+        }
+    }
+
     /// The command's name on the wire.
     public var name: String {
         switch self {
@@ -69,14 +80,11 @@ public enum Command: Equatable, Sendable {
         case .pages: "pages"
         case .a4Pages: "a4_pages"
         case .exportMusicXML: "export_musicxml"
-        case .drumTrackCost: "drum_track_cost"
-        case .exportDrumTrack: "export_drum_track"
         case .showInstrument: "show_instrument"
-        case .pianoTrackCost: "piano_track_cost"
-        case .exportPianoTrack: "export_piano_track"
-        case .songWithoutCost: "song_without_cost"
+        case .trackCost: "track_cost"
+        case .exportTrack: "export_track"
+        case .fileNames: "file_names"
         case .playWithout: "play_without"
-        case .exportSongWithout: "export_song_without"
         case .forgetRecent: "forget_recent"
         case .settings: "settings"
         case .setZoom: "set_zoom"
@@ -86,6 +94,7 @@ public enum Command: Equatable, Sendable {
         case .removalSizes: "removal_sizes"
         case .removeModels: "remove_models"
         case .backUp: "back_up"
+        case .backupName: "backup_name"
         case .backupSummary: "backup_summary"
         case .restore: "restore"
         case .uninstallSizes: "uninstall_sizes"
@@ -132,7 +141,7 @@ private struct CommandWire: Encodable {
     let command: Command
 
     private enum Keys: String, CodingKey {
-        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits, saving
+        case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits, purpose
         case asIs = "as_is"
         case atStart = "at_start", enabled = "on", checkUpdates = "check_updates"
         case from = "at", count = "by"  // the protocol's names
@@ -150,11 +159,8 @@ private struct CommandWire: Encodable {
         switch command {
         case .open(let path), .forgetRecent(let path):
             try container.encode(path, forKey: .path)
-        case .exportMusicXML(let dest), .exportDrumTrack(let dest), .exportPianoTrack(let dest),
-            .exportSongWithout(let dest), .backUp(let dest):
+        case .exportMusicXML(let dest), .backUp(let dest), .exportTrack(let dest, _):
             try container.encode(dest, forKey: .dest)
-        case .songWithoutCost(let saving):
-            try container.encodeIfPresent(saving ? true : nil, forKey: .saving)  // none: playing
         case .pages(let width, let zoom):
             try container.encode(width, forKey: .width)
             try container.encodeIfPresent(zoom, forKey: .zoom)  // the stored size without
@@ -172,6 +178,7 @@ private struct CommandWire: Encodable {
         default:
             break
         }
+        try container.encodeIfPresent(command.purpose, forKey: .purpose)
     }
 
     /// The commands of settings, playback and corrections, apart so each switch stays short.

@@ -23,7 +23,8 @@ func stateLine(seq: Int, _ state: String) -> String {
 
 let helloNews = #"{"event": "hello", "protocol": 1, "version": "20", "language": "en", "#
     + #""has_news": true}"#
-let consentState = #"{"kind": "consent", "song": null, "models": [], "total_size": "1 GB", "#
+let consentState = #"{"kind": "consent", "song": null, "heading": "H", "intro": "I", "#
+    + #""note": null, "models": [], "total_size": "1 GB", "#
     + #""check_updates": true, "can_open": true, "can_agree": true, "can_not_now": true}"#
 
 let diet = News(

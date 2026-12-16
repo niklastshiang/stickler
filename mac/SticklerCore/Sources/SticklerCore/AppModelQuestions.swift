@@ -3,14 +3,21 @@ import Foundation
 // the questions that wait for their answer
 
 extension AppModel {
-    /// What saving the drum track costs, for the alert before it starts.
-    public func drumTrackCost() async -> TrackCost? {
-        await ask(.drumTrackCost, TrackCost.self)
+    /// What the shown side's file costs, for the alert before it starts, with the alert's words:
+    /// its track or the song without it saved, or the song without it to play. The piano's track
+    /// usually costs nothing.
+    public func trackCost(_ purpose: Exporting.Purpose) async -> TrackCost? {
+        await ask(.trackCost(purpose), TrackCost.self)
     }
 
-    /// What saving the piano track costs: usually nothing.
-    public func pianoTrackCost() async -> TrackCost? {
-        await ask(.pianoTrackCost, TrackCost.self)
+    /// The names the save panels propose for the shown side's song.
+    public func fileNames() async -> FileNames? {
+        await ask(.fileNames, FileNames.self)
+    }
+
+    /// The name the save panel proposes for a backup.
+    public func backupName() async -> String? {
+        await ask(.backupName, BackupName.self)?.name
     }
 
     /// The PDF's pages and title.

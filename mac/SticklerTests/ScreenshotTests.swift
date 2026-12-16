@@ -112,6 +112,7 @@ final class ScreenshotTests: XCTestCase {
 
     static let analysing = #"{"event": "state", "seq": 4, "state": {"kind": "analysing", "#
         + #""song": "/Users/me/Music/Eye of the Tiger.flac", "name": "Eye of the Tiger", "#
+        + #""heading": "Writing the Drum Part", "text": "Takes about 15 seconds", "#
         + #""steps": [{"id": "transcribe", "label": "Detect the hits", "#
         + #""detail": "Kick, snare, toms, hi-hat, cymbals", "state": "done"}, "#
         + #"{"id": "beats", "label": "Find the beat and the bars", "#
@@ -154,7 +155,12 @@ final class ScreenshotTests: XCTestCase {
     }
 
     static let consent = #"{"event": "state", "seq": 2, "state": {"kind": "consent", "#
-        + #""song": null, "models": [{"id": "adtof", "name": "ADTOF", "#
+        + #""song": null, "heading": "Welcome to Stickler", "#
+        + #""intro": "To hear the drums, Stickler needs 2 trained models. They are "#
+        + #"downloaded once; after that, everything runs on this computer, offline.", "#
+        + #""note": "By downloading, you accept that ADTOF’s model is used for "#
+        + #"non-commercial purposes only.", "#
+        + #""models": [{"id": "adtof", "name": "ADTOF", "#
         + #""does": "detects the hits", "#
         + #""licence": "Its trained model is free for non-commercial use only "#
         + #"(CC BY-NC-SA 4.0).", "#
@@ -167,7 +173,9 @@ final class ScreenshotTests: XCTestCase {
         + #""can_not_now": true}}"#
 
     static let settingUp = #"{"event": "state", "seq": 3, "state": {"kind": "setting_up", "#
-        + #""song": null, "steps": [{"id": "environment:adtof", "#
+        + #""song": null, "heading": "Downloading the Models", "#
+        + #""text": "If this is interrupted, Stickler picks up where it stopped the next time "#
+        + #"you open it.", "steps": [{"id": "environment:adtof", "#
         + #""label": "Download the programs for ADTOF", "detail": "", "state": "done"}, "#
         + #"{"id": "environment:beat_this", "label": "Download the programs for Beat This!", "#
         + #""detail": "410 MB of 660 MB", "state": "running"}, {"id": "weights:beat_this", "#
@@ -264,11 +272,11 @@ final class ScreenshotTests: XCTestCase {
         try await shoot(model, "M7-saved")
     }
 
-    func testTheDrumTrackIsNamedInTheReadersLanguage() async throws {
-        XCTAssertEqual(
-            Exports.drumTrackName("/m/Eye of the Tiger.flac"), "Eye of the Tiger (drums).flac")
+    func testNothingIsExportedWhileTheSongIsAnalysed() async throws {
         let model = try await model([Self.empty, Self.analysing])
         XCTAssertNil(Exports.result(model))  // nothing to export while it analyses
+        XCTAssertNil(Exports.sheet(model))
+        XCTAssertFalse(Exports.canSaveTrack(model))
     }
 
     func testOnlySoundFilesAreTakenWhenDropped() {

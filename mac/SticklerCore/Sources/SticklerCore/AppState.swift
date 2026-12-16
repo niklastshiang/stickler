@@ -101,6 +101,11 @@ public struct Prerequisite: Decodable, Equatable, Sendable {
 
 public struct Consent: Decodable, Equatable, Sendable {
     public var song: String?
+    /// The words over the list and under it: the first start's welcome or what the piano needs,
+    /// how many models are downloaded once, and a note (the piano's time, the drums' licence).
+    public var heading: String
+    public var intro: String
+    public var note: String?
     public var models: [Model]
     public var totalSize: String
     public var needs: Prerequisite?
@@ -110,6 +115,8 @@ public struct Consent: Decodable, Equatable, Sendable {
 
 public struct SettingUp: Decodable, Equatable, Sendable {
     public var song: String?
+    public var heading: String
+    public var text: String
     public var steps: [Step]
 }
 
@@ -124,6 +131,9 @@ public struct SetupFailed: Decodable, Equatable, Sendable {
 public struct Analysing: Decodable, Equatable, Sendable {
     public var song: String
     public var name: String
+    /// The words over the steps: what is written, and how long it takes or what stays in reach.
+    public var heading: String
+    public var text: String
     public var steps: [Step]
 }
 
@@ -278,6 +288,8 @@ public struct Exporting: Decodable, Equatable, Sendable {
     public var title: String
     public var subtitle: String
     public var dest: String
+    /// The page's heading for what is saved.
+    public var heading: String
     /// nil in a line from before release 18.
     public var purpose: Purpose?
     public var steps: [Step]

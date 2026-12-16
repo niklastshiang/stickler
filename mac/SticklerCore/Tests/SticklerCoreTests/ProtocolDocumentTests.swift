@@ -93,20 +93,26 @@ func documentSections(under top: String) throws -> Set<String> {
         if let side = documented["instrument"] as? String {
             #expect(state.instrument.rawValue == side, "\(state.screen.kind).instrument")
         }
-        switch state.screen {
-        case .consent(let fields): expectDecoded(fields, as: documented, "consent")
-        case .setupFailed(let fields): expectDecoded(fields, as: documented, "setup_failed")
-        case .analysing(let fields): expectDecoded(fields, as: documented, "analysing")
-        case .result(let fields):
-            expectDecoded(fields, as: documented, "result")
-            #expect(fields.bars.count == (documented["bars"] as? NSArray)?.count)
-            #expect(fields.seconds == documented["seconds"] as? Double)
-        case .exporting(let fields): expectDecoded(fields, as: documented, "exporting")
-        case .failed(let fields): expectDecoded(fields, as: documented, "failed")
-        case .empty, .settingUp, .unknown: break
-        }
+        expectFields(state.screen, as: documented)
     }
     #expect(kinds == (try documentSections(under: "States")))
+}
+
+/// What the state's own fields say against the example's.
+private func expectFields(_ screen: Screen, as documented: NSDictionary) {
+    switch screen {
+    case .consent(let fields): expectDecoded(fields, as: documented, "consent")
+    case .setupFailed(let fields): expectDecoded(fields, as: documented, "setup_failed")
+    case .analysing(let fields): expectDecoded(fields, as: documented, "analysing")
+    case .result(let fields):
+        expectDecoded(fields, as: documented, "result")
+        #expect(fields.bars.count == (documented["bars"] as? NSArray)?.count)
+        #expect(fields.seconds == documented["seconds"] as? Double)
+    case .exporting(let fields): expectDecoded(fields, as: documented, "exporting")
+    case .failed(let fields): expectDecoded(fields, as: documented, "failed")
+    case .settingUp(let fields): expectDecoded(fields, as: documented, "setting_up")
+    case .empty, .unknown: break
+    }
 }
 
 /// The news as the document's example writes them.
@@ -178,15 +184,12 @@ let sampleCommands: [Command] = [
     .start, .agree(checkUpdates: true), .notNow(checkUpdates: false), .retrySetup,
     .open(path: "/Users/me/Music/Eye of the Tiger.flac"),
     .cancel, .retry, .close, .pages(width: 800, zoom: 1.25), .a4Pages,
-    .exportMusicXML(dest: "/Users/me/Desktop/Eye of the Tiger.musicxml"), .drumTrackCost,
-    .exportDrumTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac"),
-    .showInstrument(.piano), .pianoTrackCost,
-    .exportPianoTrack(dest: "/Users/me/Desktop/Eye of the Tiger (piano).flac"),
-    .songWithoutCost(saving: false), .playWithout,
-    .exportSongWithout(dest: "/Users/me/Desktop/Eye of the Tiger (without drums).flac"),
+    .exportMusicXML(dest: "/Users/me/Desktop/Eye of the Tiger.musicxml"), .trackCost(.without),
+    .exportTrack(dest: "/Users/me/Desktop/Eye of the Tiger (drums).flac", purpose: .track),
+    .fileNames, .showInstrument(.piano), .playWithout,
     .forgetRecent(path: "/Users/me/Music/Gone.flac"), .settings, .setZoom(1.5), .zoomIn,
     .zoomOut, .actualSize, .removalSizes, .removeModels(everything: false),
-    .backUp(dest: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"),
+    .backUp(dest: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"), .backupName,
     .backupSummary(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"),
     .restore(src: "/Users/me/Documents/Stickler Backup 2026-11-22.zip"), .uninstallSizes,
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
@@ -237,9 +240,9 @@ func decodes<T: Decodable>(_ type: T.Type) -> @Sendable (Reply, NSDictionary) th
 let payloads: [String: @Sendable (Reply, NSDictionary) throws -> Void] = [
     "pages": decodes(Pages.self),
     "a4_pages": decodes(A4Pages.self),
-    "drum_track_cost": decodes(TrackCost.self),
-    "piano_track_cost": decodes(TrackCost.self),
-    "song_without_cost": decodes(TrackCost.self),
+    "track_cost": decodes(TrackCost.self),
+    "file_names": decodes(FileNames.self),
+    "backup_name": decodes(BackupName.self),
     "settings": decodes(Settings.self),
     "set_zoom": decodes(Zoom.self),
     "zoom_in": decodes(Zoom.self),

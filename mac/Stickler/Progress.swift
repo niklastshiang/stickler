@@ -1,50 +1,11 @@
 import SticklerCore
 import SwiftUI
 
-/// What stands over the steps, as keys of the String Catalog: the drums' (M5) or the piano's
-/// (M16), which says that the drums stay in reach.
-struct StepsWords: Equatable {
-    let title: String
-    let text: String?
-
-    static func analysing(_ side: Instrument) -> StepsWords {
-        side == .piano
-            ? StepsWords(
-                title: "Writing the Piano Part",
-                text: "You can go on with the drums. Stickler tells you when the piano is ready.")
-            : StepsWords(title: "Writing the Drum Part", text: "Takes about 15 seconds")
-    }
-
-    static let pianoDownload = StepsWords(
-        title: "Downloading the Models",
-        text: "You can go on with the drums. If this is interrupted, Stickler picks up where it "
-            + "stopped the next time you switch to the piano.")
-
-    /// The title follows what the export is for; a line from before release 18 has no purpose.
-    static func exporting(_ side: Instrument, _ purpose: Exporting.Purpose?) -> StepsWords {
-        let piano = side == .piano
-        switch purpose ?? .track {
-        case .track:
-            return StepsWords(
-                title: piano ? "Saving the Piano Track" : "Saving the Drum Track", text: nil)
-        case .without:
-            return StepsWords(
-                title: piano ? "Saving the Song without Piano" : "Saving the Song without Drums",
-                text: nil)
-        case .play:
-            return StepsWords(
-                title: piano
-                    ? "Preparing the Song without Piano" : "Preparing the Song without Drums",
-                text: nil)
-        }
-    }
-}
-
 /// Design screens M5 and M16: what runs, step by step, with Cancel (an analysis, a download, a
 /// drum or piano track).
 struct StepsPage: View {
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey?
+    let title: String
+    let subtitle: String?
     let steps: [Step]
     let canCancel: Bool
     let cancel: () -> Void
@@ -52,10 +13,10 @@ struct StepsPage: View {
     var body: some View {
         VStack(spacing: 24) {
             VStack(spacing: 6) {
-                Text(title)
+                Text(verbatim: title)
                     .font(.title2.bold())
                 if let subtitle {
-                    Text(subtitle)
+                    Text(verbatim: subtitle)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 460)

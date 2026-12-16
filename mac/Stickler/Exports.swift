@@ -20,7 +20,7 @@ struct ExportMenu: View {
         }
         .disabled(!sheet)
         Button {
-            Exports.musicXML(model)
+            Task { await Exports.musicXML(model) }
         } label: {
             Text("MusicXML…")
             Text("To edit in MuseScore or another notation program")
@@ -51,7 +51,7 @@ struct ExportMenu: View {
     }
 }
 
-/// What the Export items do: where to save (`Asking`) with the GTK app's name, then one
+/// What the Export items do: where to save (`Asking`) under the name the core proposes, then one
 /// command.
 @MainActor
 enum Exports {
@@ -72,9 +72,8 @@ enum Exports {
 
     /// The sheet music as an A4 PDF, written by the app (the core engraves the pages).
     static func pdf(_ model: AppModel) async {
-        guard let result = sheet(model),
-            let dest = Ask.reader.saveLocation(
-                named: sheetName(result.song, model.side) + ".pdf", endings: []),
+        guard sheet(model) != nil, let names = await model.fileNames(),
+            let dest = Ask.reader.saveLocation(named: names.pdf, endings: []),
             let pages = await model.a4Pages()
         else { return }
         do {
@@ -87,10 +86,9 @@ enum Exports {
         }
     }
 
-    static func musicXML(_ model: AppModel) {
-        guard let result = sheet(model),
-            let dest = Ask.reader.saveLocation(
-                named: sheetName(result.song, model.side) + ".musicxml", endings: [])
+    static func musicXML(_ model: AppModel) async {
+        guard sheet(model) != nil, let names = await model.fileNames(),
+            let dest = Ask.reader.saveLocation(named: names.musicxml, endings: [])
         else { return }
         model.exportMusicXML(to: dest.path)
     }
@@ -104,28 +102,18 @@ enum Exports {
     /// downloaded before), then where to save. The piano's costs nothing while the analysis's
     /// separated piano is there: then nothing is asked.
     static func track(_ model: AppModel) async {
-        guard canSaveTrack(model), let result = result(model) else { return }
-        let piano = model.side == .piano
-        guard let cost = await (piano ? model.pianoTrackCost() : model.drumTrackCost()) else {
-            return
-        }
-        let question = piano ? "Save the Piano Track?" : "Save the Drum Track?"
-        if cost.minutes > 0, !Ask.reader.track(localized(question), cost: cost.text) {
-            return
-        }
-        let name = piano ? pianoTrackName(result.song) : drumTrackName(result.song)
-        guard let dest = Ask.reader.saveLocation(named: name, endings: trackEndings) else {
-            return
-        }
-        if piano {
-            model.exportPianoTrack(to: dest.path)
-        } else {
-            model.exportDrumTrack(to: dest.path)
-        }
+        await save(model, .track) { $0.track }
     }
 
-    /// The entry under the track (M21), its second line, the question before saving and the
-    /// name the save panel proposes: "Eye of the Tiger (without drums).flac".
+    /// The song without the shown instrument, as the track is saved: the cost first (the
+    /// track's text alone: no word of playing), nothing asked when the file or the stem is
+    /// there, then where to save.
+    static func songWithout(_ model: AppModel) async {
+        await save(model, .without) { $0.without }
+    }
+
+    /// The entry under the track (M21) and its second line; the question, the file's name and
+    /// the cost come from the core.
     static func withoutTitle(_ side: Instrument) -> String {
         side == .piano ? "Song without Piano…" : "Song without Drums…"
     }
@@ -136,53 +124,27 @@ enum Exports {
             : "The song with the drums taken out, as FLAC or WAV"
     }
 
-    static func withoutQuestion(_ side: Instrument) -> String {
-        side == .piano ? "Save the Song Without the Piano?" : "Save the Song Without the Drums?"
-    }
-
-    static func withoutName(_ song: String, _ side: Instrument) -> String {
-        let base = ExportName.base(of: song)
-        let name = side == .piano ? "%1$@ (without piano)" : "%1$@ (without drums)"
-        return localized(name, base) + ".flac"
-    }
-
-    /// The song without the shown instrument, as the track is saved: the cost first with
-    /// `saving` (the track's text alone: no word of playing), nothing asked when the file or the
-    /// stem is there, then where to save.
-    static func songWithout(_ model: AppModel) async {
-        guard canSaveTrack(model), let result = result(model) else { return }
-        let side = model.side
-        guard let cost = await model.songWithoutCost(saving: true) else { return }
-        if cost.minutes > 0, !Ask.reader.track(localized(withoutQuestion(side)), cost: cost.text) {
+    /// One flow for both: what `purpose` costs, the question when a separation has to run
+    /// (the core's words), the name `name` picks, where to save, then the export.
+    private static func save(
+        _ model: AppModel, _ purpose: Exporting.Purpose, name: (FileNames) -> String
+    ) async {
+        guard canSaveTrack(model), let cost = await model.trackCost(purpose),
+            let names = await model.fileNames()
+        else { return }
+        if cost.minutes > 0,
+            !Ask.reader.separation(cost.question, cost: cost.text, action: cost.action) {
             return
         }
-        guard let dest = Ask.reader.saveLocation(
-            named: withoutName(result.song, side), endings: trackEndings)
+        guard let dest = Ask.reader.saveLocation(named: name(names), endings: trackEndings)
         else { return }
-        model.exportSongWithout(to: dest.path)
+        model.exportTrack(to: dest.path, purpose: purpose)
     }
 
     /// What a track can be saved as: the app's own ffmpeg writes these two only (SPEC.md,
     /// module `mac-package`, decision 2), while the core would take `.mp3` and `.ogg` too and
     /// fail at the last step, after minutes of separating.
     static let trackEndings = ["flac", "wav"]
-
-    /// The sheet's name without its ending: the song's for the drums, "Eye of the Tiger
-    /// (piano)" for the piano, "(piano)" in the reader's language.
-    static func sheetName(_ song: String, _ side: Instrument) -> String {
-        let base = ExportName.base(of: song)
-        return side == .piano ? localized("%1$@ (piano)", base) : base
-    }
-
-    /// "Eye of the Tiger (drums).flac", "(drums)" in the reader's language.
-    static func drumTrackName(_ song: String) -> String {
-        localized("%1$@ (drums)", ExportName.base(of: song)) + ".flac"
-    }
-
-    /// "Eye of the Tiger (piano).flac".
-    static func pianoTrackName(_ song: String) -> String {
-        sheetName(song, .piano) + ".flac"
-    }
 
     /// The MusicXML in a program the reader picks.
     static func openWith(_ model: AppModel) {

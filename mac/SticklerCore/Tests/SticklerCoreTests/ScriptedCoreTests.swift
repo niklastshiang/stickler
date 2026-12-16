@@ -38,7 +38,7 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
     @Test func itsRepliesAreAsSet() async throws {
         let (model, _) = try model([], replies: ["a4_pages": refusal("No.")])
         #expect(await model.a4Pages() == nil && model.notice?.text == "No.")
-        #expect(await model.drumTrackCost() == nil)  // `ok` alone has no cost
+        #expect(await model.trackCost(.track) == nil)  // `ok` alone has no cost
     }
 
     @Test func theTitleFollowsTheScreen() async throws {
@@ -49,7 +49,7 @@ let resultLine = #"{"event": "state", "seq": 2, "state": {"kind": "result", "son
             + #""can_open": true}}"#
         let exporting = #"{"event": "state", "seq": 1, "state": {"kind": "exporting", "#
             + #""song": "/m/e.flac", "title": "E", "subtitle": "S", "dest": "/d/e.flac", "#
-            + #""steps": []}}"#
+            + #""heading": "H", "steps": []}}"#
         for (line, title, subtitle) in [
             (analysingLine, "a", ""), (failed, "b", ""), (exporting, "E", "S"),
             (#"{"event": "state", "seq": 1, "state": \#(emptyState)}"#, "Stickler", "")

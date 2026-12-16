@@ -22,7 +22,7 @@ func resultEvent(
 func exportingEvent(seq: Int) -> String {
     #"{"event": "state", "seq": \#(seq), "state": {"kind": "exporting", "song": "/m/e.flac", "#
         + #""title": "Eye of the Tiger", "subtitle": "Survivor", "dest": "/d/e.pdf", "#
-        + #""steps": []}}"#
+        + #""heading": "Saving the Drum Track", "steps": []}}"#
 }
 
 /// A `pages` reply with one page whose SVG is `svg`.

@@ -174,12 +174,12 @@ struct ContentView: View {
     @ViewBuilder private var working: some View {
         switch model.state.screen {
         case .analysing(let analysing):
-            steps(StepsWords.analysing(model.side), analysing.steps)
+            steps(analysing.heading, analysing.text, analysing.steps)
         case .settingUp(let settingUp) where model.state.openSong != nil:
             // the piano's download: the reader can go on with the drums, so no sheet holds them
-            steps(StepsWords.pianoDownload, settingUp.steps)
+            steps(settingUp.heading, settingUp.text, settingUp.steps)
         case .exporting(let exporting):
-            steps(StepsWords.exporting(model.side, exporting.purpose), exporting.steps)
+            steps(exporting.heading, nil, exporting.steps)
         case .failed(let failure):
             FailurePage(model: model, failure: failure)
         default:
@@ -187,11 +187,10 @@ struct ContentView: View {
         }
     }
 
-    private func steps(_ words: StepsWords, _ steps: [Step]) -> some View {
+    private func steps(_ title: String, _ text: String?, _ steps: [Step]) -> some View {
         StepsPage(
-            title: LocalizedStringKey(words.title),
-            subtitle: words.text.map { LocalizedStringKey($0) },
-            steps: steps, canCancel: model.state.can.cancel, cancel: model.cancel)
+            title: title, subtitle: text, steps: steps, canCancel: model.state.can.cancel,
+            cancel: model.cancel)
     }
 }
 

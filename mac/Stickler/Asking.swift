@@ -14,10 +14,9 @@ protocol Asking {
     func song() -> URL?
     /// A program to open the MusicXML with; nil when cancelled.
     func application() -> URL?
-    /// Whether to go on after reading what saving a track costs; `question` is the heading.
-    func track(_ question: String, cost: String) -> Bool
-    /// Whether to go on after reading what separating an instrument costs (M20); `question` is
-    /// the heading and `action` names the button that goes on.
+    /// Whether to go on after reading what separating an instrument costs (M20, or before a
+    /// track is saved); `question` is the heading and `action` names the button that goes on:
+    /// the core's words.
     func separation(_ question: String, cost: String, action: String) -> Bool
     /// nil: keep everything; false: remove the models; true: remove everything else too.
     func removal(_ sizes: RemovalSizes) -> Bool?
@@ -96,15 +95,6 @@ struct SystemAsking: Asking {
         alert.messageText = localized("Restore Backup?")
         alert.informativeText = text
         alert.addButton(withTitle: localized("Restore"))
-        alert.addButton(withTitle: localized("Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
-    }
-
-    func track(_ question: String, cost: String) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = question
-        alert.informativeText = cost
-        alert.addButton(withTitle: localized("Choose Where to Save…"))
         alert.addButton(withTitle: localized("Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }

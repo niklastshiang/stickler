@@ -39,13 +39,29 @@ public struct A4Pages: Decodable, Equatable, Sendable {
     public var pages: [Page]
 }
 
-/// `drum_track_cost`, `piano_track_cost`, `song_without_cost`: what saving the track costs, said
-/// before it starts. The piano's is usually 0 minutes: the analysis separated it already; so is
-/// the song without an instrument once it was made (`text` is then empty).
+/// `track_cost`: what the shown side's file costs, said before it starts, with the heading of the
+/// question and the button that goes on. The piano's is usually 0 minutes: the analysis
+/// separated it already; so is the song without an instrument once it was made (`text` is then
+/// empty). The question is asked only when `minutes` is more than 0.
 public struct TrackCost: Decodable, Equatable, Sendable {
     public var minutes: Int
     public var text: String
     public var download: Bool
+    public var question: String
+    public var action: String
+}
+
+/// `file_names`: what the save panels propose for the shown side's song.
+public struct FileNames: Decodable, Equatable, Sendable {
+    public var musicxml: String
+    public var pdf: String
+    public var track: String
+    public var without: String
+}
+
+/// `backup_name`: what the save panel proposes for a backup.
+public struct BackupName: Decodable, Equatable, Sendable {
+    public var name: String
 }
 
 /// `settings`: the stored settings, the note size as the menu shows it.
@@ -182,18 +198,4 @@ public struct Done: Decodable, Equatable, Sendable {}
 /// `backup_summary`: the restore's question.
 public struct BackupSummary: Decodable, Equatable, Sendable {
     public var text: String
-}
-
-/// The names the save panels propose, as the GTK app's (`stickler_app.exports`).
-public enum ExportName {
-    /// The song's file name without its suffix, or "Stickler" when that is blank.
-    public static func base(of song: String) -> String {
-        let stem = URL(fileURLWithPath: song).deletingPathExtension().lastPathComponent
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return stem.isEmpty ? "Stickler" : stem
-    }
-
-    public static func musicXML(_ song: String) -> String { base(of: song) + ".musicxml" }
-
-    public static func pdf(_ song: String) -> String { base(of: song) + ".pdf" }
 }

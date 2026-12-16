@@ -25,7 +25,7 @@ struct SticklerCommands: Commands {
             }
             .disabled(!model.canAskNews)
             Divider()
-            Button("Back Up…") { Backups.backUp(model) }
+            Button("Back Up…") { Task { await Backups.backUp(model) } }
                 .disabled(model.phase != .running)
             Button("Restore Backup…") {
                 Task { await Backups.restore(model) }

@@ -200,15 +200,17 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
             return try #require(try JSONSerialization.jsonObject(with: line) as? NSDictionary)
         }
         #expect(
-            try written(.songWithoutCost(saving: false))
-                == ["id": 4, "cmd": "song_without_cost"])
+            try written(.trackCost(.play))
+                == ["id": 4, "cmd": "track_cost", "purpose": "play"])
         #expect(
-            try written(.songWithoutCost(saving: true))
-                == ["id": 4, "cmd": "song_without_cost", "saving": true])
+            try written(.trackCost(.without))
+                == ["id": 4, "cmd": "track_cost", "purpose": "without"])
         #expect(try written(.playWithout) == ["id": 4, "cmd": "play_without"])
         #expect(
-            try written(.exportSongWithout(dest: "/d/e.flac"))
-                == ["id": 4, "cmd": "export_song_without", "dest": "/d/e.flac"])
+            try written(.exportTrack(dest: "/d/e.flac", purpose: .without))
+                == ["id": 4, "cmd": "export_track", "dest": "/d/e.flac", "purpose": "without"])
+        #expect(try written(.fileNames) == ["id": 4, "cmd": "file_names"])
+        #expect(try written(.backupName) == ["id": 4, "cmd": "backup_name"])
         #expect(
             try written(.setUncertainNotes(false))
                 == ["id": 4, "cmd": "set_uncertain_notes", "on": false])
@@ -219,22 +221,29 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
         let model = harness.model()
         model.launch()
         harness.core.answer(
-            "song_without_cost",
-            with: #""ok": true, "minutes": 8, "text": "About 8 minutes.", "download": true"#)
-        let playing = await model.songWithoutCost(saving: false)
-        #expect(playing == TrackCost(minutes: 8, text: "About 8 minutes.", download: true))
-        _ = await model.songWithoutCost(saving: true)
-        let asked = harness.core.actions.filter { $0.name == "song_without_cost" }
-        #expect(asked == [.songWithoutCost(saving: false), .songWithoutCost(saving: true)])
+            "track_cost",
+            with: #""ok": true, "minutes": 8, "text": "About 8 minutes.", "download": true, "#
+                + #""question": "Play Without the Drums?", "action": "Separate the Drums""#)
+        let playing = await model.trackCost(.play)
+        #expect(
+            playing
+                == TrackCost(
+                    minutes: 8, text: "About 8 minutes.", download: true,
+                    question: "Play Without the Drums?", action: "Separate the Drums"))
+        _ = await model.trackCost(.without)
+        let asked = harness.core.actions.filter { $0.name == "track_cost" }
+        #expect(asked == [.trackCost(.play), .trackCost(.without)])
     }
 
     @Test func theSongWithoutIsSavedAtTheChosenPlace() async throws {
         let harness = try Harness()
         let model = harness.model()
         model.launch()
-        model.exportSongWithout(to: "/d/e.flac")
+        model.exportTrack(to: "/d/e.flac", purpose: .without)
         #expect(
-            await settled { harness.core.actions.contains(.exportSongWithout(dest: "/d/e.flac")) })
+            await settled {
+                harness.core.actions.contains(.exportTrack(dest: "/d/e.flac", purpose: .without))
+            })
     }
 
     @Test func aStepSaysHowFarItIsWhenItKnows() throws {
@@ -242,7 +251,8 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
             + #""progress": 0.25}, {"id": "beats", "label": "B", "detail": "", "#
             + #""state": "waiting", "progress": null}, "#
             + #"{"id": "engrave", "label": "E", "detail": "", "state": "waiting"}]"#
-        let line = #"{"kind": "analysing", "song": "/m/a.flac", "name": "A", "steps": \#(rows)}"#
+        let line = #"{"kind": "analysing", "song": "/m/a.flac", "name": "A", "heading": "H", "#
+            + #""text": "T", "steps": \#(rows)}"#
         let state = try LineCoding.decoder().decode(AppState.self, from: Data(line.utf8))
         guard case .analysing(let fields) = state.screen else {
             Issue.record("not an analysis")
@@ -255,15 +265,16 @@ func withoutPlayer() async throws -> (FakePlayer, (Harness, AppModel)) {
         let decoder = LineCoding.decoder()
         let steps = #"[{"id": "separate", "label": "L", "detail": "", "state": "running"}]"#
         let exporting = #"{"kind": "exporting", "song": "/m/e.flac", "title": "T", "#
-            + #""subtitle": "S", "dest": "/d/e.wav", "purpose": "play", "steps": \#(steps)}"#
+            + #""subtitle": "S", "dest": "/d/e.wav", "purpose": "play", "#
+            + #""heading": "Preparing the Song without Drums", "steps": \#(steps)}"#
         let state = try decoder.decode(AppState.self, from: Data(exporting.utf8))
         guard case .exporting(let fields) = state.screen else {
             Issue.record("not an export")
             return
         }
-        #expect(fields.purpose == .play)
+        #expect(fields.purpose == .play && fields.heading == "Preparing the Song without Drums")
         let before = #"{"kind": "exporting", "song": "/m/e.flac", "title": "T", "subtitle": "S", "#
-            + #""dest": "/d/e.wav", "steps": []}"#
+            + #""dest": "/d/e.wav", "heading": "H", "steps": []}"#
         let old = try decoder.decode(AppState.self, from: Data(before.utf8))
         guard case .exporting(let older) = old.screen else { return }
         #expect(older.purpose == nil)

@@ -19,7 +19,6 @@ final class FakeAsking: Asking {
     var goOn = true
     var remove: Bool?
     private(set) var offered: [String] = []
-    private(set) var costs: [String] = []
     private(set) var sizes: [RemovalSizes] = []
     private(set) var opened: [(URL, URL)] = []
 
@@ -34,14 +33,6 @@ final class FakeAsking: Asking {
     func song() -> URL? { chosenSong }
 
     func application() -> URL? { program }
-
-    private(set) var headings: [String] = []
-
-    func track(_ question: String, cost: String) -> Bool {
-        headings.append(question)
-        costs.append(cost)
-        return goOn
-    }
 
     private(set) var separations: [Separation] = []
 
