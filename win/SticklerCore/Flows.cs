@@ -61,8 +61,9 @@ public sealed class Flows
 
     public async Task ExportMusicXmlAsync()
     {
-        if (SheetResult is { } result
-            && await ask.SaveFileAsync(WindowView.MusicXmlName(result.Song, result.Side, strings), ["musicxml"]).ConfigureAwait(true) is { } dest)
+        if (SheetResult is not null
+            && await model.FileNamesAsync().ConfigureAwait(true) is { } names
+            && await ask.SaveFileAsync(names.MusicXml, ["musicxml"]).ConfigureAwait(true) is { } dest)
         {
             model.ExportMusicXml(dest);
         }
@@ -71,59 +72,27 @@ public sealed class Flows
     /// <summary>The shown side's track (the drums' or the piano's): the cost first (a separator may
     /// be downloaded before), then where to save. The piano's costs nothing while the analysis's
     /// separated piano is there: then nothing is asked.</summary>
-    public async Task ExportTrackAsync()
-    {
-        if (Result is not { } result || !model.State.Can.ExportTrack)
-        {
-            return;
-        }
-        var piano = result.Side == Instrument.Piano;
-        var asked = piano ? model.PianoTrackCostAsync() : model.DrumTrackCostAsync();
-        if (await asked.ConfigureAwait(true) is not { } cost)
-        {
-            return;
-        }
-        var title = strings.Text(piano ? "Save the Piano Track?" : "Save the Drum Track?");
-        if (cost.Minutes > 0 && !await ask.ConfirmAsync(title, cost.Text, strings.Text("Choose Where to Save…")).ConfigureAwait(true))
-        {
-            return;
-        }
-        var name = piano ? WindowView.PianoTrackName(result.Song, strings) : WindowView.DrumTrackName(result.Song, strings);
-        if (await ask.SaveFileAsync(name, TrackEndings).ConfigureAwait(true) is not { } dest)
-        {
-            return;
-        }
-        if (piano)
-        {
-            model.ExportPianoTrack(dest);
-        }
-        else
-        {
-            model.ExportDrumTrack(dest);
-        }
-    }
+    public Task ExportTrackAsync() => SaveTrackAsync(ExportPurpose.Track, names => names.Track);
 
     /// <summary>"Song without Drums…" ("…Piano…", release 18): as <see cref="ExportTrackAsync"/>, with the
     /// cost of the song without the instrument (the track's text alone), then where to save.</summary>
-    public async Task ExportSongWithoutAsync()
+    public Task ExportSongWithoutAsync() => SaveTrackAsync(ExportPurpose.Without, names => names.Without);
+
+    private async Task SaveTrackAsync(ExportPurpose purpose, Func<FileNames, string> name)
     {
-        if (Result is not { } result || !model.State.Can.ExportTrack)
+        if (Result is null || !model.State.Can.ExportTrack
+            || await model.TrackCostAsync(purpose).ConfigureAwait(true) is not { } cost
+            || await model.FileNamesAsync().ConfigureAwait(true) is not { } names)
         {
             return;
         }
-        var piano = result.Side == Instrument.Piano;
-        if (await model.WithoutCostAsync(saving: true).ConfigureAwait(true) is not { } cost)
+        if (cost.Minutes > 0 && !await ask.ConfirmAsync(cost.Question, cost.Text, cost.Action).ConfigureAwait(true))
         {
             return;
         }
-        var title = strings.Text(piano ? "Save the Song without Piano?" : "Save the Song without Drums?");
-        if (cost.Minutes > 0 && !await ask.ConfirmAsync(title, cost.Text, strings.Text("Choose Where to Save…")).ConfigureAwait(true))
+        if (await ask.SaveFileAsync(name(names), TrackEndings).ConfigureAwait(true) is { } dest)
         {
-            return;
-        }
-        if (await ask.SaveFileAsync(WindowView.SongWithoutName(result.Song, result.Side, strings), TrackEndings).ConfigureAwait(true) is { } dest)
-        {
-            model.ExportSongWithout(dest);
+            model.ExportTrack(dest, purpose);
         }
     }
 
@@ -143,16 +112,11 @@ public sealed class Flows
         {
             return;
         }
-        var piano = result.Side == Instrument.Piano;
-        if (await model.WithoutCostAsync(saving: false).ConfigureAwait(true) is not { } cost)
+        if (await model.TrackCostAsync(ExportPurpose.Play).ConfigureAwait(true) is not { } cost)
         {
             return;
         }
-        if (cost.Minutes > 0
-            && !await ask.ConfirmAsync(
-                strings.Text(piano ? "Play Without the Piano?" : "Play Without the Drums?"),
-                cost.Text,
-                strings.Text(piano ? "Separate the Piano" : "Separate the Drums")).ConfigureAwait(true))
+        if (cost.Minutes > 0 && !await ask.ConfirmAsync(cost.Question, cost.Text, cost.Action).ConfigureAwait(true))
         {
             return;
         }
@@ -172,8 +136,9 @@ public sealed class Flows
     public async Task ExportPdfAsync(Func<A4Pages, string, Task<bool>> print)
     {
         ArgumentNullException.ThrowIfNull(print);
-        if (SheetResult is not { } result
-            || await ask.SaveFileAsync(WindowView.PdfName(result.Song, result.Side, strings), ["pdf"]).ConfigureAwait(true) is not { } dest)
+        if (SheetResult is null
+            || await model.FileNamesAsync().ConfigureAwait(true) is not { } names
+            || await ask.SaveFileAsync(names.Pdf, ["pdf"]).ConfigureAwait(true) is not { } dest)
         {
             return;
         }
@@ -228,9 +193,10 @@ public sealed class Flows
         }
     }
 
-    public async Task BackUpAsync(DateOnly today)
+    public async Task BackUpAsync()
     {
-        if (await ask.SaveFileAsync(WindowView.BackupName(today), ["zip"]).ConfigureAwait(true) is { } dest)
+        if (await model.BackupNameAsync().ConfigureAwait(true) is { } name
+            && await ask.SaveFileAsync(name, ["zip"]).ConfigureAwait(true) is { } dest)
         {
             model.BackUp(dest);
         }

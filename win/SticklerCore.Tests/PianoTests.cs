@@ -9,11 +9,13 @@ public sealed class PianoTests
     private const string Open = "\"open_song\": {\"title\": \"Tiger\", \"subtitle\": \"Survivor\", \"seconds\": 12.0}";
     private const string Over = "\"instrument\": \"piano\", " + Open + ", \"song\": \"/m/e.flac\", \"can_show_instrument\": true, \"can_open\": true, ";
     private const string Step = "[{\"id\": \"separate\", \"label\": \"Separate the piano\", \"detail\": \"\", \"state\": \"running\"}]";
-    private const string Analysing = "{\"kind\": \"analysing\", " + Over + "\"name\": \"e\", \"steps\": " + Step + ", \"can_cancel\": true}";
-    private const string SettingUp = "{\"kind\": \"setting_up\", " + Over + "\"steps\": " + Step + ", \"can_cancel\": true}";
+    private const string Analysing = "{\"kind\": \"analysing\", " + Over + "\"name\": \"e\", \"heading\": \"Writing the Piano Part\", \"text\": \"You can go on with the drums.\", \"steps\": " + Step + ", \"can_cancel\": true}";
+    private const string SettingUp = "{\"kind\": \"setting_up\", " + Over + "\"heading\": \"Downloading the Models\", \"text\": \"You can go on with the drums.\", \"steps\": " + Step + ", \"can_cancel\": true}";
     private const string SetupFailed = "{\"kind\": \"setup_failed\", " + Over + "\"steps\": " + Step + ", \"step\": \"separate\", \"server\": \"s\", \"details\": \"d\"}";
     private const string Failed = "{\"kind\": \"failed\", " + Over + "\"name\": \"e\", \"reason\": \"analysis\", \"title\": \"T\", \"description\": \"D\", \"details\": \"x\", \"can_retry\": true}";
-    private const string Consent = "{\"kind\": \"consent\", " + Over + "\"total_size\": \"3 GB\", \"models\": ["
+    private const string Consent = "{\"kind\": \"consent\", " + Over + "\"heading\": \"The Piano Needs Two More Models\", "
+        + "\"intro\": \"To write the piano part, Stickler needs two more trained models.\", "
+        + "\"note\": \"Writing the piano takes longer than the drums.\", \"total_size\": \"3 GB\", \"models\": ["
         + "{\"id\": \"roformer_piano\", \"name\": \"BS-RoFormer\", \"does\": \"separates the piano\", \"licence\": \"L\", \"size\": \"2 GB\"}, "
         + "{\"id\": \"transkun\", \"name\": \"Transkun\", \"does\": \"writes its notes\", \"licence\": \"MIT\", \"size\": \"1 GB\"}], \"can_agree\": true, \"can_not_now\": true}";
     private const string Controls =
@@ -127,36 +129,36 @@ public sealed class PianoTests
     {
         var model = Launched();
         Show(Result());
-        Assert.IsNull(WindowView.StepsIntro(model, Strings.English));
         Show(Analysing);
         Assert.AreEqual("Survivor", model.Subtitle);
-        Assert.AreEqual("Writing the Piano Part", WindowView.StepsIntro(model, Strings.English)!.Value.Title);
-        Assert.StartsWith("You can go on with the drums.", WindowView.StepsIntro(model, Strings.English)!.Value.Text);
+        var writing = (AnalysingScreen)model.State.Screen;
+        Assert.AreEqual("Writing the Piano Part", writing.Heading);
+        Assert.StartsWith("You can go on with the drums.", writing.Text);
+        Assert.AreEqual(Instrument.Piano, writing.Side);
+        Assert.AreEqual("Tiger", writing.OpenSong!.Title);
+        Assert.HasCount(1, writing.Steps);
         Show(SettingUp);
-        Assert.AreEqual("Downloading the Models", WindowView.StepsIntro(model, Strings.English)!.Value.Title);
-        Show("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"steps\": []}");
-        Assert.IsNull(WindowView.StepsIntro(model, Strings.English)); // the drums' steps stand alone
+        var loading = (SettingUpScreen)model.State.Screen;
+        Assert.AreEqual("Downloading the Models", loading.Heading);
+        Assert.StartsWith("You can go on with the drums.", loading.Text);
+        Show("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"Writing the Drum Part\", \"text\": \"Takes about 15 seconds\", \"steps\": []}");
+        var drums = (AnalysingScreen)model.State.Screen;
+        Assert.AreEqual("Writing the Drum Part", drums.Heading);
+        Assert.AreEqual("Takes about 15 seconds", drums.Text);
     }
 
     [TestMethod]
-    public void ThePianosConsentSaysHowManyModelsAndHowLongItTakes()
+    public void ThePianosConsentCarriesTheCoresWordsAndTheDrumsHaveTheirOwn()
     {
         var both = (ConsentScreen)AppState.Parse(Consent).Screen;
-        var one = both with { Models = [both.Models[0]] };
-        var first = both with { Side = Instrument.Drums };
-        var english = Strings.English;
-        Assert.AreEqual("The Piano Needs Two More Models", WindowView.ConsentTitle(both, english));
-        Assert.AreEqual("The Piano Needs One More Model", WindowView.ConsentTitle(one, english));
-        Assert.AreEqual("Welcome to Stickler", WindowView.ConsentTitle(first, english));
-        Assert.Contains("two more trained models", WindowView.ConsentIntro(both, english));
-        Assert.Contains("one more trained model.", WindowView.ConsentIntro(one, english));
-        Assert.StartsWith("Writing the piano takes longer", WindowView.ConsentNote(both, english));
-        Assert.IsNull(WindowView.ConsentNote(first, english));
-        Assert.IsFalse(WindowView.NamesNonCommercialUse(both)); // that sentence is about ADTOF
-        var german = Strings.Load(Path.Combine(Repo.Root, "win", "Stickler", "Strings"), ["de"]);
-        Assert.AreNotEqual(WindowView.ConsentTitle(both, english), WindowView.ConsentTitle(both, german));
-        Assert.AreNotEqual(WindowView.ConsentIntro(both, english), WindowView.ConsentIntro(both, german));
-        Assert.AreNotEqual(WindowView.ConsentNote(both, english), WindowView.ConsentNote(both, german));
+        Assert.AreEqual("The Piano Needs Two More Models", both.Heading);
+        Assert.Contains("two more trained models", both.Intro);
+        Assert.StartsWith("Writing the piano takes longer", both.Note);
+        Assert.HasCount(2, both.Models);
+        Assert.AreEqual(Instrument.Piano, both.Side);
+        var first = (ConsentScreen)AppState.Parse(Consent.Replace("\"instrument\": \"piano\"", "\"instrument\": \"drums\"", StringComparison.Ordinal).Replace("\"note\": \"Writing the piano takes longer than the drums.\"", "\"note\": null", StringComparison.Ordinal)).Screen;
+        Assert.AreEqual(Instrument.Drums, first.Side);
+        Assert.IsNull(first.Note);
     }
 
     [TestMethod]
@@ -174,7 +176,7 @@ public sealed class PianoTests
         Assert.IsFalse(WindowView.OffersPiano(model));
         Show(Result("piano", empty: "no_piano", other: true));
         Assert.IsFalse(WindowView.OffersPiano(model));
-        Show("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"steps\": []}"); // another song, cancelled
+        Show("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}"); // another song, cancelled
         Show(Result(empty: "no_drums", other: true));
         Assert.IsFalse(WindowView.OffersPiano(model)); // written: the switch shows it
         Show(Result(empty: "no_drums", song: "/m/other.flac"));
@@ -209,7 +211,7 @@ public sealed class PianoTests
         core.Emit($"{{\"event\": \"notice\", \"seq\": {++seq}, \"text\": \"Ready\", \"opens\": null, \"shows\": \"piano\"}}");
         Show(Result(other: true, sheet: 2)); // a correction: still this song
         Assert.AreEqual("Ready", model.Notice?.Text);
-        Show("{\"kind\": \"analysing\", \"song\": \"/b\", \"name\": \"b\", \"steps\": []}");
+        Show("{\"kind\": \"analysing\", \"song\": \"/b\", \"name\": \"b\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}");
         Assert.IsNull(model.Notice);
         model.Tell(new Notice("Saved", "/f"));
         Show(Result(song: "/b"));
@@ -235,19 +237,20 @@ public sealed class PianoTests
         var model = Launched();
         var ask = new FakeAsk();
         var flows = new Flows(model, ask, Strings.English);
+        core.Answer("file_names", "\"ok\": true, \"musicxml\": \"e (piano).musicxml\", \"pdf\": \"e (piano).pdf\", \"track\": \"e (piano).flac\", \"without\": \"e (without piano).flac\"");
         Show(Result("piano"));
         await flows.ExportMusicXmlAsync();
         Assert.AreEqual("save e (piano).musicxml [musicxml]", ask.Asked[^1]);
-        Assert.AreEqual("e (piano).pdf", WindowView.PdfName("/m/e.flac", Instrument.Piano, Strings.English));
+        Assert.AreEqual(1, core.Sent.Count(line => line == Command.FileNames.Line(0)));
 
-        core.Answer("piano_track_cost", "\"ok\": true, \"minutes\": 0, \"text\": \"\", \"download\": false");
+        core.Answer("track_cost", "\"ok\": true, \"minutes\": 0, \"text\": \"\", \"download\": false, \"question\": \"Save the Piano Track?\", \"action\": \"Choose Where to Save…\"");
         await flows.ExportTrackAsync();
         Assert.HasCount(2, ask.Asked); // nothing to ask: the separated piano is there
         Assert.AreEqual("save e (piano).flac [flac,wav]", ask.Asked[^1]);
-        var saved = Command.ExportPianoTrack(@"C:\Out\file").Line(0);
+        var saved = Command.ExportTrack(@"C:\Out\file", ExportPurpose.Track).Line(0);
         Assert.IsTrue(await Recorder.Eventually(() => core.Sent.Contains(saved), 10));
 
-        core.Answer("piano_track_cost", "\"ok\": true, \"minutes\": 7, \"text\": \"About 7 minutes.\", \"download\": false");
+        core.Answer("track_cost", "\"ok\": true, \"minutes\": 7, \"text\": \"About 7 minutes.\", \"download\": false, \"question\": \"Save the Piano Track?\", \"action\": \"Choose Where to Save…\"");
         ask.Yes = false;
         await flows.ExportTrackAsync();
         Assert.AreEqual("confirm Save the Piano Track? | About 7 minutes. | Choose Where to Save…", ask.Asked[^1]);

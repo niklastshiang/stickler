@@ -10,13 +10,13 @@ public sealed class IncomingTests
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"can_open\": true}}")]
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"analysing\", \"song\": 3}}")]
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"failed\", \"song\": \"/a\", \"name\": \"a\", \"reason\": \"lost\", \"title\": \"\", \"description\": \"\", \"details\": \"\"}}")]
-    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"setting_up\", \"song\": null, \"steps\": [{\"id\": \"a\", \"label\": \"\", \"detail\": \"\", \"state\": \"paused\"}]}}")]
+    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"setting_up\", \"song\": null, \"heading\": \"H\", \"text\": \"T\", \"steps\": [{\"id\": \"a\", \"label\": \"\", \"detail\": \"\", \"state\": \"paused\"}]}}")]
     [DataRow("{\"event\": \"recent\", \"seq\": 1, \"rows\": 3}")]
     [DataRow("{\"event\": \"hello\", \"protocol\": \"one\", \"version\": \"11\", \"language\": \"en\"}")]
     [DataRow("{\"id\": 1, \"ok\": \"yes\"}")]
     [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"result\", \"song\": \"/a\", \"title\": \"\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 9, \"meter\": [\"four\"], \"musicxml\": \"/m\"}}")]
-    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"\", \"needs\": {\"text\": \"t\", \"link\": \"l\"}}}")]
-    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"\", \"needs\": \"yes\"}}")]
+    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"\", \"needs\": {\"text\": \"t\", \"link\": \"l\"}}}")]
+    [DataRow("{\"event\": \"state\", \"seq\": 1, \"state\": {\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"\", \"needs\": \"yes\"}}")]
     public void ALineTheClientCannotReadSaysSo(string line) =>
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(line));
 
@@ -71,7 +71,7 @@ public sealed class IncomingTests
             Assert.AreEqual(reason, ((FailedScreen)state.Screen).Reason);
         }
         var steps = (SettingUpScreen)AppState.Parse(
-            "{\"kind\": \"setting_up\", \"song\": \"/s.flac\", \"steps\": ["
+            "{\"kind\": \"setting_up\", \"song\": \"/s.flac\", \"heading\": \"H\", \"text\": \"T\", \"steps\": ["
             + "{\"id\": \"a\", \"label\": \"A\", \"detail\": \"\", \"state\": \"done\"},"
             + "{\"id\": \"b\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\"}]}").Screen;
         Assert.AreEqual("/s.flac", steps.Song);
@@ -82,7 +82,7 @@ public sealed class IncomingTests
     public void AStepSaysHowFarItIsWhenItKnows()
     {
         var running = (AnalysingScreen)AppState.Parse(
-            "{\"kind\": \"analysing\", \"song\": \"/s.flac\", \"name\": \"s\", \"steps\": ["
+            "{\"kind\": \"analysing\", \"song\": \"/s.flac\", \"name\": \"s\", \"heading\": \"H\", \"text\": \"T\", \"steps\": ["
             + "{\"id\": \"separate\", \"label\": \"A\", \"detail\": \"\", \"state\": \"running\", \"progress\": 0.25},"
             + "{\"id\": \"beats\", \"label\": \"B\", \"detail\": \"\", \"state\": \"waiting\", \"progress\": null},"
             + "{\"id\": \"engrave\", \"label\": \"C\", \"detail\": \"\", \"state\": \"waiting\"}]}").Screen;
@@ -114,7 +114,7 @@ public sealed class CommandTests
     [TestMethod]
     public void TheConsentCarriesTheUpdateBoxAndAgreeAndNotNowSendItBack()
     {
-        const string Head = "{\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"2 GB\"";
+        const string Head = "{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"2 GB\"";
         Assert.IsTrue(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": true}").Screen).CheckUpdates);
         Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + ", \"check_updates\": false}").Screen).CheckUpdates);
         Assert.IsFalse(((ConsentScreen)AppState.Parse(Head + "}").Screen).CheckUpdates);
@@ -127,7 +127,7 @@ public sealed class CommandTests
     [TestMethod]
     public void AConsentTellsWhatThePcLacksOrNothing()
     {
-        const string Head = "{\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"2 GB\"";
+        const string Head = "{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"2 GB\"";
         Assert.IsNull(((ConsentScreen)AppState.Parse(Head + "}").Screen).Needs); // an older core sends no `needs`
         Assert.IsNull(((ConsentScreen)AppState.Parse(Head + ", \"needs\": null}").Screen).Needs);
         var lacking = AppState.Parse(

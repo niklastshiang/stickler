@@ -117,8 +117,14 @@ public sealed partial class ProtocolDocumentTests
     public void TheRepliesWithFieldsReadAsTheirPayloads()
     {
         string ReplyOf(string name) => Blocks().Single(b => b.Section == "Commands" && b.Heading == name).Lines[1];
-        Assert.AreEqual(8, TrackCost.From(Reply.Parse(ReplyOf("drum_track_cost"))).Minutes);
-        Assert.AreEqual(new TrackCost(0, "", false), TrackCost.From(Reply.Parse(ReplyOf("piano_track_cost"))));
+        var cost = TrackCost.From(Reply.Parse(ReplyOf("track_cost")));
+        Assert.AreEqual(8, cost.Minutes);
+        Assert.IsTrue(cost.Download);
+        Assert.AreEqual("Save the Song Without the Drums?", cost.Question);
+        Assert.AreEqual("Choose Where to Save…", cost.Action);
+        Assert.AreEqual(
+            new FileNames("Eye of the Tiger.musicxml", "Eye of the Tiger.pdf", "Eye of the Tiger (drums).flac", "Eye of the Tiger (without drums).flac"),
+            FileNames.From(Reply.Parse(ReplyOf("file_names"))));
         Assert.AreEqual(2213400000, RemovalSizes.From(Reply.Parse(ReplyOf("removal_sizes"))).Everything);
         Assert.AreEqual(12, BackupSummary.From(Reply.Parse(ReplyOf("backup_summary"))).Songs);
         Assert.StartsWith("This removes", UninstallSizes.From(Reply.Parse(ReplyOf("uninstall_sizes"))).KeepText);
@@ -152,9 +158,6 @@ public sealed partial class ProtocolDocumentTests
         Assert.AreEqual(new UncertainNotesSetting(false), UncertainNotesSetting.From(Reply.Parse(ReplyOf("set_uncertain_notes"))));
         Assert.IsTrue(SheetSettings.From(Reply.Parse(ReplyOf("settings"))).UncertainNotes);
         Assert.AreEqual(new CorrectionsShownSetting(true), CorrectionsShownSetting.From(Reply.Parse(ReplyOf("set_corrections_shown"))));
-        var without = TrackCost.From(Reply.Parse(ReplyOf("song_without_cost")));
-        Assert.AreEqual(8, without.Minutes);
-        Assert.IsTrue(without.Download);
         var made = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<WithoutEvent>().Single();
         Assert.AreEqual(Instrument.Drums, made.Instrument);
         Assert.EndsWith("-drums.wav", made.Path);
@@ -212,11 +215,11 @@ public sealed partial class ProtocolDocumentTests
             "pages" => Command.Pages(D("width"), Opt("zoom")),
             "a4_pages" => Command.A4Pages,
             "export_musicxml" => Command.ExportMusicXml(S("dest")),
-            "drum_track_cost" => Command.DrumTrackCost,
-            "export_drum_track" => Command.ExportDrumTrack(S("dest")),
+            "track_cost" => Command.TrackCost(Enum.Parse<ExportPurpose>(S("purpose"), ignoreCase: true)),
+            "export_track" => Command.ExportTrack(S("dest"), Enum.Parse<ExportPurpose>(S("purpose"), ignoreCase: true)),
+            "file_names" => Command.FileNames,
+            "backup_name" => Command.BackupName,
             "show_instrument" => Command.ShowInstrument(Enum.Parse<Instrument>(S("instrument"), ignoreCase: true)),
-            "piano_track_cost" => Command.PianoTrackCost,
-            "export_piano_track" => Command.ExportPianoTrack(S("dest")),
             "forget_recent" => Command.ForgetRecent(S("path")),
             "settings" => Command.Settings,
             "set_zoom" => Command.SetZoom(D("zoom")),
@@ -240,9 +243,7 @@ public sealed partial class ProtocolDocumentTests
             "whats_new" => Command.WhatsNew,
             "set_whats_new" => Command.SetWhatsNew(B("on")),
             "set_notation_style" => Command.SetNotationStyle(S("style")),
-            "song_without_cost" => Command.SongWithoutCost(OptB("saving") ?? false),
             "play_without" => Command.PlayWithout,
-            "export_song_without" => Command.ExportSongWithout(S("dest")),
             "set_uncertain_notes" => Command.SetUncertainNotes(B("on")),
             "set_corrections_shown" => Command.SetCorrectionsShown(B("on")),
             "quit" => Command.Quit,

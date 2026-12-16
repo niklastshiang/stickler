@@ -34,8 +34,12 @@ public sealed class Command
     public static Command Retry { get; } = new("retry");
     public static Command Close { get; } = new("close");
     public static Command A4Pages { get; } = new("a4_pages");
-    public static Command DrumTrackCost { get; } = new("drum_track_cost");
-    public static Command PianoTrackCost { get; } = new("piano_track_cost");
+
+    /// <summary><c>file_names</c>: the names the save dialogs propose for the shown side's files.</summary>
+    public static Command FileNames { get; } = new("file_names");
+
+    /// <summary><c>backup_name</c>: the name the backup's save dialog proposes.</summary>
+    public static Command BackupName { get; } = new("backup_name");
     public static Command Settings { get; } = new("settings");
     public static Command ZoomIn { get; } = new("zoom_in");
     public static Command ZoomOut { get; } = new("zoom_out");
@@ -54,19 +58,17 @@ public sealed class Command
 
     public static Command ExportMusicXml(string dest) => new("export_musicxml", ("dest", dest));
 
-    public static Command ExportDrumTrack(string dest) => new("export_drum_track", ("dest", dest));
+    /// <summary><c>track_cost</c>: what the shown side's track, or the song without its instrument to
+    /// save or to play, costs now, with the question and the button the dialog shows.</summary>
+    public static Command TrackCost(ExportPurpose purpose) => new("track_cost", ("purpose", Purposes.Wire(purpose)));
 
-    public static Command ExportPianoTrack(string dest) => new("export_piano_track", ("dest", dest));
-
-    /// <summary><c>song_without_cost</c> (release 18): what the song without the shown instrument
-    /// costs now; <paramref name="saving"/> asks for the export's text, without the playback's tail.</summary>
-    public static Command SongWithoutCost(bool saving = false) =>
-        saving ? new("song_without_cost", ("saving", true)) : new("song_without_cost");
+    /// <summary><c>export_track</c>: the shown side's track, or the song without its instrument
+    /// (<paramref name="purpose"/> <see cref="ExportPurpose.Track"/> or <see cref="ExportPurpose.Without"/>).</summary>
+    public static Command ExportTrack(string dest, ExportPurpose purpose) =>
+        new("export_track", ("dest", dest), ("purpose", Purposes.Wire(purpose)));
 
     /// <summary><c>play_without</c>: makes the song without the shown instrument for playback.</summary>
     public static Command PlayWithout { get; } = new("play_without");
-
-    public static Command ExportSongWithout(string dest) => new("export_song_without", ("dest", dest));
 
     /// <summary><c>set_uncertain_notes</c>: whether the notes the model was not sure of are drawn paler.</summary>
     public static Command SetUncertainNotes(bool on) => new("set_uncertain_notes", ("on", on));

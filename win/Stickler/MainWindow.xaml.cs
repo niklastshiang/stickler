@@ -495,22 +495,19 @@ public sealed partial class MainWindow : Window
             shownCanOpen = state.Can.Open;
             RecentRowsAndMenu(); // not twice a second while a download reports progress
         }
-        var intro = WindowView.StepsIntro(model, strings);
-        StepsIntro.Visibility = Shown(intro is not null);
-        if (intro is { } words)
-        {
-            StepsTitle.Text = words.Title;
-            StepsText.Text = words.Text;
-        }
+        StepsIntro.Visibility = Shown(state.Screen is AnalysingScreen or ExportingScreen or SettingUpScreen { OpenSong: not null });
         switch (state.Screen)
         {
             case AnalysingScreen analysing:
+                StepsHeading(analysing.Heading, analysing.Text);
                 Steps(StepRows, analysing.Steps);
                 break;
             case SettingUpScreen { OpenSong: not null } settingUp: // the piano's download
+                StepsHeading(settingUp.Heading, settingUp.Text);
                 Steps(StepRows, settingUp.Steps);
                 break;
             case ExportingScreen exporting:
+                StepsHeading(exporting.Heading, "");
                 Steps(StepRows, exporting.Steps);
                 break;
             case FailedScreen failed:
@@ -588,6 +585,14 @@ public sealed partial class MainWindow : Window
     }
 
     // a step list (W2, W5): done, running with a ring, waiting
+
+    /// <summary>What stands over the steps (W5, W16): the core's heading, and its sentence when it has one.</summary>
+    private void StepsHeading(string heading, string text)
+    {
+        StepsTitle.Text = heading;
+        StepsText.Text = text;
+        StepsText.Visibility = Shown(text.Length > 0);
+    }
 
     private void Steps(StackPanel into, IReadOnlyList<StepRow> steps)
     {
@@ -732,9 +737,9 @@ public sealed partial class MainWindow : Window
                 Steps(downloadSteps!, settingUp.Steps); // the same dialog: its rows and ring stay
                 break;
             case SettingUpScreen settingUp:
-                setup.Title = strings.Text("Downloading the Models");
+                setup.Title = settingUp.Heading;
                 var panel = new StackPanel { Spacing = 16, MinWidth = 440 };
-                panel.Children.Add(new TextBlock { Text = strings.Text("If this is interrupted, Stickler picks up where it stopped the next time you open it."), TextWrapping = TextWrapping.Wrap });
+                panel.Children.Add(new TextBlock { Text = settingUp.Text, TextWrapping = TextWrapping.Wrap });
                 var steps = new StackPanel { Spacing = 12 };
                 Steps(steps, settingUp.Steps);
                 panel.Children.Add(steps);
@@ -754,9 +759,9 @@ public sealed partial class MainWindow : Window
 
     private void SetupConsent(ContentDialog dialog, ConsentScreen consent)
     {
-        dialog.Title = WindowView.ConsentTitle(consent, strings);
+        dialog.Title = consent.Heading;
         var panel = new StackPanel { Spacing = 12, MinWidth = 440 };
-        panel.Children.Add(new TextBlock { Text = WindowView.ConsentIntro(consent, strings), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = consent.Intro, TextWrapping = TextWrapping.Wrap });
         if (consent.Needs is { } needs)
         {
             // what this PC lacks before anything can be downloaded (Microsoft's Visual C++
@@ -799,16 +804,7 @@ public sealed partial class MainWindow : Window
         Grid.SetColumn(sum, 1);
         total.Children.Add(sum);
         panel.Children.Add(total);
-        if (WindowView.NamesNonCommercialUse(consent))
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = strings.Text("By downloading, you accept that ADTOF’s model is used for non-commercial purposes only."),
-                TextWrapping = TextWrapping.Wrap,
-                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-            });
-        }
-        if (WindowView.ConsentNote(consent, strings) is { } note)
+        if (consent.Note is { } note)
         {
             panel.Children.Add(new TextBlock
             {
@@ -979,7 +975,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnOpenWith(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.OpenWithAsync());
 
-    private async void OnBackUp(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.BackUpAsync(DateOnly.FromDateTime(DateTime.Now)));
+    private async void OnBackUp(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.BackUpAsync());
 
     private async void OnRestore(object sender, RoutedEventArgs e) => await OneAtATime(() => flows.RestoreAsync());
 

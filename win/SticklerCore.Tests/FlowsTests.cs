@@ -55,6 +55,10 @@ public sealed class FlowsTests
         "{\"kind\": \"result\", \"song\": \"C:\\\\Music\\\\Eye of the Tiger.flac\", \"title\": \"Eye of the Tiger\", \"subtitle\": \"\", \"artist\": \"\", "
         + "\"seconds\": 10.0, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"C:\\\\Cache\\\\a.musicxml\", \"can_open\": true, \"can_export\": true}";
 
+    private const string Names =
+        "\"ok\": true, \"musicxml\": \"Eye of the Tiger.musicxml\", \"pdf\": \"Eye of the Tiger.pdf\", "
+        + "\"track\": \"Eye of the Tiger (drums).flac\", \"without\": \"Eye of the Tiger (without drums).flac\"";
+
     private readonly FakeCore core = new();
     private readonly FakeAsk ask = new();
     private AppModel model = null!;
@@ -68,7 +72,11 @@ public sealed class FlowsTests
         flows = new Flows(model, ask, Strings.English);
     }
 
-    private void ShowResult() => core.Emit($"{{\"event\": \"state\", \"seq\": 1, \"state\": {Result}}}");
+    private void ShowResult()
+    {
+        core.Answer("file_names", Names);
+        core.Emit($"{{\"event\": \"state\", \"seq\": 1, \"state\": {Result}}}");
+    }
 
     private async Task<IReadOnlyList<string>> SentAfterStart(int count)
     {
@@ -102,26 +110,29 @@ public sealed class FlowsTests
         ShowResult();
         await flows.ExportMusicXmlAsync();
         CollectionAssert.AreEqual(new List<string> { "save Eye of the Tiger.musicxml [musicxml]" }, ask.Asked);
-        Assert.AreEqual(Command.ExportMusicXml(@"C:\Out\file").Line(0), (await SentAfterStart(1)).Single());
+        var sent = await SentAfterStart(2);
+        Assert.AreEqual(Command.FileNames.Line(0), sent[0]);
+        Assert.AreEqual(Command.ExportMusicXml(@"C:\Out\file").Line(0), sent[1]);
         ask.Save = null;
         await flows.ExportMusicXmlAsync();
-        Assert.HasCount(2, core.Sent);
+        Assert.HasCount(4, core.Sent); // the names asked again, nothing exported
     }
 
     [TestMethod]
     public async Task TheDrumTrackSaysItsCostFirstAndCanBeLeft()
     {
         ShowResult();
-        core.Answer("drum_track_cost", "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true");
+        core.Answer("track_cost", "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true, \"question\": \"Save the Drum Track?\", \"action\": \"Choose Where to Save…\"");
         await flows.ExportTrackAsync();
         Assert.AreEqual("confirm Save the Drum Track? | About 8 minutes. | Choose Where to Save…", ask.Asked[0]);
         Assert.AreEqual("save Eye of the Tiger (drums).flac [flac,wav]", ask.Asked[1]);
-        var sent = await SentAfterStart(2);
-        Assert.AreEqual(Command.ExportDrumTrack(@"C:\Out\file").Line(0), sent[1]);
+        var sent = await SentAfterStart(3);
+        Assert.AreEqual(Command.TrackCost(ExportPurpose.Track).Line(0), sent[0]);
+        Assert.AreEqual(Command.ExportTrack(@"C:\Out\file", ExportPurpose.Track).Line(0), sent[2]);
         ask.Yes = false;
         await flows.ExportTrackAsync();
         Assert.HasCount(3, ask.Asked); // no save dialog after Cancel
-        core.Answer("drum_track_cost", "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"No.\"}");
+        core.Answer("track_cost", "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"No.\"}");
         await flows.ExportTrackAsync();
         Assert.HasCount(3, ask.Asked); // the refusal is the notice, no question
     }
@@ -137,23 +148,25 @@ public sealed class FlowsTests
     [TestMethod]
     public async Task ABackupGetsTheDaysNameAndARestoreAsksWithWhatItHolds()
     {
-        await flows.BackUpAsync(new DateOnly(2026, 11, 25));
+        core.Answer("backup_name", "\"ok\": true, \"name\": \"Stickler Backup 2026-11-25.zip\"");
+        await flows.BackUpAsync();
         Assert.AreEqual("save Stickler Backup 2026-11-25.zip [zip]", ask.Asked[0]);
-        await SentAfterStart(1); // back_up goes through the model's sender, the summary not
+        await SentAfterStart(2); // back_up goes through the model's sender, the summary not
         core.Answer("backup_summary", "\"ok\": true, \"created\": \"2026-11-22\", \"songs\": 12, \"size\": 4, \"text\": \"Made on 2026-11-22.\"");
         ask.Open = @"C:\B\backup.zip";
         await flows.RestoreAsync();
         Assert.AreEqual("confirm Restore Backup? | Made on 2026-11-22. | Restore", ask.Asked[2]);
-        var sent = await SentAfterStart(3);
-        Assert.AreEqual(Command.BackUp(@"C:\Out\file").Line(0), sent[0]);
-        Assert.AreEqual(Command.Restore(@"C:\B\backup.zip").Line(0), sent[2]);
+        var sent = await SentAfterStart(4);
+        Assert.AreEqual(Command.BackupName.Line(0), sent[0]);
+        Assert.AreEqual(Command.BackUp(@"C:\Out\file").Line(0), sent[1]);
+        Assert.AreEqual(Command.Restore(@"C:\B\backup.zip").Line(0), sent[3]);
         ask.Yes = false;
         await flows.RestoreAsync();
         ask.Open = null;
         await flows.RestoreAsync();
         ask.Save = null;
-        await flows.BackUpAsync(new DateOnly(2026, 11, 25));
-        Assert.HasCount(5, core.Sent); // start, back_up, backup_summary, restore, backup_summary
+        await flows.BackUpAsync();
+        Assert.HasCount(7, core.Sent); // start, backup_name, back_up, backup_summary, restore, backup_summary, backup_name
     }
 
     [TestMethod]
@@ -313,11 +326,11 @@ public sealed class WindowViewTests
         var cases = new (string State, Page Page, SetupDialog Dialog, bool Header)[]
         {
             ("{\"kind\": \"empty\"}", Page.Empty, SetupDialog.None, false),
-            ("{\"kind\": \"consent\", \"song\": null, \"models\": [], \"total_size\": \"2 GB\"}", Page.Empty, SetupDialog.Consent, false),
-            ("{\"kind\": \"setting_up\", \"song\": null, \"steps\": []}", Page.Empty, SetupDialog.Download, false),
+            ("{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"2 GB\"}", Page.Empty, SetupDialog.Consent, false),
+            ("{\"kind\": \"setting_up\", \"song\": null, \"heading\": \"H\", \"text\": \"T\", \"steps\": []}", Page.Empty, SetupDialog.Download, false),
             ("{\"kind\": \"setup_failed\", \"song\": null, \"steps\": [], \"step\": \"a\", \"server\": \"s\", \"details\": \"d\"}", Page.Empty, SetupDialog.Failed, false),
-            ("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"steps\": []}", Page.Steps, SetupDialog.None, true),
-            ("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"steps\": []}", Page.Steps, SetupDialog.None, true),
+            ("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}", Page.Steps, SetupDialog.None, true),
+            ("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"heading\": \"H\", \"steps\": []}", Page.Steps, SetupDialog.None, true),
             ("{\"kind\": \"failed\", \"song\": \"/a\", \"name\": \"a\", \"reason\": \"analysis\", \"title\": \"\", \"description\": \"\", \"details\": \"\"}", Page.Failed, SetupDialog.None, true),
             ("{\"kind\": \"result\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"artist\": \"\", \"seconds\": 1, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/m\"}", Page.Result, SetupDialog.None, true),
             ("{\"kind\": \"tuning\"}", Page.Empty, SetupDialog.None, false),
@@ -334,7 +347,7 @@ public sealed class WindowViewTests
     [TestMethod]
     public void AStoppedCoreShowsItsPageAndNoSetupDialogOverIt()
     {
-        var model = Shown("{\"kind\": \"setting_up\", \"song\": null, \"steps\": []}");
+        var model = Shown("{\"kind\": \"setting_up\", \"song\": null, \"heading\": \"H\", \"text\": \"T\", \"steps\": []}");
         Assert.AreEqual(SetupDialog.Download, WindowView.Dialog(model));
         core.Stop(new CoreEnd(CoreEndReason.Exited, 1, "", []));
         Assert.AreEqual(Page.Stopped, WindowView.Page(model));
@@ -343,23 +356,30 @@ public sealed class WindowViewTests
     }
 
     [TestMethod]
-    public void StepsConsentAndNamesAreWordedAsTheOtherAppsWordThem()
+    public void StepStatesAreWordedAsTheOtherAppsWordThem()
     {
         var english = Strings.English;
         Assert.AreEqual("Done Running Waiting", string.Join(" ", new[] { StepProgress.Done, StepProgress.Running, StepProgress.Waiting }.Select(s => WindowView.StepState(s, english))));
-        var adtof = new Model("adtof", "ADTOF", "detects the hits", "NC", "1.3 GB");
-        var beats = new Model("beat_this", "Beat This!", "finds the beat", "MIT", "0.9 GB");
-        var one = new ConsentScreen(null, [beats], "0.9 GB");
-        var two = new ConsentScreen(null, [adtof, beats], "2.2 GB");
-        Assert.StartsWith("To hear the drums, Stickler needs a trained model.", WindowView.ConsentIntro(one, english));
-        var german = Strings.Load(Path.Combine(Repo.Root, "win", "Stickler", "Strings"), ["de"]);
-        Assert.Contains("2", WindowView.ConsentIntro(two, german));
-        Assert.IsTrue(WindowView.NamesNonCommercialUse(two));
-        Assert.IsFalse(WindowView.NamesNonCommercialUse(one));
-        Assert.AreEqual("Eye of the Tiger", WindowView.BaseName(@"C:\Music\Eye of the Tiger.flac"));
-        Assert.AreEqual("song.musicxml", WindowView.MusicXmlName("/m/song.mp3", Instrument.Drums, german));
-        Assert.EndsWith(".flac", WindowView.DrumTrackName("/m/song.mp3", german));
-        Assert.AreNotEqual("song (drums).flac", WindowView.DrumTrackName("/m/song.mp3", german));
-        Assert.AreEqual("song.pdf", WindowView.PdfName(@"C:\m\song.mp3", Instrument.Drums, german));
+    }
+
+    [TestMethod]
+    public void TheCoresWordsOverTheConsentAndTheStepsAreKept()
+    {
+        var consent = (ConsentScreen)Shown(
+            "{\"kind\": \"consent\", \"song\": null, \"heading\": \"Welcome to Stickler\", \"intro\": \"To hear the drums, Stickler needs 2 trained models.\", "
+            + "\"note\": \"By downloading, you accept the licence.\", \"models\": [], \"total_size\": \"2 GB\"}").State.Screen;
+        Assert.AreEqual("Welcome to Stickler", consent.Heading);
+        Assert.AreEqual("To hear the drums, Stickler needs 2 trained models.", consent.Intro);
+        Assert.AreEqual("By downloading, you accept the licence.", consent.Note);
+        var plain = (ConsentScreen)Shown("{\"kind\": \"consent\", \"song\": null, \"heading\": \"H\", \"intro\": \"I\", \"note\": null, \"models\": [], \"total_size\": \"1 GB\"}").State.Screen;
+        Assert.IsNull(plain.Note);
+        var setting = (SettingUpScreen)Shown("{\"kind\": \"setting_up\", \"song\": null, \"heading\": \"Downloading the Models\", \"text\": \"Wait.\", \"steps\": []}").State.Screen;
+        Assert.AreEqual("Downloading the Models", setting.Heading);
+        Assert.AreEqual("Wait.", setting.Text);
+        var analysing = (AnalysingScreen)Shown("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"Writing the Drum Part\", \"text\": \"Takes about 15 seconds\", \"steps\": []}").State.Screen;
+        Assert.AreEqual("Writing the Drum Part", analysing.Heading);
+        Assert.AreEqual("Takes about 15 seconds", analysing.Text);
+        var exporting = (ExportingScreen)Shown("{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"a\", \"subtitle\": \"\", \"dest\": \"/d\", \"heading\": \"Saving the Drum Track\", \"steps\": []}").State.Screen;
+        Assert.AreEqual("Saving the Drum Track", exporting.Heading);
     }
 }

@@ -547,7 +547,7 @@ internal sealed class PlaybackHarness
         $"\"ok\": false, \"error\": {{\"code\": \"not_now\", \"message\": \"{message}\"}}";
 
     public static string ExportingEvent(int seq) =>
-        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"/m/e.flac\", \"title\": \"Eye of the Tiger\", \"subtitle\": \"Survivor\", \"dest\": \"/d/e.pdf\", \"steps\": []}}}}";
+        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"/m/e.flac\", \"title\": \"Eye of the Tiger\", \"subtitle\": \"Survivor\", \"dest\": \"/d/e.pdf\", \"heading\": \"H\", \"steps\": []}}}}";
 
     public static string EmptyEvent(int seq) => $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {EmptyState}}}";
 

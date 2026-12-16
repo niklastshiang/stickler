@@ -16,7 +16,7 @@ public sealed class NewsTests
     private const string Empty = "{\"kind\": \"empty\", \"can_open\": true}";
 
     private const string Analysing =
-        "{\"kind\": \"analysing\", \"song\": \"/m/a.flac\", \"name\": \"a\", \"steps\": [], \"can_open\": true, \"can_cancel\": true, \"can_close\": true}";
+        "{\"kind\": \"analysing\", \"song\": \"/m/a.flac\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": [], \"can_open\": true, \"can_cancel\": true, \"can_close\": true}";
 
     private const string Failed =
         "{\"kind\": \"failed\", \"song\": \"/m/a.flac\", \"name\": \"a\", \"reason\": \"unreadable\", \"title\": \"t\", \"description\": \"d\", \"details\": \"\", \"can_open\": true, \"can_retry\": true}";

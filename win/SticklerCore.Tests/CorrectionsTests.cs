@@ -41,7 +41,7 @@ public sealed class CorrectionsTests
     private static string Flag(bool value) => value ? "true" : "false";
 
     private static string ExportingLine(int seq) =>
-        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"/m/e.flac\", \"title\": \"Eye of the Tiger\", \"subtitle\": \"Survivor\", \"dest\": \"/d/e.pdf\", \"steps\": []}}}}";
+        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"/m/e.flac\", \"title\": \"Eye of the Tiger\", \"subtitle\": \"Survivor\", \"dest\": \"/d/e.pdf\", \"heading\": \"H\", \"steps\": []}}}}";
 
     private static string EmptyLine(int seq) => $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"empty\", \"can_open\": true}}}}";
 

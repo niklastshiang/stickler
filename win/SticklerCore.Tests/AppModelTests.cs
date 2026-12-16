@@ -86,7 +86,7 @@ public sealed class AppModelTests
 {
     private const string Empty = "{\"kind\": \"empty\", \"can_open\": true}";
     private const string Analysing =
-        "{\"kind\": \"analysing\", \"song\": \"/m/a.flac\", \"name\": \"a\", \"steps\": [], \"can_open\": true, \"can_cancel\": true, \"can_close\": true}";
+        "{\"kind\": \"analysing\", \"song\": \"/m/a.flac\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": [], \"can_open\": true, \"can_cancel\": true, \"can_close\": true}";
     private const string Result =
         "{\"kind\": \"result\", \"song\": \"/m/a.flac\", \"title\": \"Song A\", \"subtitle\": \"Band · ♩ = 90 · 4/4\", \"artist\": \"Band\", "
         + "\"seconds\": 10.0, \"tempo\": 90, \"meter\": [4, 4], \"musicxml\": \"/c/a.musicxml\", \"can_open\": true, \"can_export\": true}";
@@ -120,13 +120,13 @@ public sealed class AppModelTests
         model.NotNow();
         model.RetrySetup();
         model.ExportMusicXml("/d/a.musicxml");
-        model.ExportDrumTrack("/d/a.flac");
+        model.ExportTrack("/d/a.flac", ExportPurpose.Track);
         model.RemoveModels(everything: true);
         model.BackUp("/d/b.zip");
         model.Restore("/d/b.zip");
         Assert.IsTrue(await Settled(() => core.Sent.Count == 13));
         Assert.AreEqual(
-            "start open cancel retry close agree not_now retry_setup export_musicxml export_drum_track remove_models back_up restore",
+            "start open cancel retry close agree not_now retry_setup export_musicxml export_track remove_models back_up restore",
             string.Join(" ", core.Sent.Select(line => System.Text.Json.JsonElement.Parse(line).GetProperty("cmd").GetString())));
         // the sheet asks for the stored note size once, beside the actions' line
         Assert.AreEqual(1, core.All.Count(line => line.Contains("\"settings\"", StringComparison.Ordinal)));
@@ -178,7 +178,7 @@ public sealed class AppModelTests
     {
         var model = Model();
         model.Launch();
-        cores[0].Emit(State(1, "{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"T\", \"subtitle\": \"S\", \"dest\": \"/d\", \"steps\": []}"));
+        cores[0].Emit(State(1, "{\"kind\": \"exporting\", \"song\": \"/a\", \"title\": \"T\", \"subtitle\": \"S\", \"dest\": \"/d\", \"heading\": \"H\", \"steps\": []}"));
         Assert.AreEqual(("T", "S"), (model.Title, model.Subtitle));
         cores[0].Emit(State(2, "{\"kind\": \"failed\", \"song\": \"/a\", \"name\": \"N\", \"reason\": \"analysis\", \"title\": \"\", \"description\": \"\", \"details\": \"\"}"));
         Assert.AreEqual(("N", ""), (model.Title, model.Subtitle));
@@ -200,15 +200,21 @@ public sealed class AppModelTests
     public async Task QuestionsReturnTheirPayloadOrNullWithTheReason()
     {
         var model = Model();
-        Assert.IsNull(await model.DrumTrackCostAsync()); // no core yet
+        Assert.IsNull(await model.TrackCostAsync(ExportPurpose.Track)); // no core yet
         model.Launch();
         var core = cores[0];
-        core.Answer("drum_track_cost", "\"ok\": true, \"minutes\": 3, \"text\": \"About 3 minutes.\", \"download\": false");
+        core.Answer("track_cost", "\"ok\": true, \"minutes\": 3, \"text\": \"About 3 minutes.\", \"download\": false, \"question\": \"Q?\", \"action\": \"Go\"");
+        core.Answer("file_names", "\"ok\": true, \"musicxml\": \"a.musicxml\", \"pdf\": \"a.pdf\", \"track\": \"a (drums).flac\", \"without\": \"a (without drums).flac\"");
+        core.Answer("backup_name", "\"ok\": true, \"name\": \"Stickler Backup 2026-11-25.zip\"");
         core.Answer("removal_sizes", "\"ok\": true, \"models\": 10, \"everything\": 12, \"models_text\": \"M\", \"everything_text\": \"E\"");
         core.Answer("uninstall_sizes", "\"ok\": true, \"keep\": 10, \"everything\": 12, \"keep_text\": \"K\", \"everything_text\": \"E\"");
         core.Answer("backup_summary", "\"ok\": false, \"error\": {\"code\": \"not_a_backup\", \"message\": \"No backup.\"}");
         core.Answer("uninstall", "not running");
-        Assert.AreEqual(3, (await model.DrumTrackCostAsync())!.Minutes);
+        var cost = (await model.TrackCostAsync(ExportPurpose.Track))!;
+        Assert.AreEqual(3, cost.Minutes);
+        Assert.AreEqual(("Q?", "Go"), (cost.Question, cost.Action));
+        Assert.AreEqual("a (without drums).flac", (await model.FileNamesAsync())!.Without);
+        Assert.AreEqual("Stickler Backup 2026-11-25.zip", await model.BackupNameAsync());
         Assert.AreEqual("E", (await model.RemovalSizesAsync())!.EverythingText);
         Assert.AreEqual("K", (await model.UninstallSizesAsync())!.KeepText);
         Assert.IsNull(await model.BackupSummaryAsync("/d/x.zip"));

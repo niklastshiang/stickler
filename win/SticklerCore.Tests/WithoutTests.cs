@@ -18,7 +18,7 @@ public sealed class WithoutTests
         + $"\"musicxml\": \"/c/{instrument}.musicxml\", \"clicks\": \"/c/{instrument}.wav\", \"bars\": [], \"can_open\": true, \"can_close\": true, \"can_export\": true{extra}}}}}";
 
     private static string Exporting(int seq, string purpose) =>
-        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"{Song}\", \"title\": \"E\", \"subtitle\": \"S\", \"dest\": \"/cache/without/e-drums.wav\", \"purpose\": \"{purpose}\", \"steps\": []}}}}";
+        $"{{\"event\": \"state\", \"seq\": {seq}, \"state\": {{\"kind\": \"exporting\", \"song\": \"{Song}\", \"title\": \"E\", \"subtitle\": \"S\", \"dest\": \"/cache/without/e-drums.wav\", \"purpose\": \"{purpose}\", \"heading\": \"H\", \"steps\": []}}}}";
 
     private static async Task<PlaybackHarness> Ready(FakePlayer player)
     {
@@ -283,15 +283,12 @@ public sealed class WithoutTests
         foreach (var text in new[]
         {
             "Without Drums", "Without Piano", "Play the song without its drums", "Play the song without its piano",
-            "Play Without the Drums?", "Play Without the Piano?", "Separate the Drums", "Separate the Piano",
-            "Save the Song without Drums?", "Save the Song without Piano?", "Song without Drums…", "Song without Piano…",
+            "Song without Drums…", "Song without Piano…",
             "Uncertain Notes", "Paler on the screen, not in the PDF",
         })
         {
             Assert.AreNotEqual(text, german.Text(text), text);
         }
-        Assert.AreEqual("Eye of the Tiger (ohne Schlagzeug).flac", WindowView.SongWithoutName("/m/Eye of the Tiger.flac", Instrument.Drums, german));
-        Assert.AreEqual("Eye of the Tiger (without piano).flac", WindowView.SongWithoutName("/m/Eye of the Tiger.flac", Instrument.Piano, Strings.English));
     }
 
     // the flows
@@ -312,14 +309,27 @@ public sealed class WithoutTests
         public Flows Flows { get; }
     }
 
-    private static async Task<Flow> Flowing(string cost = "\"ok\": true, \"minutes\": 0, \"text\": \"\", \"download\": false")
+    private const string Free =
+        "\"ok\": true, \"minutes\": 0, \"text\": \"\", \"download\": false, \"question\": \"Play Without the Drums?\", \"action\": \"Separate the Drums\"";
+
+    private const string Names =
+        "\"ok\": true, \"musicxml\": \"e.musicxml\", \"pdf\": \"e.pdf\", \"track\": \"e (drums).flac\", \"without\": \"e (without drums).flac\"";
+
+    private static async Task<Flow> Flowing(string cost = Free)
     {
         var harness = await Ready(new FakePlayer());
-        harness.Core.Answer("song_without_cost", cost);
+        harness.Core.Answer("track_cost", cost);
+        harness.Core.Answer("file_names", Names);
         return new Flow(harness);
     }
 
-    private const string Costly = "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes. Afterwards the song plays without its drums at once.\", \"download\": true";
+    private const string Costly =
+        "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes. Afterwards the song plays without its drums at once.\", \"download\": true, "
+        + "\"question\": \"Play Without the Drums?\", \"action\": \"Separate the Drums\"";
+
+    private const string CostlyPiano =
+        "\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true, "
+        + "\"question\": \"Play Without the Piano?\", \"action\": \"Separate the Piano\"";
 
     [TestMethod]
     public async Task WhenNothingIsToBeSeparatedItPlaysWithoutAskingAnything()
@@ -328,7 +338,7 @@ public sealed class WithoutTests
         await flow.Flows.PlayWithoutAsync(on: true);
         Assert.IsEmpty(flow.Ask.Asked);
         Assert.IsTrue(flow.Harness.Read(() => flow.Harness.Playback.Without));
-        Assert.AreEqual("""{"id":0,"cmd":"song_without_cost"}""", flow.Harness.Core.Asked("song_without_cost").Single());
+        Assert.AreEqual("""{"id":0,"cmd":"track_cost","purpose":"play"}""", flow.Harness.Core.Asked("track_cost").Single());
         await flow.Harness.Quiet();
         Assert.AreEqual(1, flow.Harness.Count("play_without"));
     }
@@ -355,7 +365,7 @@ public sealed class WithoutTests
     [TestMethod]
     public async Task ThePianoAsksWithItsOwnWords()
     {
-        var flow = await Flowing(Costly);
+        var flow = await Flowing(CostlyPiano);
         flow.Harness.Core.Emit(Result(2, instrument: "piano"));
         Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Playback.Side == Instrument.Piano));
         await flow.Flows.PlayWithoutAsync(on: true);
@@ -390,7 +400,7 @@ public sealed class WithoutTests
         await none.Flows.PlayWithoutAsync(on: true);
         await none.Flows.ExportSongWithoutAsync();
         Assert.IsEmpty(none.Ask.Asked);
-        Assert.AreEqual(0, none.Harness.Count("song_without_cost"));
+        Assert.AreEqual(0, none.Harness.Count("track_cost"));
     }
 
     [TestMethod]
@@ -400,39 +410,41 @@ public sealed class WithoutTests
         await flow.Flows.PlayWithoutAsync(on: true);
         await flow.Flows.PlayWithoutAsync(on: false);
         Assert.IsFalse(flow.Harness.Read(() => flow.Harness.Playback.Without));
-        Assert.AreEqual(1, flow.Harness.Count("song_without_cost"));
+        Assert.AreEqual(1, flow.Harness.Count("track_cost"));
     }
 
     [TestMethod]
     public async Task TheSongWithoutTheDrumsIsSavedLikeTheTrackWithTheTracksCostText()
     {
-        var flow = await Flowing("\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true");
+        var flow = await Flowing("\"ok\": true, \"minutes\": 8, \"text\": \"About 8 minutes.\", \"download\": true, \"question\": \"Save the Song Without the Drums?\", \"action\": \"Choose Where to Save…\"");
         await flow.Flows.ExportSongWithoutAsync();
-        Assert.AreEqual("""{"id":0,"cmd":"song_without_cost","saving":true}""", flow.Harness.Core.Asked("song_without_cost").Single());
-        Assert.AreEqual("confirm Save the Song without Drums? | About 8 minutes. | Choose Where to Save…", flow.Ask.Asked[0]);
+        Assert.AreEqual("""{"id":0,"cmd":"track_cost","purpose":"without"}""", flow.Harness.Core.Asked("track_cost").Single());
+        Assert.AreEqual("confirm Save the Song Without the Drums? | About 8 minutes. | Choose Where to Save…", flow.Ask.Asked[0]);
         Assert.AreEqual("save e (without drums).flac [flac,wav]", flow.Ask.Asked[1]);
-        Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Count("export_song_without") == 1));
-        Assert.AreEqual(Command.ExportSongWithout(@"C:\Out\file").Line(0), flow.Harness.Core.Asked("export_song_without").Single());
+        Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Count("export_track") == 1));
+        Assert.AreEqual(Command.ExportTrack(@"C:\Out\file", ExportPurpose.Without).Line(0), flow.Harness.Core.Asked("export_track").Single());
 
         flow.Ask.Yes = false;
         await flow.Flows.ExportSongWithoutAsync();
         Assert.HasCount(3, flow.Ask.Asked); // no save dialog after Cancel
-        Assert.AreEqual(1, flow.Harness.Count("export_song_without"));
+        Assert.AreEqual(1, flow.Harness.Count("export_track"));
     }
 
     [TestMethod]
     public async Task ThePianosSongWithoutItAsksNothingWhileItsStemIsThereAndAskForTheNameOnly()
     {
         var flow = await Flowing();
+        flow.Harness.Core.Answer("file_names", "\"ok\": true, \"musicxml\": \"\", \"pdf\": \"\", \"track\": \"\", \"without\": \"e (without piano).flac\"");
         flow.Harness.Core.Emit(Result(2, instrument: "piano"));
         Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Playback.Side == Instrument.Piano));
         await flow.Flows.ExportSongWithoutAsync();
         Assert.AreEqual("save e (without piano).flac [flac,wav]", flow.Ask.Asked.Single());
-        Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Count("export_song_without") == 1));
+        Assert.IsTrue(await flow.Harness.Settled(() => flow.Harness.Count("export_track") == 1));
+        Assert.AreEqual(Command.ExportTrack(@"C:\Out\file", ExportPurpose.Without).Line(0), flow.Harness.Core.Asked("export_track").Single());
         flow.Ask.Save = null;
         await flow.Flows.ExportSongWithoutAsync();
         await flow.Harness.Quiet();
-        Assert.AreEqual(1, flow.Harness.Count("export_song_without"));
+        Assert.AreEqual(1, flow.Harness.Count("export_track"));
     }
 
     // uncertain notes
@@ -443,8 +455,11 @@ public sealed class WithoutTests
         Assert.IsTrue(SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\"}")).UncertainNotes);
         Assert.IsFalse(SheetSettings.From(Reply.Parse("{\"id\": 1, \"ok\": true, \"zoom\": 1.0, \"percent\": \"100%\", \"uncertain_notes\": false}")).UncertainNotes);
         Assert.AreEqual("""{"id":3,"cmd":"set_uncertain_notes","on":true}""", Command.SetUncertainNotes(true).Line(3));
-        Assert.AreEqual("""{"id":3,"cmd":"song_without_cost","saving":true}""", Command.SongWithoutCost(true).Line(3));
-        Assert.AreEqual("""{"id":3,"cmd":"song_without_cost"}""", Command.SongWithoutCost().Line(3));
+        Assert.AreEqual("""{"id":3,"cmd":"track_cost","purpose":"without"}""", Command.TrackCost(ExportPurpose.Without).Line(3));
+        Assert.AreEqual("""{"id":3,"cmd":"track_cost","purpose":"play"}""", Command.TrackCost(ExportPurpose.Play).Line(3));
+        Assert.AreEqual("""{"id":3,"cmd":"export_track","dest":"/d/e.flac","purpose":"without"}""", Command.ExportTrack("/d/e.flac", ExportPurpose.Without).Line(3));
+        Assert.AreEqual("""{"id":3,"cmd":"file_names"}""", Command.FileNames.Line(3));
+        Assert.AreEqual("""{"id":3,"cmd":"backup_name"}""", Command.BackupName.Line(3));
         var shown = (ResultScreen)((StateEvent)Incoming.Parse(Result(1, extra: ", \"has_uncertain\": true"))).State.Screen;
         Assert.IsTrue(shown.HasUncertain);
         Assert.IsFalse(((ResultScreen)((StateEvent)Incoming.Parse(Result(1))).State.Screen).HasUncertain);

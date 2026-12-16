@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Stickler.Core;
 
 /// <summary>Which page the window shows (design screens W4, W5, the error page, the stopped core).</summary>
@@ -112,24 +110,6 @@ public static class WindowView
     public static bool OffersPiano(AppModel model) =>
         WhyEmpty(model) is { Reason: EmptyReason.NoDrums } && ShowsSwitch(model) && !WritingPiano(model) && model.Result is { OtherWritten: false };
 
-    /// <summary>The heading and the sentence over the steps of the piano's analysis and download
-    /// (W16); null for the drums', which have none.</summary>
-    public static (string Title, string Text)? StepsIntro(AppModel model, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        ArgumentNullException.ThrowIfNull(strings);
-        return model.State.Screen switch
-        {
-            AnalysingScreen { OpenSong: not null } => (
-                strings.Text("Writing the Piano Part"),
-                strings.Text("You can go on with the drums. Stickler tells you when the piano is ready.")),
-            SettingUpScreen { OpenSong: not null } => (
-                strings.Text("Downloading the Models"),
-                strings.Text("You can go on with the drums. If this is interrupted, Stickler picks up where it stopped the next time you switch to the piano.")),
-            _ => null,
-        };
-    }
-
     /// <summary>Whether Export (and Print) can be used: the core allows it, and no correction's
     /// notes are being written, when it would refuse (the old notes; the Mac's
     /// <c>Exports.result</c>).</summary>
@@ -169,88 +149,4 @@ public static class WindowView
             _ => "Waiting",
         });
     }
-
-    /// <summary>The consent's heading: the first start's welcome (W1), or what the piano needs (W15).</summary>
-    public static string ConsentTitle(ConsentScreen consent, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(consent);
-        ArgumentNullException.ThrowIfNull(strings);
-        return strings.Text(consent.Side switch
-        {
-            Instrument.Piano when consent.Models.Count == 1 => "The Piano Needs One More Model",
-            Instrument.Piano => "The Piano Needs Two More Models",
-            _ => "Welcome to Stickler",
-        });
-    }
-
-    /// <summary>The consent's first lines: how many models, downloaded once (W1, W15).</summary>
-    public static string ConsentIntro(ConsentScreen consent, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(consent);
-        ArgumentNullException.ThrowIfNull(strings);
-        var count = consent.Models.Count;
-        if (consent.Side == Instrument.Piano)
-        {
-            return strings.Text(count == 1
-                ? "To write the piano part, Stickler needs one more trained model. It is downloaded once; after that, everything runs on this computer, offline."
-                : "To write the piano part, Stickler needs two more trained models. They are downloaded once; after that, everything runs on this computer, offline.");
-        }
-        return strings.Plural(
-            "To hear the drums, Stickler needs a trained model. It is downloaded once; after that, everything runs on this computer, offline.",
-            count,
-            ("count", count.ToString(CultureInfo.CurrentCulture)));
-    }
-
-    /// <summary>How long the piano takes, said before its download (W15); null for the drums.</summary>
-    public static string? ConsentNote(ConsentScreen consent, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(consent);
-        ArgumentNullException.ThrowIfNull(strings);
-        return consent.Side == Instrument.Piano
-            ? strings.Text("Writing the piano takes longer than the drums: about 10 minutes for a song of 4 minutes, more on a slower computer.")
-            : null;
-    }
-
-    /// <summary>ADTOF's licence allows non-commercial use only: said under the list when it is downloaded.</summary>
-    public static bool NamesNonCommercialUse(ConsentScreen consent)
-    {
-        ArgumentNullException.ThrowIfNull(consent);
-        return consent.Models.Any(m => m.Id == "adtof");
-    }
-
-    /// <summary>The song's file name without its ending: the start of every export's name.</summary>
-    public static string BaseName(string song) => Path.GetFileNameWithoutExtension(song.Replace('\\', '/').Split('/')[^1]);
-
-    /// <summary>The sheet's name: the song's for the drums, "Eye of the Tiger (piano)" for the piano.</summary>
-    public static string SheetName(string song, Instrument side, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(strings);
-        return side == Instrument.Piano ? strings.Text("{title} (piano)", ("title", BaseName(song))) : BaseName(song);
-    }
-
-    public static string MusicXmlName(string song, Instrument side, Strings strings) => SheetName(song, side, strings) + ".musicxml";
-
-    public static string PdfName(string song, Instrument side, Strings strings) => SheetName(song, side, strings) + ".pdf";
-
-    /// <summary>"Eye of the Tiger (piano).flac".</summary>
-    public static string PianoTrackName(string song, Strings strings) => SheetName(song, Instrument.Piano, strings) + ".flac";
-
-    /// <summary>"Eye of the Tiger (drums).flac", "(drums)" in the reader's language.</summary>
-    public static string DrumTrackName(string song, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(strings);
-        return strings.Text("{title} (drums)", ("title", BaseName(song))) + ".flac";
-    }
-
-    /// <summary>"Eye of the Tiger (without drums).flac" or "(without piano)": the song without the shown instrument.</summary>
-    public static string SongWithoutName(string song, Instrument side, Strings strings)
-    {
-        ArgumentNullException.ThrowIfNull(strings);
-        var title = BaseName(song);
-        return strings.Text(side == Instrument.Piano ? "{title} (without piano)" : "{title} (without drums)", ("title", title)) + ".flac";
-    }
-
-    /// <summary>The backup's name the save dialog proposes, as the GTK and Mac apps'.</summary>
-    public static string BackupName(DateOnly day) =>
-        $"Stickler Backup {day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.zip";
 }

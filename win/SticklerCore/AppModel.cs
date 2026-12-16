@@ -413,12 +413,8 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void ExportMusicXml(string dest) => Send(Command.ExportMusicXml(dest));
 
-    public void ExportDrumTrack(string dest) => Send(Command.ExportDrumTrack(dest));
-
-    public void ExportPianoTrack(string dest) => Send(Command.ExportPianoTrack(dest));
-
-    /// <summary>Saves the song without the shown instrument (release 18).</summary>
-    public void ExportSongWithout(string dest) => Send(Command.ExportSongWithout(dest));
+    /// <summary>Saves the shown side's track, or (<see cref="ExportPurpose.Without"/>) the song without its instrument.</summary>
+    public void ExportTrack(string dest, ExportPurpose purpose) => Send(Command.ExportTrack(dest, purpose));
 
     /// <summary>The switch "Drums, Piano": the core shows the side, writes it or asks for its models.</summary>
     public void ShowInstrument(Instrument side) => Send(Command.ShowInstrument(side));
@@ -488,15 +484,16 @@ public sealed class AppModel : INotifyPropertyChanged
 
     public void DismissNotice() => Notice = null;
 
-    /// <summary>What saving the drum track costs, for the dialog before it starts.</summary>
-    public Task<TrackCost?> DrumTrackCostAsync() => AskAsync(Command.DrumTrackCost, TrackCost.From);
+    /// <summary>What the shown side's track (<see cref="ExportPurpose.Track"/>), or the song without its
+    /// instrument to save (<see cref="ExportPurpose.Without"/>) or to play (<see cref="ExportPurpose.Play"/>),
+    /// costs, for the dialog before it starts: nothing when its file or the stem is there.</summary>
+    public Task<TrackCost?> TrackCostAsync(ExportPurpose purpose) => AskAsync(Command.TrackCost(purpose), TrackCost.From);
 
-    /// <summary>What saving the piano track costs: usually nothing.</summary>
-    public Task<TrackCost?> PianoTrackCostAsync() => AskAsync(Command.PianoTrackCost, TrackCost.From);
+    /// <summary>The names the save dialogs propose for the shown side's files.</summary>
+    public Task<FileNames?> FileNamesAsync() => AskAsync(Command.FileNames, FileNames.From);
 
-    /// <summary>What the song without the shown instrument costs, to play or (<paramref name="saving"/>)
-    /// to save: nothing when its file or the stem is there.</summary>
-    public Task<TrackCost?> WithoutCostAsync(bool saving) => AskAsync(Command.SongWithoutCost(saving), TrackCost.From);
+    /// <summary>The name the backup's save dialog proposes.</summary>
+    public Task<string?> BackupNameAsync() => AskAsync(Command.BackupName, reply => Json.Str(reply.Fields, "name"));
 
     /// <summary>What a backup holds and the restore's question; null (with the core's reason
     /// as the notice) when the file is no backup.</summary>

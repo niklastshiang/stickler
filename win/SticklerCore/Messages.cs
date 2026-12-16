@@ -213,12 +213,27 @@ public sealed class Reply
     }
 }
 
-/// <summary><c>drum_track_cost</c>, <c>piano_track_cost</c>: what saving the track costs, said
-/// before it starts. 0 minutes: nothing to ask, the separated piano is there.</summary>
-public sealed record TrackCost(int Minutes, string Text, bool Download)
+/// <summary><c>track_cost</c>: what the track, or the song without its instrument, costs, said before
+/// it starts, with the dialog's heading (<paramref name="Question"/>) and button (<paramref name="Action"/>).
+/// 0 minutes: nothing to ask, the file or the separated stem is there.</summary>
+public sealed record TrackCost(int Minutes, string Text, bool Download, string Question, string Action)
 {
-    public static TrackCost From(Reply reply) =>
-        new(Json.Int(reply.Fields, "minutes"), Json.Str(reply.Fields, "text"), Json.Bool(reply.Fields, "download"));
+    public static TrackCost From(Reply reply) => new(
+        Json.Int(reply.Fields, "minutes"),
+        Json.Str(reply.Fields, "text"),
+        Json.Bool(reply.Fields, "download"),
+        Json.Str(reply.Fields, "question"),
+        Json.Str(reply.Fields, "action"));
+}
+
+/// <summary><c>file_names</c>: the names the save dialogs propose, in the reader's language.</summary>
+public sealed record FileNames(string MusicXml, string Pdf, string Track, string Without)
+{
+    public static FileNames From(Reply reply) => new(
+        Json.Str(reply.Fields, "musicxml"),
+        Json.Str(reply.Fields, "pdf"),
+        Json.Str(reply.Fields, "track"),
+        Json.Str(reply.Fields, "without"));
 }
 
 /// <summary><c>removal_sizes</c>: what "Remove Downloaded Models…" frees.</summary>

@@ -216,7 +216,7 @@ public sealed class SheetModelTests
         var (sheet, core) = await Shown(Model());
         var corrected = Result("/m/groove.wav", 1);
         sheet.Show(corrected);
-        sheet.Show(new AnalysingScreen("/m/groove.wav", "groove", []) { OpenSong = new OpenSong("Groove", "", 8) });
+        sheet.Show(new AnalysingScreen("/m/groove.wav", "groove", [], "H", "T") { OpenSong = new OpenSong("Groove", "", 8) });
         core.Answer("pages", 1, "\"ok\": false, \"error\": {\"code\": \"not_now\", \"message\": \"This is not possible right now.\"}");
         await Task.Delay(200);
         Assert.IsEmpty(refusals);
@@ -228,7 +228,7 @@ public sealed class SheetModelTests
     public async Task AnExportKeepsThePagesAndPausesTheZoom()
     {
         var (sheet, core) = await Shown(Model());
-        sheet.Show(new ExportingScreen("/m/groove.wav", "Groove", "", "/d/x.flac", []));
+        sheet.Show(new ExportingScreen("/m/groove.wav", "Groove", "", "/d/x.flac", [], "H"));
         Assert.AreEqual(1, sheet.Pages.Count);
         Assert.IsFalse(sheet.CanZoom);
         // a resize meanwhile is owed and asked for when the result is back
@@ -245,7 +245,7 @@ public sealed class SheetModelTests
     public async Task AnotherScreenEmptiesTheSheet()
     {
         var (sheet, _) = await Shown(Model());
-        sheet.Show(new AnalysingScreen("/m/b.wav", "b", []));
+        sheet.Show(new AnalysingScreen("/m/b.wav", "b", [], "H", "T"));
         Assert.IsEmpty(sheet.Pages);
         Assert.IsFalse(sheet.CanZoom);
     }

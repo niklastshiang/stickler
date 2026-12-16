@@ -212,16 +212,20 @@ public sealed record Prerequisite(string Text, string Link, string Label)
         new(Json.Str(s, "text"), Json.Str(s, "link"), Json.Str(s, "label"));
 }
 
+/// <summary>The consent: the core's words (<paramref name="Heading"/>, <paramref name="Intro"/>, and
+/// <paramref name="Note"/>: how long the piano takes, or the drums' licence).</summary>
 public sealed record ConsentScreen(
-    string? Song, IReadOnlyList<Model> Models, string TotalSize, Prerequisite? Needs = null,
-    bool CheckUpdates = false) : Screen("consent");
+    string? Song, IReadOnlyList<Model> Models, string TotalSize, string Heading, string Intro, string? Note,
+    Prerequisite? Needs = null, bool CheckUpdates = false) : Screen("consent");
 
-public sealed record SettingUpScreen(string? Song, IReadOnlyList<StepRow> Steps) : Screen("setting_up");
+public sealed record SettingUpScreen(string? Song, IReadOnlyList<StepRow> Steps, string Heading, string Text)
+    : Screen("setting_up");
 
 public sealed record SetupFailedScreen(
     string? Song, IReadOnlyList<StepRow> Steps, string Step, string Server, string Details) : Screen("setup_failed");
 
-public sealed record AnalysingScreen(string Song, string Name, IReadOnlyList<StepRow> Steps) : Screen("analysing");
+public sealed record AnalysingScreen(string Song, string Name, IReadOnlyList<StepRow> Steps, string Heading, string Text)
+    : Screen("analysing");
 
 public sealed record ResultScreen(
     string Song,
@@ -251,8 +255,19 @@ public enum ExportPurpose
     Play,
 }
 
+/// <summary>The wire names of the purposes.</summary>
+internal static class Purposes
+{
+    public static string Wire(ExportPurpose purpose) => purpose switch
+    {
+        ExportPurpose.Without => "without",
+        ExportPurpose.Play => "play",
+        _ => "track",
+    };
+}
+
 public sealed record ExportingScreen(
-    string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps,
+    string Song, string Title, string Subtitle, string Dest, IReadOnlyList<StepRow> Steps, string Heading,
     ExportPurpose Purpose = ExportPurpose.Track) : Screen("exporting");
 
 public enum FailureReason
@@ -294,9 +309,11 @@ public sealed record AppState(Screen Screen, Abilities Can)
             "empty" => new EmptyScreen(),
             "consent" => new ConsentScreen(
                 Json.OptStr(s, "song"), Json.List(s, "models", Model.Read), Json.Str(s, "total_size"),
+                Json.Str(s, "heading"), Json.Str(s, "intro"), Json.OptStr(s, "note"),
                 Json.Has(s, "needs") ? Prerequisite.Read(Json.Field(s, "needs")) : null,
                 Json.Flag(s, "check_updates")),
-            "setting_up" => new SettingUpScreen(Json.OptStr(s, "song"), Json.List(s, "steps", StepRow.Read)),
+            "setting_up" => new SettingUpScreen(
+                Json.OptStr(s, "song"), Json.List(s, "steps", StepRow.Read), Json.Str(s, "heading"), Json.Str(s, "text")),
             "setup_failed" => new SetupFailedScreen(
                 Json.OptStr(s, "song"),
                 Json.List(s, "steps", StepRow.Read),
@@ -304,7 +321,8 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Str(s, "server"),
                 Json.Str(s, "details")),
             "analysing" => new AnalysingScreen(
-                Json.Str(s, "song"), Json.Str(s, "name"), Json.List(s, "steps", StepRow.Read)),
+                Json.Str(s, "song"), Json.Str(s, "name"), Json.List(s, "steps", StepRow.Read),
+                Json.Str(s, "heading"), Json.Str(s, "text")),
             "result" => new ResultScreen(
                 Json.Str(s, "song"),
                 Json.Str(s, "title"),
@@ -329,6 +347,7 @@ public sealed record AppState(Screen Screen, Abilities Can)
                 Json.Str(s, "subtitle"),
                 Json.Str(s, "dest"),
                 Json.List(s, "steps", StepRow.Read),
+                Json.Str(s, "heading"),
                 Json.OptStr(s, "purpose") switch
                 {
                     null or "track" => ExportPurpose.Track,

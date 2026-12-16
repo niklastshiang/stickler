@@ -105,7 +105,7 @@ public sealed class EmptySheetTests
         var older = AppState.Parse(Result(empty: null, exportSheet: null, bars: Bars, controls: Controls));
         Assert.IsNull(((ResultScreen)older.Screen).Empty);
         Assert.IsTrue(older.Can.ExportSheet); // as can_export
-        Assert.IsFalse(AppState.Parse("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"steps\": []}").Can.ExportSheet);
+        Assert.IsFalse(AppState.Parse("{\"kind\": \"analysing\", \"song\": \"/a\", \"name\": \"a\", \"heading\": \"H\", \"text\": \"T\", \"steps\": []}").Can.ExportSheet);
         Assert.AreEqual(new Abilities(Open: true), AppState.Parse("{\"kind\": \"empty\", \"can_open\": true}").Can);
 
         // the core's own say wins over the drum track's
@@ -136,7 +136,7 @@ public sealed class EmptySheetTests
         Assert.IsNull(WindowView.WhyEmpty(model));
         core.Emit(State(3, Result(NoBeat)));
         Assert.AreEqual(EmptyReason.NoBeat, WindowView.WhyEmpty(model)!.Reason);
-        core.Emit(State(4, "{\"kind\": \"exporting\", \"song\": \"C:\\\\Music\\\\Silence.wav\", \"title\": \"Silence\", \"subtitle\": \"Nobody\", \"dest\": \"C:\\\\Out\\\\d.flac\", \"steps\": []}"));
+        core.Emit(State(4, "{\"kind\": \"exporting\", \"song\": \"C:\\\\Music\\\\Silence.wav\", \"title\": \"Silence\", \"subtitle\": \"Nobody\", \"dest\": \"C:\\\\Out\\\\d.flac\", \"heading\": \"H\", \"steps\": []}"));
         Assert.IsNull(WindowView.WhyEmpty(model)); // the drum track's steps
         core.Emit(State(5, Result()));
         Assert.IsNotNull(WindowView.WhyEmpty(model));
@@ -182,10 +182,11 @@ public sealed class EmptySheetTests
         Assert.IsEmpty(ask.Asked);
         Assert.AreEqual(0, printed);
 
-        core.Answer("drum_track_cost", "\"ok\": true, \"minutes\": 1, \"text\": \"About a minute.\", \"download\": false");
+        core.Answer("track_cost", "\"ok\": true, \"minutes\": 1, \"text\": \"About a minute.\", \"download\": false, \"question\": \"Save the Drum Track?\", \"action\": \"Choose Where to Save…\"");
+        core.Answer("file_names", "\"ok\": true, \"musicxml\": \"\", \"pdf\": \"\", \"track\": \"Silence (drums).flac\", \"without\": \"\"");
         await flows.ExportTrackAsync();
         Assert.AreEqual("save Silence (drums).flac [flac,wav]", ask.Asked[1]);
-        Assert.IsTrue(await Settled(() => core.Sent.Any(line => line.Contains("export_drum_track", StringComparison.Ordinal))));
+        Assert.IsTrue(await Settled(() => core.Sent.Any(line => line.Contains("export_track", StringComparison.Ordinal))));
         Assert.IsFalse(core.All.Any(line => line.Contains("a4_pages", StringComparison.Ordinal) || line.Contains("export_musicxml", StringComparison.Ordinal)));
 
         core.Emit(State(2, Notes()));
