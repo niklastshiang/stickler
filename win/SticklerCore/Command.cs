@@ -42,7 +42,12 @@ public sealed class Command
     public static Command ActualSize { get; } = new("actual_size");
     public static Command RemovalSizes { get; } = new("removal_sizes");
     public static Command UninstallSizes { get; } = new("uninstall_sizes");
-    public static Command Playable { get; } = new("playable");
+
+    /// <summary><c>playable</c>: with <paramref name="asIs"/> the file to play for the open song by the core's
+    /// rule (an MP3's decoded copy, any other format's own file); without it a decoded copy of a format
+    /// the player refuses.</summary>
+    public static Command Playable(bool asIs) => asIs ? new("playable", ("as_is", true)) : new("playable");
+
     public static Command Quit { get; } = new("quit");
 
     public static Command Open(string path) => new("open", ("path", path));

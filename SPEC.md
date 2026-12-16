@@ -3488,8 +3488,9 @@ asked first, so it is listed here for the owner):
      volumes for the ones left out). `settings` already sends `song_volume` and `hits_volume`.
    - `playable`: the result's song as a file the Mac plays, a FLAC copy decoded once into
      the app's cache (`playable/`, beside the clicks in `hits/`; caches are never part of a
-     backup). Asked for every MP3 (module `same-audio`, decision 5: the player is off against the
-     sheet on some MP3s) and when Core Audio cannot read the song; `as_is` lets the core say which.
+     backup). Asked with `as_is` for every song as soon as it is shown (module `same-audio`,
+     decision 5: the core answers an MP3's copy, any other format's own file), and without
+     `as_is` when Core Audio cannot read the file it got.
 2. **`SticklerCore`** (Linux and macOS): the new fields and commands; `PlaybackModel`
    (`@Observable`, owned by `AppModel` as `playback`): the player behind a protocol
    (`Playing`: load, play, pause, seek, position, gains, stop; a fake in the tests), playing
@@ -3500,7 +3501,8 @@ asked first, so it is listed here for the owner):
    starts from the beginning; a new song, Close Song, a new core or the stopped core stop the
    player at once. A player that fails shows its error as the window's notice.
 3. **The player** (app target, `Player.swift`): AVAudioEngine as in assumption 3; the song
-   from its file (an MP3 from `playable`, always) or, when `AVAudioFile` refuses it, from `playable`; the clicks only when the
+   from the file `playable` with `as_is` named (an MP3's decoded copy, never the MP3; any other
+   format's own file) or, when `AVAudioFile` refuses that, from the plain `playable`; the clicks only when the
    file is there; the engine's configuration change (headphones unplugged, another output)
    pauses playback instead of losing it; nothing holds the sound device once stopped.
 4. **The controls** (M10): the glass capsule floating over the desk at the window's bottom
@@ -4854,7 +4856,8 @@ Mac app already.
    and AIFF are read in place as before.
 4. Media Foundation on Windows 11 reads MP3, AAC/M4A, WAV, FLAC and ALAC; Ogg Vorbis only
    with the Store's extension, Opus unconfirmed, AIFF not: those play from the core's
-   `playable` FLAC copy, as on the Mac (and every MP3, module `same-audio`, decision 5). Whether the `windows-2025` runner has Media
+   `playable` FLAC copy, as on the Mac (and every MP3, whose copy `playable` with `as_is` names,
+   module `same-audio`, decision 5). Whether the `windows-2025` runner has Media
    Foundation: unconfirmed (its image's feature list does not name it), so no test depends
    on it.
 5. The sheet's WebView2 runs the app's own scripts (`ExecuteScriptAsync`) while the page's
@@ -4887,7 +4890,8 @@ Mac app already.
      an export's steps, a new core or a stopped core stop the player; a correction of the
      same song keeps playing with the new bars; questions to the core go one after the other
      so quick presses add up; an overtaken `volumes` reply is dropped; a song the player
-     cannot read, and every MP3, is asked for as `playable`; a failure is the window's notice;
+     cannot read is asked for as the plain `playable`, and every song's file as `playable` with
+     `as_is` when it is shown (an MP3's copy, never the MP3); a failure is the window's notice;
    - the marker's and the click's scripts as plain functions in `SheetHtml` (`MarkScript`,
      `HitScript`, the marker's CSS), the Mac's logic: the marker on its page in the accent
      colour (alpha 0.2 light, 0.32 dark), scrolled into view above the playback bar when it
@@ -4902,7 +4906,7 @@ Mac app already.
    once; the position is the frames read since the last seek plus its target.
 3. **The player** (app, `Player.cs`, implements `IPlaying`): the song through
    `MediaFoundationReader` (WAV and AIFF through the managed readers), a refusal reported as
-   unreadable (then `playable`; an MP3 is loaded from `playable` at once); the clicks through `WaveFileReader`; `WasapiPlayer` in
+   unreadable (then the plain `playable`; the path loaded first is the one `playable` with `as_is` named); the clicks through `WaveFileReader`; `WasapiPlayer` in
    shared mode with default device routing, built once per song and disposed on stop, so
    nothing holds the device afterwards; the position is the mixer's minus the device's
    latency; a device that stops by itself pauses playback instead of losing it.
@@ -7633,8 +7637,12 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
      one is made; Remove and Uninstall remove the cache folder with it.
    - **Never in the way of the window:** the GTK app prepares the copy in a thread when a result
      is shown, so it is usually there at the first Play; a Play pressed before it waits and
-     starts when it is made. The Mac and Windows apps ask the core, which answers when the copy
-     is there (their bridge replies are asynchronous already).
+     starts when it is made. The Mac and Windows apps do the same through the bridge: when a song
+     is shown they ask `playable` with `as_is` (quietly; a refusal is told at the first Play,
+     which asks again) and load the path in the reply, the song's own path for any other format;
+     the plain `playable` stays the fallback for a format the player refuses. The bridge makes
+     the copy in a thread of its own and answers other commands meanwhile (a test holds the copy
+     back and still gets `volumes` answered). A correction of the same song asks nothing again.
    - **When the copy cannot be written** (a full disk) or decoded: the song is not played from the
      MP3, as that would be off against the sheet without a word, and the window says
      why ("The song cannot be played: …", the GTK toast; the `not_playable` notice "“<name>”
@@ -7664,14 +7672,16 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
    `macos-15` takes Homebrew's latest; `windows-2025` runs our 9.0.2 until the pin moves); the
    Flatpak's and the AppImage's ffmpeg are not tested anywhere.
 6. An MP3 is played from its decoded copy (pytest on `audio.is_mp3`, `playback.sound_file`, the
-   bridge's `playable` with `as_is` and the GTK play bar: the copy once, no MP3 file given to a
-   player, a failure is the notice, other formats unchanged).
+   bridge's `playable` with `as_is`, which does not block other commands, and the GTK play bar;
+   `PlaybackSoundTests` of `SticklerCore` in Swift and C#, and both ProtocolDocumentTests: the copy
+   once, no MP3 file given to a player, a failure is the notice and the next Play asks again, other
+   formats unchanged, waiting presses, a new song, a closed song and a stopped core while it waits).
 
 **Parts (Task 346).** (a) `audio.py` helper, the argument in the four calls, the recipe number, the
 comments of `audio.py` and `beat_this/run.py` (S); (b) the test of criteria 1 and 2, in pytest and
 in the two bundled-ffmpeg jobs (S); (c) measure the three players (done 2026-12-15 and 2026-12-16, decision 5) and make
 every app play an MP3 from the decoded copy (S to M, after a): the core and the GTK app first;
-the Mac and Windows apps ask `playable` with `as_is` before they load a song. Checks: `scripts/check.sh task`; no benchmark, no mutation run.
+the Mac and Windows apps ask `playable` with `as_is` when a song is shown and load the path they get. Checks: `scripts/check.sh task`; no benchmark, no mutation run.
 
 **Out of scope.** Honouring the tag, our own header parser, a new benchmark, a change of any model.
 

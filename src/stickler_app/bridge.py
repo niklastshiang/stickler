@@ -249,6 +249,9 @@ def recent_rows(songs: tuple[recent.Recent, ...]) -> list[dict[str, Any]]:
 # errors: a stable code for Swift, a translated message for the reader
 
 
+_LATER: dict[str, Any] = {}  # a handler's answer: "I reply myself, later" (compared by identity)
+
+
 class CommandError(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -504,6 +507,8 @@ class Bridge:
             if self._uninstalled and name != "quit":
                 raise _not_now()
             extra = handler(command)
+            if extra is _LATER:  # the handler's own thread replies when it is done
+                return name
         except CommandError as exc:
             self._reply_error(ident, exc.code, exc.message)
             return None
@@ -729,8 +734,9 @@ class Bridge:
 
     def _playable(self, command: dict[str, Any]) -> dict[str, Any]:
         """The open song as FLAC, for a player that cannot read its format; decoded once into
-        the cache. Takes a moment the first time. With `as_is`, the file to play by the core's
-        rule: an MP3's copy, any other format's own file."""
+        the cache. Takes a moment the first time, made in a thread: the reply comes when it is
+        there, and other commands are answered meanwhile. With `as_is`, the file to play by the
+        core's rule: an MP3's copy, any other format's own file."""
         shown = session.shown_song(self._ctl.state)
         if shown is None:
             raise _not_now()
@@ -738,17 +744,28 @@ class Bridge:
         as_is = command.get("as_is", False)
         if not isinstance(as_is, bool):
             raise _bad_argument("as_is")
-        try:
-            made = (
-                playback.sound_file(song)
-                if as_is
-                else playback.playable(song, paths.playable_path(song))
-            )
-        except RuntimeError as exc:
-            log.warning("%s", exc)
-            text = _("“{name}” cannot be played.").format(name=song.name)
-            raise CommandError("not_playable", text) from exc
-        return {"path": str(made)}
+        ident = command["id"]
+
+        def make() -> None:
+            try:
+                made = (
+                    playback.sound_file(song)
+                    if as_is
+                    else playback.playable(song, paths.playable_path(song))
+                )
+            except RuntimeError as exc:
+                log.warning("%s", exc)
+                text = _("“{name}” cannot be played.").format(name=song.name)
+                self._reply_error(ident, "not_playable", text)
+            except Exception:  # a bug: the reader gets an answer, the bridge goes on
+                log.exception("command playable failed")
+                self._reply_error(ident, "internal", _("Something went wrong inside Stickler."))
+            else:
+                self._outbox.put("line", {"id": ident, "ok": True, "path": str(made)})
+
+        # a copy takes about a second the first time: the command loop goes on meanwhile
+        threading.Thread(target=make, name="stickler-playable", daemon=True).start()
+        return _LATER
 
     def _back_up(self, dest: Path) -> dict[str, Any]:
         self._ctl.back_up(dest)  # a notice follows

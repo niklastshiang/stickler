@@ -192,6 +192,7 @@ internal sealed class PlaybackCore : ICore
     private readonly Dictionary<string, List<(string Fields, TimeSpan Delay, Task? Until)>> queued = [];
     private Action<Incoming> onEvent = _ => { };
     private Action<CoreEnd> onEnd = _ => { };
+    private string? shown; // the song of the newest result: `playable` as is answers it
 
     /// <summary>Every command sent, as its line.</summary>
     public IReadOnlyList<string> All
@@ -205,10 +206,12 @@ internal sealed class PlaybackCore : ICore
         }
     }
 
-    /// <summary>The commands without the sheet's and the playback's <c>settings</c> at start.</summary>
-    public IReadOnlyList<string> Actions => [.. All.Where(line => Name(line) != "settings")];
+    /// <summary>The commands without the sheet's and the playback's <c>settings</c> at start and the
+    /// question for the song's file at the show (`playable as_is`).</summary>
+    public IReadOnlyList<string> Actions => [.. All.Where(line => Name(line) is not ("settings" or "playable as_is"))];
 
-    /// <summary>The lines of the commands named <paramref name="name"/>, oldest first.</summary>
+    /// <summary>The lines of the commands named <paramref name="name"/>, oldest first; `playable as_is`
+    /// is its own name (the plain `playable` is the copy of a format the player refuses).</summary>
     public IReadOnlyList<string> Asked(string name) => [.. All.Where(line => Name(line) == name)];
 
     /// <summary>The reply's fields after <c>"id": 1, </c> for <paramref name="command"/>.</summary>
@@ -254,14 +257,19 @@ internal sealed class PlaybackCore : ICore
         lock (gate)
         {
             commands.Add(command);
-            if (queued.TryGetValue(command.Name, out var waiting) && waiting.Count > 0)
+            var key = Name(command.Line(0));
+            if (queued.TryGetValue(key, out var waiting) && waiting.Count > 0)
             {
                 (fields, delay, until) = waiting[0];
                 waiting.RemoveAt(0);
             }
+            else if (answers.TryGetValue(key, out var answered))
+            {
+                fields = answered;
+            }
             else
             {
-                fields = answers.GetValueOrDefault(command.Name, "\"ok\": true");
+                fields = key == "playable as_is" && shown is not null ? $"\"ok\": true, \"path\": \"{shown}\"" : "\"ok\": true";
             }
         }
         if (until is not null)
@@ -282,11 +290,30 @@ internal sealed class PlaybackCore : ICore
 
     public Task QuitAsync(double seconds) => Task.CompletedTask;
 
-    public void Emit(string line) => onEvent(Incoming.Parse(line));
+    public void Emit(string line)
+    {
+        var parsed = JsonElement.Parse(line);
+        if (parsed.TryGetProperty("state", out var state)
+            && state.TryGetProperty("kind", out var kind) && kind.GetString() == "result"
+            && state.TryGetProperty("song", out var song))
+        {
+            lock (gate)
+            {
+                shown = song.GetString();
+            }
+        }
+        onEvent(Incoming.Parse(line));
+    }
 
     public void Stop(CoreEnd how) => onEnd(how);
 
-    private static string Name(string line) => JsonElement.Parse(line).GetProperty("cmd").GetString()!;
+    /// <summary>The command's name as the tests key it: `playable as_is` apart from `playable`.</summary>
+    private static string Name(string line)
+    {
+        var command = JsonElement.Parse(line);
+        var name = command.GetProperty("cmd").GetString()!;
+        return name == "playable" && command.TryGetProperty("as_is", out _) ? "playable as_is" : name;
+    }
 }
 
 /// <summary>The window's thread: one thread that runs the posted work one piece at a time, later

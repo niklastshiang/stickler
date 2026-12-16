@@ -415,7 +415,7 @@ public sealed class PlaybackTests
         harness.Ui(harness.Playback.Toggle);
         Assert.IsTrue(await harness.Settled(() => harness.Playback.Playing));
         Assert.AreEqual("/c/e.flac", player.Loads.Single().Song);
-        CollectionAssert.Contains(harness.Core.Asked("playable").ToList(), Command.Playable.Line(0));
+        CollectionAssert.Contains(harness.Core.Asked("playable").ToList(), Command.Playable(asIs: false).Line(0));
     }
 
     [TestMethod]

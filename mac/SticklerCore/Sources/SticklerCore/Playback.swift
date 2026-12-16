@@ -54,10 +54,12 @@ public final class PlaybackModel {
         didSet { follow() }
     }
     private var clicks: String?
-    private var file: URL?  // what the player holds: the song, or the core's copy of it
+    var file: URL?  // what the player holds: the song, or the core's copy of it
+    var sound: URL?  // what the core says to play for the song (nil: not asked yet)
+    var preparing: Task<Void, Never>?  // that question, while it is asked at the show
     private var chosen = Hear.both
     private var onScreen = false  // the result is shown, not an export's steps
-    private(set) var loaded = false  // the player holds this song
+    var loaded = false  // the player holds this song
     var withoutFile: URL?  // the song without the shown instrument, once it is made
     var withoutPossible = false  // a result whose instrument is not being written
     private var atEnd = false  // played to the end: play starts again at 0
@@ -110,6 +112,8 @@ public final class PlaybackModel {
         } else if starting {
             called = true  // pressed again while it waits: it does not start
         } else {
+            starting = true  // at once: a press in the same turn is the second one
+            called = false
             Task { await start() }
         }
     }
@@ -164,10 +168,8 @@ public final class PlaybackModel {
     var now: Double { loaded ? (player?.position ?? position) : position }
 
     private func start() async {
-        guard let player, let song, !starting else { return }
-        starting = true
-        called = false
         defer { starting = false }
+        guard let player, let song else { return }
         if !loaded {
             guard await load(song, into: player) else { return }
         }
@@ -191,40 +193,8 @@ public final class PlaybackModel {
         startTicking()
     }
 
-    /// Loads the song, or the core's copy when the system cannot read it; false when neither
-    /// plays (the reader is told why).
-    private func load(_ song: String, into player: any Playing) async -> Bool {
-        var held = URL(fileURLWithPath: song)
-        do {
-            try player.load(song: withoutFile ?? held, clicks: notes)
-        } catch where withoutFile != nil {
-            giveUpWithout(error)  // the song plays as it was
-            return await load(song, into: player)
-        } catch PlayerError.unreadable {
-            guard let core else { return false }
-            do {
-                let copy = try await core.send(.playable).payload(Playable.self)
-                guard song == self.song else { return false }
-                held = URL(fileURLWithPath: copy.path)
-                try player.load(song: withoutFile ?? held, clicks: notes)  // the other side's
-            } catch {
-                failed(error)
-                return false
-            }
-        } catch {
-            failed(error)
-            return false
-        }
-        loaded = true
-        file = held
-        if let gains {
-            player.setGains(gains)
-        }
-        return true
-    }
-
     /// The shown side's notes as sound: the drums' clicks, the piano's tones.
-    private var notes: URL? { clicks.map { URL(fileURLWithPath: $0) } }
+    var notes: URL? { clicks.map { URL(fileURLWithPath: $0) } }
 
     private func pause() {
         player?.pause()
@@ -254,6 +224,9 @@ public final class PlaybackModel {
         song = nil
         clicks = nil
         file = nil
+        sound = nil
+        preparing?.cancel()
+        preparing = nil
         withoutOn = false
         withoutFile = nil
         withoutPossible = false
@@ -347,6 +320,7 @@ extension PlaybackModel {
         if path != song {
             forgetSong()
             song = path
+            prepare()
         }
         onScreen = true
         // the other instrument's sheet: the whole song again

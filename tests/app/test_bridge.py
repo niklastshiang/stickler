@@ -980,6 +980,38 @@ def test_as_is_gives_the_file_to_play_by_the_cores_rule(monkeypatch, tmp_path):
         running.stop()
 
 
+def test_the_copy_is_made_off_the_command_loop_so_other_commands_are_answered(
+    monkeypatch, tmp_path
+):
+    from stickler_app import playback
+
+    release = threading.Event()
+
+    def slow(song, env=None):
+        release.wait(10)
+        return tmp_path / "copy.flac"
+
+    monkeypatch.setattr(playback, "sound_file", slow)
+    running = _with_result(monkeypatch, tmp_path)
+    try:
+        running._next += 1
+        waiting = running._next
+        running.stdin.send(json.dumps({"id": waiting, "cmd": "playable", "as_is": True}))
+        # while the copy is made: a command is answered, the song's state still comes
+        assert running.send("volumes", hear="both")["ok"] is True
+        assert running.reply(waiting) is None
+        release.set()
+        assert wait(lambda: running.reply(waiting) is not None)
+        assert running.reply(waiting) == {
+            "id": waiting,
+            "ok": True,
+            "path": str(tmp_path / "copy.flac"),
+        }
+    finally:
+        release.set()
+        running.stop()
+
+
 def test_as_is_leaves_a_format_the_players_read_where_it_is(monkeypatch, tmp_path):
     running = _with_result(monkeypatch, tmp_path)  # eye.flac
     try:

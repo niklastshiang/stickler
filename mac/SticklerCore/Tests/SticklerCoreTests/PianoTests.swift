@@ -367,7 +367,7 @@ struct SideCase: Sendable {
         try harness.core.show(1, SideResult().line)
         #expect(await settled { model.playback.canPlay })
         model.playback.toggle()
-        #expect(await settled { harness.core.sent.contains(.playable) })
+        #expect(await settled { harness.core.sent.contains(.playable(asIs: false)) })
         try harness.core.show(2, SideResult(side: "piano", sheet: 2).line)
         #expect(await settled { model.playback.playing })
         #expect(player.loads.last?.clicks == "/c/e.piano.wav")

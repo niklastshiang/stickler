@@ -21,7 +21,8 @@ flows). Specification: SPEC.md, module `core-bridge`.
 - Each command is `{"id": <int>, "cmd": "<name>", ...arguments}`. It gets exactly one reply.
   The bridge handles commands one at a time. Most reply at once; `pages`, `a4_pages` and
   `removal_sizes` take a moment (engraving, walking folders), and the commands after them,
-  `cancel` too, wait for it; so does `playable` the first time. Long work, such as an analysis or a download, is reported through
+  `cancel` too, wait for it. `playable` does not: its copy is made in a thread, the commands
+  after it are answered meanwhile and its reply comes when the copy is there. Long work, such as an analysis or a download, is reported through
   `state` events.
 - Paths in commands should be absolute; a relative one is read from the bridge's working
   directory.
@@ -680,10 +681,12 @@ With `"as_is": true` the reply is the file to play, whatever the song is: an MP3
 played from the copy (a player starts an MP3 earlier or later than our decode, which the notes
 are laid on, SPEC.md "One timeline whatever ffmpeg is installed", decision 5), every other format
 from its own file, its `path` being the song's. Ask without `as_is` for the copy of a format
-the player cannot read. `as_is` must be a boolean (else `bad_argument`).
+the player cannot read (`{"id": 31, "cmd": "playable"}`; the reply has the same shape). `as_is`
+must be a boolean (else `bad_argument`). The reply comes when the copy is there, and the
+commands after this one are answered meanwhile.
 
 ```json
-{"id": 30, "cmd": "playable"}
+{"id": 30, "cmd": "playable", "as_is": true}
 {"id": 30, "ok": true, "path": "/Users/me/Library/Caches/Stickler/playable/3f786850e387550fdab836ed7e6dc881de23001b.flac"}
 ```
 

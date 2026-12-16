@@ -48,7 +48,7 @@ import Testing
         try harness.core.emit(try playingResult(seq: 1, song: "/m/e.ogg"))
         #expect(await settled { model.playback.canPlay })
         model.playback.toggle()
-        #expect(await settled { harness.core.sent.contains(.playable) })
+        #expect(await settled { harness.core.sent.contains(.playable(asIs: false)) })
         model.playback.toggle()  // the copy is still being made
         try await Task.sleep(for: .milliseconds(150))
         #expect(!model.playback.playing && !player.isPlaying)

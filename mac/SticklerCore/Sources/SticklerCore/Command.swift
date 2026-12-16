@@ -39,7 +39,9 @@ public enum Command: Equatable, Sendable {
     case jump(bar: Int, from: Double)
     case step(from: Double, count: Int)
     case volumes(hear: Hear, song: Double?, hits: Double?)
-    case playable
+    /// The file to play for the open song (`asIs`: by the core's rule, an MP3's decoded copy and
+    /// any other format's own file), or a decoded copy of a format the player refuses.
+    case playable(asIs: Bool)
     case correct(Correction)
     case checkUpdate(atStart: Bool)
     case setCheckUpdates(Bool)
@@ -131,6 +133,7 @@ private struct CommandWire: Encodable {
 
     private enum Keys: String, CodingKey {
         case id, cmd, path, dest, src, width, zoom, everything, bar, hear, song, hits, saving
+        case asIs = "as_is"
         case atStart = "at_start", enabled = "on", checkUpdates = "check_updates"
         case from = "at", count = "by"  // the protocol's names
         case tempo, simplify, repeats, detected
@@ -164,7 +167,7 @@ private struct CommandWire: Encodable {
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
         case .agree, .notNow, .setCheckUpdates, .setWhatsNew, .setUncertainNotes,
-            .setNotationStyle, .showInstrument, .jump, .step, .volumes, .correct:
+            .setNotationStyle, .showInstrument, .jump, .step, .volumes, .correct, .playable:
             try encodeChoices(command, into: &container)
         default:
             break
@@ -192,6 +195,8 @@ private struct CommandWire: Encodable {
         case .step(let from, let count):
             try box.encode(from, forKey: .from)
             try box.encode(count, forKey: .count)
+        case .playable(let asIs):
+            try box.encodeIfPresent(asIs ? true : nil, forKey: .asIs)  // none: a decoded copy
         case .volumes(let hear, let song, let hits):
             try box.encode(hear, forKey: .hear)
             try box.encodeIfPresent(song, forKey: .song)  // the stored volume without

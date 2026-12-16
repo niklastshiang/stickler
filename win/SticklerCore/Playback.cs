@@ -87,6 +87,8 @@ public sealed class PlaybackModel : INotifyPropertyChanged
     private string? song;
     private string? clicks;
     private string? source; // the song or the core's copy of it, once the player held it
+    private string? sound; // what the core says to play for the song (null: not asked yet)
+    private Task? preparing; // that question, while it is asked at the show
     private string? withoutFile; // the song without the shown instrument, once the core made it
     private bool without; // "Without Drums" / "Without Piano" is on
     private bool canWithout; // the shown result can be separated now
@@ -326,6 +328,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         {
             ForgetSong();
             Song = path;
+            Prepare();
         }
         OnScreen = true;
         var otherSide = shown != side;
@@ -652,31 +655,117 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         StartTicking();
     }
 
-    /// <summary>Loads the song, or the core's copy when the system cannot read it; false when
-    /// neither plays (the reader is told why).</summary>
+    /// <summary>Loads the song's file as the core says (an MP3's decoded copy, never the MP3), or
+    /// a copy when the system cannot read it; false when neither plays (the reader is told why).</summary>
     private async Task<bool> Load(ICore asked, string wanted, IPlaying player)
     {
+        if (await SoundFile(asked, wanted).ConfigureAwait(false) is not { } held)
+        {
+            return false; // the song or the core changed meanwhile, or the copy cannot be made
+        }
+        switch (await OnWindow(() => LoadSound(wanted, held, player)).ConfigureAwait(false))
+        {
+            case Tried.Loaded:
+                return true;
+            case Tried.Again:
+                return await Load(asked, wanted, player).ConfigureAwait(false); // the song as it is
+            case Tried.Unreadable:
+                var copy = await Request(asked, Command.Playable(asIs: false), Playable.From).ConfigureAwait(false);
+                return copy is not null && await OnWindow(() => LoadCopy(wanted, copy.Path, player)).ConfigureAwait(false);
+            default:
+                return false;
+        }
+    }
+
+    private enum Tried
+    {
+        Loaded,
+        Failed,
+        Again,
+        Unreadable,
+    }
+
+    /// <summary>On the window's thread: the player loads the song's file, or the song without its
+    /// instrument while that is heard.</summary>
+    private Tried LoadSound(string wanted, string held, IPlaying player)
+    {
+        if (wanted != song)
+        {
+            return Tried.Failed; // closed or changed while it waited
+        }
         try
         {
-            player.Load(withoutFile ?? wanted, clicks);
+            player.Load(withoutFile ?? held, clicks);
         }
         catch (PlayerUnreadableException) when (withoutFile is not null)
         {
             // the made file cannot be read: the song plays as it is
             DropWithout();
-            return await Load(asked, wanted, player).ConfigureAwait(false);
+            return Tried.Again;
         }
         catch (PlayerUnreadableException)
         {
-            var copy = await Request(asked, Command.Playable, Playable.From).ConfigureAwait(false);
-            return copy is not null && await OnWindow(() => LoadCopy(wanted, copy.Path, player)).ConfigureAwait(false);
+            return Tried.Unreadable;
         }
         catch (PlayerException failure)
         {
             Failed(failure);
-            return false;
+            return Tried.Failed;
         }
-        return Loaded(player, wanted);
+        return Loaded(player, held) ? Tried.Loaded : Tried.Failed;
+    }
+
+    /// <summary>The file to play for <paramref name="wanted"/>, as the core says (SPEC.md, module
+    /// <c>same-audio</c>, decision 5): asked once for a song, as soon as it is shown, so the first play
+    /// seldom waits. <c>null</c> when the song or the core changed meanwhile, or the core refused (a copy
+    /// that cannot be made: the reader is told, and the next play asks again).</summary>
+    private async Task<string?> SoundFile(ICore asked, string wanted)
+    {
+        var (known, pending) = await OnWindow(() => wanted == song ? (sound, preparing) : (null, null)).ConfigureAwait(false);
+        if (pending is not null)
+        {
+            await pending.ConfigureAwait(false);
+            known = await OnWindow(() => wanted == song ? sound : null).ConfigureAwait(false);
+        }
+        if (known is not null)
+        {
+            return known;
+        }
+        if (!await OnWindow(() => wanted == song && ReferenceEquals(asked, core)).ConfigureAwait(false))
+        {
+            return null;
+        }
+        var reply = await Request(asked, Command.Playable(asIs: true), Playable.From, () => wanted == song).ConfigureAwait(false);
+        return reply is null ? null : await OnWindow(() => Keep(asked, wanted, reply.Path)).ConfigureAwait(false);
+    }
+
+    private string? Keep(ICore asked, string wanted, string path)
+    {
+        if (wanted != song || !ReferenceEquals(asked, core))
+        {
+            return null;
+        }
+        sound = path;
+        return path;
+    }
+
+    /// <summary>Asks for the song's file at once, quietly: a refusal is told at the first play, which
+    /// asks again.</summary>
+    private void Prepare()
+    {
+        if (player is not null && core is { } asked && song is { } wanted)
+        {
+            preparing = Ask(asked, wanted);
+        }
+    }
+
+    private async Task Ask(ICore asked, string wanted)
+    {
+        var reply = await Request(asked, Command.Playable(asIs: true), Playable.From, () => false).ConfigureAwait(false);
+        if (reply is not null)
+        {
+            _ = await OnWindow(() => Keep(asked, wanted, reply.Path)).ConfigureAwait(false);
+        }
     }
 
     private bool LoadCopy(string wanted, string path, IPlaying player)
@@ -694,6 +783,7 @@ public sealed class PlaybackModel : INotifyPropertyChanged
             Failed(failure);
             return false;
         }
+        sound = path;
         return Loaded(player, path);
     }
 
@@ -766,6 +856,8 @@ public sealed class PlaybackModel : INotifyPropertyChanged
         Song = null;
         clicks = null;
         source = null;
+        sound = null;
+        preparing = null;
         DropWithout();
         CanSeparate = false;
         Side = Instrument.Drums;

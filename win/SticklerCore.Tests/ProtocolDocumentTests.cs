@@ -233,7 +233,7 @@ public sealed partial class ProtocolDocumentTests
             "jump" => Command.Jump(I("bar"), D("at")),
             "step" => Command.StepBy(D("at"), I("by")),
             "volumes" => Command.Volumes(S("hear"), Opt("song"), Opt("hits")),
-            "playable" => Command.Playable,
+            "playable" => Command.Playable(OptB("as_is") ?? false),
             "correct" when S("tempo") == "half" => Command.Correct(Correction.HalfTempo),
             "check_update" => Command.CheckUpdate(B("at_start")),
             "set_check_updates" => Command.SetCheckUpdates(B("on")),

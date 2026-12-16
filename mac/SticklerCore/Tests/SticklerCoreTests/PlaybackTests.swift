@@ -274,7 +274,7 @@ import Testing
         model.playback.toggle()
         #expect(await settled { model.playback.playing })
         #expect(player.loads.map(\.song) == ["/c/e.flac"])
-        #expect(harness.core.sent.contains(.playable))
+        #expect(harness.core.sent.contains(.playable(asIs: false)))
     }
 
     @Test func aSongThatPlaysNowhereSaysWhy() async throws {

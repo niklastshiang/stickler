@@ -12,16 +12,28 @@ final class FakeCore: Core, @unchecked Sendable {
     private var event: (@Sendable (Incoming) -> Void)?
     private var end: (@Sendable (CoreEnd) -> Void)?
     private(set) var quitWith: Double?
+    private var shown: String?  // the song of the newest state: a `playable` as is answers it
 
     var sent: [Command] { lock.withLock { commands } }
     /// The commands without the sheet's `settings` and the check at start, which run beside them.
     var actions: [Command] {
-        sent.filter { $0 != .settings && $0 != .checkUpdate(atStart: true) }
+        sent.filter {
+            $0 != .settings && $0 != .checkUpdate(atStart: true) && $0 != .playable(asIs: true)
+        }
     }
 
+    /// How many times the file to play was asked for.
+    var soundAsked: Int { sent.filter { $0 == .playable(asIs: true) }.count }
+
     /// The reply's fields after `"id": …, ` for `command`, e.g. `"ok": true, "minutes": 3`.
+    /// `playable` as is has its own name, `playable as_is`; left unanswered it says the shown
+    /// song itself (the file of a format the player reads).
     func answer(_ command: String, with fields: String) {
         lock.withLock { answers[command] = fields }
+    }
+
+    private static func key(_ command: Command) -> String {
+        command == .playable(asIs: true) ? "playable as_is" : command.name
     }
 
     func start(
@@ -42,12 +54,19 @@ final class FakeCore: Core, @unchecked Sendable {
     func send(_ command: Command) async throws -> Reply {
         let (fields, delay) = lock.withLock {
             commands.append(command)
-            if var waiting = queued[command.name], !waiting.isEmpty {
+            let key = Self.key(command)
+            if var waiting = queued[key], !waiting.isEmpty {
                 let next = waiting.removeFirst()
-                queued[command.name] = waiting
+                queued[key] = waiting
                 return next
             }
-            return (answers[command.name] ?? #""ok": true"#, Duration.zero)
+            if let answered = answers[key] {
+                return (answered, Duration.zero)
+            }
+            if command == .playable(asIs: true), let shown {
+                return (#""ok": true, "path": "\#(shown)""#, Duration.zero)
+            }
+            return (#""ok": true"#, Duration.zero)
         }
         if delay > .zero {
             try await Task.sleep(for: delay)
@@ -69,6 +88,10 @@ final class FakeCore: Core, @unchecked Sendable {
     /// Sends `line` as the core would.
     func emit(_ line: String) throws {
         let incoming = try Incoming(line: Data(line.utf8))
+        let song = line.firstMatch(of: /"song": "([^"]*)"/)
+        if line.contains(#""kind": "result""#), let song {
+            lock.withLock { shown = String(song.1) }
+        }
         lock.withLock { event }?(incoming)
     }
 
