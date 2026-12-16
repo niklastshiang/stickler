@@ -260,9 +260,11 @@ struct ZoomStep {
 @MainActor @Suite struct TheSheetBesideOtherScreens {
     @Test func theStoredNoteSizeArrivesAlthoughTheCoreShowsItsFirstScreenMeanwhile() async throws {
         let (harness, model) = try running()
-        harness.core.queue(
+        // every asker of `settings` gets it (the sheet and the playback ask at the same time, and
+        // which of them reaches the fake first is a race: a one-off reply would go to either)
+        harness.core.answer(
             "settings",
-            with: #""ok": true, "appearance": "system", "zoom": 1.25, "song_volume": 0.7, "#
+            with: #""ok": true, "appearance": "system", "zoom": 1.25, "song_volume": 0.4, "#
                 + #""hits_volume": 1.0, "setup_agreed": true, "#
                 + #""check_updates": false, "update_shown": 0, "updates_asked": true, "#
                 + #""percent": "125%""#,
@@ -271,6 +273,7 @@ struct ZoomStep {
         try harness.core.emit(#"{"event": "state", "seq": 1, "state": \#(emptyState)}"#)
         #expect(await settled { model.sheet.percent == "125%" })
         #expect(model.sheet.zoom == 1.25)
+        #expect(await settled { model.playback.songVolume == 0.4 })  // the other asker, too
     }
 
     @Test func whileADrumTrackIsSavedNothingIsAskedAndTheNewWidthComesAfterIt() async throws {

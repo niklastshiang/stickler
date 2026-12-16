@@ -7,7 +7,8 @@ import Testing
 final class FakeCore: Core, @unchecked Sendable {
     private let lock = NSLock()
     private var commands: [Command] = []
-    private var answers: [String: String] = [:]  // command name → reply line without id
+    // command name → reply line without id, and how late it comes
+    private var answers: [String: (fields: String, delay: Duration)] = [:]
     private var queued: [String: [(String, Duration)]] = [:]  // one-off replies, in order
     private var event: (@Sendable (Incoming) -> Void)?
     private var end: (@Sendable (CoreEnd) -> Void)?
@@ -28,8 +29,11 @@ final class FakeCore: Core, @unchecked Sendable {
     /// The reply's fields after `"id": …, ` for `command`, e.g. `"ok": true, "minutes": 3`.
     /// `playable` as is has its own name, `playable as_is`; left unanswered it says the shown
     /// song itself (the file of a format the player reads).
-    func answer(_ command: String, with fields: String) {
-        lock.withLock { answers[command] = fields }
+    /// `delay`: every such reply comes that long after the command. Unlike `queue`, it does not
+    /// matter which of several askers of the same command (the sheet and the playback both ask
+    /// `settings` when a core starts) reaches the core first: they all get this answer.
+    func answer(_ command: String, with fields: String, after delay: Duration = .zero) {
+        lock.withLock { answers[command] = (fields, delay) }
     }
 
     private static func key(_ command: Command) -> String {
@@ -61,7 +65,7 @@ final class FakeCore: Core, @unchecked Sendable {
                 return next
             }
             if let answered = answers[key] {
-                return (answered, Duration.zero)
+                return answered
             }
             if command == .playable(asIs: true), let shown {
                 return (#""ok": true, "path": "\#(shown)""#, Duration.zero)
