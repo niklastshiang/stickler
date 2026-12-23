@@ -4,7 +4,24 @@ Title on GitHub: **Release 20: Stickler found the beat**
 
 Some MP3s played up to 39 milliseconds away from their own sheet, which is no way to treat a drummer. Now the sound, the clicks and the marker start from the same place on Linux, Mac and Windows.
 
-(Catcher and first paragraph settled with the owner on 2026-12-16. The sentence goes out only after an MP3 was listened to on Linux (done 2026-12-16), Mac and Windows, Task 345. The 39 ms is Windows' Media Foundation on an MP3 with a LAME header or with ffmpeg's own header, measured on GitHub's runners, SPEC.md module `same-audio`, decision 5. The rest of the notes is still to be written, from `git log v19..main`.)
+(Catcher and first paragraph settled with the owner on 2026-12-16. The sentence goes out only after an MP3 was listened to on Linux (done 2026-12-16), Mac and Windows, Task 345. The 39 ms is Windows' Media Foundation on an MP3 with a LAME header or with ffmpeg's own header, measured on GitHub's runners, SPEC.md module `same-audio`, decision 5.)
+
+### Added
+- **What's New:** the first start after an update shows a small window with what is new in the release, once. If a song is opening, a notice with "Show" appears with its sheet instead. Untick the box to stop these; "What's New…" in the menu opens the window again. A first install shows nothing, and nothing is fetched online.
+- **Mac: "Open With" in the Finder** offers Stickler for the songs it reads (MP3, M4A, AAC, FLAC, WAV, AIFF, OGG and Opus). Your default app stays as it is.
+
+### Changed
+- **Every MP3 is played from a copy** that Stickler decodes itself: about 36 MB for a 3-minute song, kept in Stickler's cache, made once in about a second. Songs you have already analysed need no new analysis. Press Play before the copy is ready and the song starts when it is; press again to call that off.
+- **Windows and Linux: the steps say more.** While the drum part is written, "Takes about 15 seconds" stands under the heading; on Windows, that heading is new too, as are the headings over an export's steps.
+
+### Fixed
+- **MP3s in step with their sheet:** depending on the file, the sound came up to 39 ms late on Windows, up to 25 ms late on Linux, or 12 ms early on Windows and the Mac, against the clicks and the marker.
+- **Windows and Linux: an export no longer saves the wrong song or instrument.** If you switched to another while the question or the file chooser was open, the new one was saved under the old name. Now nothing is saved.
+- **Windows: a song handed to Stickler as it starts** (for example with "Open with") now opens; before, the window came up empty.
+- **Windows: the uninstaller no longer leaves WebView2's folder behind** (the browser cache of Stickler's window). It waits up to 30 seconds for the folder to be free.
+- **Windows: downloads on a freshly installed system:** setting up Beat This!, the model that finds the beat, could fail with "A download server does not answer" although the server did, because Windows had not yet fetched the certificate it needed. Windows now checks the certificate itself, for this download and for the update check. (For the owner: built, but not yet tried on a fresh Windows without the root certificates, Task 347; check that or drop this bullet, then remove this remark.)
+
+**Full changelog:** https://github.com/niklastshiang/stickler/compare/v19...v20
 
 ## What's New of release 20 (approved by the owner, 2026-12-16)
 
