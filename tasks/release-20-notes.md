@@ -19,8 +19,7 @@ Some MP3s played up to 39 milliseconds away from their own sheet, which is no wa
 - **Windows and Linux: an export no longer saves the wrong song or instrument.** If you switched to another while the question or the file chooser was open, the new one was saved under the old name. Now nothing is saved.
 - **Windows: a song handed to Stickler as it starts** (for example with "Open with") now opens; before, the window came up empty.
 - **Windows: the uninstaller no longer leaves WebView2's folder behind** (the browser cache of Stickler's window). It waits up to 30 seconds for the folder to be free.
-- **Windows: downloads on a freshly installed system:** setting up Beat This!, the model that finds the beat, could fail with "A download server does not answer" although the server did, because Windows had not yet fetched the certificate it needed. Windows now checks the certificate itself, for this download and for the update check. (For the owner: built, but not yet tried on a fresh Windows without the root certificates, Task 347; check that or drop this bullet, then remove this remark.)
-
+- **Windows: downloads on a freshly installed system:** setting up Beat This!, the model that finds the beat, could fail with "A download server does not answer" although the server did, because Windows had not yet fetched the certificate it needed. Windows now checks the certificate itself, for this download and for the update check.
 **Full changelog:** https://github.com/niklastshiang/stickler/compare/v19...v20
 
 ## What's New of release 20 (approved by the owner, 2026-12-16)

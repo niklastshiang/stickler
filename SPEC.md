@@ -7663,7 +7663,9 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
      the apps only play the path the core gives them (`playback.sound_file`; the bridge's
      `playable` with `as_is`, docs/bridge.md).
    - **The copy** is the `playable` FLAC copy (same recipe as the `_decoded` one, `COPY_SUFFIX`),
-     named by the song's content in the app's cache, made once and reused. A song analysed by an
+     named by the song's content in the app's cache, made once and reused. It is written in FLAC
+     blocks of 4096 samples: left alone, ffmpeg 9 takes blocks of 47 from an MP3 with a LAME or
+     Lavc header, and Windows then needs about 25 s to start a 3-minute song. A song analysed by an
      older release needs no new analysis: its copy is made when it is first played. Analysis
      results and cache keys do not change. A copy made before the recipe is deleted when a new
      one is made; Remove and Uninstall remove the cache folder with it.

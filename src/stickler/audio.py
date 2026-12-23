@@ -26,6 +26,10 @@ DECODED_DIR = "_decoded"
 # without this number was made by an ffmpeg that may have cut, and is never used again.
 DECODE_RECIPE = 2
 COPY_SUFFIX = f".v{DECODE_RECIPE}.flac"
+# How a decoded or playable copy is encoded. Without the block size, ffmpeg 9 takes it from the
+# first decoded frame, which an MP3's encoder delay cuts to 47 samples: Windows' Media Foundation
+# then takes about 25 s to start a 3-minute song, and the file is larger. The samples are the same.
+FLAC_COPY = ["-c:a", "flac", "-frame_size", "4096"]
 
 
 def media_tool(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
@@ -110,7 +114,7 @@ def readable(path: Path, cache: Path) -> Path:
     drop_old_copies(out.parent)
     tmp = out.with_suffix(".part.flac")
     cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(path), "-i", str(path)]
-    cmd += ["-map", "0:a:0", "-c:a", "flac"]
+    cmd += ["-map", "0:a:0", *FLAC_COPY]
     proc = media_tool(
         [*cmd, str(tmp)], capture_output=True, text=True, encoding="utf-8", errors="replace"
     )

@@ -522,10 +522,10 @@
       }
     },
     "2026-12-23": {
-      "active_minutes": 70,
+      "active_minutes": 146,
       "models": {
         "<synthetic>": {
-          "responses": 475,
+          "responses": 1591,
           "input": 0,
           "output": 0,
           "cache_read": 0,
@@ -539,18 +539,18 @@
           "cache_write": 22947
         },
         "claude-opus-5-6": {
-          "responses": 53,
-          "input": 120,
-          "output": 49457,
-          "cache_read": 8529786,
-          "cache_write": 392590
+          "responses": 100,
+          "input": 218,
+          "output": 76679,
+          "cache_read": 14605500,
+          "cache_write": 563928
         },
         "claude-sonnet-5-6": {
-          "responses": 23,
-          "input": 46,
-          "output": 24561,
-          "cache_read": 1968059,
-          "cache_write": 245996
+          "responses": 28,
+          "input": 56,
+          "output": 29182,
+          "cache_read": 2133840,
+          "cache_write": 298229
         }
       }
     }
