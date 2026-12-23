@@ -3,6 +3,8 @@ the same MIT-licensed file (SPEC.md, module `setup-assistant`). The SHA-256 is c
 way, so the copy can only ever be the same file. No torch here, so it is tested on its own."""
 
 import hashlib
+import ssl
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -34,6 +36,17 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _tls() -> dict:
+    """What urlopen gets for the certificate check. A fresh Windows fetches many root
+    certificates only when its own check first needs them, which Python's never does, so there
+    Windows checks the chain (truststore, installed on Windows only). Elsewhere nothing changes."""
+    if sys.platform != "win32":
+        return {}
+    import truststore
+
+    return {"context": truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)}
+
+
 def fetch(dest: Path, sha256: str = SHA256, sources=SOURCES) -> str:
     """Puts the file at `dest` (through `<dest>.partial`) and returns the source used."""
     if dest.exists() and _sha256(dest) == sha256:
@@ -43,7 +56,10 @@ def fetch(dest: Path, sha256: str = SHA256, sources=SOURCES) -> str:
     failures = []
     for name, url in sources:
         try:
-            with urllib.request.urlopen(url, timeout=TIMEOUT) as answer, partial.open("wb") as f:
+            with (
+                urllib.request.urlopen(url, timeout=TIMEOUT, **_tls()) as answer,
+                partial.open("wb") as f,
+            ):
                 while block := answer.read(CHUNK):
                     f.write(block)
         except (urllib.error.URLError, OSError) as exc:

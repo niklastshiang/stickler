@@ -36,6 +36,9 @@ equivalent:
   # lock revision and equivalent markers.
   # 2026-12-07 (Task 298): roformer_piano's setup.py also trusts the system's certificates for
   # its download (certificates.py); the checkpoint (same SHA-256) and run.py are unchanged.
+  # 2026-12-23 (Task 347): on Windows, Beat This!'s setup.py lets Windows check the download's
+  # certificates (download.py, truststore, a new win32-only package in its lock); the checkpoint
+  # (same SHA-256), run.py and every other locked version are unchanged.
   adt_str:
     - {from: a6e42d04761802db0916ae4029de8712578a80a4, to: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70}
     - {from: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70, to: 3d0efac430f0061229d6ab6874ec48a3c9b15b50}
@@ -57,6 +60,7 @@ equivalent:
     - {from: 64763bd7ab24dc210d465daa7351be1f122f4a81, to: 146da892853dae73a6d946c1436d7e03fddd1ca4}
     - {from: 146da892853dae73a6d946c1436d7e03fddd1ca4, to: de6b6bc53dd2df74df0728960a3cddeab5e46093}
     - {from: de6b6bc53dd2df74df0728960a3cddeab5e46093, to: 88413f3887d647188cecdeee4ae503ee209d7d00}
+    - {from: 88413f3887d647188cecdeee4ae503ee209d7d00, to: 53e5816db89867bea4a91bfcd058b565587023e3}
   demucs:
     - {from: a9719f2ff24f8d1bc6ea4775c9cc0cc26d04d894, to: 4ebe54413ef6aab6a56f8d47b268f1df70ef4b25}
     - {from: 4ebe54413ef6aab6a56f8d47b268f1df70ef4b25, to: e0926c4a2a212f61ea927ce31829b52876768a6f}

@@ -4,7 +4,13 @@
 import hashlib
 import http.server
 import importlib.util
+import io
+import ssl
+import sys
 import threading
+import types
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -86,3 +92,53 @@ def test_the_sources_are_jku_then_sticklers_copy():
         "https://github.com/niklastshiang/stickler/releases/download/beat-this-final0/final0.ckpt"
     )
     assert len(download.SHA256) == 64
+
+
+# Which certificates the download trusts (SPEC.md, module `setup-assistant`, 2026-12-23): on
+# Windows the context is truststore's, so Windows checks the chain and fetches a missing root.
+
+
+class _WindowsContext:
+    """Stands in for truststore.SSLContext."""
+
+    def __init__(self, protocol):
+        self.protocol = protocol
+
+
+def _calls(monkeypatch, platform, truststore, answer=None):
+    """Fakes the platform, the truststore module and urlopen; returns urlopen's keywords."""
+    seen = []
+
+    def urlopen(url, **kwargs):
+        seen.append(kwargs)
+        if answer is not None:
+            raise answer
+        return io.BytesIO(CONTENT)
+
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setitem(sys.modules, "truststore", truststore)  # None: importing it fails
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return seen
+
+
+def test_on_windows_the_download_lets_windows_check_the_certificates(monkeypatch, tmp_path):
+    stand_in = types.SimpleNamespace(SSLContext=_WindowsContext)
+    seen = _calls(monkeypatch, "win32", stand_in)
+    download.fetch(tmp_path / "ckpt", SHA, [("a server", "https://example.invalid/x")])
+    ((timeout, context),) = [(call["timeout"], call["context"]) for call in seen]
+    assert timeout == download.TIMEOUT
+    assert isinstance(context, _WindowsContext) and context.protocol == ssl.PROTOCOL_TLS_CLIENT
+
+
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+def test_elsewhere_the_download_is_as_before_without_truststore(monkeypatch, tmp_path, platform):
+    seen = _calls(monkeypatch, platform, None)
+    download.fetch(tmp_path / "ckpt", SHA, [("a server", "https://example.invalid/x")])
+    assert seen == [{"timeout": download.TIMEOUT}]
+
+
+def test_on_windows_a_certificate_failure_is_reported_as_before(monkeypatch, tmp_path):
+    error = urllib.error.URLError(ssl.SSLCertVerificationError("untrusted root"))
+    _calls(monkeypatch, "win32", types.SimpleNamespace(SSLContext=_WindowsContext), error)
+    with pytest.raises(download.DownloadFailed, match="a server: .*untrusted root"):
+        download.fetch(tmp_path / "ckpt", SHA, [("a server", "https://example.invalid/x")])

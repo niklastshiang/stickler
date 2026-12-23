@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
+import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -28,6 +30,18 @@ DPKG = Path("/var/lib/dpkg")  # a `.deb` install leaves info/stickler.list here;
 FLATPAK_INFO = Path("/.flatpak-info")  # inside the sandbox: the app's ref, its branch
 
 Opener = Callable[..., Any]
+
+
+def open_url(request: urllib.request.Request, timeout: float) -> Any:
+    """urlopen for the check. A fresh Windows fetches many root certificates only when its own
+    check first needs them, which Python's never does, so there Windows checks the chain
+    (truststore, installed on Windows only). Elsewhere it is urlopen as it is."""
+    if sys.platform != "win32":
+        return urllib.request.urlopen(request, timeout=timeout)
+    import truststore
+
+    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    return urllib.request.urlopen(request, timeout=timeout, context=context)
 
 
 @dataclass(frozen=True)
@@ -126,7 +140,7 @@ def hint(
 
 def check(
     env: Mapping[str, str] = os.environ,
-    opener: Opener = urllib.request.urlopen,
+    opener: Opener = open_url,
     *,
     current: int | None = None,
 ) -> Check:
@@ -180,7 +194,7 @@ def failed(current: int, reason: str) -> Check:
 def at_start(
     store: Path,
     env: Mapping[str, str] = os.environ,
-    opener: Opener = urllib.request.urlopen,
+    opener: Opener = open_url,
     *,
     current: int | None = None,
 ) -> Check | None:

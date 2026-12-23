@@ -11,6 +11,8 @@ dependencies = [
     "mir-eval>=0.8.2",
     "numpy>=2.5.4",
     "pyyaml>=6.0.3",
+    # Windows checks the certificates of the app's update check there (stickler_app/updates.py)
+    "truststore>=0.10.5; sys_platform == 'win32'",
     "typer>=0.29.1",
 ]
 

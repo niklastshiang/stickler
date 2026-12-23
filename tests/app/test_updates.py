@@ -4,12 +4,16 @@ install and the check at start. No test touches the network: the opener is scrip
 import io
 import json
 import re
+import ssl
+import sys
+import types
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
 
-from stickler_app import settings, updates
+from stickler_app import bridge, settings, updates
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -280,3 +284,55 @@ def test_the_box_on_the_welcome_page_is_ticked_until_the_user_has_chosen():
     assert updates.offered(fresh) is True
     assert updates.offered(settings.Settings(updates_asked=True)) is False
     assert updates.offered(settings.Settings(updates_asked=True, check_updates=True)) is True
+
+
+# Which certificates the check trusts (SPEC.md "Check for updates", 2026-12-23): on Windows the
+# context is truststore's, so Windows checks the chain and fetches a missing root.
+
+
+class _WindowsContext:
+    """Stands in for truststore.SSLContext."""
+
+    def __init__(self, protocol):
+        self.protocol = protocol
+
+
+def _urlopen_calls(monkeypatch, platform, truststore, answer=LATEST_12):
+    """Fakes the platform, the truststore module and urlopen; returns urlopen's keywords."""
+    seen = []
+
+    def urlopen(_request, **kwargs):
+        seen.append(kwargs)
+        return opener_for(answer)(_request, kwargs["timeout"])
+
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setitem(sys.modules, "truststore", truststore)  # None: importing it fails
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return seen
+
+
+def test_on_windows_the_check_lets_windows_check_the_certificates(monkeypatch):
+    seen = _urlopen_calls(monkeypatch, "win32", types.SimpleNamespace(SSLContext=_WindowsContext))
+    assert updates.check(env={}, current=11).status == "newer"
+    ((timeout, context),) = [(call["timeout"], call["context"]) for call in seen]
+    assert timeout == updates.TIMEOUT
+    assert isinstance(context, _WindowsContext) and context.protocol == ssl.PROTOCOL_TLS_CLIENT
+
+
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+def test_elsewhere_the_check_is_as_before_without_truststore(monkeypatch, platform):
+    seen = _urlopen_calls(monkeypatch, platform, None)
+    assert updates.check(env={}, current=11).status == "newer"
+    assert seen == [{"timeout": updates.TIMEOUT}]
+
+
+def test_on_windows_a_certificate_failure_is_the_same_plain_reason(monkeypatch):
+    error = urllib.error.URLError(ssl.SSLCertVerificationError("untrusted root"))
+    stand_in = types.SimpleNamespace(SSLContext=_WindowsContext)
+    _urlopen_calls(monkeypatch, "win32", stand_in, error)
+    found = updates.check(env={}, current=11)
+    assert found.body == "Stickler could not reach GitHub. Is this computer online?"
+
+
+def test_the_bridge_asks_github_the_same_way():
+    assert bridge.Bridge(io.StringIO(), io.StringIO()).update_opener is updates.open_url

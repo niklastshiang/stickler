@@ -1235,6 +1235,15 @@ tests/gtk/test_corrections.py
    JKU first and the copy only when JKU fails, and checks the file's SHA-256 either way. Its
    cached results are rekeyed as in assumption 2. Publishing the release is the owner's step
    (or mine with the owner's go at that moment).
+   **Windows (2026-12-23):** in a freshly installed Windows 11 VM with release 18, both servers
+   were reachable and both downloads failed with `CERTIFICATE_VERIFY_FAILED` ("unable to get
+   local issuer certificate"): Python trusts only the root certificates already in Windows'
+   store, and Windows fetches many of them only when its own check first needs one. After
+   another program had connected to both hosts, "Try Again" worked. So on Windows, and only
+   there, Windows checks the download's certificates (the package
+   [truststore](https://github.com/sethmlarson/truststore), MIT), which fetches a missing root
+   and also knows a company proxy's root in Windows' store; certificate and host name checks
+   stay on. Not yet tried on a fresh Windows without the roots.
 4. **When the assistant shows** (owner, 2026-11-15): at start, if Fast is not set up
    (`api.mode_ready`, checked in the worker), the window opens on the consent page (design
    screen 1). "Not Now" shows the empty window; opening a song then asks again instead of
@@ -4497,8 +4506,10 @@ playback with `win-playback`, the installer and "Uninstall Stickler…" with `wi
    downloads only with the system's certificates (`UV_SYSTEM_CERTS=1`); Panda Adaptive
    Defense 360 refused uv 0.13.9's environment launcher (`.venv\Scripts\python.exe`) while
    uv's downloaded Python and an older launcher start; the retry after an hour is pending.
-   Python's own downloads (Beat This!'s weights through `urllib`) use Windows' certificate
-   store and should pass; not yet seen.
+   Python's own downloads (Beat This!'s weights through `urllib`) were assumed to pass with
+   Windows' certificate store. **Wrong on a fresh Windows (seen 2026-12-23):** Python reads
+   only the roots already there and never makes Windows fetch a missing one; see
+   `setup-assistant`, assumption 3.
 4. **This PC has no .NET SDK and no Visual Studio**, only the .NET 10.0.15 runtimes (checked
    2026-11-25). GitHub's `windows-2025` image has Visual Studio 2026 with the .NET 10 SDK
    since the June 2026 migration (the release's tech stack still names 2022 17.14; read
@@ -5569,7 +5580,9 @@ it for the way they installed it, without Stickler ever going online unasked.
 1. **The check, in the core** (`stickler_app/updates.py`, no GTK): one `GET
    https://api.github.com/repos/niklastshiang/stickler/releases/latest` with `User-Agent:
    Stickler/<version>` (no other header, no token, nothing about the user), 10 s timeout, through
-   Python's `urllib` with the system's certificates. GitHub's answer gives `tag_name` (`v12`) and
+   Python's `urllib` with the system's certificates (on Windows, checked by Windows itself
+   through truststore since 2026-12-23: a fresh Windows lacks roots that Python alone never
+   fetches, see `setup-assistant`, assumption 3). GitHub's answer gives `tag_name` (`v12`) and
    `html_url`; draft and pre-releases are not "latest". The result: the current and the newest
    version (release numbers compared as integers, ADR 0006), whether the newest is newer, the
    page's URL, and the hint for this install. Errors (offline, timeout, HTTP 403/429 for

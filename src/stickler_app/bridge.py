@@ -17,7 +17,6 @@ import logging
 import os
 import sys
 import threading
-import urllib.request
 from collections.abc import Callable
 from datetime import date
 from importlib import metadata
@@ -421,7 +420,7 @@ class Bridge:
         self._seq = 0
         self.controller: controller.Controller | None = None
         self._uninstalled = False  # Stickler's folders are gone: only `quit` is answered
-        self.update_opener: updates.Opener = urllib.request.urlopen  # tests script it
+        self.update_opener: updates.Opener = updates.open_url  # tests script it
         self._commands: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "start": self._start,
             "agree": lambda c: self._fits(self._ctl.agree(_box(c))),
