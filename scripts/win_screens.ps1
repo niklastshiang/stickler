@@ -104,6 +104,18 @@ function Find-Named($process, $name, $seconds = 20) {
     throw "nothing named '$name'"
 }
 
+# the control with the name it has in the XAML (x:Name), whatever its words are
+function Find-Id($process, $id) {
+    $root = [System.Windows.Automation.AutomationElement]::RootElement
+    $mine = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $process.Id
+    $called = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::AutomationIdProperty), $id
+    foreach ($window in $root.FindAll([System.Windows.Automation.TreeScope]::Children, $mine)) {
+        $found = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $called)
+        if ($found) { return $found }
+    }
+    throw "no control '$id'"
+}
+
 # presses $element, or the nearest element around it that can be pressed (a recent song's
 # button holds its title as text), once it is enabled (up to $seconds: the core may still start)
 function Invoke-Element($element, $seconds = 60) {
@@ -132,6 +144,26 @@ function Get-Names($process) {
         }
     }
     $names
+}
+
+# Export's menu opened (again once if it was slow to come): its PDF entry
+function Open-PdfEntry($process) {
+    foreach ($try in 1, 2) {
+        Invoke-Element (Find-Named $process $Export)
+        try { return Find-Named $process $PdfEntry 10 } catch { if ($try -eq 2) { throw } }
+    }
+}
+
+# waits until a text on the screen has the tempo $beats (the line under the song's title)
+function Wait-Tempo($process, $beats) {
+    $until = (Get-Date).AddSeconds(90)
+    while ((Get-Date) -lt $until) {
+        # the sheet is being drawn anew: a text can go between being found and being read
+        try { if ((Get-Names $process).Keys -match "= $beats(\D|$)") { "the sheet is at a tempo of $beats"; return } }
+        catch [System.Windows.Automation.ElementNotAvailableException] { "a text went while it was read" }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "the sheet is not at a tempo of $beats"
 }
 
 # the stand-in models and their song, set up once (uv, offline)
@@ -169,13 +201,7 @@ function Save-Sheet($look, $standIns) {
         Start-Sleep -Seconds 10
         Save-Window $process "W6-sheet-$look"
         if ($look -eq "light") {
-            # Export's menu, its PDF entry (opened again once if the menu was slow to come)
-            $entry = $null
-            foreach ($try in 1, 2) {
-                Invoke-Element (Find-Named $process $Export)
-                try { $entry = Find-Named $process $PdfEntry 10; break } catch { if ($try -eq 2) { throw } }
-            }
-            Invoke-Element $entry
+            Invoke-Element (Open-PdfEntry $process)
             $before = Get-Names $process
             $until = (Get-Date).AddSeconds(90)  # WebView2's second view starts, prints, the file moves
             while (-not (Test-Path $pdf) -and (Get-Date) -lt $until) {
@@ -236,11 +262,7 @@ function Save-EmptySheet($look, $standIns) {
         Save-Window $process "W12-empty-sheet-$look"
         if ($look -eq "light") {
             # Export's menu: the PDF entry is there but off
-            $entry = $null
-            foreach ($try in 1, 2) {
-                Invoke-Element (Find-Named $process $Export)
-                try { $entry = Find-Named $process $PdfEntry 10; break } catch { if ($try -eq 2) { throw } }
-            }
+            $entry = Open-PdfEntry $process
             "empty sheet's PDF entry enabled: $($entry.Current.IsEnabled)"
             if ($entry.Current.IsEnabled) { throw "the PDF of an empty sheet is offered" }
         }
@@ -385,6 +407,57 @@ function Save-News($look, $standIns) {
     }
 }
 
+# The whole way through the app (SPEC.md, module `journey`; Linux: tests/gtk/test_journey.py): a
+# song opened, corrected and saved as a PDF, the app closed as a user closes it and started again
+# on the same data, the correction still there and taken back
+function Test-Journey($standIns) {
+    New-Home $standIns
+    $env:STICKLER_ADAPTERS = $standIns.models
+    $env:STICKLER_SAVE_AS = $pdf = Join-Path $Out "journey.pdf"
+    $process = Start-Process -FilePath $App -PassThru
+    try {
+        Open-Groove $process
+        Wait-Tempo $process 120
+        Invoke-Element (Find-Named $process "Corrections")
+        Start-Sleep -Seconds 2
+        Invoke-Element (Find-Id $process "HalfButton")
+        Wait-Tempo $process 60
+        Start-Sleep -Seconds 3  # the page is drawn anew
+        Invoke-Element (Open-PdfEntry $process)
+        $until = (Get-Date).AddSeconds(90)
+        while (-not (Test-Path $pdf)) {
+            if ((Get-Date) -gt $until) { throw "no PDF" }
+            Start-Sleep -Seconds 1
+        }
+        Start-Sleep -Seconds 2
+        Save-Window $process "journey-corrected"
+        if (-not $process.CloseMainWindow()) { throw "the window does not close" }
+        if (-not $process.WaitForExit(20000)) { throw "the app did not end" }
+
+        $process = Start-Process -FilePath $App -PassThru
+        Open-Groove $process
+        Wait-Tempo $process 60
+        Save-Window $process "journey-started-again"
+        try { Find-Id $process "HalfButton" | Out-Null }
+        catch { Invoke-Element (Find-Named $process "Corrections"); Start-Sleep -Seconds 2 }
+        $half = (Find-Id $process "HalfButton").GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($half.Current.ToggleState -ne "On") { throw "Half is not pressed after the restart" }
+        Invoke-Element (Find-Id $process "DetectedButton")
+        Wait-Tempo $process 120
+        "journey: passed"
+    }
+    catch {
+        "names now: " + (((Get-Names $process).Keys | Sort-Object) -join " | ")
+        if (-not $process.HasExited) { Save-Window $process "journey-failed" }
+        throw
+    }
+    finally {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        Remove-Item Env:STICKLER_ADAPTERS, Env:STICKLER_SAVE_AS -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+    }
+}
+
 $theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 $before = (Get-ItemProperty $theme -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme
 try {
@@ -405,6 +478,7 @@ try {
         $standIns = Get-StandIns
         foreach ($look in @(@{ Name = "light"; Value = 1 }, @{ Name = "dark"; Value = 0 }) | Where-Object { $Looks -contains $_.Name }) {
             Set-ItemProperty $theme -Name AppsUseLightTheme -Value $look.Value -Type DWord
+            if ($look.Name -eq "light" -and -not $PianoOnly) { Test-Journey $standIns }
             if (-not $PianoOnly) {
                 Save-Sheet $look.Name $standIns
                 Save-EmptySheet $look.Name $standIns

@@ -1,0 +1,46 @@
+# The Mac app's core (SPEC.md, module `mac-core`): check.yml's checks on Apple Silicon. The GTK
+# tests stay on Linux (pytest's default selection leaves them out).
+#
+# A workflow of its own since 2026-12-28, because GitHub is short of Macs: a job that gets none
+# within 15 minutes is cancelled ("The job was not acquired by Runner"). So it does not start for
+# a push of documents only (check.yml tests those on Linux and Windows), and a newer push ends the
+# older run, on main too. A run that got no Mac needs a re-run, not a fix.
+name: check-macos
+
+on:
+  push:
+    branches: [main, "claude/mac-*", "claude/win-*"]
+    paths-ignore: &documents ["docs/**", "tasks/**", "site/**", "*.md"]
+  pull_request:
+    paths-ignore: *documents
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-macos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    # macos-15 (arm64, free for a public repository) while GitHub could not assign a macos-26
+    # runner (2026-11-17: twice not acquired in 15 minutes); back to macos-26 once it can. The
+    # Python core is the same on both; the app itself targets macOS 26 (checked on the owner's Mac).
+    runs-on: macos-15
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the floor guard and a cache-key test read earlier commits
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Tools
+        run: |
+          brew install ffmpeg
+          git config --global user.name "CI"
+          git config --global user.email "ci@users.noreply.github.com"
+      - run: uv sync --locked
+      - name: Lint, format, floor guard, tests with coverage
+        run: scripts/check.sh task

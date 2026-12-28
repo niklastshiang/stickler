@@ -1,15 +1,44 @@
 # The Mac app's Swift (SPEC.md, module `mac-shell`; CONSTRAINTS.md "Swift lint", "Swift tests",
 # "Swift coverage"). No one here has Xcode: these jobs are the only compiler for the app, and
 # SticklerCore is checked on Linux too, where it is also developed.
+#
+# GitHub is short of Macs (see check-macos.yml), so it starts only for files these jobs read, and
+# a newer push ends the older run, on main too. A run that got no Mac needs a re-run, not a fix.
 name: mac
 
 on:
   push:
     branches: [main, "claude/mac-*"] # the app compiles only here: each task is checked on its branch before main
+    paths: &read
+      - "mac/**"
+      - ".swiftlint.yml"
+      # the core that the client's tests talk to, with its stand-in models
+      - "src/**"
+      - "adapters/_common/**"
+      - "scripts/bridge_stand_ins.py"
+      - "docs/bridge.md"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      # the app's fonts, its ffmpeg and the coverage gates
+      - "packaging/fonts/**"
+      - "scripts/mac_ffmpeg.sh"
+      - "scripts/mac_ffmpeg_test.sh"
+      - "scripts/ffmpeg_flags.sh"
+      - "scripts/pins.env"
+      - "scripts/swift_coverage.py"
+      - "scripts/xccov_gate.py"
+      - ".github/workflows/mac.yml"
   pull_request:
+    paths: *read
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: mac-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   SWIFTLINT: "0.65.1" # newest release on 2026-11-18; the SHA-256 below are GitHub's digests
