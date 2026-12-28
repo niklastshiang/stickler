@@ -1,5 +1,6 @@
 # The checks from CONSTRAINTS.md on every push to main and every pull request (and on the
-# branches of the Windows work, whose only Windows is the runner here).
+# branches of the Windows work, whose only Windows is the runner here). The same checks on a Mac
+# are check-macos.yml.
 name: check
 
 on:
@@ -68,30 +69,6 @@ jobs:
           echo "XDG_RUNTIME_DIR=$runtime" >> "$GITHUB_ENV"
       - name: Widget tests in a headless mutter
         run: scripts/gtk.sh test
-
-  # The Mac app's core (SPEC.md, module `mac-core`): the same checks on Apple Silicon. The GTK
-  # tests stay on Linux (pytest's default selection leaves them out, as above).
-  macos:
-    # macos-15 (arm64, free for a public repository) while GitHub could not assign a macos-26
-    # runner (2026-11-17: twice not acquired in 15 minutes); back to macos-26 once it can. The
-    # Python core is the same on both; the app itself targets macOS 26 (checked on the owner's Mac).
-    runs-on: macos-15
-    env:
-      UV_PYTHON: "3.14"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0 # the floor guard and a cache-key test read earlier commits
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - name: Tools
-        run: |
-          brew install ffmpeg
-          git config --global user.name "CI"
-          git config --global user.email "ci@users.noreply.github.com"
-      - run: uv sync --locked
-      - name: Lint, format, floor guard, tests with coverage
-        run: scripts/check.sh task
 
   # The Windows app's core (SPEC.md, module `win-core`): the same checks on Windows x64.
   windows:

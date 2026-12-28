@@ -84,3 +84,23 @@ one commit that the log prints (`scripts/flatpark_check.py fetch`), and builds, 
 starts it with the same archive. Either failing stops the draft. The flatpak runs of the checks
 also drop the display sockets (`--nosocket=wayland`, `fallback-x11`, `x11`), so the launcher
 test ends at GTK's missing display on a desktop machine too, not in a window.
+
+## Update 2026-12-28: a tag is checked before its draft
+
+Owner, 2026-12-28 ("ja, alles", to Claude's proposal on CI and tests, taken over in part from Tiggidy
+Taggidy's ADR 0013): the workflow makes the draft only when the tag is ready. The `gate` job of
+`release.yml` runs `scripts/release_check.py` beside the builds:
+
+- the tag's number is the version in `pyproject.toml`, and its commit is on `main`;
+- `tasks/release-<n>-notes.md` is written: its line `Title on GitHub: **Release <n>: <catcher>**`
+  becomes the draft's title, and what stands between the lines `<!-- notes: begin -->` and
+  `<!-- notes: end -->` its text. Who settled what, and texts for other places, stay outside them;
+- `check.yml` is green at the commit, and so is the newest run on `main`, up to that commit, of
+  `check-macos`, `mac`, `win` and the two `models` workflows (they start only for the files they are
+  about). Checks that still run are waited for.
+
+A red gate names the run. Where GitHub had no Mac for a job, re-run that job, then the gate.
+The owner still publishes the draft. A manual run of `release.yml` builds without the gate.
+
+Not taken over: the approval before signing. There is no signing key yet; it comes with the
+signature for Windows (Task 337).
