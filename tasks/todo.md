@@ -2296,4 +2296,4 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - [ ] 350b (M): Flatpak, AppImage, `.deb`, `.rpm` and FlatPark's archive for aarch64 (`release.yml`), each started on the ARM runner; "Check for Updates…" names the file for the computer's architecture. Flatpak and AppImage for aarch64 built and started 2026-12-28 (run 52330692283, then cancelled for release 20's runs). Open: `.deb`, `.rpm`, FlatPark's package.
   - [ ] 350c (S, with the release commit): README, `docs/requirements.md` and the website name ARM and link its files.
   - [ ] 350d (S, after release 21): the second architecture in FlatPark's package and its resolver; the pull request there only on the owner's word.
-  - [ ] Somebody with a real ARM computer tries it: the window, the sound, and how long a song takes.
+  - [ ] Somebody with a real ARM computer tries it: the window, the sound, and how long a song takes. The owner has none (2026-12-28), so release 21's notes, the README and the website say that it was only tried on GitHub's ARM machines and ask for reports.
