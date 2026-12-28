@@ -167,7 +167,7 @@ jobs:
       - name: Microsoft's Windows App Runtime (the app is framework-dependent on it)
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_runtime.ps1
-      - name: Screenshots, light and dark
+      - name: The journey through the app, then screenshots, light and dark
         shell: pwsh
         run: >
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts/win_screens.ps1
@@ -175,6 +175,8 @@ jobs:
           -Out "$env:RUNNER_TEMP/screens"
       - name: The PDF saved through Export (module win-sheet)
         run: uv run python scripts/check_pdf.py "$RUNNER_TEMP/screens/W6-sheet.pdf" --pages 1 --title Groove
+      - name: The journey's PDF (module journey)
+        run: uv run python scripts/check_pdf.py "$RUNNER_TEMP/screens/journey.pdf" --pages 1 --title Groove
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
