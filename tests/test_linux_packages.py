@@ -241,6 +241,15 @@ def test_a_release_attaches_both_packages_after_their_container_test():
     assert "linux-packages" in workflow["jobs"]["attach"]["needs"]
 
 
+def test_only_a_manual_run_can_leave_out_the_mac_and_windows():
+    """On a tag the input is empty, so every job runs and the draft waits for all of them."""
+    text = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    jobs = yaml.safe_load(text)["jobs"]
+    left_out = {name for name, job in jobs.items() if "linux_only" in str(job.get("if", ""))}
+    assert left_out == {"mac", "windows-ffmpeg"}  # the installer's job needs windows-ffmpeg
+    assert "      linux_only:" in text.split("workflow_dispatch:")[1].split("permissions:")[0]
+
+
 def test_every_linux_file_is_built_on_both_architectures():
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
     for name in ("flatpak", "appimage", "linux-packages"):

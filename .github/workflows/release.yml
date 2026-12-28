@@ -10,6 +10,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      linux_only: # GitHub is short of Macs: a change to the Linux files needs none
+        description: Build only the Linux files
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -250,6 +255,7 @@ jobs:
   # The Mac app with its core, ad-hoc signed, in a plain image (SPEC.md, module `mac-package`,
   # scope 2 and 6; tried first in the spike, task 131).
   mac:
+    if: ${{ !inputs.linux_only }}
     runs-on: macos-26
     defaults:
       run:
@@ -396,6 +402,7 @@ jobs:
           compression-level: 0 # the image is compressed already
 
   windows-ffmpeg:
+    if: ${{ !inputs.linux_only }}
     # ffmpeg.exe and ffprobe.exe for the installer (SPEC.md, module `win-package`, decision 5):
     # the Mac app's audio-only build, cross-compiled with mingw-w64 from ffmpeg's own source.
     # Built anew, from no cache another run could have written (zizmor: cache-poisoning).
