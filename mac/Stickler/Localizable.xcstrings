@@ -3252,6 +3252,29 @@
         }
       }
     },
+    "MP3s play in step with their sheet: the sound, the clicks and the marker start from the same place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MP3s laufen im Takt mit ihren Noten: Ton, Klicks und Markierung starten an derselben Stelle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los MP3 suenan al compás de su partitura: el sonido, los clics y el marcador empiezan en el mismo punto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les MP3 restent en phase avec leur partition : le son, les clics et le repère partent du même point"
+          }
+        }
+      }
+    },
     "Made on %1$@, analysed songs: %2$@ (%3$@). Songs and corrections already on this computer stay; the settings are replaced." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6355,6 +6378,29 @@
         }
       }
     },
+    "Stickler found the beat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler hat den Takt gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler encontró el compás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stickler a retrouvé le rythme"
+          }
+        }
+      }
+    },
     "Stickler heard a piano, but no steady beat to write it on, as in a free introduction or a song without a pulse." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6559,29 +6605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stickler a besoin de ce composant de Microsoft. D’autres applications le partagent : il reste quand Stickler est supprimé."
-          }
-        }
-      }
-    },
-    "Stickler went on a diet: smaller downloads, and a bar that shows how far a separation is." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler hat abgespeckt: kleinere Downloads und ein Balken, der zeigt, wie weit eine Trennung ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler se puso a dieta: descargas más pequeñas y una barra que muestra cuánto falta para terminar una separación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stickler a fait un régime : des téléchargements plus légers et une barre qui montre où en est une séparation."
           }
         }
       }
@@ -7051,29 +7074,6 @@
         }
       }
     },
-    "The models are about 180 MB less to download on a new install" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Modelle sind bei einer Neuinstallation etwa 180 MB kleiner im Download"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los modelos pesan unos 180 MB menos de descarga en una instalación nueva"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les modèles pèsent environ 180 Mo de moins à télécharger lors d’une nouvelle installation"
-          }
-        }
-      }
-    },
     "The models can be removed once the current work is done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7465,6 +7465,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cela supprime Stickler, ses modèles et les analyses enregistrées. Vos morceaux et vos exports sont conservés."
+          }
+        }
+      }
+    },
+    "This window comes once after an update. Untick its box to stop that; “What’s New…” in the menu opens it again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Fenster kommt einmal nach jedem Update. Ohne das Häkchen bleibt es weg; „Was ist neu …“ im Menü öffnet es wieder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ventana aparece una vez tras cada actualización. Desmarca su casilla para que no vuelva; «Novedades…» en el menú la abre de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette fenêtre s’affiche une fois après chaque mise à jour. Décochez sa case pour l’arrêter ; « Nouveautés… » dans le menu la rouvre"
           }
         }
       }
@@ -8105,29 +8128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveautés…"
-          }
-        }
-      }
-    },
-    "While Stickler takes the drums or the piano out of a song, a bar shows how far it is" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Während Stickler das Schlagzeug oder das Klavier aus einem Song herausnimmt, zeigt ein Balken, wie weit es ist"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mientras Stickler quita la batería o el piano de una canción, una barra muestra cuánto falta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pendant que Stickler retire la batterie ou le piano d’un morceau, une barre montre où il en est"
           }
         }
       }

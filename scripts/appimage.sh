@@ -25,9 +25,14 @@ pacman -Syu --noconfirm --needed \
 	ffmpeg gettext
 
 echo "== quick-sharun and the debloated packages, $QUICK_SHARUN_COMMIT"
-tools="https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/$QUICK_SHARUN_COMMIT/useful-tools"
-wget -q -O /usr/local/bin/quick-sharun "$tools/quick-sharun.sh"
-wget -q -O /usr/local/bin/get-debloated-pkgs "$tools/get-debloated-pkgs.sh"
+# by git, not from raw.githubusercontent.com: that refused GitHub's runners (2026-12-28), and a
+# commit fetched by its hash is the pinned one
+tools=$(mktemp -d)
+git init -q "$tools"
+git -C "$tools" fetch -q --depth 1 https://github.com/pkgforge-dev/Anylinux-AppImages "$QUICK_SHARUN_COMMIT"
+git -C "$tools" show FETCH_HEAD:useful-tools/quick-sharun.sh >/usr/local/bin/quick-sharun
+git -C "$tools" show FETCH_HEAD:useful-tools/get-debloated-pkgs.sh >/usr/local/bin/get-debloated-pkgs
+rm -rf "$tools"
 chmod +x /usr/local/bin/quick-sharun /usr/local/bin/get-debloated-pkgs
 # Arch's mesa pulls in LLVM (100+ MB) and needs new kernels; the project's builds do not
 get-debloated-pkgs --add-common --prefer-nano

@@ -15,13 +15,17 @@ from typing import Any
 from stickler_app import settings
 from stickler_app.i18n import N_, _
 
-RELEASE = 19
-HEADLINE = N_(
-    "Stickler went on a diet: smaller downloads, and a bar that shows how far a separation is."
-)
+RELEASE = 20
+HEADLINE = N_("Stickler found the beat")
 ITEMS = (
-    N_("While Stickler takes the drums or the piano out of a song, a bar shows how far it is"),
-    N_("The models are about 180 MB less to download on a new install"),
+    N_(
+        "MP3s play in step with their sheet: the sound, the clicks and the marker start from the "
+        "same place"
+    ),
+    N_(
+        "This window comes once after an update. Untick its box to stop that; “What’s New…” in "
+        "the menu opens it again"
+    ),
 )
 
 
