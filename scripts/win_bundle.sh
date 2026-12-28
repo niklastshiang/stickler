@@ -62,7 +62,7 @@ trap 'rm -rf "$work"' EXIT
 
 fetch() { # url, file, sha256
   # best effort for revocation: a company proxy that inspects TLS hides the lists (owner's PC)
-  curl -fsSL --retry 3 --ssl-revoke-best-effort -o "$2" "$1"
+  curl -fsSL --retry 8 --ssl-revoke-best-effort -o "$2" "$1"
   echo "$3  $2" | sha256sum -c - >/dev/null
 }
 
