@@ -32,7 +32,14 @@ ROOT = Path(__file__).resolve().parents[1]
 BEGIN, END = "<!-- notes: begin -->", "<!-- notes: end -->"
 # check.yml runs for every push to main; the others only for the files they are about
 ALWAYS = "check.yml"
-FILTERED = ("check-macos.yml", "mac.yml", "win.yml", "models-macos.yml", "models-windows.yml")
+FILTERED = (
+    "check-macos.yml",
+    "mac.yml",
+    "win.yml",
+    "models-linux-arm.yml",
+    "models-macos.yml",
+    "models-windows.yml",
+)
 APPEARS = 10 * 60  # seconds until the run of a pushed commit must be there
 FINISHES = 100 * 60  # seconds until every run must have ended (a models run may take 90 minutes)
 PAUSE = 60  # seconds between two looks

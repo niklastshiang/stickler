@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 _FILE = Path(__file__).parents[1] / "scripts" / "flatpak_deps.py"
 _spec = importlib.util.spec_from_file_location("flatpak_deps", _FILE)
 deps = importlib.util.module_from_spec(_spec)
@@ -13,12 +15,13 @@ _spec.loader.exec_module(deps)
 LOCK = Path(__file__).parents[1] / "uv.lock"
 
 
-def test_each_package_gets_a_wheel_for_python_314_on_x86_64_or_a_pure_one():
+@pytest.mark.parametrize("arch", ["x86_64", "aarch64"])
+def test_each_package_gets_a_wheel_for_python_314_on_both_architectures_or_a_pure_one(arch):
     module = deps.module(LOCK, ["numpy", "pyyaml", "verovio", "mido", "packaging"])
-    names = [s["dest-filename"] for s in module["sources"]]
+    names = [s["dest-filename"] for s in module["sources"] if arch in s.get("only-arches", [arch])]
     assert len(names) == 5 and all(n.endswith(".whl") for n in names)
     numpy = next(n for n in names if n.startswith("numpy-"))
-    assert "cp314-cp314-" in numpy and "x86_64" in numpy
+    assert "cp314-cp314-" in numpy and arch in numpy
     assert any(n.startswith("mido-") and n.endswith("-none-any.whl") for n in names)
     assert all(
         len(s["sha256"]) == 64 and s["url"].startswith("https://") for s in module["sources"]

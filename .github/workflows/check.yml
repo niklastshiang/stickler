@@ -13,11 +13,15 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-26.04]
         python: ["3.12", "3.15"] # the ends of the harness's range (pyproject.toml)
+        include: # Linux on ARM (SPEC.md, module `linux-arm`), on the packages' first Python
+          - os: ubuntu-26.04-arm
+            python: "3.14"
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
@@ -46,7 +50,11 @@ jobs:
   # the Debian package depends on them (packaging/nfpm.yaml), in a headless mutter of their own
   # (scripts/gtk.sh test). Before 2026-12-03 they ran only on a Linux desktop by hand.
   gtk:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm]
     timeout-minutes: 20
     env:
       PYTEST_ADDOPTS: "-rs -o faulthandler_timeout=120" # skips with reasons; stacks of a hang

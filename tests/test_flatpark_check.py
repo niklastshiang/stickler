@@ -44,6 +44,15 @@ def test_the_manifest_points_at_the_local_archive_with_its_real_pins(tmp_path):
     assert extra[0]["only-arches"] == ["x86_64"]
 
 
+def test_an_archive_for_arm_is_pinned_for_arm(tmp_path):
+    archive = tmp_path / "Stickler-21-aarch64-cp314.tar.gz"
+    archive.write_bytes(b"x")
+    text = (PACKAGE / "ng.tshia.Stickler.yml").read_text(encoding="utf-8")
+    manifest = yaml.safe_load(fc.rewrite_manifest(text, archive, URL))
+    (extra,) = [s for s in manifest["modules"][0]["sources"] if s["type"] == "extra-data"]
+    assert extra["only-arches"] == ["aarch64"]
+
+
 def test_nothing_but_the_block_changes(tmp_path):
     archive = tmp_path / "a.tar.gz"
     archive.write_bytes(b"x")
@@ -174,7 +183,9 @@ def test_the_job_exists_and_the_draft_waits_for_it():
     jobs = _workflow()["jobs"]
     job = jobs["flatpark-package"]
     assert job["needs"] == "linux-packages"
-    assert job["runs-on"] == "ubuntu-26.04"
+    assert "ubuntu-26.04-arm" in job["runs-on"]
+    ours = {e["arch"] for e in job["strategy"]["matrix"]["include"] if e["copy"] == "ours"}
+    assert ours == {"x86_64", "aarch64"}
     assert "flatpark-package" in jobs["attach"]["needs"]
 
 

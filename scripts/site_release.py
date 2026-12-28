@@ -26,6 +26,11 @@ KINDS = {  # a card's data-asset → how its file's name ends
     "deb": "_amd64.deb",
     "rpm": ".x86_64.rpm",
     "exe": "-setup.exe",  # the Windows installer (module `win-package`)
+    # Linux on ARM (module `linux-arm`)
+    "flatpak-arm": "-aarch64.flatpak",
+    "appimage-arm": "-aarch64.AppImage",
+    "deb-arm": "_arm64.deb",
+    "rpm-arm": ".aarch64.rpm",
 }
 
 
@@ -39,9 +44,9 @@ def size_text(size: int, *, decimal: str = ".") -> str:
 def packages(release: dict) -> dict[str, dict]:
     found = {}
     for asset in release["assets"]:
-        for kind, ending in KINDS.items():
-            if asset["name"].endswith(ending):
-                found[kind] = asset
+        kinds = [kind for kind, ending in KINDS.items() if asset["name"].endswith(ending)]
+        if kinds:  # the longest ending: "-aarch64.flatpak" ends in ".flatpak" too
+            found[max(kinds, key=lambda kind: len(KINDS[kind]))] = asset
     return found
 
 

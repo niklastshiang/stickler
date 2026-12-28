@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Stickler-<version>-x86_64.AppImage with quick-sharun (SPEC.md, module `packaging`).
+# Builds Stickler-<version>-<x86_64 or aarch64>.AppImage, for the machine it runs on, with quick-sharun (SPEC.md, module `packaging`).
 # It runs inside the Arch Linux image of the Anylinux AppImages project, as their examples do:
 #
 #   podman run --rm -v "$PWD":/src:Z -w /src ghcr.io/pkgforge-dev/archlinux:latest \
@@ -13,7 +13,12 @@ set -eu
 
 QUICK_SHARUN_COMMIT=6f09e6efc7f370f51f57b9d60b98745d3080de80 # pinned: it changes almost daily
 . scripts/pins.env # one uv in every package
-UV_SHA256=$UV_SHA256_LINUX
+ARCH=$(uname -m)
+case $ARCH in
+x86_64) UV_SHA256=$UV_SHA256_LINUX ;;
+aarch64) UV_SHA256=$UV_SHA256_LINUX_AARCH64 ;;
+*) echo "no AppImage for $ARCH" >&2; exit 1 ;;
+esac
 VERSION=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
 
 echo "== packages"
@@ -34,18 +39,19 @@ get-debloated-pkgs --add-common --prefer-nano
 
 echo "== the app's Python packages: the wheels of uv.lock (packaging/flatpak/python-deps.json)"
 python3 - <<'EOF' > /tmp/requirements.txt
-import json
+import json, platform
 for source in json.load(open("packaging/flatpak/python-deps.json"))["sources"]:
-    print(f"{source['url']} --hash=sha256:{source['sha256']}")
+    if platform.machine() in source.get("only-arches", [platform.machine()]):
+        print(f"{source['url']} --hash=sha256:{source['sha256']}")
 EOF
 pip install --break-system-packages --no-deps --require-hashes -r /tmp/requirements.txt
 
 echo "== uv $UV_VERSION"
 wget -q -O /tmp/uv.tar.gz \
-	"https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-unknown-linux-musl.tar.gz"
+	"https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$ARCH-unknown-linux-musl.tar.gz"
 echo "$UV_SHA256  /tmp/uv.tar.gz" | sha256sum -c -
 tar -xzf /tmp/uv.tar.gz -C /tmp
-install -Dm755 /tmp/uv-x86_64-unknown-linux-musl/uv /usr/bin/uv
+install -Dm755 /tmp/uv-$ARCH-unknown-linux-musl/uv /usr/bin/uv
 
 echo "== Stickler into /usr"
 site=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
@@ -74,12 +80,12 @@ for po in po/*.po; do
 done
 
 echo "== AppImage"
-export ARCH=x86_64
+export ARCH
 export OUTPATH=./dist
 export VERSION
 export ICON=/usr/share/icons/hicolor/scalable/apps/ng.tshia.Stickler.svg
 export DESKTOP=/usr/share/applications/ng.tshia.Stickler.desktop
-export UPINFO="gh-releases-zsync|niklastshiang|stickler|latest|Stickler-*-x86_64.AppImage.zsync"
+export UPINFO="gh-releases-zsync|niklastshiang|stickler|latest|Stickler-*-$ARCH.AppImage.zsync"
 export DEPLOY_PYTHON=1
 export DEPLOY_GTK=1
 export GTK_DIR=gtk-4.0
@@ -124,9 +130,11 @@ for po in po/*.po; do
 done
 quick-sharun --make-appimage
 for built in dist/*.AppImage; do
-	mv "$built" "dist/Stickler-$VERSION-x86_64.AppImage"
+	mv "$built" "dist/Stickler-$VERSION-$ARCH.AppImage"
 done
 for zsync in dist/*.zsync; do
-	[ -e "$zsync" ] && mv "$zsync" "dist/Stickler-$VERSION-x86_64.AppImage.zsync"
+	[ -e "$zsync" ] && mv "$zsync" "dist/Stickler-$VERSION-$ARCH.AppImage.zsync"
 done
 ls -la dist
+echo "== it starts on an invisible screen and stays up"
+quick-sharun --test "./dist/Stickler-$VERSION-$ARCH.AppImage"

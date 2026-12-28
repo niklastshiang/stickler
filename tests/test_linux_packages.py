@@ -143,10 +143,12 @@ def test_uv_is_the_appimages_and_every_download_is_pinned():
     appimage = (ROOT / "scripts" / "appimage.sh").read_text(encoding="utf-8")
     pins = (ROOT / "scripts" / "pins.env").read_text(encoding="utf-8")
     assert re.search(r"^UV_VERSION=(\S+)", pins, re.MULTILINE).group(1) == lp.UV_VERSION
-    assert re.search(r"^UV_SHA256_LINUX=(\S+)", pins, re.MULTILINE).group(1) == lp.UV_SHA256
-    assert "UV_SHA256=$UV_SHA256_LINUX" in appimage  # the AppImage takes the same pin
-    assert re.fullmatch(r"[0-9a-f]{64}", lp.UV_SHA256)
-    assert re.fullmatch(r"[0-9a-f]{64}", lp.NFPM_SHA256)
+    for name, pin in (("x86_64", "UV_SHA256_LINUX"), ("aarch64", "UV_SHA256_LINUX_AARCH64")):
+        arch = lp.ARCHES[name]
+        assert re.search(rf"^{pin}=(\S+)", pins, re.MULTILINE).group(1) == arch.uv_sha256
+        assert f"{name}) UV_SHA256=${pin} ;;" in appimage  # the AppImage takes the same pin
+        assert re.fullmatch(r"[0-9a-f]{64}", arch.uv_sha256)
+        assert re.fullmatch(r"[0-9a-f]{64}", arch.nfpm_sha256)
     assert re.fullmatch(r"\d+\.\d+\.\d+", lp.NFPM_VERSION)
 
 
@@ -163,7 +165,7 @@ def test_both_formats_need_libadwaita_18_and_take_ffmpeg_from_the_system():
     )
     assert "ffmpeg" in deb and "/usr/bin/ffmpeg" in rpm and "/usr/bin/ffprobe" in rpm
     assert "python3-yaml" in deb and "python3-pyyaml" in rpm
-    assert config["name"] == "stickler" and config["arch"] == "amd64"
+    assert config["name"] == "stickler" and config["arch"] == "${ARCH}"
     assert config["version_schema"] == "none"  # nFPM would make 9 into 9.0.0
     assert lp.STAGE.as_posix() == "dist/linux-stage"
 
@@ -199,6 +201,21 @@ def test_the_packages_own_only_sticklers_folders_and_every_staged_file(tmp_path)
 def test_the_file_names_follow_the_other_packages():
     assert lp.file_name("deb", "9") == "Stickler-9_amd64.deb"
     assert lp.file_name("rpm", "9") == "Stickler-9.x86_64.rpm"
+    assert lp.file_name("deb", "21", "aarch64") == "Stickler-21_arm64.deb"
+    assert lp.file_name("rpm", "21", "aarch64") == "Stickler-21.aarch64.rpm"
+    assert lp.archive_name("21", "cp314", "aarch64") == "Stickler-21-aarch64-cp314.tar.gz"
+
+
+@pytest.mark.parametrize("tag", ["cp314", "cp315"])
+def test_linux_on_arm_gets_wheels_of_its_own(tag):
+    names = [w["url"].rsplit("/", 1)[-1] for w in lp.wheels(LOCK, tag, arch="aarch64")]
+    assert not any("x86_64" in n for n in names)
+    assert sum("aarch64" in n for n in names) == 2, names  # numpy and verovio; the rest is pure
+
+
+def test_another_architecture_is_refused():
+    with pytest.raises(SystemExit, match="riscv64"):
+        lp.build("riscv64")
 
 
 def test_every_promised_system_is_tested_and_ubuntu_makes_the_clips_first():
@@ -222,6 +239,15 @@ def test_a_release_attaches_both_packages_after_their_container_test():
     job = workflow["jobs"]["linux-packages"]
     assert any(step.get("run") == "python3 scripts/linux_packages.py test" for step in job["steps"])
     assert "linux-packages" in workflow["jobs"]["attach"]["needs"]
+
+
+def test_every_linux_file_is_built_on_both_architectures():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+    for name in ("flatpak", "appimage", "linux-packages"):
+        job = workflow["jobs"][name]
+        assert job["strategy"]["matrix"]["arch"] == list(lp.ARCHES), name
+        upload = next(s for s in job["steps"] if "upload-artifact" in s.get("uses", ""))
+        assert upload["with"]["name"].endswith("-${{ matrix.arch }}"), name
 
 
 def test_the_icons_begin_with_their_svg_element():

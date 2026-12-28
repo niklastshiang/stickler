@@ -75,6 +75,20 @@ def test_each_kind_of_package_is_found_and_the_zsync_is_not():
     }
 
 
+def test_the_files_for_arm_do_not_take_the_place_of_the_others():
+    names = ["Stickler-21.flatpak", "Stickler-21-aarch64.flatpak", "Stickler-21_arm64.deb"]
+    names += ["Stickler-21.aarch64.rpm", "Stickler-21-aarch64.AppImage"]
+    for order in (names, names[::-1]):
+        found = site_release.packages({"assets": [{"name": name} for name in order]})
+        assert {kind: a["name"] for kind, a in found.items()} == {
+            "flatpak": "Stickler-21.flatpak",
+            "flatpak-arm": "Stickler-21-aarch64.flatpak",
+            "deb-arm": "Stickler-21_arm64.deb",
+            "rpm-arm": "Stickler-21.aarch64.rpm",
+            "appimage-arm": "Stickler-21-aarch64.AppImage",
+        }
+
+
 def test_the_copy_names_the_release_files_in_both_languages(built):
     for page, size in (("index.html", "33 MB"), ("de/index.html", "33 MB")):
         html = (built / page).read_text(encoding="utf-8")
