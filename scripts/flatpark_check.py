@@ -39,11 +39,14 @@ NO_DISPLAY = ("DISPLAY", "WAYLAND_DISPLAY")
 # default on a desktop): taken away, GTK ends at "cannot open display" on every machine
 NO_SOCKETS = ("--nosocket=wayland", "--nosocket=fallback-x11", "--nosocket=x11")
 FLATPARK = "flatpark/flatpark"
-# what FlatPark's apply_extra check sources and reads
+# what FlatPark's apply_extra check sources and reads (laid out so since their 8fd6d8c, 2026-12-24;
+# release.yml pins a commit after it)
 CHECK_FILES = (
     "scripts/check-apply-extra.sh",
     "scripts/lib/common.sh",
-    "scripts/read-extra-data.mjs",
+    "scripts/registry/read-extra-data.mjs",
+    "scripts/registry/download-extra-data.mjs",
+    "scripts/lib/public-http.mjs",
     "scripts/read-descriptor.mjs",
     "config/flatpark.conf",
 )

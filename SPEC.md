@@ -7242,6 +7242,9 @@ through `flatpak update` or their Software app, without downloading a file from 
    (FlatPark's own copy and check script, fetched by `flatpark_check.py fetch` at the head of
    their default branch, resolved to one commit that is logged), neither stopping the other; a
    failure of either stops the draft. The app's sandbox in these checks has no display socket.
+   Since FlatPark's 8fd6d8c (2026-12-24) their script downloads from no local address: for that
+   step the manifest names the archive as `file://`, which their `FLATPARK_ALLOW_FILE_PINS=1`
+   allows (2026-12-28).
 
 **Decisions.**
 1. **No aarch64 archive in release 18** (my proposal, 2026-12-11; the owner may overrule it):
