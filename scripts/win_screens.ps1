@@ -157,11 +157,13 @@ function Open-PdfEntry($process) {
 # waits until a text on the screen has the tempo $beats (the line under the song's title)
 function Wait-Tempo($process, $beats) {
     $until = (Get-Date).AddSeconds(90)
-    while (-not ((Get-Names $process).Keys -match "= $beats(\D|$)")) {
-        if ((Get-Date) -gt $until) { throw "the sheet is not at a tempo of $beats" }
+    while ((Get-Date) -lt $until) {
+        # the sheet is being drawn anew: a text can go between being found and being read
+        try { if ((Get-Names $process).Keys -match "= $beats(\D|$)") { "the sheet is at a tempo of $beats"; return } }
+        catch [System.Windows.Automation.ElementNotAvailableException] { "a text went while it was read" }
         Start-Sleep -Milliseconds 500
     }
-    "the sheet is at a tempo of $beats"
+    throw "the sheet is not at a tempo of $beats"
 }
 
 # the stand-in models and their song, set up once (uv, offline)
