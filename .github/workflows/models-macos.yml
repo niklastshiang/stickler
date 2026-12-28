@@ -19,9 +19,14 @@ on:
 permissions:
   contents: read
 
+# a newer push ends the older run: GitHub is short of Macs (see check-macos.yml)
+concurrency:
+  group: models-macos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   models:
-    # macos-15 while GitHub could not assign a macos-26 runner (see check.yml)
+    # macos-15 while GitHub could not assign a macos-26 runner (see check-macos.yml)
     runs-on: macos-15
     timeout-minutes: 90
     env:

@@ -7793,6 +7793,43 @@ commands are removed, not kept (the protocol stays 1).
      without it, the MusicXML, the PDF and playing without; Linux: the track, the song without
      it, the MusicXML and the PDF).
 
+## The whole way through the app, and fewer Macs (module `journey`, approved 2026-12-28)
+
+Owner, 2026-12-28: "ja, alles", to Claude's proposal to take over what fits from Tiggidy Taggidy's
+CI and tests. The details below are Claude's choice.
+
+**The journey.** One test per app does what a user does, from the first press to the second start:
+open a song, see its sheet, set the tempo to "Half", save the PDF, end the app, start it again, open
+the song from the recent ones: the correction is still there, and "As Detected" takes it back. The
+app is the real one, in a process of its own, so that ending and starting are real; its models are
+the stand-ins of `scripts/bridge_stand_ins.py`, run as processes through the real chain.
+
+| | Where | How it is driven |
+|---|---|---|
+| Linux | `tests/gtk/test_journey.py`, in `scripts/gtk.sh test` (`check.yml`, job `gtk`) | `tests/gtk/journey.py` presses the window's own widgets from the app's main loop |
+| Windows | `Test-Journey` in `scripts/win_screens.ps1` (`win.yml`, job `app-windows`) | UI Automation, from outside; the song comes from the recent ones both times |
+
+- The system's file dialogs are answered for the app (Linux: a stand-in for `Gtk.FileDialog`;
+  Windows: `STICKLER_SAVE_AS`), as no script can press them.
+- Every wait looks for what it waits for and ends after 60 s (Linux) or 90 s and more (Windows). The limits only end a
+  hang; they do not measure speed.
+- Not on the Mac: GitHub is short of Macs, see below. Not covered either: the real models, sound,
+  how it looks.
+
+**Fewer Mac jobs.** Of the last 60 runs each of `check` and `mac` before 2026-12-23, 44 were not
+green, 29 of them only because GitHub had no Mac for a job within 15 minutes. So:
+
+- `mac.yml` starts only for the files its jobs read; a test compares the filter with the scripts and
+  documents that the jobs and the Swift tests name.
+- The checks of `check.yml` on a Mac are a workflow of their own, `check-macos.yml`, which does not
+  start for documents alone. Linux and Windows still test every push.
+- A newer push ends the older run of `mac`, `check-macos` and `models-macos`, on `main` too: a state
+  in between may stay without a Mac test, the newest never does. `release.yml` is never ended.
+
+This lowers how many Macs are asked for; it does not end GitHub's shortage.
+
+**A tag is checked before its draft:** ADR 0006, update 2026-12-28.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
