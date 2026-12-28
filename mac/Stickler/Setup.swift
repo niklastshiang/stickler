@@ -81,6 +81,7 @@ struct ConsentSheet: View {
             Text(verbatim: consent.intro)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)  // whole, not cut to one line
             GroupBox {
                 VStack(spacing: 0) {
                     ForEach(consent.models, id: \.id) { item in
@@ -114,6 +115,7 @@ struct ConsentSheet: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if box != nil {
                 Toggle("Check for updates at every start", isOn: $checksUpdates)
@@ -154,6 +156,7 @@ struct SetupFailedSheet: View {
             )
             .multilineTextAlignment(.center)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             GroupBox {
                 VStack(spacing: 0) {
                     ForEach(Array(failed.steps.enumerated()), id: \.element.id) { index, step in

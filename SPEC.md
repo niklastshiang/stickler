@@ -2435,17 +2435,21 @@ with `mac-package`.
 6. **`docs/mac-development.md`:** the owner's Mac set up once (Homebrew, `uv`, `ffmpeg`, `git
    clone`), downloading the CI artifact, "Open Anyway", choosing the folder; what to check at the
    checkpoint.
-7. **Open With in the Finder** (owner, 2026-12-16). The app declares the songs it reads
-   (`stickler_app.paths.AUDIO_SUFFIXES`: MP3, WAV, AIFF, M4A, FLAC, Ogg, Opus, AAC) in its
-   Info.plist, as a viewer (`CFBundleTypeRole` Viewer) of rank Alternate (`LSHandlerRank`), so
-   the Finder lists Stickler under "Open With" for them and **never claims to be the default
-   program**; a double click keeps opening what the reader has chosen. The declaration is in
-   `mac/project.yml` (`info`), so the CI build and the release build carry it; FLAC, which
-   Apple's list of system types lacks, is an imported type (`org.xiph.flac`, registered with
-   IANA); for Ogg, Opus and AAC no identifier was found in Apple's list of system types or in IANA's
-   registrations (2026-12-16; one may exist elsewhere), so they are declared by extension.
-   `tests/test_mac_open_with.py` fails when the declared formats and the core's list drift
-   apart, or the role or rank change. A song handed over this way takes the same path as one
+7. **Open With in the Finder** (owner, 2026-12-16; the declaration changed 2026-12-28). The
+   Finder lists Stickler under "Open With" for the songs it reads
+   (`stickler_app.paths.AUDIO_SUFFIXES`: MP3, WAV, AIFF, M4A, FLAC, Ogg, Opus, AAC), and Stickler
+   **never becomes the default program**; a double click keeps opening what the reader has
+   chosen. Its Info.plist declares one document type, `public.audio`, as a viewer
+   (`CFBundleTypeRole` Viewer) of rank Alternate (`LSHandlerRank`), in `mac/project.yml`
+   (`info`), so the CI build and the release build carry it. Only the general type: the first
+   version named each format, and macOS prefers an exact claim to a general one whatever its
+   rank, so Stickler became the default for FLAC, which QuickTime Player claims only as
+   `public.audio` (measured with seven declarations on macOS 26.7 and 15.8, 2026-12-28; the
+   extension alone does the same). The price: Stickler is also listed for audio it does not read
+   (CAF, MIDI), and a file of that kind handed over is ignored. `scripts/mac_open_with.swift` asks
+   macOS on GitHub's runner, for every format, whether the built app is offered and not the
+   default; `tests/test_mac_open_with.py` keeps the declaration and the formats asked about.
+   A song handed over this way takes the same path as one
    dropped on the window (`application(_:open:)`, held until the core runs).
 
 **Testing.**
