@@ -41,9 +41,11 @@ def test_both_licences_of_uv_ship_in_the_flatpak_and_match_the_ones_in_the_repo(
     manifest = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
     module = next(m for m in manifest["modules"] if isinstance(m, dict) and m["name"] == "uv")
     commands = "\n".join(module["build-commands"])
-    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+    pins = (ROOT / "scripts" / "pins.env").read_text(encoding="utf-8")
+    for name, pin in (("LICENSE-MIT", "UV_MIT_SHA256"), ("LICENSE-APACHE", "UV_APACHE_SHA256")):
         assert f"/app/share/licenses/ng.tshia.Stickler/uv-{name}" in commands
-        source = next(s for s in module["sources"] if s["url"].endswith(f"/{name}"))
-        assert "/uv/0.13.9/" in source["url"]
-        text = (ROOT / "packaging/licenses/uv" / name).read_bytes()
-        assert source["sha256"] == hashlib.sha256(text).hexdigest()
+        source = next(s for s in module["sources"] if s.get("path", "").endswith(f"/{name}"))
+        shipped = (MANIFEST.parent / source["path"]).resolve()
+        assert shipped == (ROOT / "packaging/licenses/uv" / name).resolve()
+        # the text of the pinned uv version
+        assert f"{pin}={hashlib.sha256(shipped.read_bytes()).hexdigest()}" in pins
