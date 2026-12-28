@@ -1235,6 +1235,15 @@ tests/gtk/test_corrections.py
    JKU first and the copy only when JKU fails, and checks the file's SHA-256 either way. Its
    cached results are rekeyed as in assumption 2. Publishing the release is the owner's step
    (or mine with the owner's go at that moment).
+   **Windows (2026-12-23):** in a freshly installed Windows 11 VM with release 18, both servers
+   were reachable and both downloads failed with `CERTIFICATE_VERIFY_FAILED` ("unable to get
+   local issuer certificate"): Python trusts only the root certificates already in Windows'
+   store, and Windows fetches many of them only when its own check first needs one. After
+   another program had connected to both hosts, "Try Again" worked. So on Windows, and only
+   there, Windows checks the download's certificates (the package
+   [truststore](https://github.com/sethmlarson/truststore), MIT), which fetches a missing root
+   and also knows a company proxy's root in Windows' store; certificate and host name checks
+   stay on. Not yet tried on a fresh Windows without the roots.
 4. **When the assistant shows** (owner, 2026-11-15): at start, if Fast is not set up
    (`api.mode_ready`, checked in the worker), the window opens on the consent page (design
    screen 1). "Not Now" shows the empty window; opening a song then asks again instead of
@@ -2426,17 +2435,21 @@ with `mac-package`.
 6. **`docs/mac-development.md`:** the owner's Mac set up once (Homebrew, `uv`, `ffmpeg`, `git
    clone`), downloading the CI artifact, "Open Anyway", choosing the folder; what to check at the
    checkpoint.
-7. **Open With in the Finder** (owner, 2026-12-16). The app declares the songs it reads
-   (`stickler_app.paths.AUDIO_SUFFIXES`: MP3, WAV, AIFF, M4A, FLAC, Ogg, Opus, AAC) in its
-   Info.plist, as a viewer (`CFBundleTypeRole` Viewer) of rank Alternate (`LSHandlerRank`), so
-   the Finder lists Stickler under "Open With" for them and **never claims to be the default
-   program**; a double click keeps opening what the reader has chosen. The declaration is in
-   `mac/project.yml` (`info`), so the CI build and the release build carry it; FLAC, which
-   Apple's list of system types lacks, is an imported type (`org.xiph.flac`, registered with
-   IANA); for Ogg, Opus and AAC no identifier was found in Apple's list of system types or in IANA's
-   registrations (2026-12-16; one may exist elsewhere), so they are declared by extension.
-   `tests/test_mac_open_with.py` fails when the declared formats and the core's list drift
-   apart, or the role or rank change. A song handed over this way takes the same path as one
+7. **Open With in the Finder** (owner, 2026-12-16; the declaration changed 2026-12-28). The
+   Finder lists Stickler under "Open With" for the songs it reads
+   (`stickler_app.paths.AUDIO_SUFFIXES`: MP3, WAV, AIFF, M4A, FLAC, Ogg, Opus, AAC), and Stickler
+   **never becomes the default program**; a double click keeps opening what the reader has
+   chosen. Its Info.plist declares one document type, `public.audio`, as a viewer
+   (`CFBundleTypeRole` Viewer) of rank Alternate (`LSHandlerRank`), in `mac/project.yml`
+   (`info`), so the CI build and the release build carry it. Only the general type: the first
+   version named each format, and macOS prefers an exact claim to a general one whatever its
+   rank, so Stickler became the default for FLAC, which QuickTime Player claims only as
+   `public.audio` (measured with seven declarations on macOS 26.7 and 15.8, 2026-12-28; the
+   extension alone does the same). The price: Stickler is also listed for audio it does not read
+   (CAF, MIDI), and a file of that kind handed over is ignored. `scripts/mac_open_with.swift` asks
+   macOS on GitHub's runner, for every format, whether the built app is offered and not the
+   default; `tests/test_mac_open_with.py` keeps the declaration and the formats asked about.
+   A song handed over this way takes the same path as one
    dropped on the window (`application(_:open:)`, held until the core runs).
 
 **Testing.**
@@ -4497,8 +4510,10 @@ playback with `win-playback`, the installer and "Uninstall Stickler…" with `wi
    downloads only with the system's certificates (`UV_SYSTEM_CERTS=1`); Panda Adaptive
    Defense 360 refused uv 0.13.9's environment launcher (`.venv\Scripts\python.exe`) while
    uv's downloaded Python and an older launcher start; the retry after an hour is pending.
-   Python's own downloads (Beat This!'s weights through `urllib`) use Windows' certificate
-   store and should pass; not yet seen.
+   Python's own downloads (Beat This!'s weights through `urllib`) were assumed to pass with
+   Windows' certificate store. **Wrong on a fresh Windows (seen 2026-12-23):** Python reads
+   only the roots already there and never makes Windows fetch a missing one; see
+   `setup-assistant`, assumption 3.
 4. **This PC has no .NET SDK and no Visual Studio**, only the .NET 10.0.15 runtimes (checked
    2026-11-25). GitHub's `windows-2025` image has Visual Studio 2026 with the .NET 10 SDK
    since the June 2026 migration (the release's tech stack still names 2022 17.14; read
@@ -5569,7 +5584,9 @@ it for the way they installed it, without Stickler ever going online unasked.
 1. **The check, in the core** (`stickler_app/updates.py`, no GTK): one `GET
    https://api.github.com/repos/niklastshiang/stickler/releases/latest` with `User-Agent:
    Stickler/<version>` (no other header, no token, nothing about the user), 10 s timeout, through
-   Python's `urllib` with the system's certificates. GitHub's answer gives `tag_name` (`v12`) and
+   Python's `urllib` with the system's certificates (on Windows, checked by Windows itself
+   through truststore since 2026-12-23: a fresh Windows lacks roots that Python alone never
+   fetches, see `setup-assistant`, assumption 3). GitHub's answer gives `tag_name` (`v12`) and
    `html_url`; draft and pre-releases are not "latest". The result: the current and the newest
    version (release numbers compared as integers, ADR 0006), whether the newest is newer, the
    page's URL, and the hint for this install. Errors (offline, timeout, HTTP 403/429 for
@@ -7225,6 +7242,9 @@ through `flatpak update` or their Software app, without downloading a file from 
    (FlatPark's own copy and check script, fetched by `flatpark_check.py fetch` at the head of
    their default branch, resolved to one commit that is logged), neither stopping the other; a
    failure of either stops the draft. The app's sandbox in these checks has no display socket.
+   Since FlatPark's 8fd6d8c (2026-12-24) their script downloads from no local address: for that
+   step the manifest names the archive as `file://`, which their `FLATPARK_ALLOW_FILE_PINS=1`
+   allows (2026-12-28).
 
 **Decisions.**
 1. **No aarch64 archive in release 18** (my proposal, 2026-12-11; the owner may overrule it):
@@ -7650,7 +7670,9 @@ e904c8e), and libsndfile reads that FLAC. The difference is between two **ffmpeg
      the apps only play the path the core gives them (`playback.sound_file`; the bridge's
      `playable` with `as_is`, docs/bridge.md).
    - **The copy** is the `playable` FLAC copy (same recipe as the `_decoded` one, `COPY_SUFFIX`),
-     named by the song's content in the app's cache, made once and reused. A song analysed by an
+     named by the song's content in the app's cache, made once and reused. It is written in FLAC
+     blocks of 4096 samples: left alone, ffmpeg 9 takes blocks of 47 from an MP3 with a LAME or
+     Lavc header, and Windows then needs about 25 s to start a 3-minute song. A song analysed by an
      older release needs no new analysis: its copy is made when it is first played. Analysis
      results and cache keys do not change. A copy made before the recipe is deleted when a new
      one is made; Remove and Uninstall remove the cache folder with it.

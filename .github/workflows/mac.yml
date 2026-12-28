@@ -210,12 +210,14 @@ jobs:
           sips -s format png "$app/Contents/Resources/AppIcon.icns" --out "$RUNNER_TEMP/screenshots/AppIcon.png"
       - name: The Finder offers the app under Open With, never as the default (SPEC.md, module `mac-shell`)
         run: |
-          plist="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app/Contents/Info.plist"
-          for type in 0 1; do
-            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:CFBundleTypeRole" "$plist")" = Viewer
-            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:LSHandlerRank" "$plist")" = Alternate
-          done
-          /usr/libexec/PlistBuddy -c 'Print :UTImportedTypeDeclarations:0:UTTypeIdentifier' "$plist" | grep -qx org.xiph.flac
+          app="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app"
+          plist="$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeRole' "$plist")" = Viewer
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSHandlerRank' "$plist")" = Alternate
+          # and macOS's own answer for every format of stickler_app.paths.AUDIO_SUFFIXES
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+          sleep 5 # Launch Services takes a moment
+          swift scripts/mac_open_with.swift "$app" mp3 flac wav ogg oga opus m4a aac aif aiff
           version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
           test -n "$version"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"

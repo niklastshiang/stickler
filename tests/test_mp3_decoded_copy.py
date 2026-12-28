@@ -2,6 +2,7 @@
 what an MP3 is, and the file the core gives a player."""
 
 import hashlib
+import subprocess
 
 import pytest
 from test_id3_skip import FRAME, SAMPLES, frames_of, mp3, smpb, tag
@@ -99,6 +100,30 @@ def test_an_mp3_that_cannot_be_decoded_leaves_nothing_and_is_not_played_from_the
         playback.sound_file(song, env)
     folder = paths.playable_path(song, env).parent
     assert not folder.exists() or not list(folder.glob("*"))
+
+
+@pytest.mark.parametrize(
+    "copy_of",
+    [
+        lambda song, folder: playback.playable(song, folder / f"s{audio.COPY_SUFFIX}"),
+        audio.readable,
+    ],
+    ids=["playable", "readable"],
+)
+def test_the_copy_of_an_mp3_with_an_encoders_header_has_blocks_of_4096(tmp_path, copy_of):
+    """ffmpeg 9 takes the FLAC block size from the first decoded frame, which the encoder's delay
+    cuts to 47 samples, and Windows takes about 25 s to start a 3-minute song of such blocks."""
+    song = tmp_path / "song.mp3"
+    sine = ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:duration=1"]
+    subprocess.run(["ffmpeg", "-v", "error", *sine, "-c:a", "libmp3lame", str(song)], check=True)
+    plain = tmp_path / "plain.flac"  # the same decode, the block size left to ffmpeg
+    decode = ["ffmpeg", "-v", "error", "-i", str(song), "-map", "0:a:0", "-c:a", "flac"]
+    subprocess.run([*decode, str(plain)], check=True)
+
+    info = copy_of(song, tmp_path / "copies").read_bytes()[:42]  # "fLaC" and STREAMINFO
+
+    assert [int.from_bytes(info[i : i + 2], "big") for i in (8, 10)] == [4096, 4096]
+    assert info[26:42] == plain.read_bytes()[26:42]  # the MD5 of the samples: the same
 
 
 def test_a_copy_that_cannot_be_written_is_a_runtime_error_too(monkeypatch, tmp_path):

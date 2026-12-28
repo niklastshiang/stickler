@@ -147,7 +147,7 @@ jobs:
       matrix:
         include:
           - copy: ours
-            ref: ca63ef728bb5197fdd76c0d13c69b9f197ec7ab0
+            ref: 51f8c1b878464f20069be70f0d6064f55220c4e0
           - copy: flatpark
             ref: HEAD
     steps:
@@ -171,8 +171,7 @@ jobs:
         run: |
           # Only the script, what it sources and reads: FlatPark's layout (scripts/, config/,
           # registry/<id>/) is rebuilt in $RUNNER_TEMP/fp around the package, whose extra-data is
-          # the runner's http URL that the script fetches with curl and checks against the
-          # sha256 and size of this run's archive.
+          # this run's archive, checked by the script against its sha256 and size.
           fp="$RUNNER_TEMP/fp"
           if [ "$COPY" = flatpark ]; then
             python3 scripts/flatpark_check.py fetch --ref "$REF" --dest "$fp" \
@@ -204,7 +203,14 @@ jobs:
           flatpak info --user ng.tshia.Stickler
           flatpak run --user --command=ls ng.tshia.Stickler /app/extra/stickler/lib/stickler
       - name: FlatPark's own apply_extra check
-        run: INSTALL_RUNTIME=1 "$RUNNER_TEMP/fp/scripts/check-apply-extra.sh" ng.tshia.Stickler
+        run: |
+          # the script fetches from no local address (FlatPark, 2026-12-24); it has a switch for
+          # file:// pins, so the same archive is named that way, with the same sha256 and size
+          manifest="$RUNNER_TEMP/fp/registry/ng.tshia.Stickler/ng.tshia.Stickler.yml"
+          sed -i "s|http://127.0.0.1:8099/|file://$PWD/archive/|" "$manifest"
+          grep -q "url: file:///" "$manifest"
+          FLATPARK_ALLOW_FILE_PINS=1 INSTALL_RUNTIME=1 \
+            "$RUNNER_TEMP/fp/scripts/check-apply-extra.sh" ng.tshia.Stickler
       - name: The launcher gets through its imports and stops at GTK without a display
         run: python3 scripts/flatpark_check.py launcher
       - name: The bridge says hello and engraves A4 pages without a model
@@ -247,12 +253,14 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/release" -quiet
       - name: The Finder offers the app under Open With, never as the default (SPEC.md, module `mac-shell`)
         run: |
-          plist="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app/Contents/Info.plist"
-          for type in 0 1; do
-            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:CFBundleTypeRole" "$plist")" = Viewer
-            test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:$type:LSHandlerRank" "$plist")" = Alternate
-          done
-          /usr/libexec/PlistBuddy -c 'Print :UTImportedTypeDeclarations:0:UTTypeIdentifier' "$plist" | grep -qx org.xiph.flac
+          app="$RUNNER_TEMP/release/Build/Products/Release/Stickler.app"
+          plist="$app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeRole' "$plist")" = Viewer
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSHandlerRank' "$plist")" = Alternate
+          # and macOS's own answer for every format of stickler_app.paths.AUDIO_SUFFIXES
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+          sleep 5 # Launch Services takes a moment
+          swift scripts/mac_open_with.swift "$app" mp3 flac wav ogg oga opus m4a aac aif aiff
           version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
           test -n "$version"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"

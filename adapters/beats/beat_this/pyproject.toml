@@ -9,6 +9,8 @@ dependencies = [
     "torch==2.15.0",
     "torchaudio==2.11.1",
     "soundfile>=0.12",
+    # Windows checks the download's certificates there (download.py)
+    "truststore==0.10.5; sys_platform == 'win32'",
 ]
 
 [tool.uv]

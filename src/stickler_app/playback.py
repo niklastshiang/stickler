@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from stickler import api
-from stickler.audio import drop_old_copies, is_mp3, media_tool, skip_id3
+from stickler.audio import FLAC_COPY, drop_old_copies, is_mp3, media_tool, skip_id3
 from stickler_app import paths
 from stickler_app.i18n import _
 
@@ -103,7 +103,7 @@ def playable(song: Path, dest: Path) -> Path:
         drop_old_copies(dest.parent)  # the folder is the app's own: copies made before the recipe
         part = dest.with_suffix(".part.flac")
         cmd = ["ffmpeg", "-v", "error", "-y", *skip_id3(song), "-i", str(song)]
-        cmd += ["-map", "0:a:0", "-c:a", "flac"]
+        cmd += ["-map", "0:a:0", *FLAC_COPY]
         proc = media_tool([*cmd, str(part)], capture_output=True, text=True)
         if proc.returncode != 0:
             part.unlink(missing_ok=True)

@@ -51,4 +51,14 @@ test "$bytes" -eq 184320
 ffmpeg -v error -y -i "$clips/clip.flac" "$clips/out.wav"
 ffmpeg -v error -y -i "$clips/clip.wav" "$clips/out.flac"
 ffprobe -v error -show_entries format_tags -of json "$clips/clip.mp3" >/dev/null
+# The copy an MP3 is played from (audio.FLAC_COPY), read by Core Audio, the Mac's player: from an
+# MP3 with an encoder's header, blocks of the default size are 47 samples, which it cannot decode.
+if [ "$(uname)" = Darwin ]; then
+  ffmpeg -v error -y -i "$clips/clip.mp3" -map 0:a:0 -c:a flac -frame_size 4096 "$clips/copy.flac"
+  afconvert -f WAVE -d LEF32 "$clips/copy.flac" "$clips/heard.wav"
+  bytes=$(ffmpeg -v error -i "$clips/heard.wav" -f f32le - | wc -c)
+  wanted=$(ffmpeg -v error -i "$clips/copy.flac" -f f32le - | wc -c)
+  echo "an MP3's copy: Core Audio reads $bytes of $wanted bytes of samples"
+  test "$bytes" -eq "$wanted" && test "$bytes" -gt 300000 # 2 s at 44100 Hz, 4 bytes a sample
+fi
 echo "ffmpeg and ffprobe read and write what the core asks for"
