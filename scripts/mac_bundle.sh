@@ -44,7 +44,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 fetch() { # url, file, sha256
-  curl -fsSL --retry 3 -o "$2" "$1"
+  curl -fsSL --retry 8 -o "$2" "$1"
   echo "$3  $2" | shasum -a 256 -c - >/dev/null
 }
 
