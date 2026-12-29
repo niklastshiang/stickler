@@ -5,6 +5,7 @@ import importlib.util
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -67,6 +68,7 @@ def test_the_installer_and_its_check_on_the_runner_use_four_parts():
     assert '$versions[1] -eq "Stickler $fileVersion"' in workflow
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="runs the step's own bash, as Linux CI does")
 @pytest.mark.parametrize(
     ("tag", "deploys"),
     [("v7", False), ("v8", True), ("v21", True), ("v22.1", True), ("v7.9", False)],
