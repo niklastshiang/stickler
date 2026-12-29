@@ -39,6 +39,9 @@ equivalent:
   # 2026-12-23 (Task 347): on Windows, Beat This!'s setup.py lets Windows check the download's
   # certificates (download.py, truststore, a new win32-only package in its lock); the checkpoint
   # (same SHA-256), run.py and every other locked version are unchanged.
+  # 2026-12-28 (module `linux-arm`): demucs takes sphn 0.2.2, the first with a wheel for Linux on
+  # ARM. Demucs reads the song with sphn and nothing else; the samples 0.2.1 and 0.2.2 read from
+  # WAV (16 and 24 bit), FLAC, AIFF, MP3 and Ogg are byte-identical.
   adt_str:
     - {from: a6e42d04761802db0916ae4029de8712578a80a4, to: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70}
     - {from: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70, to: 3d0efac430f0061229d6ab6874ec48a3c9b15b50}
@@ -73,6 +76,7 @@ equivalent:
     # 2026-12-11 (Task 327): the separation writes its progress to progress.json (Separator's
     # callback); the stem of a 35 s clip is byte-identical (SHA-256), seeded as Demucs shifts at random.
     - {from: f69679299cae5d184fb894f7dfdb20fc4aa8310c, to: bbfe2bd8aec70ba96980e19dab32aaaa32568231}
+    - {from: bbfe2bd8aec70ba96980e19dab32aaaa32568231, to: 025c10184034c325bcc93b7e08c4ef7036a380f3}
   muscriptor_l:
     - {from: 7dc00814b64f14a51892c18f463fe56f7fe0349f, to: 16924518469de5995e5be4ccc02c874761061337}
     - {from: 16924518469de5995e5be4ccc02c874761061337, to: f720fc1b301857161e2d8ea0c8477efa91be5506}

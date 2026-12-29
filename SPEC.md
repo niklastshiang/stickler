@@ -1400,7 +1400,7 @@ tests/gtk/test_setup.py
    `ng.tshia`; validated with `appstreamcli` in CI, so GNOME Software shows the bundle properly.
 8. **Releases:** pushing a release tag builds both files and attaches them; a manual run builds
    them without a release, for testing. Release notes say how to install each.
-9. **x86_64 only.** M4A/AAC songs are not promised: Beat This! reads audio with soundfile (MP3,
+9. **x86_64 only** (since module `linux-arm` also aarch64). M4A/AAC songs are not promised: Beat This! reads audio with soundfile (MP3,
    FLAC, WAV, OGG), as the empty window already says.
 
 #### Objective
@@ -7829,6 +7829,60 @@ green, 29 of them only because GitHub had no Mac for a job within 15 minutes. So
 This lowers how many Macs are asked for; it does not end GitHub's shortage.
 
 **A tag is checked before its draft:** ADR 0006, update 2026-12-28.
+
+## Linux on ARM (module `linux-arm`, release 21)
+
+> Status: asked for by the owner on 2026-12-28 ("Machen wir lieber mal noch die ARM Version").
+> The details below are Claude's choice. Changes module
+> `packaging`, assumption 9 (x86_64 only), and module `flatpark`, decision 1.
+
+**Objective.** Someone with a 64-bit ARM computer (aarch64) running Linux installs Stickler as on
+an x86_64 PC and gets the same app with the same models.
+
+**Assumptions.**
+1. **The models run from their locks,** with no compiler on the user's computer. The locks of
+   ADTOF, Beat This!, BS-RoFormer (piano), Transkun and MuScriptor held aarch64 wheels for every
+   compiled package already. Demucs lacked one: `sphn`, with which it reads the song. `sphn` 0.2.2
+   (2026-12-25) is the first release with an aarch64 wheel, so Demucs' lock moves from 0.2.1 to it,
+   on every system. The samples both versions read are byte-identical (`digests.yaml`), so no
+   cached result changes; an installed Demucs fetches one package of about 18 MB anew.
+2. **CPU only.** The ROCm variants exist for x86_64 only; the app uses the CPU anyway.
+3. **GitHub's `ubuntu-26.04-arm` runners** (free for a public repository) build and test. We have
+   no ARM computer: how the app feels, sounds and how long a whole song takes on one is not known
+   until somebody tries it, and no text promises a time.
+
+**Scope.**
+1. **Files,** each built on the ARM runner by the job that builds its x86_64 sibling:
+
+   | Form | x86_64 (names unchanged) | aarch64 |
+   |---|---|---|
+   | Flatpak | `Stickler-<n>.flatpak` | `Stickler-<n>-aarch64.flatpak` |
+   | AppImage | `Stickler-<n>-x86_64.AppImage` | `Stickler-<n>-aarch64.AppImage` |
+   | Ubuntu 26.04 or newer | `Stickler-<n>_amd64.deb` | `Stickler-<n>_arm64.deb` |
+   | Fedora 44 or newer | `Stickler-<n>.x86_64.rpm` | `Stickler-<n>.aarch64.rpm` |
+   | FlatPark's archive | `Stickler-<n>-x86_64-cp314.tar.gz` | `Stickler-<n>-aarch64-cp314.tar.gz` |
+
+   The x86_64 names stay, because apps already installed name them in "Check for Updates…".
+2. **Check for updates** names the file for the computer's architecture (`platform.machine()`).
+3. **Checks on ARM:** `check.yml` runs the tests on Python 3.14 and the GTK widget tests;
+   `models-linux-arm.yml` sets up the app's five models and runs them on their smoke clips, also
+   on a pull request that touches an adapter; `release.yml` installs, starts and removes the
+   `.deb` and `.rpm` in clean ARM containers, engraves a page in the installed Flatpak, starts the
+   AppImage and runs our FlatPark package with the ARM archive. The Flatpak and AppImage checks
+   are new for x86_64, too. A failure on either architecture stops the draft.
+4. **With release 21, not before:** README, `docs/requirements.md` and the website name ARM (the
+   files are only there then; `scripts/site_release.py` already knows them as `flatpak-arm`,
+   `appimage-arm`, `deb-arm` and `rpm-arm`).
+5. **After release 21:** FlatPark's package gets the ARM archive as a second `extra-data`, pinned
+   to the published file, and the resolver its second asset; the pull request to FlatPark needs
+   the owner's OK (module `flatpark`, boundaries).
+
+**Not in it:** 32-bit ARM, Windows on ARM, a GPU on ARM.
+
+**Success criteria.**
+1. The five models of the app set up and pass their smoke tests on the ARM runner.
+2. Every Linux file exists for both architectures and passes its check on its own.
+3. Results stored on x86_64 before stay valid (no model runs again after the update).
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)

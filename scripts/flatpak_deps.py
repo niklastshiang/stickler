@@ -1,6 +1,6 @@
 """Writes the Flatpak module with the app's Python packages from uv.lock (SPEC.md, module
-`packaging`): the versions the tests use, one wheel each for Python 3.14 on x86_64 (or a pure
-Python one), with its SHA-256, so the build needs no network and no compiler.
+`packaging`): the versions the tests use, one wheel each for Python 3.14 on x86_64 and on aarch64
+(or a pure Python one for both), with its SHA-256, so the build needs no network and no compiler.
 
     uv run python scripts/flatpak_deps.py      # after a change to uv.lock
 """
@@ -17,23 +17,24 @@ OUTPUT = Path("packaging/flatpak/python-deps.json")
 # what the installed app imports (no benchmark, no CLI); Stickler itself is pure Python and
 # copied in by the manifest, so no build backend is needed
 PACKAGES = ["numpy", "pyyaml", "mido", "packaging", "verovio"]
-PYTHON_TAG, PLATFORM = "cp314", "x86_64"
+PYTHON_TAG = "cp314"
+PLATFORMS = ("x86_64", "aarch64")  # Flatpak's names, and the wheels'
 
 
-def pick(wheels: list[dict], python_tag: str = PYTHON_TAG) -> dict:
-    """A wheel CPython `python_tag` (the runtime's 3.14) on x86_64 can install, preferring the
+def pick(wheels: list[dict], python_tag: str = PYTHON_TAG, platform: str = PLATFORMS[0]) -> dict:
+    """A wheel CPython `python_tag` (the runtime's 3.14) on `platform` can install, preferring the
     specific one. The `.deb` and `.rpm` use it for 3.15 too (scripts/linux_packages.py)."""
     names = [(w, w["url"].rsplit("/", 1)[-1]) for w in wheels]
     for wheel, name in names:
-        if f"-{python_tag}-{python_tag}-" in name and "manylinux" in name and PLATFORM in name:
+        if f"-{python_tag}-{python_tag}-" in name and "manylinux" in name and platform in name:
             return wheel
     for wheel, name in names:
-        if "-abi3-" in name and "manylinux" in name and PLATFORM in name:
+        if "-abi3-" in name and "manylinux" in name and platform in name:
             return wheel
     for wheel, name in names:
         if name.endswith("-none-any.whl"):
             return wheel
-    raise LookupError(f"no wheel for {python_tag} on {PLATFORM}: {[n for _, n in names]}")
+    raise LookupError(f"no wheel for {python_tag} on {platform}: {[n for _, n in names]}")
 
 
 def module(lock: Path, packages: list[str]) -> dict:
@@ -42,15 +43,16 @@ def module(lock: Path, packages: list[str]) -> dict:
     for name in packages:
         if name not in locked:
             raise KeyError(f"{name} is not in {lock.name}")
-        wheel = pick(locked[name].get("wheels", []))
-        sources.append(
-            {
+        found = {p: pick(locked[name].get("wheels", []), platform=p) for p in PLATFORMS}
+        same = len({w["url"] for w in found.values()}) == 1  # pure Python: one file for all
+        for platform, wheel in list(found.items())[: 1 if same else None]:
+            source = {
                 "type": "file",
                 "url": wheel["url"],
                 "sha256": wheel["hash"].removeprefix("sha256:"),
                 "dest-filename": wheel["url"].rsplit("/", 1)[-1],
             }
-        )
+            sources.append(source if same else {**source, "only-arches": [platform]})
     return {
         "name": "python-deps",
         "buildsystem": "simple",

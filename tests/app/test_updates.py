@@ -147,7 +147,7 @@ def test_the_hint_names_the_file_for_the_way_stickler_was_installed(tmp_path, en
     if debian:
         (dpkg / "info").mkdir(parents=True)
         (dpkg / "info" / "stickler.list").write_text("/usr/bin/stickler-gtk\n")
-    assert words in updates.hint(env, 12, dpkg=dpkg)
+    assert words in updates.hint(env, 12, dpkg=dpkg, machine="x86_64")
 
 
 @pytest.mark.parametrize(
@@ -166,7 +166,7 @@ def test_a_flatpak_from_a_remote_is_updated_through_flatpak(tmp_path, branch, wo
         encoding="utf-8",
     )
     env = {"FLATPAK_ID": "ng.tshia.Stickler"}
-    said = updates.hint(env, 12, dpkg=Path("/nonexistent"), flatpak_info=info)
+    said = updates.hint(env, 12, dpkg=Path("/nonexistent"), flatpak_info=info, machine="x86_64")
     assert words in said
     if branch != "master":
         assert ".flatpak" not in said.replace("flatpak update", "")
@@ -183,8 +183,28 @@ def test_only_a_flatpak_is_updated_by_a_remote(tmp_path):
 
 def test_without_its_flatpak_info_a_flatpak_is_taken_for_our_file(tmp_path):
     env = {"FLATPAK_ID": "ng.tshia.Stickler"}
-    said = updates.hint(env, 12, dpkg=Path("/nonexistent"), flatpak_info=tmp_path / "none")
+    none = tmp_path / "none"
+    said = updates.hint(env, 12, dpkg=Path("/x"), flatpak_info=none, machine="x86_64")
     assert "Download Stickler-12.flatpak" in said
+
+
+@pytest.mark.parametrize(
+    ("env", "debian", "name"),
+    [
+        ({"FLATPAK_ID": "ng.tshia.Stickler"}, False, "Stickler-21-aarch64.flatpak"),
+        ({"APPIMAGE": "/a/S", "SHARUN_DIR": "/x"}, False, "Stickler-21-aarch64.AppImage"),
+        ({"STICKLER_PACKAGED": "system"}, True, "Stickler-21_arm64.deb"),
+        ({"STICKLER_PACKAGED": "system"}, False, "Stickler-21.aarch64.rpm"),
+    ],
+)
+def test_on_arm_the_hint_names_the_file_for_arm(tmp_path, monkeypatch, env, debian, name):
+    dpkg = tmp_path / "dpkg"
+    if debian:
+        (dpkg / "info").mkdir(parents=True)
+        (dpkg / "info" / "stickler.list").write_text("/usr/bin/stickler-gtk\n")
+    monkeypatch.setattr(updates.platform, "machine", lambda: "aarch64")
+    said = updates.hint(env, 21, dpkg=dpkg, flatpak_info=tmp_path / "none")
+    assert f"Download {name} and" in said
 
 
 def test_the_hints_file_names_are_the_release_jobs():
@@ -195,15 +215,15 @@ def test_the_hints_file_names_are_the_release_jobs():
     assert '"Stickler-$version.flatpak"' in release
     assert "Stickler-$version.dmg" in release
     assert "Stickler-$version-setup.exe" in release
-    assert '"dist/Stickler-$VERSION-x86_64.AppImage"' in appimage
-    assert (
-        'f"Stickler-{version}_amd64.deb"' in linux and 'f"Stickler-{version}.x86_64.rpm"' in linux
-    )
+    assert '"dist/Stickler-$VERSION-$ARCH.AppImage"' in appimage
+    assert '"Stickler-$version-aarch64.flatpak"' in release
+    assert 'f"Stickler-{version}_{ARCHES[arch].debian}.deb"' in linux
+    assert 'f"Stickler-{version}.{arch}.rpm"' in linux
     names = set(
         re.findall(
             r"Stickler-12[\w.-]*\.(?:flatpak|AppImage|deb|rpm|dmg|exe)",
             " ".join(
-                updates.hint(env, 12, dpkg=Path("/nonexistent"))
+                updates.hint(env, 12, dpkg=Path("/nonexistent"), machine="x86_64")
                 for env in (
                     {"FLATPAK_ID": "ng.tshia.Stickler"},
                     {"APPIMAGE": "/a", "SHARUN_DIR": "/x"},

@@ -2,7 +2,7 @@
 # tree scripts/linux_packages.py stages (SPEC.md, module `linux-packages`). The system brings
 # Python, PyGObject, GTK, libadwaita (1.8 for Adw.ShortcutsDialog), GStreamer, ffmpeg and PyYAML.
 name: stickler
-arch: amd64
+arch: ${ARCH} # amd64 or arm64; nFPM writes x86_64 or aarch64 into the .rpm
 platform: linux
 version: ${VERSION}
 version_schema: none # the release number as it is, 9 not 9.0.0 (ADR 0006)

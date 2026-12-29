@@ -1,6 +1,6 @@
 # A .flatpak, an AppImage (SPEC.md, module `packaging`), the Mac image (module `mac-package`),
 # a .deb, .rpm and tar.gz (module `linux-packages`) and the Windows installer (module `win-package`)
-# for every release. A release tag (vN) attaches them to its release (made as a draft if it
+# for every release; the Linux files for x86_64 and for aarch64 (module `linux-arm`). A release tag (vN) attaches them to its release (made as a draft if it
 # does not exist yet), once the `gate` job let it through: the tag fits, its notes are written and
 # the checks on main are green (scripts/release_check.py, ADR 0006). A manual run only builds
 # them, as artifacts to try.
@@ -10,6 +10,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      linux_only: # GitHub is short of Macs: a change to the Linux files needs none
+        description: Build only the Linux files
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +42,11 @@ jobs:
         run: python3 scripts/release_check.py checks
 
   flatpak:
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64] # module `linux-arm`; GitHub's ARM machines are free for public repositories
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,18 +81,36 @@ jobs:
           grep -q "commit: $GITHUB_SHA" packaging/flatpak/ng.tshia.Stickler.yml
           flatpak-builder --user --force-clean --repo=repo build packaging/flatpak/ng.tshia.Stickler.yml
           version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+          file="Stickler-$version.flatpak"
+          if [ "$(uname -m)" = aarch64 ]; then file="Stickler-$version-aarch64.flatpak"; fi
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            repo "Stickler-$version.flatpak" ng.tshia.Stickler
+            repo "$file" ng.tshia.Stickler
+      - name: The installed Flatpak answers and engraves a page without a model
+        run: |
+          flatpak install --user -y --noninteractive --no-deps ./Stickler-*.flatpak
+          flatpak run --user --command=uv ng.tshia.Stickler --version
+          flatpak run --user --command=python3 ng.tshia.Stickler -c '
+          import platform, sys
+          from stickler_app.engraving import a4_pages
+          pages = a4_pages(sys.stdin.read())
+          assert pages and all(len(page.svg) > 1000 for page in pages), pages
+          print("engraved", len(pages), "pages on", platform.machine())
+          ' < tests/fixtures/notation/pickup.compact.musicxml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: flatpak
+          name: flatpak-${{ matrix.arch }}
           path: Stickler-*.flatpak
           if-no-files-found: error
 
   appimage:
-    runs-on: ubuntu-26.04
-    # the Anylinux AppImages project's Arch image, pinned (scripts/appimage.sh)
-    container: ghcr.io/pkgforge-dev/archlinux@sha256:a96f110aad5150fedd880c05099edd42348e0caf8282ce8c19b92720ed265d5b
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64] # module `linux-arm`; GitHub's ARM machines are free for public repositories
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    # the Anylinux AppImages project's Arch image of 2026-11-15 for both architectures (its index),
+    # pinned (scripts/appimage.sh)
+    container: ghcr.io/pkgforge-dev/archlinux@sha256:15b07bc707e76d31570faa19b1e469d36e8e274a5c765fdb4db7b3482a4905ad
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,7 +119,7 @@ jobs:
         run: sh scripts/appimage.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: appimage
+          name: appimage-${{ matrix.arch }}
           path: dist/Stickler-*
           if-no-files-found: error
 
@@ -100,7 +127,11 @@ jobs:
   # 44 and Fedora 45 containers before it is kept (SPEC.md, module `linux-packages`), and the
   # archive of FlatPark's package (module `flatpark`).
   linux-packages:
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64] # module `linux-arm`; GitHub's ARM machines are free for public repositories
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +146,7 @@ jobs:
         run: python3 scripts/linux_packages.py test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-packages
+          name: linux-packages-${{ matrix.arch }}
           path: |
             dist/Stickler-*.deb
             dist/Stickler-*.rpm
@@ -136,8 +167,8 @@ jobs:
   # The pin: flatpark/flatpark main on 2026-12-15 (after #2018 and #2028); move it when their
   # check script changes in a way that matters.
   flatpark-package:
-    name: flatpark-package (${{ matrix.copy }})
-    runs-on: ubuntu-26.04
+    name: flatpark-package (${{ matrix.copy }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     needs: linux-packages
     timeout-minutes: 25
     permissions:
@@ -147,8 +178,13 @@ jobs:
       matrix:
         include:
           - copy: ours
+            arch: x86_64
+            ref: 51f8c1b878464f20069be70f0d6064f55220c4e0
+          - copy: ours
+            arch: aarch64
             ref: 51f8c1b878464f20069be70f0d6064f55220c4e0
           - copy: flatpark
+            arch: x86_64
             ref: HEAD
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -156,7 +192,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: linux-packages
+          name: linux-packages-${{ matrix.arch }}
           path: archive
       - name: flatpak-builder and the GNOME 51 runtime
         run: |
@@ -184,7 +220,7 @@ jobs:
         env:
           COPY: ${{ matrix.copy }}
         run: |
-          archive=$(ls "$PWD"/archive/Stickler-*-x86_64-cp314.tar.gz)
+          archive=$(ls "$PWD"/archive/Stickler-*-cp314.tar.gz)
           test "$(echo "$archive" | wc -l)" = 1
           package=packaging/flatpark/ng.tshia.Stickler
           if [ "$COPY" = flatpark ]; then package="$RUNNER_TEMP/theirs"; fi
@@ -219,6 +255,7 @@ jobs:
   # The Mac app with its core, ad-hoc signed, in a plain image (SPEC.md, module `mac-package`,
   # scope 2 and 6; tried first in the spike, task 131).
   mac:
+    if: ${{ !inputs.linux_only }}
     runs-on: macos-26
     defaults:
       run:
@@ -365,6 +402,7 @@ jobs:
           compression-level: 0 # the image is compressed already
 
   windows-ffmpeg:
+    if: ${{ !inputs.linux_only }}
     # ffmpeg.exe and ffprobe.exe for the installer (SPEC.md, module `win-package`, decision 5):
     # the Mac app's audio-only build, cross-compiled with mingw-w64 from ffmpeg's own source.
     # Built anew, from no cache another run could have written (zizmor: cache-poisoning).

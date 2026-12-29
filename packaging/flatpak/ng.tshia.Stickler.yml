@@ -39,8 +39,15 @@ modules:
       - install -Dm644 LICENSE-APACHE /app/share/licenses/ng.tshia.Stickler/uv-LICENSE-APACHE
     sources:
       - type: archive # the static release build, as the sandbox trial used (2026-11-15)
+        only-arches: [x86_64]
         url: https://github.com/astral-sh/uv/releases/download/0.13.9/uv-x86_64-unknown-linux-musl.tar.gz
         sha256: 58ccf5f1792b8a5a88d01bc910ea131a8b3db4a319a17ad5fad75e0845a3e271
+      - type: archive
+        only-arches: [aarch64]
+        url: https://github.com/astral-sh/uv/releases/download/0.13.9/uv-aarch64-unknown-linux-musl.tar.gz
+        sha256: 37fbb7c5bc66cf99c12aa881949d216181e201dec449772c4329e56487d61179
+      # its licences, as in the other packages (raw.githubusercontent.com refused GitHub's runners,
+      # 2026-12-28)
       - type: file
         path: ../licenses/uv/LICENSE-MIT
       - type: file
