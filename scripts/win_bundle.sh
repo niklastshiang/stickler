@@ -43,8 +43,10 @@ zlib-ng 6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee
 zstd 7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8
 "
 
-version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+version=$(sed -n 's/^version = "\([0-9]*\(\.[0-9][0-9]*\)\{0,1\}\)".*/\1/p' pyproject.toml)
 test -n "$version"
+# a Windows file version has four numeric parts: 21 is 21.0.0.0, 22.1 is 22.1.0.0
+case $version in *.*) file_version=$version.0.0 ;; *) file_version=$version.0.0.0 ;; esac
 layout=${1:?usage: scripts/win_bundle.sh <layout folder> <folder with ffmpeg.exe and ffprobe.exe>}
 tools=${2:?usage: scripts/win_bundle.sh <layout folder> <folder with ffmpeg.exe and ffprobe.exe>}
 rm -rf "$layout"
@@ -73,7 +75,7 @@ echo "== the app"
 # The version as the installer's (VersionInfoVersion), without the commit .NET would append:
 # SignPath wants one product version in every signed file (docs/signpath-application.md)
 "${DOTNET:-dotnet}" build win/Stickler/Stickler.csproj -c Release -p:Platform=x64 \
-  -p:SticklerInstalled=true -p:Version="$version.0.0.0" \
+  -p:SticklerInstalled=true -p:Version="$file_version" \
   -p:IncludeSourceRevisionInInformationalVersion=false -o "$layout" --nologo
 rm -f "$layout"/*.pdb
 

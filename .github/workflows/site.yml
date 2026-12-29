@@ -78,7 +78,9 @@ jobs:
         run: |
           deploy=false
           if [ "$EVENT" = workflow_dispatch ] && [ "$WANTED" = true ]; then deploy=true; fi
-          if [ "$EVENT" = release ] && [ "${TAG#v}" -ge 8 ] 2>/dev/null; then deploy=true; fi
+          major=${TAG#v}
+          major=${major%%.*} # v22.1 is release 22 here
+          if [ "$EVENT" = release ] && [ "$major" -ge 8 ] 2>/dev/null; then deploy=true; fi
           # a page still holding a placeholder (the author's words, a picture to come) is never published
           if [ "$deploy" = true ] && grep -rnE '\[(The owner|Eigene Worte|Bild folgt)' _site; then
             echo "placeholders left in the site" >&2; exit 1

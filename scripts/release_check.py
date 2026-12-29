@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import time
@@ -29,6 +30,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# a release number, N or N.M: the app's own pattern, without installing the app
+NUMBER = runpy.run_path(str(ROOT / "src" / "stickler" / "release_number.py"))["PATTERN"]
 BEGIN, END = "<!-- notes: begin -->", "<!-- notes: end -->"
 # check.yml runs for every push to main; the others only for the files they are about
 ALWAYS = "check.yml"
@@ -56,9 +59,9 @@ def git(*arguments: str) -> subprocess.CompletedProcess[str]:
 
 
 def number(tag: str) -> str:
-    found = re.fullmatch(r"v([1-9][0-9]*)", tag)
-    if not found:
-        raise Refused(f"{tag} is no release tag (v1, v2, v3 ...)")
+    found = re.fullmatch(rf"v({NUMBER})", tag)
+    if not found or found[1].startswith("0"):
+        raise Refused(f"{tag} is no release tag (v1, v2, v3 ... or v22.1)")
     return found[1]
 
 
@@ -68,7 +71,7 @@ def read_notes(text: str, release: str) -> tuple[str, str]:
     title = re.search(r"^Title on GitHub: \*\*(.+?)\*\*\s*$", text, re.MULTILINE)
     if not title:
         raise Refused(f"{name} has no line `Title on GitHub: **Release {release}: ...**`")
-    if not re.fullmatch(rf"Release {release}: \S.*", title[1]):
+    if not re.fullmatch(rf"Release {re.escape(release)}: \S.*", title[1]):
         raise Refused(f"{name}: the title is not `Release {release}: <catcher>` but `{title[1]}`")
     lines = [line.strip() for line in text.splitlines()]
     if lines.count(BEGIN) != 1 or lines.count(END) != 1 or lines.index(BEGIN) > lines.index(END):
@@ -89,7 +92,7 @@ def notes(tag: str, root: Path = ROOT) -> tuple[str, str]:
 
 def check_tag(tag: str, root: Path = ROOT) -> None:
     project = (root / "pyproject.toml").read_text(encoding="utf-8")
-    version = re.search(r'^version = "([0-9]+)"', project, re.MULTILINE)
+    version = re.search(r'^version = "([^"]*)"', project, re.MULTILINE)
     if not version or version[1] != number(tag):
         raise Refused(f"the tag is {tag}, pyproject.toml says version {version and version[1]}")
     if git("merge-base", "--is-ancestor", "HEAD", "origin/main").returncode != 0:

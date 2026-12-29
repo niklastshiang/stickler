@@ -218,7 +218,7 @@ jobs:
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
           sleep 5 # Launch Services takes a moment
           swift scripts/mac_open_with.swift "$app" mp3 flac wav ogg oga opus m4a aac aif aiff
-          version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+          version=$(sed -n 's/^version = "\([0-9]*\(\.[0-9][0-9]*\)\{0,1\}\)".*/\1/p' pyproject.toml)
           test -n "$version"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$version"

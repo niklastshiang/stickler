@@ -103,6 +103,30 @@ def test_a_commit_that_is_not_on_main_is_refused(repository):
         release_check.check_tag("v21", root)
 
 
+@pytest.mark.parametrize("release", ["22.0", "22.1", "22.10"])
+def test_a_release_with_a_minor_part_is_tagged_and_noted_with_it(repository, release):
+    root, git = repository
+    (root / "pyproject.toml").write_text(f'[project]\nversion = "{release}"\n', encoding="utf-8")
+    notes = NOTES.replace("Release 21", f"Release {release}")
+    (root / "tasks" / f"release-{release}-notes.md").write_text(notes, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", f"Release {release}")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    release_check.check_tag(f"v{release}", root)
+    assert release_check.notes(f"v{release}", root)[0].startswith(f"Release {release}: ")
+
+
+@pytest.mark.parametrize("tag", ["v22.1.0", "v22.01", "v022", "v0", "v0.1", "22.1"])
+def test_no_other_form_is_a_release_tag(tag):
+    with pytest.raises(Refused, match="no release tag"):
+        release_check.number(tag)
+
+
+def test_a_dotted_title_must_be_the_releases_own():
+    with pytest.raises(Refused, match="the title is not"):
+        release_check.read_notes(NOTES.replace("Release 21", "Release 2211"), "22.1")
+
+
 # --- the checks on main ----------------------------------------------------------------------
 
 HISTORY = ["one", "two", "three"]  # main, oldest first

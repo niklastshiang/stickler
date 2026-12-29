@@ -19,7 +19,7 @@ x86_64) UV_SHA256=$UV_SHA256_LINUX ;;
 aarch64) UV_SHA256=$UV_SHA256_LINUX_AARCH64 ;;
 *) echo "no AppImage for $ARCH" >&2; exit 1 ;;
 esac
-VERSION=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+VERSION=$(sed -n 's/^version = "\([0-9]*\(\.[0-9][0-9]*\)\{0,1\}\)".*/\1/p' pyproject.toml)
 
 echo "== packages"
 pacman -Syu --noconfirm --needed \

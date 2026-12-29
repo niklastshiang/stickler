@@ -3,7 +3,7 @@
 #
 # Prints the newest release and its downloads as JSON on stdout, one source per architecture under
 # the same filename: the release's archives Stickler-<n>-x86_64-cp314.tar.gz and
-# Stickler-<n>-aarch64-cp314.tar.gz (releases are numbered 1, 2, 3 …; the tag is v<n>). cp314 is
+# Stickler-<n>-aarch64-cp314.tar.gz (releases are numbered 1, 2, 3 … or <major>.<minor>; the tag is v<n>). cp314 is
 # the Python of org.gnome.Platform//51; when the runtime moves on, a release carries an archive
 # for each Python for a while, and this name and the manifest's runtime change together.
 # Logs go to stderr.
@@ -29,7 +29,7 @@ asset() {
 }
 x86_64="$(asset x86_64)"
 aarch64="$(asset aarch64)"
-[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$x86_64" ] && [ -n "$aarch64" ] || { echo "failed to resolve Stickler's release" >&2; exit 1; }
+[[ "$tag" =~ ^v[1-9][0-9]*(\.(0|[1-9][0-9]*))?$ ]] && [ -n "$x86_64" ] && [ -n "$aarch64" ] || { echo "failed to resolve Stickler's release" >&2; exit 1; }
 
 metainfo="$(curl -fsSL --retry 2 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} \
         -H "Accept: application/vnd.github.raw+json" \

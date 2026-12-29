@@ -147,7 +147,8 @@ def test_each_download_is_the_archive_of_the_runtimes_python_and_the_resolver_fi
     for arch in pins:
         assert f'{{filename: "stickler.tar.gz", arch: "{arch}", url: $' in resolver
     assert "uv.lock" not in resolver and "pypi" not in resolver.lower()
-    assert '[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$x86_64" ] && [ -n "$aarch64" ]' in resolver
+    pattern = r'[[ "$tag" =~ ^v[1-9][0-9]*(\.(0|[1-9][0-9]*))?$ ]]'
+    assert f'{pattern} && [ -n "$x86_64" ] && [ -n "$aarch64" ]' in resolver
 
 
 posix_only = pytest.mark.skipif(
@@ -224,6 +225,22 @@ def test_the_resolver_prints_this_releases_notes_from_our_metainfo(tmp_path):
         {"filename": "stickler.tar.gz", "arch": arch, "url": f"https://example.org/2-{arch}.tar.gz"}
         for arch in ("x86_64", "aarch64")
     ]
+
+
+@posix_only
+@pytest.mark.parametrize("version", ["22.0", "22.10"])
+def test_the_resolver_takes_a_release_with_a_minor_part(tmp_path, version):
+    metainfo = METAINFO.replace('version="2"', f'version="{version}"')
+    found = _resolve(tmp_path, version, metainfo)
+    assert found["version"] == version and "releaseNotes" in found
+    assert found["releaseUrl"].endswith(f"/v{version}")
+
+
+@posix_only
+@pytest.mark.parametrize("version", ["22.1.0", "22.01", "022"])
+def test_the_resolver_refuses_any_other_form(tmp_path, version):
+    with pytest.raises(subprocess.CalledProcessError):
+        _resolve(tmp_path, version, METAINFO)
 
 
 @posix_only
