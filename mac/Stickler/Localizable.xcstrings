@@ -2998,6 +2998,29 @@
         }
       }
     },
+    "It also thanks the open models that Stickler works with" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es dankt auch den offenen Modellen, mit denen Stickler arbeitet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También da las gracias a los modelos abiertos con los que trabaja Stickler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle remercie aussi les modèles ouverts avec lesquels Stickler travaille"
+          }
+        }
+      }
+    },
     "Its trained model is free for non-commercial use only (CC BY-NC-SA 4.0)." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3248,29 +3271,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Licence MIT. Son modèle vient du serveur de la JKU Linz."
-          }
-        }
-      }
-    },
-    "MP3s play in step with their sheet: the sound, the clicks and the marker start from the same place" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MP3s laufen im Takt mit ihren Noten: Ton, Klicks und Markierung starten an derselben Stelle"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los MP3 suenan al compás de su partitura: el sonido, los clics y el marcador empiezan en el mismo punto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les MP3 restent en phase avec leur partition : le son, les clics et le repère partent du même point"
           }
         }
       }
@@ -6402,25 +6402,25 @@
         }
       }
     },
-    "Stickler found the beat" : {
+    "Stickler flexes its ARM: it now runs on Linux computers with an ARM processor, too" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler hat den Takt gefunden"
+            "value" : "Stickler lässt die ARM-Muskeln spielen: Es läuft jetzt auch auf Linux-Computern mit ARM-Prozessor"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler encontró el compás"
+            "value" : "Stickler saca músculo ARM: ahora funciona también en ordenadores Linux con procesador ARM"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stickler a retrouvé le rythme"
+            "value" : "Stickler montre ses muscles ARM : il fonctionne désormais aussi sur les ordinateurs Linux à processeur ARM"
           }
         }
       }
@@ -6794,6 +6794,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merci à ces modèles"
+          }
+        }
+      }
+    },
+    "The About window links to Stickler’s website, its author’s Telegram channel and the page to report a problem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Info-Fenster verlinkt die Website, den Telegram-Kanal des Autors und die Seite, auf der du Probleme melden kannst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ventana «Acerca de» enlaza al sitio web, al canal de Telegram de su autor y a la página para informar de un problema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fenêtre « À propos » renvoie au site web, au canal Telegram de son auteur et à la page pour signaler un problème"
           }
         }
       }
@@ -7513,29 +7536,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cela supprime Stickler, ses modèles et les analyses enregistrées. Vos morceaux et vos exports sont conservés."
-          }
-        }
-      }
-    },
-    "This window comes once after an update. Untick its box to stop that; “What’s New…” in the menu opens it again" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Fenster kommt einmal nach jedem Update. Ohne das Häkchen bleibt es weg; „Was ist neu …“ im Menü öffnet es wieder"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta ventana aparece una vez tras cada actualización. Desmarca su casilla para que no vuelva; «Novedades…» en el menú la abre de nuevo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette fenêtre s’affiche une fois après chaque mise à jour. Décochez sa case pour l’arrêter ; « Nouveautés… » dans le menu la rouvre"
           }
         }
       }

@@ -72,7 +72,7 @@ running release has news to show (SPEC.md "What's New after an update"): it enab
 entry "What's New…".
 
 ```json
-{"event": "hello", "protocol": 1, "version": "20", "language": "de", "has_news": true}
+{"event": "hello", "protocol": 1, "version": "21", "language": "de", "has_news": true}
 ```
 
 ### `state`

@@ -15,17 +15,14 @@ from typing import Any
 from stickler_app import settings
 from stickler_app.i18n import N_, _
 
-RELEASE = 20
-HEADLINE = N_("Stickler found the beat")
+RELEASE = 21
+HEADLINE = N_("Stickler flexes its ARM: it now runs on Linux computers with an ARM processor, too")
 ITEMS = (
     N_(
-        "MP3s play in step with their sheet: the sound, the clicks and the marker start from the "
-        "same place"
+        "The About window links to Stickler’s website, its author’s Telegram channel and the page "
+        "to report a problem"
     ),
-    N_(
-        "This window comes once after an update. Untick its box to stop that; “What’s New…” in "
-        "the menu opens it again"
-    ),
+    N_("It also thanks the open models that Stickler works with"),
 )
 
 

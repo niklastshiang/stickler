@@ -2,10 +2,10 @@
 
 Title on GitHub: **Release 21: Stickler flexes its ARM**
 
-(Catcher and first paragraph settled with the owner on 2026-12-29 ("ja, passt"). ARM was tried only on GitHub's ARM machines: no text promises a time.)
+(Catcher and first paragraph settled with the owner on 2026-12-29 ("ja, passt", then "Nicht we, sondern I"). ARM was tried only on GitHub's ARM machines: no text promises a time.)
 
 <!-- notes: begin -->
-Stickler now runs on Linux computers with a 64-bit ARM processor, with the same models as everywhere else. We have only tried it on GitHub's ARM machines so far, so tell us how it plays on yours: the About page now has the links to reach us.
+Stickler now runs on Linux computers with a 64-bit ARM processor, with the same models as everywhere else. I have only tried it on GitHub's ARM machines so far, so tell me how it plays on yours: the About page now has the links to reach me.
 
 ### Added
 - **Linux on ARM (aarch64):** a `.deb` for Ubuntu 26.04 or newer, an `.rpm` for Fedora 44 or newer, a Flatpak and an AppImage, each with `arm64` or `aarch64` in its name. The drums, the drum track and the piano all work there, on the processor alone. FlatPark has Stickler for x86_64 only so far; on ARM, take the Flatpak file from this page.
