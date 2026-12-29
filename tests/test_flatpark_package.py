@@ -35,8 +35,13 @@ def _env(arguments: list[str]) -> dict[str, str]:
 
 
 def _extra_data() -> dict[str, dict]:
+    """The one download for each architecture: no .deb, no PyYAML wheel beside it."""
     sources = _yaml(PACKAGE / "ng.tshia.Stickler.yml")["modules"][0]["sources"]
-    return {s["filename"]: s for s in sources if s["type"] == "extra-data"}
+    pins = [s for s in sources if s["type"] == "extra-data"]
+    assert {s["filename"] for s in pins} == {"stickler.tar.gz"}
+    found = {arch: s for s in pins for arch in s["only-arches"]}
+    assert len(found) == len(pins)
+    return found
 
 
 def test_it_grants_what_our_flatpak_grants_and_runs_on_its_runtime():
@@ -118,31 +123,31 @@ def test_the_metainfo_is_ours_with_the_release_it_pins():
     assert theirs_paragraphs[: len(ours_paragraphs)] == ours_paragraphs
     (release,) = theirs.find("releases")
     version = release.get("version")
-    archive = _extra_data()["stickler.tar.gz"]["url"]
-    assert archive.endswith(f"/v{version}/{lp.archive_name(version, 'cp314')}")
+    for arch, source in _extra_data().items():
+        assert source["url"].endswith(f"/v{version}/{lp.archive_name(version, 'cp314', arch)}")
     same = [r for r in ours.find("releases") if r.get("version") == version]
     assert same and same[0].get("date") == release.get("date")
 
 
-def test_the_one_download_is_the_archive_of_the_runtimes_python_and_the_resolver_finds_it():
+def test_each_download_is_the_archive_of_the_runtimes_python_and_the_resolver_finds_it():
     manifest = _yaml(PACKAGE / "ng.tshia.Stickler.yml")
-    assert list(_extra_data()) == ["stickler.tar.gz"]  # one source: no .deb, no PyYAML wheel
-    source = _extra_data()["stickler.tar.gz"]
-    assert source["only-arches"] == ["x86_64"]
-    assert re.fullmatch(r"[0-9a-f]{64}", source["sha256"]) and source["size"] > 0
+    pins = _extra_data()
+    assert list(pins) == _yaml(PACKAGE / "flatpark.yml")["build"]["arches"] == list(lp.ARCHES)
+    for source in pins.values():
+        assert re.fullmatch(r"[0-9a-f]{64}", source["sha256"]) and source["size"] > 0
+    assert len({source["sha256"] for source in pins.values()}) == len(pins)
     managed = (PACKAGE / "ng.tshia.Stickler.yml").read_text(encoding="utf-8")
     assert managed.index("# BEGIN MANAGED EXTRA-DATA") < managed.index("stickler.tar.gz")
     assert managed.index("stickler.tar.gz") < managed.index("# END MANAGED EXTRA-DATA")
     # cp314 is the runtime's Python, in the archive's name, the resolver and the launcher's check
     assert manifest["runtime-version"] == "51" and "cp314" in lp.TARBALL_PYTHONS.values()
     tag = lp.TARBALL_PYTHONS["3.14"]
-    assert source["url"].rsplit("/", 1)[-1] == lp.archive_name("19", tag)
     resolver = (PACKAGE / "resolve-update.sh").read_text(encoding="utf-8")
-    assert '"Stickler-${version}-x86_64-cp314.tar.gz"' in resolver
-    assert lp.archive_name("${version}", tag) == "Stickler-${version}-x86_64-cp314.tar.gz"
-    assert '{filename: "stickler.tar.gz", url: $u}' in resolver
+    assert f'"{lp.archive_name("${version}", tag, "$1")}"' in resolver
+    for arch in pins:
+        assert f'{{filename: "stickler.tar.gz", arch: "{arch}", url: $' in resolver
     assert "uv.lock" not in resolver and "pypi" not in resolver.lower()
-    assert '[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$url" ]' in resolver
+    assert '[[ "$tag" =~ ^v[0-9]+$ ]] && [ -n "$x86_64" ] && [ -n "$aarch64" ]' in resolver
 
 
 posix_only = pytest.mark.skipif(
@@ -169,16 +174,19 @@ METAINFO = """<releases>
 """
 
 
-def _resolve(tmp_path: Path, version: str, metainfo: str | None) -> dict:
+def _resolve(
+    tmp_path: Path, version: str, metainfo: str | None, arches=("x86_64", "aarch64")
+) -> dict:
     """What the resolver prints for a release, with a curl that answers from files."""
     release = {
         "tag_name": f"v{version}",
         "published_at": "2026-01-02T03:04:05Z",
         "assets": [
             {
-                "name": f"Stickler-{version}-x86_64-cp314.tar.gz",
-                "browser_download_url": f"https://example.org/{version}.tar.gz",
+                "name": f"Stickler-{version}-{arch}-cp314.tar.gz",
+                "browser_download_url": f"https://example.org/{version}-{arch}.tar.gz",
             }
+            for arch in arches
         ],
     }
     (tmp_path / "release.json").write_text(json.dumps(release), encoding="utf-8")
@@ -213,8 +221,15 @@ def test_the_resolver_prints_this_releases_notes_from_our_metainfo(tmp_path):
     assert [e.text for e in notes.iter() if e.tag in ("p", "li")] == ["The second & best", "One"]
     assert found["version"] == "2" and found["releaseDate"] == "2026-01-02"
     assert found["sources"] == [
-        {"filename": "stickler.tar.gz", "url": "https://example.org/2.tar.gz"}
+        {"filename": "stickler.tar.gz", "arch": arch, "url": f"https://example.org/2-{arch}.tar.gz"}
+        for arch in ("x86_64", "aarch64")
     ]
+
+
+@posix_only
+def test_a_release_without_one_of_the_archives_is_no_update(tmp_path):
+    with pytest.raises(subprocess.CalledProcessError):
+        _resolve(tmp_path, "2", METAINFO, arches=("x86_64",))
 
 
 @posix_only
