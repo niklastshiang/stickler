@@ -28,7 +28,9 @@ machines, so there is no time for a whole song yet. Installing on a Mac: [the gu
 
 A GPU is optional. The apps can separate the piano and the drums on an NVIDIA card (GTX 16 or RTX 20
 series or newer, 3.5 GB of memory, driver 580 or newer; Linux and Windows on x86_64) or on the graphics
-chip of a Mac with Apple silicon; you choose it at setup or in the menu. NVIDIA (CUDA) sped up the
+chip of a Mac with Apple silicon; you choose it at setup or in the menu. I have no NVIDIA card, so the
+app's use of one has not been tried yet: [tell me](https://github.com/niklastshiang/stickler/issues)
+how it goes on yours. NVIDIA (CUDA) sped up the
 slow models 10–30× on rented cards; on the integrated Radeon 840M
 (ROCm) every model was slower than on the CPU.
 
