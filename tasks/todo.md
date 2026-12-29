@@ -2292,3 +2292,4 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - [x] 349a (S): `mac.yml` with a path filter, `check-macos.yml` out of `check.yml`, older Mac runs ended by a newer push.
   - [x] 349b (S): `scripts/release_check.py` and the `gate` job; the draft's title and text from `tasks/release-<n>-notes.md`. Seen for the first time with a real tag at release 20, whose notes need the two marker lines first.
   - [x] 349c (M): the journey on Linux (`tests/gtk/test_journey.py`) and Windows (`Test-Journey` in `scripts/win_screens.ps1`).
+- [ ] **Task 351: links in the About window** (S; owner, 2026-12-29; release 21; SPEC.md, module `about-links`; 350 is Linux on ARM): website, Telegram, GitHub, bug reports and thanks to the models in the three apps. Still to look at in the real Mac and Windows apps.

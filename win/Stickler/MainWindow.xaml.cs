@@ -5,6 +5,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Stickler.Audio;
@@ -1052,7 +1053,9 @@ public sealed partial class MainWindow : Window
         }
         panel.Children.Add(new TextBlock { Text = strings.Text("Sheet music from your songs"), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = "GPL-3.0-or-later" });
-        panel.Children.Add(new HyperlinkButton { Content = "stickler.tshia.ng", NavigateUri = new Uri("https://stickler.tshia.ng") });
+        panel.Children.Add(LinkRow([.. About.Links, (strings.Text(About.Report), About.Issues)]));
+        panel.Children.Add(new TextBlock { Text = strings.Text(About.Thanks), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
+        panel.Children.Add(LinkRow(About.Models));
         var about = new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
@@ -1061,6 +1064,23 @@ public sealed partial class MainWindow : Window
             CloseButtonText = strings.Text("Close"),
         };
         await about.ShowAsync();
+    }
+
+    /// <summary>Links side by side in one text, so they wrap in the dialog's width.</summary>
+    private static TextBlock LinkRow(IReadOnlyList<(string Name, string Address)> links)
+    {
+        var row = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        foreach (var (name, address) in links)
+        {
+            if (row.Inlines.Count > 0)
+            {
+                row.Inlines.Add(new Run { Text = " · " });
+            }
+            var link = new Hyperlink { NavigateUri = new Uri(address) };
+            link.Inlines.Add(new Run { Text = name });
+            row.Inlines.Add(link);
+        }
+        return row;
     }
 
     private void OnDragOver(object sender, DragEventArgs e)

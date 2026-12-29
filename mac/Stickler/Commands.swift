@@ -5,7 +5,8 @@ import SwiftUI
 /// The menu bar (design screen M8): File with Open, Open Recent, Export and Close Song; View
 /// with the note size and the song's side (M14); Help with the guide and the licences of what
 /// the app ships.
-/// The app menu, Edit, the rest of View (Full Screen) and Window are the system's.
+/// About opens the system's panel with the links (`AboutPanel`).
+/// The rest of the app menu, Edit, the rest of View (Full Screen) and Window are the system's.
 struct SticklerCommands: Commands {
     let model: AppModel
 
@@ -15,7 +16,8 @@ struct SticklerCommands: Commands {
     static let licences = CoreClient.licences()
 
     var body: some Commands {
-        CommandGroup(after: .appInfo) {
+        CommandGroup(replacing: .appInfo) {
+            Button("About Stickler") { AboutPanel.show() }
             Button("Check for Updates…") {
                 Task { await model.checkForUpdates() }
             }
