@@ -42,6 +42,10 @@ equivalent:
   # 2026-12-28 (module `linux-arm`): demucs takes sphn 0.2.2, the first with a wheel for Linux on
   # ARM. Demucs reads the song with sphn and nothing else; the samples 0.2.1 and 0.2.2 read from
   # WAV (16 and 24 bit), FLAC, AIFF, MP3 and Ogg are byte-identical.
+  # 2026-12-29: transformers 5.22.2 (adt_str) and 5.23.0 (sad) -> 5.27.1 (Dependabot). adt_str
+  # takes only its model's base class from it, sad only imports it. Before and after on one
+  # machine, byte-identical (SHA-256): adt_str's notes for the first 40 s of six MDB drum stems;
+  # sad's notes and activations for 10 s of one (4 instead of 200 diffusion steps, fixed seed).
   adt_str:
     - {from: a6e42d04761802db0916ae4029de8712578a80a4, to: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70}
     - {from: 578c45d3efe50f008b7cb0fe165d9f42bf0f9e70, to: 3d0efac430f0061229d6ab6874ec48a3c9b15b50}
@@ -49,6 +53,7 @@ equivalent:
     - {from: 5d817c6f9d4bddd9da9ae6795f41faeff30e26ad, to: e521ac7c0c50be818bfe6e85c57b73d29f05ecdb}
     - {from: e521ac7c0c50be818bfe6e85c57b73d29f05ecdb, to: 6c17f302f1b104c6fd36e3df10a01d265596ca1a}
     - {from: 6c17f302f1b104c6fd36e3df10a01d265596ca1a, to: feeb8ee79b0ff2cc32c70fa34801e9f7efc89289}
+    - {from: feeb8ee79b0ff2cc32c70fa34801e9f7efc89289, to: 2b861125782eb7bc5087d60587bd21442b8bffec}
   adtof:
     - {from: db9160eb89e28c7de13b836fe113c4514b8e0554, to: 0b07e4f1ffbc21badba26ad18beb7387dbded709}
     - {from: 0b07e4f1ffbc21badba26ad18beb7387dbded709, to: 2996e1c8354f7187ac97472a37b2693336c437f6}
@@ -127,6 +132,7 @@ equivalent:
     - {from: e311283e31dd8bb3837c480d5d4054d2ac57dd8b, to: 83418eb855a8e4fd317c6237504ce50c5d69021f}
     - {from: 83418eb855a8e4fd317c6237504ce50c5d69021f, to: 1e056b56c8ea5185e115873d6bc47e9cb983f69f}
     - {from: 1e056b56c8ea5185e115873d6bc47e9cb983f69f, to: ab2716b28ff3a09f3fffcac5a41fd757d0616fe0}
+    - {from: ab2716b28ff3a09f3fffcac5a41fd757d0616fe0, to: afdccba024335adc37ef683b75d31c810d0b3d50}
   # 2026-12-11 (Task 333): transkun leaves mir_eval and SciPy out of its environment; the notes
   # of two whole songs are byte-identical (SHA-256) before and after.
   transkun:
