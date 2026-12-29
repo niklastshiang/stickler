@@ -145,7 +145,7 @@ def _cuda_ready(spec: AdapterSpec) -> bool:
         return False
 
 
-def env_variant(spec: AdapterSpec, device: str, platform: str = sys.platform) -> str | None:
+def env_variant(spec: AdapterSpec, device: str, platform: str | None = None) -> str | None:
     """Which environment runs. 'cpu' if requested (the CUDA environment, which runs on the CPU
     too, when it is the only one there); a built CUDA environment always wins (only built on
     machines with an NVIDIA GPU); then 'rocm' (with 'auto' only if `prefer_gpu`). On a Mac the
@@ -158,9 +158,9 @@ def env_variant(spec: AdapterSpec, device: str, platform: str = sys.platform) ->
     if _cuda_ready(spec):
         return "cuda"
     if device == "gpu":
-        if platform == "darwin":
-            return "cpu"
-        return "rocm" if has_rocm else None
+        if has_rocm:
+            return "rocm"
+        return "cpu" if (platform or sys.platform) == "darwin" else None
     cfg = rocm_config(spec) if has_rocm else None
     return "rocm" if cfg and cfg.prefer_gpu else "cpu"
 

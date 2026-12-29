@@ -1,6 +1,7 @@
 """Tests for the ROCm variant of the adapter environments (no real GPU, subprocesses mocked)."""
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -67,7 +68,7 @@ def test_rocm_requirements_use_direct_deps_without_replaced(spec):
 def test_env_variant(spec, device, has_rocm, variant):
     if has_rocm:
         fake_rocm_env(spec)
-    assert adapters.env_variant(spec, device) == variant
+    assert adapters.env_variant(spec, device, platform="linux") == variant
 
 
 def test_run_adapter_uses_rocm_python(spec, monkeypatch, tmp_path):
@@ -84,7 +85,8 @@ def test_run_adapter_uses_rocm_python(spec, monkeypatch, tmp_path):
     assert seen[0][-1] == "auto"
 
 
-def test_gpu_without_rocm_env_fails_clearly(spec, tmp_path):
+def test_gpu_without_rocm_env_fails_clearly(spec, tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")  # on a Mac the plain environment has a GPU
     result = adapters.run_adapter(spec, tmp_path / "a.wav", tmp_path / "out", device="gpu")
     assert not result.ok
     assert "--device rocm" in result.error
