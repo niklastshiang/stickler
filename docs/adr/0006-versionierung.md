@@ -104,3 +104,16 @@ The owner still publishes the draft. A manual run of `release.yml` builds withou
 
 Not taken over: the approval before signing. There is no signing key yet; it comes with the
 signature for Windows (Task 337).
+
+## Update 2026-12-29: after publishing, FlatPark's notes and the branches
+
+Two more steps after a release is published (owner, 2026-12-29):
+
+- **Release notes on FlatPark** ("Bitte auch zukünftig beachten"): FlatPark takes them from our
+  MetaInfo's `<release>` entry at the tag (SPEC.md, module `flatpark`, scope 8). Once it lists the
+  release, check that `registry/ng.tshia.Stickler/ng.tshia.Stickler.metainfo.xml` in
+  github.com/flatpark/flatpark has a filled `<description>` for it; if it is empty, tell the owner
+  and prepare the pull request that fills it.
+- **Branches, as the last step** ("bitte grundsätzlich nach jedem Release die Branches aufräumen"):
+  delete the branches whose work is wholly in `main`. A branch with work that is not in `main` is
+  only listed, and the owner decides; one that is still worked on stays.

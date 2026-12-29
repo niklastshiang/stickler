@@ -3,7 +3,7 @@
 Measured on the development laptop (AMD Ryzen AI 5 340, 12 threads, 30 GB RAM, Radeon 840M) and
 on rented NVIDIA GPUs. How the commands work: [CLI guide](cli.md).
 
-**The desktop app** (Flatpak, AppImage, `.deb` or `.rpm` on x86_64 Linux; the `.dmg` on a Mac
+**The desktop app** (Flatpak, AppImage, `.deb` or `.rpm` on Linux, x86_64 or 64-bit ARM; the `.dmg` on a Mac
 with Apple silicon and macOS 26; the installer on x64 Windows 11) needs none of the software below: it brings `uv` along, and
 ffmpeg except in the `.deb` and `.rpm`, which take it, Python and GTK from the system (Ubuntu
 26.04 or newer, Fedora 44 or newer); the Mac app and the Windows app bring their own Python too, and on Windows the models need
@@ -12,7 +12,8 @@ Microsoft's Windows App Runtime 2.7, which the installer downloads (about 125 MB
 Linux); the first drum-track export adds Demucs (about 1.2 GB). The piano
 asks for its own two models the first time it is wanted (about 3 GB), takes about 10 minutes
 for a 4-minute song on the laptop (20 to 25 on a PC with 8 threads) and up to about 4 GB of memory. The Flatpak takes the GNOME 51
-runtime from Flathub. Installing on a Mac: [the guide](install-macos.md); on Windows: [the guide](install-windows.md).
+runtime from Flathub. On Linux on ARM (aarch64) the app and its five models have run only on GitHub's ARM
+machines, so there is no time for a whole song yet. Installing on a Mac: [the guide](install-macos.md); on Windows: [the guide](install-windows.md).
 
 ## Software
 

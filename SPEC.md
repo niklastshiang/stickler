@@ -7245,6 +7245,13 @@ through `flatpak update` or their Software app, without downloading a file from 
    Since FlatPark's 8fd6d8c (2026-12-24) their script downloads from no local address: for that
    step the manifest names the archive as `file://`, which their `FLATPARK_ALLOW_FILE_PINS=1`
    allows (2026-12-28).
+8. **The release notes reach FlatPark** (owner, 2026-12-29: "Bei Flatpark bräuchten wir für die
+   nächste Version noch die Release notes. Bitte auch zukünftig beachten"). FlatPark's update
+   writes the `<release>` entry itself, from what `resolve-update.sh` prints; ours printed no
+   `releaseNotes`, so release 20 stood there with an empty `<description>` (17 to 19 had been
+   written by hand). The resolver now reads the release's `<description>` from our MetaInfo at
+   the tag, the same words as What's New, and prints its body. Without notes the update still goes
+   out. It works from the first release published after FlatPark has taken over the new resolver.
 
 **Decisions.**
 1. **No aarch64 archive in release 18** (my proposal, 2026-12-11; the owner may overrule it):

@@ -200,7 +200,10 @@ def test_everything_the_site_uses_is_in_git():
 def test_downloads_point_at_the_newest_release_until_the_workflow_fills_them():
     page = _page(SITE / "index.html")
     assets = {a["data-asset"]: a for a in page.all("a") if "data-asset" in a}
-    assert set(assets) == {"dmg", "exe", "flatpak", "appimage", "deb", "rpm"}
+    assert set(assets) == {
+        *("dmg", "exe", "flatpak", "appimage", "deb", "rpm"),
+        *("flatpak-arm", "appimage-arm", "deb-arm", "rpm-arm"),
+    }
     for attrs in assets.values():
         assert attrs["href"] == "https://github.com/niklastshiang/stickler/releases/latest"
 
@@ -417,6 +420,7 @@ def test_get_stickler_is_one_row_per_download_with_its_line_to_copy(folder):
         kind = re.search(r'data-asset="(\w+)"', row)[1]
         assert f'<code id="{kind}-command">' in row and f'data-copy="{kind}-command"' in row
         assert f'<span data-name="{kind}">' in row
+        assert f'<a data-asset="{kind}-arm"' in row and f'<span data-name="{kind}-arm">' in row
     for row in rows:
         assert re.search(r'<span class="visually-hidden">[^<]+: </span>', row)
 

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  Latest: <a href="https://github.com/niklastshiang/stickler/releases/tag/v20"><strong>Release 20: Stickler found the beat</strong></a>
+  Latest: <a href="https://github.com/niklastshiang/stickler/releases/tag/v21"><strong>Release 21: Stickler flexes its ARM</strong></a>
 </p>
 
 <p align="center">
@@ -107,13 +107,14 @@ data and on real music, which counts more. The results are in [`> RESULTS`](#-re
 ## `> INSTALL THE APP`
 
 Every [release](https://github.com/niklastshiang/stickler/releases) has the app for Linux on
-x86_64, in four forms, for a Mac with Apple silicon, and for Windows 11. On first start it asks to
+x86_64 and on 64-bit ARM (aarch64), in four forms each, for a Mac with Apple silicon, and for
+Windows 11. On first start it asks to
 download its two models once; after that it runs offline. Stickler ships no model itself, and each comes with its own licence, which the app names
 before the download; some are for non-commercial use only (see [`> LICENSE`](#-license)).
 
 | What | How much |
 |---|---|
-| System | Linux on x86_64 (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
+| System | Linux on x86_64 or 64-bit ARM (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
 | Download on first start | about 1.8 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
 | First drum-track export | about 1.2 GB more (Demucs) |
 | The piano, when you first switch to it | about 3 GB more (BS-RoFormer and Transkun) |
@@ -128,9 +129,16 @@ terminal; the package manager brings what Stickler needs from the system. Use on
 Stickler, not the Flatpak as well: both would show up in the app menu.
 
 ```bash
-sudo apt install ./Stickler-20_amd64.deb      # Ubuntu
-sudo dnf install ./Stickler-20.x86_64.rpm     # Fedora
+sudo apt install ./Stickler-21_amd64.deb      # Ubuntu
+sudo dnf install ./Stickler-21.x86_64.rpm     # Fedora
 ```
+
+**Linux on ARM** (aarch64, 64-bit): the same app and models, from files of their own:
+`Stickler-<version>_arm64.deb`, `Stickler-<version>.aarch64.rpm`,
+`Stickler-<version>-aarch64.flatpak` and `Stickler-<version>-aarch64.AppImage`. They install like
+their siblings on this page, with the ARM file's name in the command; FlatPark has Stickler for
+x86_64 only so far. I have tried them only on GitHub's ARM machines, not on a desk with
+speakers: if you run Stickler on ARM, [tell me how it goes](https://github.com/niklastshiang/stickler/issues).
 
 **Flatpak** (recommended on GNOME): from [FlatPark](https://flatpark.org/apps/ng.tshia.Stickler/), a
 Flatpak remote, which brings updates through the Software app or `flatpak update`:
@@ -146,7 +154,7 @@ Or download `Stickler-<version>.flatpak` and open it with GNOME Software, or ins
 terminal; the GNOME runtime comes from Flathub:
 
 ```bash
-flatpak install --user Stickler-20.flatpak
+flatpak install --user Stickler-21.flatpak
 ```
 
 Both are the same app (same id). If you installed the `.flatpak` file, remove it first with
@@ -157,7 +165,7 @@ results stay).
 and start it.
 
 ```bash
-chmod +x Stickler-20-x86_64.AppImage && ./Stickler-20-x86_64.AppImage
+chmod +x Stickler-21-x86_64.AppImage && ./Stickler-21-x86_64.AppImage
 ```
 
 **Mac**: download `Stickler-<version>.dmg`, open it and drag Stickler to
@@ -356,7 +364,7 @@ Source, version and my own measurements are in each adapter's README.
 - [ ] Finer classes for the sheet music (open/closed hi-hat, ride/crash)
 
 <details>
-<summary><b>Done</b>: releases 1–20</summary>
+<summary><b>Done</b>: releases 1–21</summary>
 
 **Done**
 
@@ -501,6 +509,12 @@ Source, version and my own measurements are in each adapter's README.
 - [x] A release tag becomes a draft only when its checks are green and its notes are written
 - [x] **Release 20:** Stickler found the beat
 
+**Release 21**
+
+- [x] Linux on ARM (aarch64): `.deb`, `.rpm`, Flatpak and AppImage, with all five models of the app, tested on GitHub's ARM machines
+- [x] The About window links to the website, Telegram, the source and the bug reports, and thanks the open models
+- [x] **Release 21:** Stickler flexes its ARM
+
 </details>
 
 ---
@@ -596,7 +610,7 @@ To keep the code from quietly getting worse, the repository enforces four rules:
 </details>
 
 <details>
-<summary><b>What the AI used</b>: 4,749 M tokens for release 20</summary>
+<summary><b>What the AI used</b>: 4,749 M tokens for release 21</summary>
 
 Claude Code logs the tokens of every response; [`scripts/ai_usage.py`](scripts/ai_usage.py) sums
 them. Every computer that works on Stickler records its days in [`docs/usage/`](docs/usage/), and
@@ -614,7 +628,7 @@ conversation so far, read again with every response.
 | 19 Nov–3 Dec 2026 | Claude Opus 5.5 (on the Mac; the app test and the empty sheet) | 2,020 | 1.1 M | 492 M | 499 M |
 | 23 Dec 2026 | Claude Opus 5.6 (on the Mac; release 20's check) | 69 | 0.07 M | 15 M | 16 M |
 | 18 Nov–9 Dec 2026 | Claude Opus 5.5 (on the Windows PC; the Windows app, the piano's benchmark) | 3,236 | 3.1 M | 918 M | 932 M |
-| | **Total, release 20** (about 145 hours active; 69 short Claude Haiku 5.5 responses included; the work of 28 December ran in Claude's cloud, which keeps no logs, and is missing) | | | | **4,749 M** |
+| | **Total, release 21** (about 145 hours active; 69 short Claude Haiku 5.5 responses included; the work of 28 and 29 December, ARM among it, ran in Claude's cloud, which keeps no logs, and is missing) | | | | **4,749 M** |
 
 </details>
 
@@ -665,16 +679,16 @@ scripts/check.sh task
 {
   "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
-  "tests": 3123,
-  "app_widget_tests": 129,
+  "tests": 3142,
+  "app_widget_tests": 130,
   "smoke_tests_with_models": 17,
-  "mac_tests": 352,
-  "win_tests": 383,
+  "mac_tests": 354,
+  "win_tests": 384,
   "coverage_percent": 99,
   "coverage_minimum": 85,
   "adrs": 10,
-  "version": 20,
-  "status": "release 20: Stickler found the beat"
+  "version": 21,
+  "status": "release 21: Stickler flexes its ARM"
 }
 ```
 
@@ -682,8 +696,8 @@ scripts/check.sh task
 |---|---|
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test`, also in the workflow `check` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
-| `mac_tests` | The Mac app's: `SticklerCore` (213, `swift test`, on Linux and macOS) and the app with its screenshots (139), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (323) and `SticklerAudio` (60), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `mac_tests` | The Mac app's: `SticklerCore` (214, `swift test`, on Linux and macOS) and the app with its screenshots (140), run by the workflow `mac` |
+| `win_tests` | The Windows app's: `SticklerCore` (324) and `SticklerAudio` (60), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 
