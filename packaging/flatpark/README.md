@@ -6,14 +6,15 @@ It goes to `registry/ng.tshia.Stickler/` in
 [flatpark/flatpark](https://github.com/flatpark/flatpark) as it is, and
 `tests/test_flatpark_package.py` keeps it in step with our own Flatpak, Linux archive and MetaInfo.
 
-- `ng.tshia.Stickler.yml`: the manifest. It pins a release's archive
-  `Stickler-<n>-x86_64-cp314.tar.gz` (`scripts/linux_packages.py`) as its one `extra-data` in
+- `ng.tshia.Stickler.yml`: the manifest. It pins a release's two archives
+  `Stickler-<n>-x86_64-cp314.tar.gz` and `Stickler-<n>-aarch64-cp314.tar.gz`
+  (`scripts/linux_packages.py`) as one `extra-data` per architecture, under the same filename, in
   the managed block, which FlatPark's update rewrites for every release. cp314 is the runtime's
   Python.
 - `apply_extra.sh`: unpacks the archive at install time to `/app/extra/stickler`.
 - `stickler-wrapper`: starts the app from there, with the archive's one `lib/stickler` folder
   on `sys.path`; it refuses a runtime whose Python is not the one the archive was built for.
-- `resolve-update.sh`: the newest release's archive.
+- `resolve-update.sh`: the newest release's archives and its notes, from our MetaInfo.
 - `fonts.conf`, the desktop file, the icons and the MetaInfo: built in, as Flatpak exports
   nothing from extra-data.
 

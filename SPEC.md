@@ -7258,7 +7258,8 @@ through `flatpak update` or their Software app, without downloading a file from 
    Stickler has never run on ARM Linux. The app's wheels exist for it, but each model's
    environment (`uv.lock` per adapter, PyTorch's indexes, the ADTOF and Transkun builds) would
    have to be checked on ARM, and we have no ARM machine but CI's. A task of its own once the
-   owner wants it; then the resolver gets a second architecture.
+   owner wants it; then the resolver gets a second architecture. Done after release 21 (module
+   `linux-arm`): one archive per architecture, under one filename.
 
 **Boundaries.**
 - **Always:** the package grants what our Flatpak grants, no more; pinned checksums.
@@ -7881,8 +7882,8 @@ an x86_64 PC and gets the same app with the same models.
    files are only there then; `scripts/site_release.py` already knows them as `flatpak-arm`,
    `appimage-arm`, `deb-arm` and `rpm-arm`).
 5. **After release 21:** FlatPark's package gets the ARM archive as a second `extra-data`, pinned
-   to the published file, and the resolver its second asset; the pull request to FlatPark needs
-   the owner's OK (module `flatpark`, boundaries).
+   to the published file, and the resolver its second asset (owner's OK 2026-12-29). `release.yml`
+   tests FlatPark's own copy on ARM, too. README and website say so once FlatPark has merged it.
 
 **Not in it:** 32-bit ARM, Windows on ARM, a GPU on ARM (nor in module `graphics-card`).
 

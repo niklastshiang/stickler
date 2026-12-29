@@ -96,12 +96,12 @@
   </keywords>
 
   <releases>
-    <release version="19" date="2026-12-15">
+    <release version="21" date="2026-12-29">
       <description>
-        <p>Stickler went on a diet: smaller downloads, and a bar that shows how far a separation is.</p>
+        <p>Stickler flexes its ARM: it now runs on Linux computers with an ARM processor, too</p>
         <ul>
-          <li>While Stickler takes the drums or the piano out of a song, a bar shows how far it is</li>
-          <li>The models are about 180 MB less to download on a new install</li>
+          <li>The About window links to Stickler’s website, its author’s Telegram channel and the page to report a problem</li>
+          <li>It also thanks the open models that Stickler works with</li>
         </ul>
       </description>
     </release>
