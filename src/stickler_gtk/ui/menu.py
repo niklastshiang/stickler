@@ -7,7 +7,7 @@ from __future__ import annotations
 from gi.repository import Adw, Gio, GLib, Gtk
 
 import stickler
-from stickler_app import APP_ID, APP_NAME, settings
+from stickler_app import APP_ID, APP_NAME, about, settings
 from stickler_app.i18n import N_, _
 from stickler_gtk.ui import switch
 
@@ -16,7 +16,6 @@ COLOR_SCHEMES = {
     "light": Adw.ColorScheme.FORCE_LIGHT,
     "dark": Adw.ColorScheme.FORCE_DARK,
 }
-WEBSITE = "https://github.com/niklastshiang/stickler"
 
 # The three circles, as GNOME's own apps draw them
 STYLE = """
@@ -170,6 +169,13 @@ LEGAL = (
 
 def about_dialog() -> Adw.AboutDialog:
     dialog = _about()
+    for name, url in about.LINKS:
+        if url != about.WEBSITE:  # the dialog's own "Website" row
+            dialog.add_link(name, url)
+    # "name address" is how the dialog writes a linked name
+    dialog.add_acknowledgement_section(
+        _(about.THANKS), [f"{name} {url}" for name, url in about.MODELS]
+    )
     for title, copyright_, licence_type, licence in LEGAL:
         dialog.add_legal_section(title, copyright_, licence_type, licence)
     return dialog
@@ -183,6 +189,6 @@ def _about() -> Adw.AboutDialog:
         developer_name="Niklas Tshiang Tshiananga",
         comments=_("Sheet music from your songs"),
         license_type=Gtk.License.GPL_3_0,
-        website=WEBSITE,
-        issue_url=f"{WEBSITE}/issues",
+        website=about.WEBSITE,
+        issue_url=about.ISSUES,
     )

@@ -2,7 +2,7 @@
 
 Title on GitHub: **Release 21: Stickler flexes its ARM**
 
-(Catcher and first paragraph are proposed to the owner on 2026-12-29 and not settled yet. ARM was tried only on GitHub's ARM machines: no text promises a time.)
+(Catcher and first paragraph settled with the owner on 2026-12-29 ("ja, passt"). ARM was tried only on GitHub's ARM machines: no text promises a time.)
 
 <!-- notes: begin -->
 Stickler now runs on Linux computers with a 64-bit ARM processor, with the same models as everywhere else. We have only tried it on GitHub's ARM machines so far, so tell us how it plays on yours: the About page now has the links to reach us.
@@ -18,7 +18,7 @@ Stickler now runs on Linux computers with a 64-bit ARM processor, with the same 
 **Full changelog:** https://github.com/niklastshiang/stickler/compare/v20...v21
 <!-- notes: end -->
 
-## What's New of release 21 (proposed)
+## What's New of release 21
 
 For the release commit, with the version (as `tasks/release-20-notes.md` describes): `src/stickler_app/news.py`, the MetaInfo, `po/*.po`, then `scripts/i18n.sh`.
 

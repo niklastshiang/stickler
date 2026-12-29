@@ -2299,3 +2299,4 @@ Not planned yet, just recorded. Before starting each one, extend SPEC.md and bre
   - [x] 350c (S, with release 21, not on `main` before it): README, `docs/requirements.md` and the website name ARM and link its files.
   - [ ] 350d (S, after release 21): the second architecture in FlatPark's package and its resolver; the pull request there only on the owner's word.
   - [ ] Somebody with a real ARM computer tries it: the window, the sound, and how long a song takes. The owner has none (2026-12-28), so release 21's notes, the README and the website say that it was only tried on GitHub's ARM machines and ask for reports.
+- [ ] **Task 351: links in the About window** (S; owner, 2026-12-29; release 21; SPEC.md, module `about-links`; 350 is Linux on ARM): website, Telegram, GitHub, bug reports and thanks to the models in the three apps. Still to look at in the real Mac and Windows apps.

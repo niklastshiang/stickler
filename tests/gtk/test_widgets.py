@@ -447,6 +447,15 @@ def test_the_about_dialog_names_what_the_app_ships_from_others():
     assert menu.about_dialog() is not None
 
 
+def test_the_about_dialog_links_to_the_apps_website_and_the_bug_reports():
+    from stickler_app import about
+    from stickler_gtk.ui import menu
+
+    dialog = menu.about_dialog()
+    assert dialog.get_website() == about.WEBSITE
+    assert dialog.get_issue_url() == about.ISSUES
+
+
 def test_the_result_page_shows_the_sheet_as_wide_as_the_window_and_zooms(monkeypatch, tmp_path):
     from stickler_gtk.ui.sheet import GUTTER
     from stickler_gtk.ui.window import Window
