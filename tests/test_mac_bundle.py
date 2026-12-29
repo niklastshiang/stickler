@@ -271,7 +271,7 @@ def test_uv_and_python_are_one_pinned_version_in_every_package():
     assert re.fullmatch(r"\d+\.\d+\.\d+", pins["PYTHON_VERSION"])
     assert re.fullmatch(r"\d{8}", pins["PYTHON_BUILD"])
     sums = {name: value for name, value in pins.items() if "_SHA256" in name}
-    assert len(sums) == 8 and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in sums.values())
+    assert len(sums) == 9 and all(re.fullmatch(r"[0-9a-f]{64}", v) for v in sums.values())
     assert len(set(sums.values())) == len(sums)  # no checksum copied to the wrong platform
     for script in (mac, appimage, windows):
         assert ". scripts/pins.env" in script
@@ -280,6 +280,8 @@ def test_uv_and_python_are_one_pinned_version_in_every_package():
     assert set(re.findall(r"astral-sh/uv/(?:releases/download/)?([0-9.]+)/", flatpak)) == {
         pins["UV_VERSION"]
     }
+    for arch, pin in (("x86_64", "UV_SHA256_LINUX"), ("aarch64", "UV_SHA256_LINUX_AARCH64")):
+        assert f"uv-{arch}-unknown-linux-musl.tar.gz\n        sha256: {pins[pin]}" in flatpak
     for script in (mac, (ROOT / "scripts" / "mac_ffmpeg.sh").read_text(encoding="utf-8")):
         found = re.findall(r"^[A-Z_]+_SHA256=(\S+)", script, re.MULTILINE)
         assert all(re.fullmatch(r"[0-9a-f]{64}|\$\w+", pin) for pin in found)

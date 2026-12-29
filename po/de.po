@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-29 06:31+0000\n"
+"POT-Creation-Date: 2026-12-29 06:51+0000\n"
 "PO-Revision-Date: 2026-11-14 16:03+0100\n"
 "Last-Translator: Stickler maintainers\n"
 "Language-Team: none\n"
@@ -928,12 +928,12 @@ msgstr "der Paketdienst des Systems (PackageKit) antwortet nicht"
 
 #. Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
 #. "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
-#: src/stickler_app/updates.py:111
+#: src/stickler_app/updates.py:120
 msgid "Your Software app updates Stickler, or run “flatpak update”."
 msgstr ""
 "Deine Software-App aktualisiert Stickler, oder führe „flatpak update“ aus."
 
-#: src/stickler_app/updates.py:117
+#: src/stickler_app/updates.py:126
 #, python-brace-format
 msgid ""
 "Download {file} and open it; your Software app installs it over this one."
@@ -941,20 +941,20 @@ msgstr ""
 "Lade {file} herunter und öffne die Datei; deine Software-App installiert sie "
 "über das bisherige Stickler."
 
-#: src/stickler_app/updates.py:121
+#: src/stickler_app/updates.py:130
 #, python-brace-format
 msgid "Download {file} and replace this file with it."
 msgstr "Lade {file} herunter und ersetze diese Datei damit."
 
 #. Translators: check for updates, the .deb or .rpm package
-#: src/stickler_app/updates.py:126
+#: src/stickler_app/updates.py:136
 #, python-brace-format
 msgid "Download {file} and open it; your Software app updates Stickler."
 msgstr ""
 "Lade {file} herunter und öffne die Datei; deine Software-App aktualisiert "
 "Stickler."
 
-#: src/stickler_app/updates.py:131
+#: src/stickler_app/updates.py:141
 #, python-brace-format
 msgid ""
 "Download {file} and drag Stickler into Applications, replacing this one."
@@ -962,7 +962,7 @@ msgstr ""
 "Lade {file} herunter und zieh Stickler in „Programme“, sodass es das "
 "bisherige ersetzt."
 
-#: src/stickler_app/updates.py:136
+#: src/stickler_app/updates.py:146
 #, python-brace-format
 msgid "Download {file} and run it; it installs over this one."
 msgstr ""
@@ -970,51 +970,51 @@ msgstr ""
 "bisherige Stickler."
 
 #. Translators: check for updates, a developer's copy of Stickler run from its source code
-#: src/stickler_app/updates.py:138
+#: src/stickler_app/updates.py:148
 msgid "This Stickler runs from its source code: run “git pull”."
 msgstr "Dieses Stickler läuft aus seinem Quellcode: führe „git pull“ aus."
 
-#: src/stickler_app/updates.py:164
+#: src/stickler_app/updates.py:174
 msgid "GitHub answers only a few checks an hour. Try again later."
 msgstr ""
 "GitHub beantwortet nur wenige Anfragen pro Stunde. Versuch es später noch "
 "einmal."
 
-#: src/stickler_app/updates.py:166 src/stickler_app/updates.py:172
+#: src/stickler_app/updates.py:176 src/stickler_app/updates.py:182
 msgid "GitHub’s answer could not be read."
 msgstr "Die Antwort von GitHub ließ sich nicht lesen."
 
-#: src/stickler_app/updates.py:170
+#: src/stickler_app/updates.py:180
 msgid "Stickler could not reach GitHub. Is this computer online?"
 msgstr "Stickler hat GitHub nicht erreicht. Ist dieser Computer online?"
 
-#: src/stickler_app/updates.py:174
+#: src/stickler_app/updates.py:184
 #, python-brace-format
 msgid "Stickler {version} is the newest release."
 msgstr "Stickler {version} ist die neueste Version."
 
-#: src/stickler_app/updates.py:175
+#: src/stickler_app/updates.py:185
 msgid "Stickler Is Up to Date"
 msgstr "Stickler ist aktuell"
 
-#: src/stickler_app/updates.py:176
+#: src/stickler_app/updates.py:186
 #, python-brace-format
 msgid "You have Stickler {version}."
 msgstr "Du hast Stickler {version}."
 
 #. Translators: check for updates, the dialog's heading (title case in English)
-#: src/stickler_app/updates.py:183
+#: src/stickler_app/updates.py:193
 #, python-brace-format
 msgid "Stickler {version} Is Available"
 msgstr "Stickler {version} ist da"
 
 #. Translators: check for updates, the short notice at start (a toast or a bar)
-#: src/stickler_app/updates.py:186
+#: src/stickler_app/updates.py:196
 #, python-brace-format
 msgid "Stickler {version} is available"
 msgstr "Stickler {version} ist da"
 
-#: src/stickler_app/updates.py:191
+#: src/stickler_app/updates.py:201
 msgid "Could Not Check for Updates"
 msgstr "Updates konnten nicht geprüft werden"
 

@@ -61,12 +61,13 @@ def rewrite_manifest(text: str, archive: Path, base_url: str) -> str:
         raise ValueError("the manifest has no managed extra-data block")
     block_start = text.rfind("\n", 0, start) + 1
     indent = text[block_start:start]
+    arch = "aarch64" if "-aarch64-" in archive.name else "x86_64"
     data = archive.read_bytes()
     entry = [
         "- type: extra-data",
         "  filename: stickler.tar.gz",
         "  only-arches:",
-        "    - x86_64",
+        f"    - {arch}",
         f"  url: {base_url.rstrip('/')}/{archive.name}",
         f"  sha256: {hashlib.sha256(data).hexdigest()}",
         f"  size: {len(data)}",

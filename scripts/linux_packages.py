@@ -4,13 +4,14 @@ The system brings Python, GTK, libadwaita, GStreamer, ffmpeg and PyYAML (packagi
 the packages bring the app, the wheels from uv.lock the systems lack (one folder per Python
 minor version: Ubuntu 26.04 and Fedora 44 have 3.14, Fedora 45 has 3.15), uv, the adapters'
 sources (no environments, no weights) and the files every desktop app installs. Every download
-is pinned by version and SHA-256.
+is pinned by version and SHA-256. They are built for the computer this runs on, x86_64 or
+aarch64 (module `linux-arm`).
 
-The archive `Stickler-<v>-x86_64-cp314.tar.gz` is for FlatPark's package (module `flatpark`):
+The archive `Stickler-<v>-<arch>-cp314.tar.gz` is for FlatPark's package (module `flatpark`):
 one Python, every wheel including PyYAML unpacked beside the app, uv and `share/`, under one
 top folder, reproducible, and no launcher (the package brings its own).
 
-    uv run python scripts/linux_packages.py build     # dist/Stickler-<v>_amd64.deb, .rpm, .tar.gz
+    uv run python scripts/linux_packages.py build     # dist/Stickler-<v>_<arch>.deb, .rpm, .tar.gz
     uv run python scripts/linux_packages.py test      # the archive imported with this Python, the
                                                       # packages in clean containers (podman)
     uv run python scripts/linux_packages.py check-archive <archive> [python]
@@ -22,6 +23,7 @@ import gzip
 import hashlib
 import importlib.util
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -32,6 +34,7 @@ import tomllib
 import urllib.request
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = Path("dist/linux-stage")  # relative to ROOT, as packaging/nfpm.yaml names it
@@ -41,9 +44,38 @@ PINS = dict(
     re.findall(r"^([A-Z_0-9]+)=(\S+)", (ROOT / "scripts" / "pins.env").read_text("utf-8"), re.M)
 )
 UV_VERSION = PINS["UV_VERSION"]  # one uv in every package (scripts/pins.env)
-UV_SHA256 = PINS["UV_SHA256_LINUX"]
 NFPM_VERSION = "2.49.0"  # goreleaser/nfpm, MIT, released 2026-11-12
-NFPM_SHA256 = "2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7"
+
+
+class Arch(NamedTuple):
+    """One architecture, named as `uname -m`, the wheels, uv and the `.rpm` name it."""
+
+    name: str
+    debian: str  # the `.deb`'s name for it, and nFPM's
+    uv_sha256: str
+    nfpm: str  # in the name of nFPM's own download
+    nfpm_sha256: str
+
+
+ARCHES = {
+    arch.name: arch
+    for arch in (
+        Arch(
+            "x86_64",
+            "amd64",
+            PINS["UV_SHA256_LINUX"],
+            "x86_64",
+            "2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7",
+        ),
+        Arch(
+            "aarch64",
+            "arm64",
+            PINS["UV_SHA256_LINUX_AARCH64"],
+            "arm64",
+            "d4eee71839e92c68cbd3b101640bad32d2856fc551acae0635be9118e48c9d9c",
+        ),
+    )
+}
 
 # what the app imports that the systems do not have; PyYAML is the system's (no cp315 wheel)
 PACKAGES = ["numpy", "mido", "packaging", "verovio"]
@@ -75,23 +107,27 @@ def _flatpak_deps():
     return module
 
 
-def wheels(lock: Path, python_tag: str, packages: list[str] = PACKAGES) -> list[dict]:
-    """The locked wheel (URL and hash) of each package for CPython `python_tag` on x86_64."""
+def wheels(
+    lock: Path, python_tag: str, packages: list[str] = PACKAGES, arch: str = "x86_64"
+) -> list[dict]:
+    """The locked wheel (URL and hash) of each package for CPython `python_tag` on `arch`."""
     locked = {p["name"]: p for p in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]}
     pick = _flatpak_deps().pick
-    return [pick(locked[name].get("wheels", []), python_tag) for name in packages]
+    return [pick(locked[name].get("wheels", []), python_tag, arch) for name in packages]
 
 
-def file_name(kind: str, version: str) -> str:
-    return f"Stickler-{version}_amd64.deb" if kind == "deb" else f"Stickler-{version}.x86_64.rpm"
+def file_name(kind: str, version: str, arch: str = "x86_64") -> str:
+    if kind == "deb":
+        return f"Stickler-{version}_{ARCHES[arch].debian}.deb"
+    return f"Stickler-{version}.{arch}.rpm"
 
 
-def archive_name(version: str, python_tag: str) -> str:
-    return f"{archive_folder(version, python_tag)}.tar.gz"
+def archive_name(version: str, python_tag: str, arch: str = "x86_64") -> str:
+    return f"{archive_folder(version, python_tag, arch)}.tar.gz"
 
 
-def archive_folder(version: str, python_tag: str) -> str:
-    return f"Stickler-{version}-x86_64-{python_tag}"
+def archive_folder(version: str, python_tag: str, arch: str = "x86_64") -> str:
+    return f"Stickler-{version}-{arch}-{python_tag}"
 
 
 def adapter_files(root: Path) -> list[Path]:
@@ -337,7 +373,11 @@ def _unpack(archive: Path, member: str, folder: Path) -> Path:
     return folder / found.name
 
 
-def build() -> list[Path]:
+def build(machine: str) -> list[Path]:
+    """The packages for `machine` (`uname -m`); nFPM and the tests run on it too."""
+    if machine not in ARCHES:
+        sys.exit(f"no packages for {machine}: {' or '.join(ARCHES)} only")
+    arch = ARCHES[machine]
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
         "version"
     ]
@@ -345,20 +385,20 @@ def build() -> list[Path]:
     wheel_files = {
         python: [
             _download(w["url"], w["hash"].removeprefix("sha256:"), downloads / "wheels")
-            for w in wheels(ROOT / "uv.lock", tag)
+            for w in wheels(ROOT / "uv.lock", tag, arch=arch.name)
         ]
         for python, tag in PYTHONS.items()
     }
     uv_archive = _download(
         f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/"
-        "uv-x86_64-unknown-linux-musl.tar.gz",
-        UV_SHA256,
+        f"uv-{arch.name}-unknown-linux-musl.tar.gz",
+        arch.uv_sha256,
         downloads,
     )
     nfpm_archive = _download(
         f"https://github.com/goreleaser/nfpm/releases/download/v{NFPM_VERSION}/"
-        f"nfpm_{NFPM_VERSION}_Linux_x86_64.tar.gz",
-        NFPM_SHA256,
+        f"nfpm_{NFPM_VERSION}_Linux_{arch.nfpm}.tar.gz",
+        arch.nfpm_sha256,
         downloads,
     )
     uv = _unpack(uv_archive, "/uv", downloads / "uv")
@@ -368,21 +408,21 @@ def build() -> list[Path]:
     for python, tag in TARBALL_PYTHONS.items():
         files = [
             _download(w["url"], w["hash"].removeprefix("sha256:"), downloads / "wheels")
-            for w in wheels(ROOT / "uv.lock", tag, ARCHIVE_PACKAGES)
+            for w in wheels(ROOT / "uv.lock", tag, ARCHIVE_PACKAGES, arch.name)
         ]
-        tree = ROOT / "dist/archive-stage" / archive_folder(version, tag)
+        tree = ROOT / "dist/archive-stage" / archive_folder(version, tag, arch.name)
         stage_archive(ROOT, tree, files, uv, python)
-        target = ROOT / "dist" / archive_name(version, tag)
+        target = ROOT / "dist" / archive_name(version, tag, arch.name)
         write_archive(tree, target)
         print(f"{target.relative_to(ROOT)}  {target.stat().st_size / 1e6:.1f} MB")
         built.append(target)
     for kind in ("deb", "rpm"):
-        target = ROOT / "dist" / file_name(kind, version)
+        target = ROOT / "dist" / file_name(kind, version, arch.name)
         target.unlink(missing_ok=True)
         subprocess.run(
             [str(nfpm), "package", "-f", "packaging/nfpm.yaml", "-p", kind, "-t", str(target)],
             cwd=ROOT,
-            env={"VERSION": version, "PATH": "/usr/bin:/bin"},
+            env={"VERSION": version, "ARCH": arch.debian, "PATH": "/usr/bin:/bin"},
             check=True,
         )
         print(f"{target.relative_to(ROOT)}  {target.stat().st_size / 1e6:.1f} MB")
@@ -443,10 +483,10 @@ def test(packages: list[Path]) -> int:
 
 def main(argv: list[str]) -> int:
     if argv[1:] == ["build"]:
-        build()
+        build(platform.machine())
         return 0
     if argv[1:] == ["test"]:
-        return test(build())
+        return test(build(platform.machine()))
     if argv[1:2] == ["check-archive"] and len(argv) in (3, 4):
         check_archive(Path(argv[2]), *argv[3:])
         return 0

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import ssl
 import sys
 import urllib.error
@@ -101,27 +102,36 @@ def updated_by_remote(env: Mapping[str, str] = os.environ, info: Path = FLATPAK_
 
 
 def hint(
-    env: Mapping[str, str], latest: int, *, dpkg: Path = DPKG, flatpak_info: Path = FLATPAK_INFO
+    env: Mapping[str, str],
+    latest: int,
+    *,
+    dpkg: Path = DPKG,
+    flatpak_info: Path = FLATPAK_INFO,
+    machine: str | None = None,
 ) -> str:
-    """What to do with release `latest` for this install (`paths.packaged`)."""
+    """What to do with release `latest` for this install (`paths.packaged`) on this computer
+    (`machine`, as `uname -m`): Linux has files for x86_64 and for aarch64."""
+    arm = (machine or platform.machine()) == "aarch64"
+    arch = "aarch64" if arm else "x86_64"
     kind = paths.packaged(env)
     if updated_by_remote(env, flatpak_info):
         # Translators: check for updates, a Flatpak installed from a remote such as FlatPark;
         # "your Software app" is GNOME Software, KDE Discover, Bazaar or the like
         return _("Your Software app updates Stickler, or run “flatpak update”.")
     if kind == "flatpak":
-        name = f"Stickler-{latest}.flatpak"
+        name = f"Stickler-{latest}-aarch64.flatpak" if arm else f"Stickler-{latest}.flatpak"
         # Translators: check for updates, the Flatpak; "your Software app" is GNOME Software,
         # KDE Discover, Bazaar or the like
         return _(
             "Download {file} and open it; your Software app installs it over this one."
         ).format(file=name)
     if kind == "appimage":
-        name = f"Stickler-{latest}-x86_64.AppImage"
+        name = f"Stickler-{latest}-{arch}.AppImage"
         return _("Download {file} and replace this file with it.").format(file=name)
     if kind == "system":
         debian = (dpkg / "info" / "stickler.list").exists()
-        name = f"Stickler-{latest}_amd64.deb" if debian else f"Stickler-{latest}.x86_64.rpm"
+        deb = f"Stickler-{latest}_{'arm64' if arm else 'amd64'}.deb"
+        name = deb if debian else f"Stickler-{latest}.{arch}.rpm"
         # Translators: check for updates, the .deb or .rpm package
         return _("Download {file} and open it; your Software app updates Stickler.").format(
             file=name
