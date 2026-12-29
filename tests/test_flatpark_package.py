@@ -151,6 +151,87 @@ posix_only = pytest.mark.skipif(
 )
 
 
+METAINFO = """<releases>
+    <release version="2" date="2026-01-02">
+      <description>
+        <p>The second &amp; best</p>
+        <ul>
+          <li>One</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1" date="2026-01-01">
+      <description>
+        <p>The first</p>
+      </description>
+    </release>
+</releases>
+"""
+
+
+def _resolve(tmp_path: Path, version: str, metainfo: str | None) -> dict:
+    """What the resolver prints for a release, with a curl that answers from files."""
+    release = {
+        "tag_name": f"v{version}",
+        "published_at": "2026-01-02T03:04:05Z",
+        "assets": [
+            {
+                "name": f"Stickler-{version}-x86_64-cp314.tar.gz",
+                "browser_download_url": f"https://example.org/{version}.tar.gz",
+            }
+        ],
+    }
+    (tmp_path / "release.json").write_text(json.dumps(release), encoding="utf-8")
+    if metainfo is not None:
+        (tmp_path / "metainfo.xml").write_text(metainfo, encoding="utf-8")
+    curl = tmp_path / "curl"
+    curl.write_text(
+        '#!/bin/sh\nfor url; do :; done\ncase "$url" in\n'
+        f'  */releases/latest) cat "{tmp_path}/release.json" ;;\n'
+        f"  */packaging/ng.tshia.Stickler.metainfo.xml?ref=v{version}) "
+        f'cat "{tmp_path}/metainfo.xml" ;;\n'
+        "  *) exit 22 ;;\nesac\n",
+        encoding="utf-8",
+    )
+    curl.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    done = subprocess.run(
+        ["bash", str(PACKAGE / "resolve-update.sh")],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(done.stdout)
+
+
+@posix_only
+def test_the_resolver_prints_this_releases_notes_from_our_metainfo(tmp_path):
+    """SPEC.md, module `flatpark`, scope 8: FlatPark writes `releaseNotes` into its MetaInfo."""
+    found = _resolve(tmp_path, "2", METAINFO)
+    notes = ElementTree.fromstring(f"<d>{found['releaseNotes']}</d>")
+    assert [e.text for e in notes.iter() if e.tag in ("p", "li")] == ["The second & best", "One"]
+    assert found["version"] == "2" and found["releaseDate"] == "2026-01-02"
+    assert found["sources"] == [
+        {"filename": "stickler.tar.gz", "url": "https://example.org/2.tar.gz"}
+    ]
+
+
+@posix_only
+@pytest.mark.parametrize("metainfo", [None, METAINFO])
+def test_missing_notes_do_not_hold_an_update_back(tmp_path, metainfo):
+    found = _resolve(tmp_path, "3", metainfo)
+    assert found["version"] == "3" and "releaseNotes" not in found
+
+
+@posix_only
+def test_the_resolver_finds_the_notes_of_the_version_in_our_own_metainfo(tmp_path):
+    ours = (ROOT / "packaging" / "ng.tshia.Stickler.metainfo.xml").read_text(encoding="utf-8")
+    version = ElementTree.fromstring(ours.encode()).find("releases")[0].get("version")
+    notes = _resolve(tmp_path, version, ours)["releaseNotes"]
+    assert notes.count("<p>") == 1 and "<li>" in notes and "<release" not in notes
+
+
 def _launcher(tmp_path: Path) -> Path:
     launcher = tmp_path / "stickler-gtk"
     text = (PACKAGE / "stickler-wrapper").read_text(encoding="utf-8")

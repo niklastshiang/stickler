@@ -679,7 +679,7 @@ scripts/check.sh task
 {
   "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
-  "tests": 3138,
+  "tests": 3142,
   "app_widget_tests": 130,
   "smoke_tests_with_models": 17,
   "mac_tests": 354,
