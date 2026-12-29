@@ -7833,7 +7833,7 @@ This lowers how many Macs are asked for; it does not end GitHub's shortage.
 ## Linux on ARM (module `linux-arm`, release 21)
 
 > Status: asked for by the owner on 2026-12-28 ("Machen wir lieber mal noch die ARM Version").
-> The details below are Claude's choice. Not on `main` before release 20 is out. Changes module
+> The details below are Claude's choice. Changes module
 > `packaging`, assumption 9 (x86_64 only), and module `flatpark`, decision 1.
 
 **Objective.** Someone with a 64-bit ARM computer (aarch64) running Linux installs Stickler as on
