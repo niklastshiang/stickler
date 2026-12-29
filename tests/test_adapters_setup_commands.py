@@ -154,7 +154,13 @@ def test_a_built_gpu_environment_is_ready_for_a_gpu_device(tmp_path):
     cuda = _spec(tmp_path / "cuda")
     (cuda.path / ".venv-cuda" / "bin").mkdir(parents=True)
     (cuda.path / ".venv-cuda" / "bin" / "python").write_bytes(b"")
+    (cuda.path / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+    assert not adapters._environment_ready(cuda, "gpu")  # an install that was killed
+    (cuda.path / adapters.CUDA_MARKER).write_text(adapters._lock_digest(cuda), encoding="utf-8")
     assert adapters._environment_ready(cuda, "auto")
+    assert adapters._environment_ready(cuda, "cpu")  # it runs on the CPU too
+    (cuda.path / "uv.lock").write_text("version = 2\n", encoding="utf-8")
+    assert not adapters._environment_ready(cuda, "gpu")  # an update brought another lock
 
 
 def test_only_the_cpu_environment_counts_when_the_cpu_is_asked_for(tmp_path):
@@ -296,6 +302,7 @@ def test_the_adapter_starts_in_its_own_session_on_pipes_without_the_callers_stdi
         "errors": "replace",
         "start_new_session": True,
         "env": env,
+        "cwd": None,
     }
     assert done is not None
     assert done.args == ["prog", "arg"]

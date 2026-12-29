@@ -69,10 +69,13 @@ event is ever dropped.
 
 The first line. `language` is the catalogue found, `en` without one. `has_news` says whether the
 running release has news to show (SPEC.md "What's New after an update"): it enables the menu
-entry "What's New…".
+entry "What's New…". `graphics` is the choice of the graphics card (SPEC.md, module
+`graphics-card`), `null` when the computer has none the models can run on; the app then offers
+nothing. Else `label` and `detail` are the words for the box on the consent pages, `label` alone
+is the menu entry, and `on` is whether the separators run on the card.
 
 ```json
-{"event": "hello", "protocol": 1, "version": "21", "language": "de", "has_news": true}
+{"event": "hello", "protocol": 1, "version": "21", "language": "de", "has_news": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.3 GB more are downloaded when it is first needed.", "on": false}}
 ```
 
 ### `state`
@@ -501,7 +504,7 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": 19, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": 19, "graphics": null, "percent": "100%"}
 ```
 
 `whats_new` is the box "Show what's new after an update" and `news_seen` the last release whose
@@ -748,6 +751,18 @@ the reply has the value now stored (the old one when it could not be saved).
 ```json
 {"id": 41, "cmd": "set_whats_new", "on": false}
 {"id": 41, "ok": true, "whats_new": false}
+```
+
+### `set_graphics`
+
+The box on the consent pages and the menu entry: `on` lets the separators run on the graphics
+card from the next separation on, remembered at once. What is missing for it is downloaded then,
+after the usual question. The reply has the choice as it is now stored, as in `hello`: the old one
+when it could not be saved, with a `notice` that says why, and `null` without a card.
+
+```json
+{"id": 42, "cmd": "set_graphics", "on": true}
+{"id": 42, "ok": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.3 GB more are downloaded when it is first needed.", "on": true}}
 ```
 
 ### `set_notation_style`

@@ -52,6 +52,8 @@ public enum Command: Equatable, Sendable {
     case whatsNew
     /// The window's box: whether What's New comes after an update.
     case setWhatsNew(Bool)
+    /// Whether the separators run on the graphics card.
+    case setGraphics(Bool)
     /// How drums are written, for every song: "compact" or "gould".
     case setNotationStyle(String)
     /// Whether the notes the model was not sure of are drawn paler, for every song.
@@ -108,6 +110,7 @@ public enum Command: Equatable, Sendable {
         case .setCheckUpdates: "set_check_updates"
         case .whatsNew: "whats_new"
         case .setWhatsNew: "set_whats_new"
+        case .setGraphics: "set_graphics"
         case .setNotationStyle: "set_notation_style"
         case .setUncertainNotes: "set_uncertain_notes"
         case .quit: "quit"
@@ -173,7 +176,8 @@ private struct CommandWire: Encodable {
         case .checkUpdate(let atStart):
             try container.encode(atStart, forKey: .atStart)
         case .agree, .notNow, .setCheckUpdates, .setWhatsNew, .setUncertainNotes,
-            .setNotationStyle, .showInstrument, .jump, .step, .volumes, .correct, .playable:
+            .setGraphics, .setNotationStyle, .showInstrument, .jump, .step, .volumes,
+            .correct, .playable:
             try encodeChoices(command, into: &container)
         default:
             break
@@ -189,7 +193,7 @@ private struct CommandWire: Encodable {
         case .agree(let checks), .notNow(let checks):
             try box.encodeIfPresent(checks, forKey: .checkUpdates)  // the welcome page's box
         case .setCheckUpdates(let enabled), .setWhatsNew(let enabled),
-            .setUncertainNotes(let enabled):
+            .setUncertainNotes(let enabled), .setGraphics(let enabled):
             try box.encode(enabled, forKey: .enabled)
 
         case .setNotationStyle(let style):

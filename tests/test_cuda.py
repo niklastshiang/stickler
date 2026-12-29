@@ -46,6 +46,7 @@ def fake_cuda_env(spec):
     py = spec.path / adapters.CUDA_ENV / "bin" / "python"
     py.parent.mkdir(parents=True)
     py.write_text("", encoding="utf-8")
+    (spec.path / adapters.CUDA_MARKER).write_text(adapters._lock_digest(spec), encoding="utf-8")
     return py
 
 
@@ -107,7 +108,38 @@ def test_setup_cuda_fails_clearly_when_no_index_works(spec, monkeypatch):
 @pytest.mark.parametrize(("device", "variant"), [("gpu", "cuda"), ("auto", "cuda"), ("cpu", "cpu")])
 def test_cuda_env_is_preferred_when_built(spec, device, variant):
     fake_cuda_env(spec)
+    (spec.path / ".venv").mkdir()
     assert adapters.env_variant(spec, device) == variant
+
+
+def test_the_cuda_environment_alone_also_serves_the_cpu(spec):
+    fake_cuda_env(spec)
+    assert adapters.env_variant(spec, "cpu") == "cuda"
+
+
+def test_on_a_mac_the_plain_environment_is_the_graphics_chips(spec):
+    assert adapters.env_variant(spec, "gpu", platform="darwin") == "cpu"
+    assert adapters.env_variant(spec, "gpu", platform="linux") is None
+
+
+def test_windows_keeps_its_python_elsewhere(spec):
+    python = adapters._cuda_python(spec, "win32")
+    assert python == spec.path / ".venv-cuda" / "Scripts" / "python.exe"
+
+
+def test_a_cancelled_cuda_install_leaves_no_complete_environment(spec, monkeypatch):
+    fake_cuda_env(spec)
+    monkeypatch.setattr(subprocess, "run", recorder()[1])
+    token = adapters.CancelToken()
+
+    def cancelled(cmd, timeout, cancel=None, watch=None, cwd=None):
+        assert (cmd[:3], cancel, cwd) == (["uv", "pip", "install"], token, spec.path)
+        raise adapters.Cancelled("cancelled")
+
+    monkeypatch.setattr(adapters, "_run_group", cancelled)
+    with pytest.raises(adapters.Cancelled, match="x: setup cancelled"):
+        adapters.setup_environment(spec, "cuda", token)
+    assert adapters.missing_setup(spec, "gpu") == ["environment"]
 
 
 def test_run_adapter_uses_cuda_python(spec, monkeypatch, tmp_path):

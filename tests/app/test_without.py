@@ -69,7 +69,7 @@ class Stems:
         stem.write_bytes(b"separated")
         runs = []
 
-        def transcribe(song, *, drums, progress, cancel, adapters_root, cache_dir):
+        def transcribe(song, *, drums, device, progress, cancel, adapters_root, cache_dir):
             progress(api.Step("separate", 1, 1, "started", False, "demucs"))
             if error is not None:
                 raise error

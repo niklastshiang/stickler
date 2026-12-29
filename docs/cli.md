@@ -71,7 +71,7 @@ a **PDF** next to it.
 | `--no-simplify` | write every hit as detected; by default, nearly equal bars (a missed hi-hat, a stray ghost note) get the pattern most of them share, while fills stay as they are |
 | `--style gould` | write the drums as Elaine Gould's *Behind Bars* has them where Stickler's own way differs: cymbals on stems up and every drum down, a repeated bar as bar-repeat signs, open ties on ringing cymbals (default: `compact`, Stickler's own way) |
 | `--no-repeats` | write every bar out; by default, runs of equal bars or phrases are written once between repeat signs |
-| `--device auto\|cpu\|gpu` | where to compute |
+| `--device auto\|cpu\|gpu` | where to compute (without it, a Mac separates on its graphics chip) |
 
 Every step is cached in `cache/`; running `notate` again on the same song is instant. Each step
 is printed as it runs, e.g. `[2/4] beats (beat_this) … cached`.

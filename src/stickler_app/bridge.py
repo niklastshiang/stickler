@@ -31,6 +31,7 @@ from stickler_app import (
     emptysheet,
     engraving,
     exports,
+    graphics,
     i18n,
     news,
     paths,
@@ -85,6 +86,12 @@ def _side(state: session.State) -> dict[str, Any]:
     over = session.shown_song(state)
     song = over and {"title": over.title, "subtitle": over.subtitle, "seconds": over.info.seconds}
     return {"instrument": session.instrument(state), "open_song": song}
+
+
+def _graphics() -> dict[str, Any] | None:
+    """The choice of the graphics card (module `graphics-card`); None when there is none."""
+    choice = graphics.choice()
+    return None if choice is None else dataclasses.asdict(choice)
 
 
 def _consent(state: session.Consent) -> dict[str, Any]:
@@ -463,6 +470,7 @@ class Bridge:
             "correct": self._correct,
             "check_update": self._check_update,
             "set_check_updates": lambda c: self._set_check_updates(_flag(c, "on")),
+            "set_graphics": self._set_graphics,
             "set_notation_style": self._set_notation_style,
             "set_uncertain_notes": self._set_uncertain_notes,
             "set_corrections_shown": lambda c: self._set_corrections_shown(_flag(c, "on")),
@@ -667,6 +675,11 @@ class Bridge:
         if not settings.try_update(settings.store_path(), check_updates=on):
             log.warning("the check for updates could not be saved")
         return {"check_updates": on}
+
+    def _set_graphics(self, command: dict[str, Any]) -> dict[str, Any]:
+        """The menu's entry for the graphics card; the reply says what is stored."""
+        self._ctl.set_graphics(_flag(command, "on"))
+        return {"graphics": _graphics()}
 
     def _set_notation_style(self, command: dict[str, Any]) -> dict[str, Any]:
         """How drums are written, for every song (SPEC.md "Notation after Gould"): remembered,
@@ -915,6 +928,7 @@ def hello() -> dict[str, Any]:
         "version": metadata.version("stickler"),
         "language": info.get("language") or "en",
         "has_news": bool(news.ITEMS),  # enables the menu entry "What's New…"
+        "graphics": _graphics(),
     }
 
 

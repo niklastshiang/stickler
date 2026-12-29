@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from stickler_app import session, steps
+from stickler_app import graphics, session, steps
 from stickler_app.i18n import N_, _, ngettext, number
 
 # what a step adds on disk, from docs/requirements.md (uv's cache and the adapter's folder)
@@ -25,6 +25,18 @@ SIZES = {
     "environment:transkun": 1_000_000_000,  # its programs, the model included
 }
 DETAIL_LINES = 8
+
+
+def extra_size(adapter: str) -> int:
+    """What the adapter's programs take beyond the usual when they are for an NVIDIA card."""
+    return graphics.NVIDIA_EXTRA if graphics.setup_device(adapter) == "cuda" else 0
+
+
+def step_size(step_id: str) -> int | None:
+    """What the step adds on disk."""
+    size = SIZES.get(step_id)
+    kind, _sep, adapter = step_id.partition(":")
+    return size + extra_size(adapter) if size is not None and kind == "environment" else size
 
 
 @dataclass(frozen=True)
@@ -98,12 +110,13 @@ def size_text(n: float) -> str:
 
 def share(step_id: str, grown: int) -> float:
     """How much of a running step's size it has used (0 to 1); its size must be known."""
-    return min(max(grown, 0), SIZES[step_id]) / SIZES[step_id]
+    size = step_size(step_id)
+    return min(max(grown, 0), size) / size
 
 
 def amount(step_id: str, grown: int) -> str:
     """ "650 MB of 0.9 GB" for a running step."""
-    size = SIZES.get(step_id)
+    size = step_size(step_id)
     if size is None:
         return ""
     done = min(max(grown, 0), size)
@@ -180,8 +193,8 @@ def _gb(n: float) -> str:
     return _("{size:n} GB").format(size=number(round(n / 1e9, 1)))
 
 
-def model_size(adapter: str) -> str:
-    return _gb(_model_bytes(adapter))
+def model_size(adapter: str, extra: int = 0) -> str:
+    return _gb(_model_bytes(adapter) + extra)
 
 
 def total_size(missing: Iterable[str]) -> str:

@@ -27,6 +27,11 @@ struct SticklerCommands: Commands {
             }
             .disabled(!model.canAskNews)
             Divider()
+            if let choice = model.graphics {
+                GraphicsToggle(model: model, choice: choice)
+                    .disabled(model.phase != .running)
+                Divider()
+            }
             Button("Back Up…") { Task { await Backups.backUp(model) } }
                 .disabled(model.phase != .running)
             Button("Restore Backup…") {

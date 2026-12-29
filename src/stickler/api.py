@@ -6,6 +6,7 @@ import contextlib
 import csv
 import dataclasses
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -32,6 +33,7 @@ from stickler import (
     errors,
     evaluate,
     fusion,
+    gpu,
     grid,
     listen,
     musescore,
@@ -70,6 +72,8 @@ DATA_DIR = PROJECT_ROOT / "data"
 CACHE_DIR = PROJECT_ROOT / "cache"
 RESULTS_DIR = PROJECT_ROOT / "results"
 REFERENCES_DIR = PROJECT_ROOT / "references" / "own"
+log = logging.getLogger(__name__)
+
 # Modes of `notate` (docs/report.md): which pipeline provides which class of the 5-class scheme.
 # Fast: ADTOF on the mix. Quality: the benchmark's best combination (own songs and MDB).
 ALL_CLASSES = ("KD", "SD", "TT", "HH", "CY")
@@ -1170,11 +1174,30 @@ class SetupMissing(RuntimeError):
         super().__init__(f"not set up: {', '.join(missing)} → {commands}")
 
 
+# `device` for the graphics card where it helps: the separators (gpu.ADAPTERS) run on it, the other
+# models on the CPU, where they take seconds (SPEC.md, module `graphics-card`).
+GRAPHICS = "graphics"
+
+
+def model_device(adapter: str, device: str) -> str:
+    """What `device` means for one adapter."""
+    if device != GRAPHICS:
+        return device
+    return "gpu" if adapter in gpu.ADAPTERS else "cpu"
+
+
+def default_device() -> str:
+    """The command line's device when none is given: a Mac's graphics chip needs no further
+    download, so the separators run on it."""
+    card = gpu.card()
+    return GRAPHICS if card is not None and card.kind == "apple" else "auto"
+
+
 def _not_set_up(plan: _Analysis, registry: dict, device: str) -> list[str]:
     """The planned adapters that cannot run yet. Adapters missing from the registry are not
     listed: setup cannot fix a missing folder."""
     planned = dict.fromkeys(adapter for _, adapter in plan.steps if adapter in registry)
-    return [a for a in planned if adapters.missing_setup(registry[a], device)]
+    return [a for a in planned if adapters.missing_setup(registry[a], model_device(a, device))]
 
 
 def mode_ready(
@@ -1426,14 +1449,28 @@ def _planned_piano(audio_path: Path, registry: dict, device: str, cache_dir: Pat
 def _step_runner(
     registry: dict, steps: _Steps, device: str, cache_dir: Path
 ) -> Callable[[str, Path], Path]:
-    """Runs an adapter as the next planned step, from the cache when it can."""
+    """Runs an adapter as the next planned step, from the cache when it can. What fails on the
+    graphics card (too little memory, a driver) runs again on the CPU."""
 
     def run(adapter: str, source: Path) -> Path:
         def work() -> tuple[Path, bool]:
             listening = {} if steps.progress is None else {"on_progress": steps.share}
-            result = runner.cached_or_run(
-                registry[adapter], source, cache_dir, device, True, cancel=steps.cancel, **listening
-            )
+
+            def on(wanted: str) -> adapters.AdapterResult:
+                return runner.cached_or_run(
+                    registry[adapter],
+                    source,
+                    cache_dir,
+                    wanted,
+                    True,
+                    cancel=steps.cancel,
+                    **listening,
+                )
+
+            result = on(model_device(adapter, device))
+            if not result.ok and device == GRAPHICS and adapter in gpu.ADAPTERS:
+                log.warning("%s: failed on the graphics card, now on the CPU", adapter)
+                result = on("cpu")
             return _result(result), result.cached
 
         return steps.run(work)
@@ -1547,7 +1584,8 @@ def separate_piano(
     registry = adapters.discover(adapters_root)
     separator = registry[PIANO_SEPARATOR]
     kept = piano_stem(audio_path, cache_dir=cache_dir, adapters_root=adapters_root)
-    if kept is None and adapters.missing_setup(separator, device):
+    wanted = model_device(PIANO_SEPARATOR, device)
+    if kept is None and adapters.missing_setup(separator, wanted):
         raise SetupMissing([PIANO_SEPARATOR])
     folder = runner.cache_dir_for(cache_dir, separator, audio_path)
     sha = runner.recorded_stem(folder)
@@ -1564,14 +1602,17 @@ def separate_piano(
 PIANO_SEPARATION, PIANO_ANALYSIS = 2.15, 2.48
 
 
-def piano_pace(*, cache_dir: Path = CACHE_DIR) -> float | None:
+def piano_pace(*, cache_dir: Path = CACHE_DIR, device: str | None = None) -> float | None:
     """How many seconds a piano analysis takes per second of song on this computer: the median
     of its own separations (their meta.json and the stem's length), scaled to the whole
-    analysis. None before the first one."""
+    analysis. `device` ("cpu" or "gpu"): only those that ran there. None before the first one."""
     paces = []
     for meta in (cache_dir / PIANO_SEPARATOR).glob("*/meta.json"):
         with contextlib.suppress(OSError, ValueError, KeyError, TypeError, EOFError, wave.Error):
-            seconds = float(json.loads(meta.read_text(encoding="utf-8"))["seconds"])
+            ran = json.loads(meta.read_text(encoding="utf-8"))
+            if device is not None and ran.get("device", "cpu") != device:
+                continue
+            seconds = float(ran["seconds"])
             with wave.open(str(meta.with_name("piano.wav")), "rb") as stem:
                 length = stem.getnframes() / stem.getframerate()
             if seconds > 0 and length > 0:

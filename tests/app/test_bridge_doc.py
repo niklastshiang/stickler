@@ -54,7 +54,7 @@ def test_the_document_names_every_event():
     events = {"hello", "state", "recent", "notice", "update", "without", "news"}
     assert set(SECTIONS["Events"]) == events
     keys = {
-        "hello": {"event", "protocol", "version", "language", "has_news"},
+        "hello": {"event", "protocol", "version", "language", "has_news", "graphics"},
         "state": {"event", "seq", "state"},
         "recent": {"event", "seq", "rows"},
         "notice": {"event", "seq", "text", "opens", "shows"},

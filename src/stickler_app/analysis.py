@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from stickler import api
-from stickler_app import paths, settings
+from stickler_app import graphics, paths, settings
 
 
 class Unreadable(Exception):
@@ -55,6 +55,7 @@ def analyse(
         corrections=corrections,
         adapters_root=paths.adapters_root(),
         cache_dir=paths.results_cache(),
+        device=graphics.device(),
         **part,
     )
     if clicks is not None:

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from gi.repository import Adw, Gtk
 
-from stickler_app import setup
+from stickler_app import graphics, setup
 from stickler_app.i18n import _
 from stickler_app.steps import model_name
 
@@ -21,10 +21,27 @@ def _note(text: str) -> Gtk.Widget:
     return Adw.Clamp(maximum_size=520, child=label)
 
 
-def consent_page(missing: tuple[str, ...], instrument: str = "drums") -> Gtk.Widget:
+def _graphics_box(choice: graphics.Choice) -> Gtk.Widget:
+    """Whether the separators run on the graphics card found (SPEC.md, module `graphics-card`):
+    remembered with the click, before anything is downloaded."""
+    words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+    words.append(Gtk.Label(label=choice.label, wrap=True, xalign=0))
+    detail = Gtk.Label(
+        label=choice.detail, wrap=True, xalign=0, css_classes=["caption", "dim-label"]
+    )
+    words.append(detail)
+    box = Gtk.CheckButton(child=words, action_name="win.graphics", halign=Gtk.Align.CENTER)
+    return Adw.Clamp(maximum_size=520, child=box)
+
+
+def consent_page(
+    missing: tuple[str, ...],
+    instrument: str = "drums",
+    choice: graphics.Choice | None = None,
+) -> Gtk.Widget:
     """What is downloaded, what each model does, its licence and size; "Not Now" and
     "Download" (win.setup-later, win.setup-download). The piano's (design screen 15) says what
-    it is for and how long writing it takes."""
+    it is for and how long writing it takes. `choice`: the graphics card, when there is one."""
     models = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
     for adapter in missing:
         does, licence = setup.model_text(adapter)
@@ -47,6 +64,8 @@ def consent_page(missing: tuple[str, ...], instrument: str = "drums") -> Gtk.Wid
     title, text, note = setup.consent_words(missing, instrument)
     if note is not None:
         box.append(_note(note))
+    if choice is not None:
+        box.append(_graphics_box(choice))
     if not piano:
         # SPEC.md "Check for updates": ticked until the user has chosen (the window sets it)
         box.append(

@@ -106,6 +106,8 @@ public struct Hello: Decodable, Equatable, Sendable {
     public var language: String
     /// The running release has news: the menu entry "What's New…" is on.
     public var hasNews: Bool
+    /// The graphics card the models can run on; none: nothing is offered.
+    public var graphics: GraphicsChoice?
 }
 
 public enum Event: Equatable, Sendable {

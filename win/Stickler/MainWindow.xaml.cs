@@ -470,6 +470,10 @@ public sealed partial class MainWindow : Window
         var running = model.Phase == Phase.Running;
         ZoomInItem.IsEnabled = ZoomOutItem.IsEnabled = ActualSizeItem.IsEnabled = running && model.Sheet.CanZoom;
         WhatsNewItem.IsEnabled = running && model.HasNews; // greyed for a release without news
+        GraphicsItem.Visibility = Shown(model.Graphics is not null);
+        GraphicsItem.Text = model.Graphics?.Label ?? "";
+        GraphicsItem.IsChecked = model.Graphics is { On: true };
+        GraphicsItem.IsEnabled = running;
         OpenItem.IsEnabled = OpenButton.IsEnabled = OpenSongButton.IsEnabled = EmptySheetOpenButton.IsEnabled = running && state.Can.Open;
         ExportMenu.IsEnabled = ExportButton.IsEnabled = WindowView.CanExport(model); // not while a correction is written
         // a sheet without notes has no PDF or MusicXML to give (W12); its drum track stays
@@ -810,6 +814,18 @@ public sealed partial class MainWindow : Window
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
             });
         }
+        if (model.Graphics is { } graphics)
+        {
+            var box = new CheckBox { Content = graphics.Label, IsChecked = graphics.On };
+            box.Click += async (_, _) => box.IsChecked = await model.SetGraphicsAsync(box.IsChecked is true);
+            panel.Children.Add(box);
+            panel.Children.Add(new TextBlock
+            {
+                Text = graphics.Detail,
+                TextWrapping = TextWrapping.Wrap,
+                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+            });
+        }
         // the first consent's box keeps its tick while the dialog is drawn again; it starts as
         // the core says. The piano's consent (W15) has none.
         updatesBox = consent.Side == Instrument.Piano
@@ -1029,6 +1045,9 @@ public sealed partial class MainWindow : Window
 
     /// <summary>"Check for Updates…", or the notice's "Details" with the result it announced.</summary>
     private Task UpdateAsync(UpdateResult? found) => new UpdateDialog(model, strings, Root.XamlRoot).ShowAsync(found);
+
+    private async void OnGraphics(object sender, RoutedEventArgs e) =>
+        GraphicsItem.IsChecked = await model.SetGraphicsAsync(GraphicsItem.IsChecked);
 
     private async void OnWhatsNew(object sender, RoutedEventArgs e) =>
         await OneAtATime(async () =>

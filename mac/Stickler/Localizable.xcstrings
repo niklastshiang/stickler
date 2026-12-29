@@ -3834,6 +3834,29 @@
         }
       }
     },
+    "On the graphics card it goes faster." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf der Grafikkarte geht es schneller."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la tarjeta gráfica va más rápido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur la carte graphique, c’est plus rapide."
+          }
+        }
+      }
+    },
     "Once; later songs use it too" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5550,6 +5573,52 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Separating the piano or the drums goes faster. Nothing more is downloaded." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier oder Schlagzeug herauszutrennen geht damit schneller. Zusätzlich heruntergeladen wird nichts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar el piano o la batería va más rápido. No se descarga nada más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séparation du piano ou de la batterie est plus rapide. Rien de plus n’est téléchargé."
+          }
+        }
+      }
+    },
+    "Separating the piano or the drums goes much faster. For each of the two, about %1$@ GB more are downloaded when it is first needed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klavier oder Schlagzeug herauszutrennen geht damit viel schneller. Für jedes von beiden werden etwa %1$@ GB zusätzlich heruntergeladen, sobald es zum ersten Mal gebraucht wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separar el piano o la batería va mucho más rápido. Para cada uno de los dos se descargan unos %1$@ GB más cuando se necesita por primera vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séparation du piano ou de la batterie est bien plus rapide. Pour chacun des deux, environ %1$@ Go de plus sont téléchargés à la première utilisation."
           }
         }
       }
@@ -8013,6 +8082,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désinstaller Stickler…"
+          }
+        }
+      }
+    },
+    "Use the Graphics Card (%1$@)" : {
+      "comment" : "Translators: a box and a menu entry; {card} is the card's name, e.g. NVIDIA GeForce RTX 4060",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafikkarte verwenden (%1$@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar la tarjeta gráfica (%1$@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la carte graphique (%1$@)"
+          }
+        }
+      }
+    },
+    "Use the Mac’s Graphics Chip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafikchip des Macs verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar el chip gráfico del Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la puce graphique du Mac"
           }
         }
       }

@@ -373,7 +373,7 @@ def notate_cmd(
                 repeats=repeats,
                 style=style,
                 instrument=instrument,
-                device=device or "auto",
+                device=device or api.default_device(),
                 progress=_print_step,
                 cancel=cancel,
             )
@@ -405,11 +405,14 @@ def piano_cmd(
     try:
         with _ctrl_c_cancels() as cancel:
             result = api.transcribe_piano(
-                audio, device=device or "auto", progress=_print_step, cancel=cancel
+                audio, device=device or api.default_device(), progress=_print_step, cancel=cancel
             )
             if not result.stem.exists():  # the notes were found without it (a restored backup)
                 api.separate_piano(
-                    audio, device=device or "auto", progress=_print_step, cancel=cancel
+                    audio,
+                    device=device or api.default_device(),
+                    progress=_print_step,
+                    cancel=cancel,
                 )
         midi, wav = api.save_piano(result, out)
     except api.Cancelled as exc:

@@ -274,6 +274,17 @@ def test_the_pace_is_the_median_of_this_computers_separations(tmp_path):
     assert api.piano_pace(cache_dir=tmp_path) == pytest.approx(4.3 * 2.48 / 2.15)
 
 
+def test_the_pace_can_be_asked_for_the_card_or_the_processor(tmp_path):
+    for device, seconds in (("cpu", 21.5), ("gpu", 2.15), (None, 21.5)):  # None: before release 22
+        folder = tmp_path / "roformer_piano" / str(device)
+        folder.mkdir(parents=True)
+        _song(folder / "piano.wav", seconds=10.0)
+        ran = {"seconds": seconds} | ({"device": device} if device else {})
+        (folder / "meta.json").write_text(json.dumps(ran), encoding="utf-8")
+    assert api.piano_pace(cache_dir=tmp_path, device="cpu") == pytest.approx(2.48)
+    assert api.piano_pace(cache_dir=tmp_path, device="gpu") == pytest.approx(0.248)
+
+
 def test_the_stem_the_models_write_can_be_measured(tmp_path):
     """RoFormer's stem has 24 bits: the wave module reads its length."""
     folder = tmp_path / "roformer_piano" / "a"

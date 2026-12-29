@@ -40,6 +40,8 @@
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutSeparator />
+                <!-- only with a graphics card the models can run on -->
+                <ToggleMenuFlyoutItem x:Name="GraphicsItem" Click="OnGraphics" Visibility="Collapsed" />
                 <MenuFlyoutItem x:Name="BackUpItem" Click="OnBackUp" />
                 <MenuFlyoutItem x:Name="RestoreItem" Click="OnRestore" />
                 <MenuFlyoutItem x:Name="RemoveItem" Click="OnRemoveModels" />

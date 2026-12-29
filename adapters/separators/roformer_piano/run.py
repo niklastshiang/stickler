@@ -23,8 +23,7 @@ from stickler_adapter import run
 
 
 def separate(audio: Path, out_dir: Path, device: str) -> None:
-    # Device: audio-separator uses the GPU by itself if torch sees one; this adapter has only
-    # the CPU environment (SPEC.md, module `piano-adapter`, assumption 5).
+    # audio-separator takes a graphics card by itself if torch sees one; on the CPU it is told so
     with tempfile.TemporaryDirectory() as tmp:
         separator = Separator(
             model_file_dir=str(WEIGHTS),
@@ -39,6 +38,8 @@ def separate(audio: Path, out_dir: Path, device: str) -> None:
                 "pitch_shift": 0,
             },
         )
+        if device == "cpu":
+            separator.torch_device = separator.torch_device_cpu
         separator.load_model(model_filename=MODEL)
         real_tqdm = mdxc_separator.tqdm
         mdxc_separator.tqdm = counting(real_tqdm, lambda d, t: report_progress(out_dir, d, t))

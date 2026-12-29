@@ -117,6 +117,7 @@ struct ConsentSheet: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            GraphicsBox(model: model)
             if box != nil {
                 Toggle("Check for updates at every start", isOn: $checksUpdates)
             }
@@ -133,6 +134,36 @@ struct ConsentSheet: View {
             }
         }
         .padding(24)
+    }
+}
+
+/// The graphics chip or card found, with what using it costs; nothing without one.
+struct GraphicsBox: View {
+    let model: AppModel
+
+    var body: some View {
+        if let choice = model.graphics {
+            VStack(spacing: 2) {
+                GraphicsToggle(model: model, choice: choice)
+                Text(verbatim: choice.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The choice itself: a box on the sheets, a ticked entry in the menu.
+struct GraphicsToggle: View {
+    let model: AppModel
+    let choice: GraphicsChoice
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { choice.isOn }, set: { model.setGraphics($0) })) {
+            Text(verbatim: choice.label)
+        }
     }
 }
 

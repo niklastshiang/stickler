@@ -6493,7 +6493,7 @@ drums, their adapters, their cache keys and their sheet stay byte for byte as th
    56 MB), Python 3.14 if it runs, else 3.12. Its source and the open points stay in its README:
    code MIT, the weights' licence not stated, the last commit 2024-11-22 (an exception to
    "actively maintained", decision 3).
-5. **GPU:** none at first. On the laptop RoFormer's GPU run was slower (ADR 0003); the CUDA
+5. **GPU:** none at first (since release 22 the reader's choice, module `graphics-card`). On the laptop RoFormer's GPU run was slower (ADR 0003); the CUDA
    environment of `stickler remote` works for both adapters as for every adapter, for the
    benchmark only.
 6. **The core:** `api.transcribe_piano(audio_path, *, device, cache_dir, adapters_root,
@@ -7884,7 +7884,7 @@ an x86_64 PC and gets the same app with the same models.
    to the published file, and the resolver its second asset; the pull request to FlatPark needs
    the owner's OK (module `flatpark`, boundaries).
 
-**Not in it:** 32-bit ARM, Windows on ARM, a GPU on ARM.
+**Not in it:** 32-bit ARM, Windows on ARM, a GPU on ARM (nor in module `graphics-card`).
 
 **Success criteria.**
 1. The five models of the app set up and pass their smoke tests on the ARM runner.
@@ -7906,6 +7906,56 @@ no donations.
 - The addresses stand in `src/stickler_app/about.py`, `About.swift` and `About.cs`;
   `tests/app/test_about.py` keeps the three equal. Names and addresses are not translated.
 - Nothing is loaded from the network: a link opens the browser.
+
+## The graphics card (module `graphics-card`, release 22)
+
+> Status: asked for by the owner on 2026-12-29: the setup finds a graphics card and lets the user
+> have it used; nothing needs to be measured first (so `mac-gpu` and CUDA on Windows, "measured
+> against the CPU first", are replaced by this module). The details below are Claude's choice.
+
+**Objective.** Whoever has a suitable graphics card can have the two slow steps, separating the
+piano (about 9 minutes for a 4-minute song on the laptop's CPU) and the drums, computed on it.
+Without such a card nothing changes and nothing is offered.
+
+**Which cards.**
+
+| Card | Condition | Programs |
+|---|---|---|
+| NVIDIA on Linux and Windows, x86_64 | driver for CUDA 13 (580 or newer), Turing or newer (compute capability 7.5), 3.5 GB of memory | a second environment, `.venv-cuda`, about 4.3 GB more per separator |
+| Mac with Apple silicon | none | the usual ones, Metal is in them |
+
+Not AMD (slower than the CPU in ADR 0003), Intel, or ARM Linux. The conditions are today's
+PyTorch's (2.15, `cu132`). `src/stickler/gpu.py` asks the driver's own library, so no PyTorch is
+needed to look, and it works in the Flatpak, too.
+
+**Scope.**
+1. **Only the separators** (Demucs and the piano's BS-RoFormer) run on the card. ADTOF, Beat This!
+   and Transkun stay on the CPU: they take seconds to a minute and each would cost the download.
+2. **The choice:** a box on the consent pages, before the download, and an entry in the main menu
+   (Mac: app menu; Windows: File), both only with a card. It is remembered at once and holds from
+   the next separation on (`settings.graphics`). Until the reader chooses, a Mac uses its chip,
+   since it costs nothing; an NVIDIA card is not used, since it costs the download.
+3. **The download is said:** the box names the additional size, the question before a separation
+   counts it, and the bar of the setup step knows it. The total on the consent page is the CPU's.
+   Turned on after a separator was set up, the card's programs are downloaded with the next
+   separation, after its question.
+4. **When the card fails** (too little memory, a driver), the step runs again on the CPU by itself.
+5. **An install is complete or not there:** `.venv-cuda/.stickler-lock` is written last and holds the
+   lock's digest. A cancelled install and one from an older lock are set up again.
+6. **Cached results stay valid:** the device is not in the key (as before for the benchmark).
+7. **Command line:** without `--device`, a Mac's separators use the chip; an NVIDIA card is used
+   after `stickler setup --device cuda`, as before.
+8. **Checks:** `models-graphics.yml` installs PyTorch for CUDA on Linux and Windows and runs both
+   separators in it on the CPU, and runs both on a Mac's chip.
+
+**Not known.** No run on a real NVIDIA card through the app, and no time on one or on a Mac's chip: the
+texts say "faster" without a number. With `stickler remote` rented NVIDIA cards were 10 to 30
+times as fast as the laptop's CPU (docs/requirements.md).
+
+**Success criteria.**
+1. With a suitable card the box and the menu entry are there; without one neither.
+2. Chosen, a separation's `meta.json` says `gpu`; turned off, `cpu`.
+3. A separation that fails on the card still gives a result.
 
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
