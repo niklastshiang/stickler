@@ -59,3 +59,12 @@ def test_titles_in_hex_utf16_and_escapes_and_compressed_objects_are_read(tmp_pat
     assert check_pdf.problems(out, 1, None) == []
     empty = write(tmp_path, b"%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n")
     assert check_pdf.problems(empty, 1, None) == ["no page size"]
+
+
+def test_a_compressed_stream_that_ends_like_a_line_break_is_read():
+    """Its last byte comes from the checksum of what it holds, the PDF's time among it: the likely
+    reason why the same page was found in one CI run and not in the next (2026-12-29)."""
+    page = b"<< /Type /Page /MediaBox [ 0 0 595.28 841.89 ] >>"
+    raw = next(r for n in range(256) if (r := zlib.compress(page + bytes([n])))[-1:] == b"\r")
+    pages, boxes, _ = check_pdf.inspect(b"%PDF-1.7\nstream\n" + raw + b"\nendstream\n")
+    assert (pages, len(boxes)) == (1, 1)
