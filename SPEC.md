@@ -7839,7 +7839,7 @@ no donations.
 - Every app's About window links to stickler.tshia.ng, tshia.ng, the Telegram channel
   (t.me/tshia_ng), the source on GitHub and the bug reports, and names the five models
   (ADTOF, Beat This!, Demucs, BS-RoFormer, Transkun), each with its project's page.
-- Linux: the rows and "Credits" of `Adw.AboutDialog`; its "Website" is now stickler.tshia.ng, GitHub
+- Linux: "Details" and "Acknowledgements" of `Adw.AboutDialog`; its "Website" is now stickler.tshia.ng, GitHub
   has a row of its own. Mac: the system's About panel, the links in its credits text. Windows: the
   existing dialog.
 - The addresses stand in `src/stickler_app/about.py`, `About.swift` and `About.cs`;
