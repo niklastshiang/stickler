@@ -136,8 +136,8 @@ sudo dnf install ./Stickler-21.x86_64.rpm     # Fedora
 **Linux on ARM** (aarch64, 64-bit): the same app and models, from files of their own:
 `Stickler-<version>_arm64.deb`, `Stickler-<version>.aarch64.rpm`,
 `Stickler-<version>-aarch64.flatpak` and `Stickler-<version>-aarch64.AppImage`. They install like
-their siblings on this page, with the ARM file's name in the command; FlatPark has Stickler for
-x86_64 only so far. I have tried them only on GitHub's ARM machines, not on a desk with
+their siblings on this page, with the ARM file's name in the command; FlatPark's commands are the
+same on both. I have tried them only on GitHub's ARM machines, not on a desk with
 speakers: if you run Stickler on ARM, [tell me how it goes](https://github.com/niklastshiang/stickler/issues).
 
 **Flatpak** (recommended on GNOME): from [FlatPark](https://flatpark.org/apps/ng.tshia.Stickler/), a

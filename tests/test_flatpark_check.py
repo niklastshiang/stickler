@@ -184,8 +184,8 @@ def test_the_job_exists_and_the_draft_waits_for_it():
     job = jobs["flatpark-package"]
     assert job["needs"] == "linux-packages"
     assert "ubuntu-26.04-arm" in job["runs-on"]
-    ours = {e["arch"] for e in job["strategy"]["matrix"]["include"] if e["copy"] == "ours"}
-    assert ours == {"x86_64", "aarch64"}
+    tested = {(e["copy"], e["arch"]) for e in job["strategy"]["matrix"]["include"]}
+    assert tested == {(c, a) for c in ("ours", "flatpark") for a in ("x86_64", "aarch64")}
     assert "flatpark-package" in jobs["attach"]["needs"]
 
 
