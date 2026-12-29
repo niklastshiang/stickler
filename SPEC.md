@@ -7921,7 +7921,7 @@ Without such a card nothing changes and nothing is offered.
 
 | Card | Condition | Programs |
 |---|---|---|
-| NVIDIA on Linux and Windows, x86_64 | driver for CUDA 13 (580 or newer), Turing or newer (compute capability 7.5), 3.5 GB of memory | a second environment, `.venv-cuda`, about 4.3 GB more per separator |
+| NVIDIA on Linux and Windows, x86_64 | driver for CUDA 13 (580 or newer), Turing or newer (compute capability 7.5), 3.5 GB of memory | a second environment, `.venv-cuda`, about 4.7 GB more per separator on Linux, 2.6 GB on Windows (measured in CI) |
 | Mac with Apple silicon | none | the usual ones, Metal is in them |
 
 Not AMD (slower than the CPU in ADR 0003), Intel, or ARM Linux. The conditions are today's

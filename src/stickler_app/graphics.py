@@ -3,15 +3,16 @@ reader's choice, what it is called and what it costs. The card itself is `stickl
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 
 from stickler import api, gpu
 from stickler_app import settings
 from stickler_app.i18n import _, number
 
-# What PyTorch for an NVIDIA card takes on disk beyond the one for the CPU, per separator
-# (the piano's, measured on Linux 2026-12-29: 5.6 GB instead of 1.3 GB)
-NVIDIA_EXTRA = 4_300_000_000
+# What PyTorch for an NVIDIA card takes on disk beyond the one for the CPU, per separator (both
+# the same to 0.02 GB; `models-graphics` on GitHub's Linux and Windows, 2026-12-29)
+NVIDIA_EXTRA = 2_600_000_000 if sys.platform == "win32" else 4_700_000_000
 
 
 @dataclass(frozen=True)

@@ -30,7 +30,7 @@ def test_an_nvidia_card_is_off_until_chosen_and_says_what_it_downloads(card):
     card(RTX)
     offered = graphics.choice()
     assert offered.label == "Use the Graphics Card (NVIDIA GeForce RTX 4060)"
-    assert "about 4.3 GB more" in offered.detail
+    assert f"about {graphics.NVIDIA_EXTRA / 1e9:.1f} GB more" in offered.detail
     assert not offered.on
     assert (graphics.device(), graphics.setup_device("demucs")) == ("cpu", "cpu")
     choose(True)
@@ -61,11 +61,12 @@ def test_the_sizes_grow_by_what_the_card_needs(card):
     assert setup.step_size("weights:beat_this") == setup.SIZES["weights:beat_this"]
     assert setup.share("environment:roformer_piano", plain) < 1
     text = exports.drum_track_cost(240, download=True).text
-    assert f"{exports.SEPARATOR_DOWNLOAD_GB + 4.3:.1f} GB" in text
+    assert f"{exports.SEPARATOR_DOWNLOAD_GB + graphics.NVIDIA_EXTRA / 1e9:.1f} GB" in text
     assert text.endswith("On the graphics card it goes faster.")
-    assert "BS-RoFormer is downloaded once (about 6" in (
-        exports.piano_track_cost(240, pace=None, download=True).text
-    )
+    size = setup.model_size("roformer_piano", graphics.NVIDIA_EXTRA)
+    piano = exports.piano_track_cost(240, pace=None, download=True).text
+    assert size != setup.model_size("roformer_piano")
+    assert f"BS-RoFormer is downloaded once (about {size})" in piano
 
 
 def test_a_pace_measured_on_the_card_needs_no_hint(card):

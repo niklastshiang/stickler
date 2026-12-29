@@ -75,7 +75,7 @@ nothing. Else `label` and `detail` are the words for the box on the consent page
 is the menu entry, and `on` is whether the separators run on the card.
 
 ```json
-{"event": "hello", "protocol": 1, "version": "21", "language": "de", "has_news": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.3 GB more are downloaded when it is first needed.", "on": false}}
+{"event": "hello", "protocol": 1, "version": "21", "language": "de", "has_news": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.7 GB more are downloaded when it is first needed.", "on": false}}
 ```
 
 ### `state`
@@ -762,7 +762,7 @@ when it could not be saved, with a `notice` that says why, and `null` without a 
 
 ```json
 {"id": 42, "cmd": "set_graphics", "on": true}
-{"id": 42, "ok": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.3 GB more are downloaded when it is first needed.", "on": true}}
+{"id": 42, "ok": true, "graphics": {"label": "Use the Graphics Card (NVIDIA GeForce RTX 4060)", "detail": "Separating the piano or the drums goes much faster. For each of the two, about 4.7 GB more are downloaded when it is first needed.", "on": true}}
 ```
 
 ### `set_notation_style`

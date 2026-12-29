@@ -119,7 +119,7 @@ public sealed class ProtocolDocumentTests
         Assert.AreEqual(new WhatsNewSetting(false), WhatsNewSetting.From(Reply.Parse(ReplyOf("set_whats_new"))));
         var card = GraphicsSetting.From(Reply.Parse(ReplyOf("set_graphics"))).Choice!;
         Assert.AreEqual("Use the Graphics Card (NVIDIA GeForce RTX 4060)", card.Label);
-        Assert.Contains("4.3 GB", card.Detail);
+        Assert.Contains("4.7 GB", card.Detail);
         Assert.IsTrue(card.On);
         var news = Blocks().Where(b => b.Section == "Events").SelectMany(b => b.Lines).Select(Incoming.Parse).OfType<NewsEvent>().Single();
         Assert.AreEqual(NewsForm.Window, news.Form);

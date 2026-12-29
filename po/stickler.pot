@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Stickler\n"
 "Report-Msgid-Bugs-To: https://github.com/niklastshiang/stickler/issues\n"
-"POT-Creation-Date: 2026-12-29 09:29+0000\n"
+"POT-Creation-Date: 2026-12-29 09:55+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -269,22 +269,22 @@ msgstr[1] ""
 msgid "Before that, BS-RoFormer is downloaded once (about {size})."
 msgstr ""
 
-#: src/stickler_app/graphics.py:44
+#: src/stickler_app/graphics.py:45
 msgid "Use the Mac’s Graphics Chip"
 msgstr ""
 
-#: src/stickler_app/graphics.py:45
+#: src/stickler_app/graphics.py:46
 msgid ""
 "Separating the piano or the drums goes faster. Nothing more is downloaded."
 msgstr ""
 
 #. Translators: a box and a menu entry; {card} is the card's name, e.g. NVIDIA GeForce RTX 4060
-#: src/stickler_app/graphics.py:49
+#: src/stickler_app/graphics.py:50
 #, python-brace-format
 msgid "Use the Graphics Card ({card})"
 msgstr ""
 
-#: src/stickler_app/graphics.py:51
+#: src/stickler_app/graphics.py:52
 #, python-brace-format
 msgid ""
 "Separating the piano or the drums goes much faster. For each of the two, "
