@@ -83,7 +83,7 @@ echo "== the core's packages, as uv.lock pins them"
 
 echo "== the core"
 site=$("$py" -I -B -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
-version=$(sed -n 's/^version = "\([0-9]*\)".*/\1/p' pyproject.toml)
+version=$(sed -n 's/^version = "\([0-9]*\(\.[0-9][0-9]*\)\{0,1\}\)".*/\1/p' pyproject.toml)
 cp -R src/stickler src/stickler_app "$site/"
 mkdir -p "$site/stickler-$version.dist-info"
 printf 'Metadata-Version: 2.1\nName: stickler\nVersion: %s\n' "$version" \

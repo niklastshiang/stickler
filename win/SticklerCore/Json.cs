@@ -52,6 +52,13 @@ internal static class Json
             ? number
             : throw new UnreadableLineException($"\"{name}\" is not a whole number");
 
+    /// <summary>A release number: a JSON number, or text when it has a minor part (as a number
+    /// 22.10 would be 22.1).</summary>
+    public static string Release(JsonElement obj, string name) =>
+        Field(obj, name) is { ValueKind: JsonValueKind.String } text
+            ? text.GetString()!
+            : Int(obj, name).ToString(CultureInfo.InvariantCulture);
+
     public static int? OptInt(JsonElement obj, string name) =>
         Field(obj, name).ValueKind == JsonValueKind.Null ? null : Int(obj, name);
 

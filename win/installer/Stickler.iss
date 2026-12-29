@@ -19,6 +19,12 @@
 #ifndef OutDir
   #define OutDir "."
 #endif
+; a Windows file version has four numeric parts: 21 is 21.0.0.0, 22.1 is 22.1.0.0
+#if Pos(".", AppVersion) > 0
+  #define FileVersion AppVersion + ".0.0"
+#else
+  #define FileVersion AppVersion + ".0.0.0"
+#endif
 
 [Setup]
 ; not the spike's: the throwaway installer of win-spike had an id of its own
@@ -30,11 +36,11 @@ AppPublisher=Stickler
 AppPublisherURL=https://stickler.tshia.ng/
 AppSupportURL=https://github.com/niklastshiang/stickler/issues
 AppUpdatesURL=https://stickler.tshia.ng/#get
-VersionInfoVersion={#AppVersion}.0.0.0
+VersionInfoVersion={#FileVersion}
 VersionInfoProductName=Stickler
 ; the same product version as Stickler.exe's (scripts/win_bundle.sh)
-VersionInfoProductVersion={#AppVersion}.0.0.0
-VersionInfoProductTextVersion={#AppVersion}.0.0.0
+VersionInfoProductVersion={#FileVersion}
+VersionInfoProductTextVersion={#FileVersion}
 ; per user only: never offered for all users (no administrator rights, no UAC prompt)
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Stickler

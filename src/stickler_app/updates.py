@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from stickler import release_number
 from stickler_app import paths, settings
 from stickler_app.i18n import _
 
@@ -48,8 +49,8 @@ def open_url(request: urllib.request.Request, timeout: float) -> Any:
 @dataclass(frozen=True)
 class Check:
     status: str  # "newer", "current" or "failed"
-    current: int
-    latest: int | None
+    current: int | str  # a release number as `release_number.Release.wire` writes it
+    latest: int | str | None
     url: str  # the release page to open
     heading: str
     body: str
@@ -75,10 +76,10 @@ def offered(chosen: settings.Settings) -> bool:
     return chosen.check_updates if chosen.updates_asked else True
 
 
-def current_release() -> int:
+def current_release() -> int | str:
     import stickler
 
-    return int(stickler.__version__)
+    return release_number.parse(stickler.__version__).wire
 
 
 def from_remote(info: Path = FLATPAK_INFO) -> bool:
@@ -103,7 +104,7 @@ def updated_by_remote(env: Mapping[str, str] = os.environ, info: Path = FLATPAK_
 
 def hint(
     env: Mapping[str, str],
-    latest: int,
+    latest: int | str,
     *,
     dpkg: Path = DPKG,
     flatpak_info: Path = FLATPAK_INFO,
@@ -152,7 +153,7 @@ def check(
     env: Mapping[str, str] = os.environ,
     opener: Opener = open_url,
     *,
-    current: int | None = None,
+    current: int | str | None = None,
 ) -> Check:
     """One request to GitHub's latest release; every failure becomes a plain reason."""
     current = current_release() if current is None else current
@@ -164,9 +165,10 @@ def check(
         with opener(request, timeout=TIMEOUT) as reply:
             answer = json.loads(reply.read().decode("utf-8"))
         tag, url = answer["tag_name"], answer["html_url"]
-        if not (isinstance(tag, str) and tag.startswith("v") and tag[1:].isdigit()):
+        if not (isinstance(tag, str) and tag.startswith("v")):
             raise ValueError(tag)
-        latest = int(tag[1:])
+        newest = release_number.parse(tag[1:])
+        latest = newest.wire
         if not isinstance(url, str):
             raise ValueError(url)
     except urllib.error.HTTPError as exc:
@@ -180,7 +182,7 @@ def check(
         return failed(current, _("Stickler could not reach GitHub. Is this computer online?"))
     except (ValueError, KeyError, TypeError):
         return failed(current, _("GitHub’s answer could not be read."))
-    if latest <= current:
+    if newest <= release_number.parse(str(current)):
         body = _("Stickler {version} is the newest release.").format(version=current)
         return Check("current", current, latest, url, _("Stickler Is Up to Date"), body, "")
     have = _("You have Stickler {version}.").format(version=current)
@@ -197,7 +199,7 @@ def check(
     )
 
 
-def failed(current: int, reason: str) -> Check:
+def failed(current: int | str, reason: str) -> Check:
     return Check("failed", current, None, RELEASES, _("Could Not Check for Updates"), reason, "")
 
 
@@ -206,7 +208,7 @@ def at_start(
     env: Mapping[str, str] = os.environ,
     opener: Opener = open_url,
     *,
-    current: int | None = None,
+    current: int | str | None = None,
 ) -> Check | None:
     """The check at start: None, without any request, unless the user turned it on. A newer
     release is shown once (`show`); it is then remembered as shown."""
@@ -214,7 +216,9 @@ def at_start(
     if not chosen.check_updates:
         return None
     found = check(env, opener, current=current)
-    fresh = found.status == "newer" and found.latest != chosen.update_shown
+    fresh = found.status == "newer" and release_number.parse(
+        str(found.latest)
+    ) != release_number.parse(chosen.update_shown)
     if fresh:
         settings.try_update(store, update_shown=found.latest)  # unsaved, shown again next time
     return Check(**{**found.__dict__, "show": fresh})

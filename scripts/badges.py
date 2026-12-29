@@ -36,11 +36,15 @@ BOLD = 'stroke="#fff" stroke-width="0.8" stroke-linejoin="round" '
 HUE_START, HUE_END = 30.0, -170.0
 
 
+def version_of(project: str) -> str | None:
+    """pyproject.toml's release number, `21` or `22.1`."""
+    found = re.search(r'^version = "(\d+(?:\.\d+)?)"', project, re.M)
+    return found[1] if found else None
+
+
 def facts() -> dict[str, str]:
     """Version from pyproject.toml, tests and coverage from a test run."""
-    version = re.search(
-        r'^version = "(\d+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M
-    )
+    version = version_of((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     run = subprocess.run(
         ["uv", "run", "pytest", "-q", "--cov", "-p", "no:cacheprovider"],
         cwd=ROOT,
@@ -63,7 +67,7 @@ def facts() -> dict[str, str]:
     if not (version and passed and total and collected):
         sys.exit("could not read version, tests or coverage")
     return {
-        "version": version.group(1),
+        "version": version,
         "tests": passed.group(1),
         "coverage": total.group(1),
         "smoke": collected.group(1),

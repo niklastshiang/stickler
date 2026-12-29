@@ -15,7 +15,7 @@ from fakes import FakeApi, FakePiano, FakeSetup, groove_score, wait
 
 import stickler
 from stickler import api
-from stickler_app import backup, bridge, i18n, playback, recent, session, steps
+from stickler_app import backup, bridge, i18n, news, playback, recent, session, steps
 
 
 class Stdin:
@@ -672,14 +672,14 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "hits_volume": 1.0,
         "setup_agreed": False,
         "check_updates": False,
-        "update_shown": 0,
+        "update_shown": "0",
         "updates_asked": False,
         "notation_style": "compact",
         "piano_agreed": False,
         "uncertain_notes": True,
         "corrections_shown": False,
         "whats_new": True,
-        "news_seen": 0,
+        "news_seen": "0",
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1323,6 +1323,18 @@ def test_check_update_replies_at_once_and_the_result_follows_as_an_event(running
     assert result["current"] == int(stickler.__version__)
 
 
+def test_a_dotted_release_crosses_the_bridge_as_text(running, monkeypatch):
+    """As a JSON number 22.10 would be 22.1."""
+    monkeypatch.setattr(stickler, "__version__", "22.1")
+    running.bridge.update_opener = _github("v22.10")
+    running.send("check_update")
+    assert wait(lambda: running.events("update"))
+    result = running.events("update")[0]["result"]
+    assert (result["current"], result["latest"]) == ("22.1", "22.10")
+    monkeypatch.setattr(news, "RELEASE", "22.10")
+    assert running.send("whats_new")["news"]["release"] == "22.10"
+
+
 def test_at_start_nothing_is_asked_while_the_check_is_off(running):
     asked: list = []
     running.bridge.update_opener = _github("v999", asked)
@@ -1339,7 +1351,7 @@ def test_the_check_at_start_is_turned_on_and_shows_a_release_once(running):
     assert running.send("check_update", at_start=True)["checking"] is True
     assert wait(lambda: running.events("update"))
     assert running.events("update")[0]["result"]["show"] is True
-    assert running.send("settings")["update_shown"] == 999
+    assert running.send("settings")["update_shown"] == "999"
     running.send("check_update", at_start=True)
     assert wait(lambda: len(running.events("update")) == 2)
     assert running.events("update")[1]["result"]["show"] is False

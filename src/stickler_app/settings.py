@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from stickler import notation
+from stickler import notation, release_number
 from stickler_app import jsonfile, paths, zoom
 
 APPEARANCES = ("system", "light", "dark")
@@ -25,7 +25,8 @@ class Settings:
     hits_volume: float = 1.0
     setup_agreed: bool = False  # the models may be downloaded (setup-assistant, screen 1)
     check_updates: bool = False  # ask GitHub for a newer release at start ("Check for updates")
-    update_shown: int = 0  # the newest release the notice at start has shown
+    # a release number as text, "0" for none; up to release 21 written as an integer
+    update_shown: str = "0"  # the newest release the notice at start has shown
     updates_asked: bool = False  # the welcome page (or the Windows installer) offered the check
     # how drums are written: "compact" (Stickler's way) or "gould" (SPEC.md "Notation after Gould")
     notation_style: str = "compact"
@@ -38,7 +39,12 @@ class Settings:
     # the What's New window after an update is wanted (module whats-new), and the newest release
     # whose news were sent or skipped on this computer (never lowered)
     whats_new: bool = True
-    news_seen: int = 0
+    news_seen: str = "0"
+
+    def __post_init__(self) -> None:
+        """A release number handed over as an integer is kept as its text."""
+        for name in ("update_shown", "news_seen"):
+            object.__setattr__(self, name, _release(getattr(self, name)))
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -73,9 +79,17 @@ def load(store: Path) -> Settings:
     )
 
 
-def _release(value: object) -> int:
-    valid = isinstance(value, int) and not isinstance(value, bool) and value >= 0
-    return value if valid else 0
+def _release(value: object) -> str:
+    """The release number stored: an integer as older releases wrote it, or text."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value) if value >= 0 else "0"
+    if isinstance(value, str):
+        try:
+            release_number.parse(value)
+        except ValueError:
+            return "0"
+        return value
+    return "0"
 
 
 def _number(value: object, lowest: float, highest: float, default: float) -> float:

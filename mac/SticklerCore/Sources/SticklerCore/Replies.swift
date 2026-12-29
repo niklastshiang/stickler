@@ -103,11 +103,34 @@ public struct UncertainNotesSetting: Decodable, Equatable, Sendable {
     public var uncertainNotes: Bool
 }
 
+/// A release number as the core sends it (`docs/bridge.md`): a JSON number, or text when it has
+/// a minor part (as a number 22.10 would be 22.1).
+public struct ReleaseNumber: Decodable, Hashable, Sendable, ExpressibleByIntegerLiteral {
+    public var text: String
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public init(integerLiteral value: Int) {
+        text = String(value)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let number = try? container.decode(Int.self) {
+            text = String(number)
+        } else {
+            text = try container.decode(String.self)
+        }
+    }
+}
+
 /// The result of a check (the `update` event): `status` is `newer`, `current` or `failed`;
 /// `heading`, `body` and `notice` are translated by the core and shown as they are.
 public struct UpdateResult: Decodable, Equatable, Sendable {
     public var status: String
-    public var current: Int
+    public var current: ReleaseNumber
     public var url: String
     public var heading: String
     public var body: String
@@ -115,7 +138,7 @@ public struct UpdateResult: Decodable, Equatable, Sendable {
     public var show: Bool
 
     public init(
-        status: String, current: Int, url: String, heading: String, body: String,
+        status: String, current: ReleaseNumber, url: String, heading: String, body: String,
         notice: String, show: Bool
     ) {
         self.status = status

@@ -139,6 +139,10 @@ failed); `notice` is the short line for the notice at start (empty unless newer)
 repeats the command's flag; `show` says whether to show anything: always from the menu, at
 start only for a newer release not shown before.
 
+A release number (`current` and `latest` here, `release` in `news`) is a JSON number while it has
+one part, and text when it has a minor part (`"22.10"`, which as a number would be 22.1). An app
+reads both.
+
 ```json
 {"event": "update", "seq": 12, "at_start": false, "result": {"status": "newer", "current": 11, "latest": 12, "url": "https://github.com/niklastshiang/stickler/releases/tag/v12", "heading": "Stickler 12 Is Available", "body": "You have Stickler 11. Download Stickler-12.dmg and drag Stickler into Applications, replacing this one.", "notice": "Stickler 12 is available", "show": true}}
 ```
@@ -501,11 +505,12 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": 19, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": "0", "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": "19", "percent": "100%"}
 ```
 
 `whats_new` is the box "Show what's new after an update" and `news_seen` the last release whose
-news were sent (0: none; it belongs to this computer). An app that only draws `news` needs
+news were sent ("0": none; it belongs to this computer). It and `update_shown` are release
+numbers as text (`"21"`, `"22.1"`). An app that only draws `news` needs
 neither: it reads the box from `news.on`.
 
 ### `set_zoom`
