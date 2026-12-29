@@ -45,6 +45,12 @@ class Dialog:
         return Gio.File.new_for_path(str(self.pdf))
 
 
+def written(pdf: Path) -> bool:
+    """The PDF is whole: cairo writes its first part before the last page is drawn, and the app
+    ended then leaves half a file."""
+    return pdf.read_bytes().rstrip().endswith(b"%%EOF")
+
+
 def below(widget: Gtk.Widget) -> Iterator[Gtk.Widget]:
     yield widget
     child = widget.get_first_child()
@@ -86,7 +92,7 @@ def write(app: Application) -> Iterator[Step]:
     window.panel.tempo.set_active_name("half")
     yield "the sheet at half the tempo", sheet_at(window, "♩ = 60")
     window.activate_action("win.export-pdf", None)
-    yield "the PDF", lambda: Dialog.pdf.is_file() and Dialog.pdf.stat().st_size > 0
+    yield "the PDF", lambda: Dialog.pdf.is_file() and written(Dialog.pdf)
 
 
 def again(app: Application) -> Iterator[Step]:
