@@ -71,6 +71,15 @@ jobs:
               uv run stickler setup --adapter "$adapter" --device cuda
             fi
           done
+      - name: A PyTorch that sees the runner's graphics chip
+        # 2.15 refuses the virtual chip of GitHub's Macs, 2.16 takes it again
+        # (pytorch/pytorch#202529); the lock's 2.15 is for real ones. Away once the locks have 2.16.
+        if: matrix.card == 'metal'
+        run: |
+          for adapter in demucs roformer_piano; do
+            uv pip install --no-deps --python "adapters/separators/$adapter/.venv/bin/python" torch==2.16.0
+          done
+          echo "UV_NO_SYNC=1" >> "$GITHUB_ENV"
       - name: Both compute
         run: |
           set -o pipefail

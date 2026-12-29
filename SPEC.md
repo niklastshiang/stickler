@@ -7946,7 +7946,8 @@ needed to look, and it works in the Flatpak, too.
 7. **Command line:** without `--device`, a Mac's separators use the chip; an NVIDIA card is used
    after `stickler setup --device cuda`, as before.
 8. **Checks:** `models-graphics.yml` installs PyTorch for CUDA on Linux and Windows and runs both
-   separators in it on the CPU, and runs both on a Mac's chip.
+   separators in it on the CPU, and runs both on a Mac's chip, with PyTorch 2.16 instead of the
+   locks' 2.15, which does not take the virtual chip of GitHub's Macs (pytorch/pytorch#202529).
 
 **Not known.** No run on a real NVIDIA card through the app, and no time on one or on a Mac's chip: the
 texts say "faster" without a number. With `stickler remote` rented NVIDIA cards were 10 to 30
