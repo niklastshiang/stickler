@@ -28,6 +28,15 @@ let newer = UpdateResult(
 
 let checking = #""ok": true, "checking": true"#
 
+@Test func aReleaseNumberIsReadAsANumberOrAsText() throws {
+    let decoder = JSONDecoder()
+    let read = try decoder.decode([ReleaseNumber].self, from: Data(#"[21, "22.10"]"#.utf8))
+    #expect(read == [21, ReleaseNumber("22.10")])
+    #expect(throws: DecodingError.self) {
+        try decoder.decode([ReleaseNumber].self, from: Data("[22.10]".utf8))
+    }
+}
+
 @MainActor @Suite struct CheckForUpdates {
     @Test func theCheckAtStartIsAskedOnceTheCoreRuns() async throws {
         let harness = try Harness()

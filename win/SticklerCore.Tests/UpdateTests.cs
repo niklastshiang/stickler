@@ -51,13 +51,25 @@ public sealed class UpdateTests
         Assert.AreEqual(3, update.Seq);
         Assert.IsTrue(update.AtStart);
         Assert.AreEqual(
-            new UpdateResult(UpdateStatus.Newer, 11, "https://example.test/v12", "Stickler 12 Is Available", "You have Stickler 11.", "Stickler 12 is available", true),
+            new UpdateResult(UpdateStatus.Newer, "11", "https://example.test/v12", "Stickler 12 Is Available", "You have Stickler 11.", "Stickler 12 is available", true),
             update.Result);
         var failed = (UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 4, \"at_start\": false, \"result\": {{{Failed}, \"show\": true}}}}");
         Assert.IsFalse(failed.AtStart);
-        Assert.AreEqual(11, failed.Result.Current);
+        Assert.AreEqual("11", failed.Result.Current);
         Assert.AreEqual(UpdateStatus.Failed, failed.Result.Status);
         Assert.AreEqual(UpdateStatus.Current, ((UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 5, \"at_start\": false, \"result\": {{{Current}, \"show\": true}}}}")).Result.Status);
+    }
+
+    [TestMethod]
+    public void AReleaseNumberWithAMinorPartArrivesAsText()
+    {
+        var dotted = Newer.Replace("\"current\": 11", "\"current\": \"22.10\"", StringComparison.Ordinal);
+        var update = (UpdateEvent)Incoming.Parse($"{{\"event\": \"update\", \"seq\": 6, \"at_start\": false, \"result\": {{{dotted}, \"show\": true}}}}");
+        Assert.AreEqual("22.10", update.Result.Current);
+        // a number with a point is no release number: 22.10 would be 22.1
+        var number = Newer.Replace("\"current\": 11", "\"current\": 22.1", StringComparison.Ordinal);
+        Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse(
+            $"{{\"event\": \"update\", \"seq\": 7, \"at_start\": false, \"result\": {{{number}, \"show\": true}}}}"));
     }
 
     [TestMethod]
@@ -104,7 +116,7 @@ public sealed class UpdateTests
         model.UpdateArrived += arrived.Add;
         Emit(Newer, atStart: false);
         Assert.IsNull(model.Notice);
-        Assert.AreEqual(11, arrived.Single().Result.Current);
+        Assert.AreEqual("11", arrived.Single().Result.Current);
     }
 
     [TestMethod]

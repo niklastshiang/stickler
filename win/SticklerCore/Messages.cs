@@ -61,7 +61,7 @@ public sealed record Notice(string Text, string? Opens, UpdateResult? Update = n
 /// <summary>The result of a check for updates (<c>update</c> event, <c>docs/bridge.md</c>); the
 /// texts are translated by the core and shown as they are.</summary>
 public sealed record UpdateResult(
-    UpdateStatus Status, int Current, string Url, string Heading, string Body, string Notice, bool Show)
+    UpdateStatus Status, string Current, string Url, string Heading, string Body, string Notice, bool Show)
 {
     internal static UpdateResult Read(JsonElement s) => new(
         Json.Str(s, "status") switch
@@ -71,7 +71,7 @@ public sealed record UpdateResult(
             "failed" => UpdateStatus.Failed,
             var other => throw new UnreadableLineException($"an update's status \"{other}\""),
         },
-        Json.Int(s, "current"),
+        Json.Release(s, "current"),
         Json.Str(s, "url"),
         Json.Str(s, "heading"),
         Json.Str(s, "body"),

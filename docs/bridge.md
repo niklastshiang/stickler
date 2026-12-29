@@ -139,6 +139,10 @@ failed); `notice` is the short line for the notice at start (empty unless newer)
 repeats the command's flag; `show` says whether to show anything: always from the menu, at
 start only for a newer release not shown before.
 
+A release number (`current` and `latest` here, `release` in `news`) is a JSON number while it has
+one part, and text when it has a minor part (`"22.10"`, which as a number would be 22.1). An app
+reads both.
+
 ```json
 {"event": "update", "seq": 12, "at_start": false, "result": {"status": "newer", "current": 11, "latest": 12, "url": "https://github.com/niklastshiang/stickler/releases/tag/v12", "heading": "Stickler 12 Is Available", "body": "You have Stickler 11. Download Stickler-12.dmg and drag Stickler into Applications, replacing this one.", "notice": "Stickler 12 is available", "show": true}}
 ```

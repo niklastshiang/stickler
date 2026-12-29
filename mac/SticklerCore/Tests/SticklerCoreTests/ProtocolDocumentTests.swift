@@ -118,7 +118,7 @@ private func expectFields(_ screen: Screen, as documented: NSDictionary) {
 /// The news as the document's example writes them.
 func expectNews(_ news: News, as documented: NSDictionary) throws {
     expectDecoded(news, as: documented, "news")
-    #expect(news.release == documented["release"] as? Int)
+    #expect(news.release == (documented["release"] as? Int).map(ReleaseNumber.init(integerLiteral:)))
     #expect(news.items == documented["items"] as? [String])
     #expect(news.isOn == documented["on"] as? Bool)
 }
@@ -148,7 +148,7 @@ func expectEvent(_ event: Event, as dict: NSDictionary, into names: inout Set<St
         let documented = try #require(dict["result"] as? NSDictionary)
         expectDecoded(result, as: documented, "update")
         #expect(result.show == documented["show"] as? Bool)
-        #expect(result.current == documented["current"] as? Int)
+        #expect(result.current == (documented["current"] as? Int).map(ReleaseNumber.init(integerLiteral:)))
     case .news(let form, let news):
         names.insert("news")
         #expect(form.rawValue == dict["form"] as? String)

@@ -15,7 +15,7 @@ from fakes import FakeApi, FakePiano, FakeSetup, groove_score, wait
 
 import stickler
 from stickler import api
-from stickler_app import backup, bridge, i18n, playback, recent, session, steps
+from stickler_app import backup, bridge, i18n, news, playback, recent, session, steps
 
 
 class Stdin:
@@ -1321,6 +1321,18 @@ def test_check_update_replies_at_once_and_the_result_follows_as_an_event(running
     assert result["status"] == "newer" and result["latest"] == 999 and result["show"] is True
     assert result["heading"] == "Stickler 999 Is Available"
     assert result["current"] == int(stickler.__version__)
+
+
+def test_a_dotted_release_crosses_the_bridge_as_text(running, monkeypatch):
+    """As a JSON number 22.10 would be 22.1."""
+    monkeypatch.setattr(stickler, "__version__", "22.1")
+    running.bridge.update_opener = _github("v22.10")
+    running.send("check_update")
+    assert wait(lambda: running.events("update"))
+    result = running.events("update")[0]["result"]
+    assert (result["current"], result["latest"]) == ("22.1", "22.10")
+    monkeypatch.setattr(news, "RELEASE", "22.10")
+    assert running.send("whats_new")["news"]["release"] == "22.10"
 
 
 def test_at_start_nothing_is_asked_while_the_check_is_off(running):
