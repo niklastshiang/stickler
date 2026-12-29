@@ -107,13 +107,14 @@ data and on real music, which counts more. The results are in [`> RESULTS`](#-re
 ## `> INSTALL THE APP`
 
 Every [release](https://github.com/niklastshiang/stickler/releases) has the app for Linux on
-x86_64, in four forms, for a Mac with Apple silicon, and for Windows 11. On first start it asks to
+x86_64 and on 64-bit ARM (aarch64), in four forms each, for a Mac with Apple silicon, and for
+Windows 11. On first start it asks to
 download its two models once; after that it runs offline. Stickler ships no model itself, and each comes with its own licence, which the app names
 before the download; some are for non-commercial use only (see [`> LICENSE`](#-license)).
 
 | What | How much |
 |---|---|
-| System | Linux on x86_64 (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
+| System | Linux on x86_64 or 64-bit ARM (the `.deb`: Ubuntu 26.04 or newer; the `.rpm`: Fedora 44 or newer), a Mac with Apple silicon and macOS 26, or Windows 11 on x64 |
 | Download on first start | about 1.8 GB on Linux (ADTOF and Beat This!); the app names the size before it downloads |
 | First drum-track export | about 1.2 GB more (Demucs) |
 | The piano, when you first switch to it | about 3 GB more (BS-RoFormer and Transkun) |
@@ -131,6 +132,13 @@ Stickler, not the Flatpak as well: both would show up in the app menu.
 sudo apt install ./Stickler-20_amd64.deb      # Ubuntu
 sudo dnf install ./Stickler-20.x86_64.rpm     # Fedora
 ```
+
+**Linux on ARM** (aarch64, 64-bit): the same app and models, from files of their own:
+`Stickler-<version>_arm64.deb`, `Stickler-<version>.aarch64.rpm`,
+`Stickler-<version>-aarch64.flatpak` and `Stickler-<version>-aarch64.AppImage`. They install like
+their siblings on this page, with the ARM file's name in the command; FlatPark has Stickler for
+x86_64 only so far. I have tried them only on GitHub's ARM machines, not on a desk with
+speakers: if you run Stickler on ARM, [tell me how it goes](https://github.com/niklastshiang/stickler/issues).
 
 **Flatpak** (recommended on GNOME): from [FlatPark](https://flatpark.org/apps/ng.tshia.Stickler/), a
 Flatpak remote, which brings updates through the Software app or `flatpak update`:

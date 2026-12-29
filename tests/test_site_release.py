@@ -43,6 +43,26 @@ RELEASE = {
             "size": 168_400_000,
             "url": DOWNLOAD + "Stickler-8-setup.exe",
         },
+        {
+            "name": "Stickler-8-aarch64.flatpak",
+            "size": 28_800_000,
+            "url": DOWNLOAD + "Stickler-8-aarch64.flatpak",
+        },
+        {
+            "name": "Stickler-8-aarch64.AppImage",
+            "size": 126_000_000,
+            "url": DOWNLOAD + "Stickler-8-aarch64.AppImage",
+        },
+        {
+            "name": "Stickler-8_arm64.deb",
+            "size": 54_000_000,
+            "url": DOWNLOAD + "Stickler-8_arm64.deb",
+        },
+        {
+            "name": "Stickler-8.aarch64.rpm",
+            "size": 56_000_000,
+            "url": DOWNLOAD + "Stickler-8.aarch64.rpm",
+        },
     ],
 }
 
@@ -72,6 +92,10 @@ def test_each_kind_of_package_is_found_and_the_zsync_is_not():
         "deb": "Stickler-8_amd64.deb",
         "rpm": "Stickler-8.x86_64.rpm",
         "exe": "Stickler-8-setup.exe",
+        "flatpak-arm": "Stickler-8-aarch64.flatpak",
+        "appimage-arm": "Stickler-8-aarch64.AppImage",
+        "deb-arm": "Stickler-8_arm64.deb",
+        "rpm-arm": "Stickler-8.aarch64.rpm",
     }
 
 
@@ -106,6 +130,10 @@ def test_the_copy_names_the_release_files_in_both_languages(built):
         assert '<span data-size="rpm">72 MB</span>' in html
         assert f'data-asset="exe"\n              href="{DOWNLOAD}Stickler-8-setup.exe"' in html
         assert '<span data-size="exe">168 MB</span>' in html
+        arm = f'data-asset="deb-arm"\n              href="{DOWNLOAD}Stickler-8_arm64.deb"'
+        assert arm in html
+        assert '<span data-name="rpm-arm">Stickler-8.aarch64.rpm</span>' in html
+        assert '<span data-size="flatpak-arm">29 MB</span>' in html
     assert '<span data-size="dmg">412 MB</span>' in (built / "index.html").read_text(
         encoding="utf-8"
     )

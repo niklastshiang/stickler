@@ -271,7 +271,7 @@
             <dl class="pairs labelled">
               <dt>Mac</dt><dd class="muted">Apple Silicon, macOS 26</dd>
               <dt>Windows</dt><dd class="muted">Windows 11 auf einem 64-Bit-PC (x64)</dd>
-              <dt>Linux</dt><dd class="muted">ein 64-Bit-PC (x86_64)</dd>
+              <dt>Linux</dt><dd class="muted">ein 64-Bit-PC (x86_64) oder ARM-Computer (aarch64)</dd>
               <dt>Arbeitsspeicher</dt><dd class="muted">etwa 1 GB fürs Schlagzeug, bis etwa 4 GB fürs Klavier</dd>
               <dt>Zeit</dt><dd class="muted">für einen 4-Minuten-Song auf einem Laptop etwa 15 s fürs Schlagzeug und 10 Minuten fürs Klavier; auf einem langsameren PC kann das Klavier 25 dauern</dd>
               <dt>Speicherplatz</dt><dd class="muted">etwa 1,8 GB für die Modelle, 1,2 GB mehr für die Schlagzeugspur, 3 GB mehr fürs Klavier</dd>
@@ -553,6 +553,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="deb-command-status" role="status"></p>
+              <p class="note">Für ARM: <a data-asset="deb-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="deb-arm">Stickler-21_arm64.deb</span> (<span data-size="deb-arm">55 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="deb"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">.deb: </span>Herunterladen · <span data-size="deb">69 MB</span></span></a>
@@ -572,6 +574,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="rpm-command-status" role="status"></p>
+              <p class="note">Für ARM: <a data-asset="rpm-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="rpm-arm">Stickler-21.aarch64.rpm</span> (<span data-size="rpm-arm">57 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="rpm"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">.rpm: </span>Herunterladen · <span data-size="rpm">72 MB</span></span></a>
@@ -606,6 +610,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="flatpak-command-status" role="status"></p>
+              <p class="note">Für ARM (bei FlatPark gibt es bisher nur x86_64): <a data-asset="flatpak-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="flatpak-arm">Stickler-21-aarch64.flatpak</span> (<span data-size="flatpak-arm">29 MB</span>)</a></p>
             </div>
             <a class="button"
               href="https://flatpark.org/apps/ng.tshia.Stickler/"><span><span class="visually-hidden">Flatpak: </span>Von FlatPark installieren</span></a>
@@ -625,6 +631,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="appimage-command-status" role="status"></p>
+              <p class="note">Für ARM: <a data-asset="appimage-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="appimage-arm">Stickler-21-aarch64.AppImage</span> (<span data-size="appimage-arm">126 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="appimage"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">AppImage: </span>Herunterladen · <span data-size="appimage">134 MB</span></span></a>
@@ -633,6 +641,7 @@
         <div class="get-after">
           <p class="note">Jeder Knopf lädt die Datei aus dem neuesten Release, nur der des Flatpaks führt zu FlatPark. Öffne die Datei mit der Software-App oder führe ihre Zeile im Terminal aus, im Ordner mit der heruntergeladenen Datei. Das AppImage braucht keine Installation: Rechtsklick, „Eigenschaften“, „Als Programm ausführbar“ einschalten, dann öffnen.</p>
           <p class="note">Nimm nur einen Weg, nicht zusätzlich das Flatpak: Sonst steht Stickler zweimal im App-Menü. Du wechselst von der Flatpak-Datei zu FlatPark? Es ist dieselbe App: Entferne zuerst die aus der Datei mit <code>flatpak uninstall --user ng.tshia.Stickler</code>; deine Modelle und Ergebnisse bleiben. Der erste Start lädt einmal die Modelle herunter, etwa 1,8 GB.</p>
+          <p class="note">Auf einem ARM-Computer (aarch64) setzt du in die Zeile den Namen der ARM-Datei ein. Ausprobiert ist Stickler für ARM bisher nur auf GitHubs ARM-Rechnern: <a href="https://github.com/niklastshiang/stickler/issues">Sag mir, wie es auf deinem läuft</a>.</p>
         </div>
       </div>
     </section>

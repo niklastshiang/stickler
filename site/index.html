@@ -269,7 +269,7 @@
             <dl class="pairs labelled">
               <dt>Mac</dt><dd class="muted">Apple silicon, macOS 26</dd>
               <dt>Windows</dt><dd class="muted">Windows 11 on a 64-bit PC (x64)</dd>
-              <dt>Linux</dt><dd class="muted">a 64-bit PC (x86_64)</dd>
+              <dt>Linux</dt><dd class="muted">a 64-bit PC (x86_64) or ARM computer (aarch64)</dd>
               <dt>Memory</dt><dd class="muted">about 1 GB for the drums, up to about 4 GB for the piano</dd>
               <dt>Time</dt><dd class="muted">for a 4-minute song on a laptop about 15 s for the drums and 10 minutes for the piano; on a slower PC the piano can take 25</dd>
               <dt>Disk</dt><dd class="muted">about 1.8 GB for the models, 1.2 GB more for the drum track, 3 GB more for the piano</dd>
@@ -551,6 +551,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="deb-command-status" role="status"></p>
+              <p class="note">On ARM: <a data-asset="deb-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="deb-arm">Stickler-21_arm64.deb</span> (<span data-size="deb-arm">55 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="deb"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">.deb: </span>Download · <span data-size="deb">69 MB</span></span></a>
@@ -570,6 +572,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="rpm-command-status" role="status"></p>
+              <p class="note">On ARM: <a data-asset="rpm-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="rpm-arm">Stickler-21.aarch64.rpm</span> (<span data-size="rpm-arm">57 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="rpm"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">.rpm: </span>Download · <span data-size="rpm">72 MB</span></span></a>
@@ -604,6 +608,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="flatpak-command-status" role="status"></p>
+              <p class="note">On ARM (FlatPark has x86_64 only so far): <a data-asset="flatpak-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="flatpak-arm">Stickler-21-aarch64.flatpak</span> (<span data-size="flatpak-arm">29 MB</span>)</a></p>
             </div>
             <a class="button"
               href="https://flatpark.org/apps/ng.tshia.Stickler/"><span><span class="visually-hidden">Flatpak: </span>Install from FlatPark</span></a>
@@ -623,6 +629,8 @@
                 </button>
               </div>
               <p class="visually-hidden" id="appimage-command-status" role="status"></p>
+              <p class="note">On ARM: <a data-asset="appimage-arm"
+              href="https://github.com/niklastshiang/stickler/releases/latest"><span data-name="appimage-arm">Stickler-21-aarch64.AppImage</span> (<span data-size="appimage-arm">126 MB</span>)</a></p>
             </div>
             <a class="button" data-asset="appimage"
               href="https://github.com/niklastshiang/stickler/releases/latest"><span><span class="visually-hidden">AppImage: </span>Download · <span data-size="appimage">134 MB</span></span></a>
@@ -631,6 +639,7 @@
         <div class="get-after">
           <p class="note">Each button downloads the file from the newest release, only the Flatpak’s leads to FlatPark. Open the file with the Software app, or run its line in a terminal, in the folder you downloaded it to. The AppImage needs no installing: right-click it, choose Properties, turn on “Executable as Program”, then open it.</p>
           <p class="note">Use one of them, not the Flatpak as well: both would show up in the app menu. Switching from the Flatpak file to FlatPark? It is the same app: remove the file’s first with <code>flatpak uninstall --user ng.tshia.Stickler</code>; your models and results stay. The first start downloads the models, about 1.8 GB, once.</p>
+          <p class="note">On an ARM computer (aarch64), put the ARM file’s name into the line. Stickler for ARM has been tried only on GitHub’s ARM machines so far: <a href="https://github.com/niklastshiang/stickler/issues">tell me how it runs on yours</a>.</p>
         </div>
       </div>
     </section>
