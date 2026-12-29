@@ -6,7 +6,7 @@ public enum About {
         ("stickler.tshia.ng", "https://stickler.tshia.ng/"),
         ("tshia.ng", "https://tshia.ng/"),
         ("Telegram", "https://t.me/tshia_ng"),
-        ("GitHub", "https://github.com/niklastshiang/stickler"),
+        ("GitHub", "https://github.com/niklastshiang/stickler")
     ]
 
     /// The link to the bug reports; its name is a key of the String Catalog.
@@ -20,6 +20,6 @@ public enum About {
         ("Beat This!", "https://github.com/CPJKU/beat_this"),
         ("Demucs", "https://github.com/adefossez/demucs"),
         ("BS-RoFormer", "https://github.com/nomadkaraoke/python-audio-separator"),
-        ("Transkun", "https://github.com/Yujia-Yan/Transkun"),
+        ("Transkun", "https://github.com/Yujia-Yan/Transkun")
     ]
 }

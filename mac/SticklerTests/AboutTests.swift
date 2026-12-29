@@ -10,8 +10,8 @@ final class AboutTests: XCTestCase {
     func testTheCreditsLinkEveryPlaceAndModel() {
         let credits = AboutPanel.credits()
         var linked: [String: String] = [:]
-        credits.enumerateAttribute(.link, in: NSRange(location: 0, length: credits.length)) {
-            value, range, _ in
+        let whole = NSRange(location: 0, length: credits.length)
+        credits.enumerateAttribute(.link, in: whole) { value, range, _ in
             if let url = value as? URL {
                 linked[credits.attributedSubstring(from: range).string] = url.absoluteString
             }

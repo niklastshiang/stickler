@@ -17,7 +17,7 @@ enum AboutPanel {
         let plain: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.labelColor,
-            .paragraphStyle: centred,
+            .paragraphStyle: centred
         ]
         let text = NSMutableAttributedString()
 
