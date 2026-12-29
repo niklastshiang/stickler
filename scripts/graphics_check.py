@@ -49,7 +49,7 @@ def main() -> int:
     card = parser.parse_args().card
     found = adapters.discover(ROOT / "adapters")
     failed = []
-    print("| Model | Programs | Computed on | Seconds |\n|---|---|---|---|")
+    print("| Model | Programs | Usual ones | Computed on | Seconds |\n|---|---|---|---|---|")
     with tempfile.TemporaryDirectory() as tmp:
         song = clip(Path(tmp) / "clip.wav")
         for name in gpu.ADAPTERS:
@@ -62,7 +62,8 @@ def main() -> int:
             meta = result.meta or {}
             size = size_gb(spec.path / environment)
             ran = f"{meta.get('device')} | {meta.get('seconds')}"
-            print(f"| {name} | {version}, {size:.1f} GB | {ran} |")
+            usual = size_gb(spec.path / ".venv")
+            print(f"| {name} | {version}, {size:.2f} GB | {usual:.2f} GB | {ran} |")
             if not result.ok:
                 failed.append(f"{name}: {result.error}")
             elif card == "cuda" and "+cu" not in version:

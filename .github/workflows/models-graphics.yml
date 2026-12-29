@@ -65,10 +65,11 @@ jobs:
       - run: uv sync --locked
       - name: Set up Demucs and the piano's RoFormer for the card
         run: |
-          device=cpu
-          if [ "$CARD" = cuda ]; then device=cuda; fi
           for adapter in demucs roformer_piano; do
-            uv run stickler setup --adapter "$adapter" --device "$device"
+            uv run stickler setup --adapter "$adapter" # the usual programs, for their size
+            if [ "$CARD" = cuda ]; then
+              uv run stickler setup --adapter "$adapter" --device cuda
+            fi
           done
       - name: Both compute
         run: |
