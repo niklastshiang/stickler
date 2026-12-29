@@ -25,11 +25,11 @@ For the release commit, with the version (as `tasks/release-20-notes.md` describ
 | | English | Deutsch |
 |---|---|---|
 | Headline | Stickler flexes its ARM: it now runs on Linux computers with an ARM processor, too | Stickler lässt die ARM-Muskeln spielen: Es läuft jetzt auch auf Linux-Computern mit ARM-Prozessor |
-| 1 | The About window links to Stickler’s website, its Telegram channel and the page to report a problem | Das Info-Fenster verlinkt die Website, den Telegram-Kanal und die Seite, auf der du Probleme melden kannst |
+| 1 | The About window links to Stickler’s website, its author’s Telegram channel and the page to report a problem | Das Info-Fenster verlinkt die Website, den Telegram-Kanal des Autors und die Seite, auf der du Probleme melden kannst |
 | 2 | It also thanks the open models that Stickler works with | Es dankt auch den offenen Modellen, mit denen Stickler arbeitet |
 
 | | Español | Français |
 |---|---|---|
 | Headline | Stickler saca músculo ARM: ahora funciona también en ordenadores Linux con procesador ARM | Stickler montre ses muscles ARM : il fonctionne désormais aussi sur les ordinateurs Linux à processeur ARM |
-| 1 | La ventana «Acerca de» enlaza al sitio web, al canal de Telegram y a la página para informar de un problema | La fenêtre « À propos » renvoie au site web, au canal Telegram et à la page pour signaler un problème |
+| 1 | La ventana «Acerca de» enlaza al sitio web, al canal de Telegram de su autor y a la página para informar de un problema | La fenêtre « À propos » renvoie au site web, au canal Telegram de son auteur et à la page pour signaler un problème |
 | 2 | También da las gracias a los modelos abiertos con los que trabaja Stickler | Elle remercie aussi les modèles ouverts avec lesquels Stickler travaille |
