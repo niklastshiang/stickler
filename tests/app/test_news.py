@@ -127,6 +127,13 @@ def test_with_the_box_off_nothing_shows_but_the_release_is_recorded(tmp_path):
     assert news.due(store, current=20) is False
 
 
+def test_a_dotted_releases_news_name_it_as_text(tmp_path, monkeypatch):
+    monkeypatch.setattr(news, "RELEASE", "22.10")
+    got = news.payload(stored(tmp_path))
+    assert got is not None and got["release"] == "22.10"
+    assert got["title"] == "What’s New in Stickler 22.10"
+
+
 def test_a_release_without_items_shows_nothing_but_is_recorded(tmp_path, monkeypatch):
     monkeypatch.setattr(news, "ITEMS", ())
     store = stored(tmp_path, news_seen=18)

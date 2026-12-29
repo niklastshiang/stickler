@@ -49,6 +49,33 @@ LATEST_12 = {
 }
 
 
+def _latest(tag):
+    return opener_for({**LATEST_12, "tag_name": tag})
+
+
+@pytest.mark.parametrize(("tag", "latest"), [("v22", 22), ("v21.1", "21.1"), ("v22.0", "22.0")])
+def test_a_tag_in_either_form_is_newer_than_release_21(tag, latest):
+    found = updates.check(env={"STICKLER_PACKAGED": "macos"}, opener=_latest(tag), current=21)
+    assert (found.status, found.latest) == ("newer", latest)
+    assert found.heading == f"Stickler {tag[1:]} Is Available"
+    assert f"Stickler-{tag[1:]}.dmg" in found.body
+
+
+def test_the_same_release_written_with_a_minor_zero_is_no_update():
+    assert updates.check(env={}, opener=_latest("v21.0"), current=21).status == "current"
+
+
+def test_a_dotted_release_compares_with_a_newer_tag():
+    assert updates.check(env={}, opener=_latest("v22.10"), current="22.9").status == "newer"
+    assert updates.check(env={}, opener=_latest("v22.1"), current="22.10").status == "current"
+
+
+@pytest.mark.parametrize("tag", ["v21.1.0", "v21.01", "v021", "21.1"])
+def test_another_form_of_tag_cannot_be_read(tag):
+    found = updates.check(env={}, opener=_latest(tag), current=21)
+    assert found.status == "failed" and found.latest is None
+
+
 def test_one_request_to_githubs_latest_release_with_only_the_apps_version():
     seen = []
     updates.check(env={}, opener=opener_for(LATEST_12, seen), current=11)
