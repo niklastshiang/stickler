@@ -334,7 +334,11 @@ public final class AppModel {
     func send(_ command: Command) {
         outbox?.yield(command)
     }
+}
 
+// asking the core
+
+extension AppModel {
     func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
         guard let core else { return nil }
         do {

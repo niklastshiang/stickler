@@ -43,7 +43,7 @@ def spec(tmp_path):
 
 
 def fake_cuda_env(spec):
-    py = spec.path / adapters.CUDA_ENV / "bin" / "python"
+    py = adapters._cuda_python(spec)
     py.parent.mkdir(parents=True)
     py.write_text("", encoding="utf-8")
     (spec.path / adapters.CUDA_MARKER).write_text(adapters._lock_digest(spec), encoding="utf-8")

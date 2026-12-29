@@ -34,11 +34,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-26.04, card: cuda }
-          - { os: windows-2025, card: cuda }
-          # macos-15 while GitHub could not assign a macos-26 runner (see check-macos.yml)
-          - { os: macos-15, card: metal }
+        # a Mac only on main and by hand, as for models-macos: GitHub is short of them
+        # (macos-15 while it could not assign a macos-26 runner, see check-macos.yml)
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"os": "ubuntu-26.04", "card": "cuda"}, {"os": "windows-2025", "card": "cuda"}]'
+          || '[{"os": "ubuntu-26.04", "card": "cuda"}, {"os": "windows-2025", "card": "cuda"}, {"os": "macos-15", "card": "metal"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
