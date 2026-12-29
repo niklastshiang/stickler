@@ -680,10 +680,10 @@ scripts/check.sh task
   "adapter": { "separation": 3, "transcription": 8, "beats": 1 },
   "datasets": { "mdb_drums": 23, "enst_drums": 64, "own_songs": 25, "slakh_piano": 30, "rwc_piano": 8 },
   "tests": 3138,
-  "app_widget_tests": 129,
+  "app_widget_tests": 130,
   "smoke_tests_with_models": 17,
-  "mac_tests": 352,
-  "win_tests": 383,
+  "mac_tests": 354,
+  "win_tests": 384,
   "coverage_percent": 99,
   "coverage_minimum": 85,
   "adrs": 10,
@@ -696,8 +696,8 @@ scripts/check.sh task
 |---|---|
 | `app_widget_tests` | The GTK app's windows, on an invisible screen: `scripts/gtk.sh test`, also in the workflow `check` |
 | `smoke_tests_with_models` | Runs real models, therefore not part of the default run: `uv run pytest -m adapters` |
-| `mac_tests` | The Mac app's: `SticklerCore` (213, `swift test`, on Linux and macOS) and the app with its screenshots (139), run by the workflow `mac` |
-| `win_tests` | The Windows app's: `SticklerCore` (323) and `SticklerAudio` (60), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
+| `mac_tests` | The Mac app's: `SticklerCore` (214, `swift test`, on Linux and macOS) and the app with its screenshots (140), run by the workflow `mac` |
+| `win_tests` | The Windows app's: `SticklerCore` (324) and `SticklerAudio` (60), on Linux and Windows; the app itself is built and photographed by the workflow `win` |
 | `coverage_minimum` | Below this, the pre-commit hook blocks. Limit and rules in [`CONSTRAINTS.md`](CONSTRAINTS.md) |
 | `own_songs` | Described in `references/own/`. Only songs that pass the quality criteria enter the scoring |
 
