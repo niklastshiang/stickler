@@ -4900,6 +4900,30 @@
         }
       }
     },
+    "Report a Problem" : {
+      "comment" : "Translators: the About window, a link to the page where people report bugs (Mac and Windows)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Problem melden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informar de un problema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème"
+          }
+        }
+      }
+    },
     "Restore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6746,6 +6770,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tempo, chiffrage de la mesure, premier temps"
+          }
+        }
+      }
+    },
+    "Thanks to These Models" : {
+      "comment" : "Translators: the About window, the heading over the names of the open models Stickler uses (ADTOF, Beat This!, Demucs, BS-RoFormer, Transkun), as thanks to the people who made them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dank an diese Modelle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gracias a estos modelos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci à ces modèles"
           }
         }
       }

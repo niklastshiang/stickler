@@ -7884,6 +7884,22 @@ an x86_64 PC and gets the same app with the same models.
 2. Every Linux file exists for both architectures and passes its check on its own.
 3. Results stored on x86_64 before stay valid (no model runs again after the update).
 
+## Links in the About window (module `about-links`, release 21)
+
+Owner, 2026-12-29: the About window links to his website, his Telegram and the
+like; "passt" to the selection website, Telegram, GitHub, bug reports and thanks to the models;
+no donations.
+
+- Every app's About window links to stickler.tshia.ng, tshia.ng, the Telegram channel
+  (t.me/tshia_ng), the source on GitHub and the bug reports, and names the five models
+  (ADTOF, Beat This!, Demucs, BS-RoFormer, Transkun), each with its project's page.
+- Linux: "Details" and "Acknowledgements" of `Adw.AboutDialog`; its "Website" is now stickler.tshia.ng, GitHub
+  has a row of its own. Mac: the system's About panel, the links in its credits text. Windows: the
+  existing dialog.
+- The addresses stand in `src/stickler_app/about.py`, `About.swift` and `About.cs`;
+  `tests/app/test_about.py` keeps the three equal. Names and addresses are not translated.
+- Nothing is loaded from the network: a link opens the browser.
+
 ## Decisions (ADRs)
 - [0001 Demucs via the fork adefossez/demucs](docs/adr/0001-demucs-fork.md)
 - [0002 NC licenses allowed](docs/adr/0002-nc-lizenzen.md)
