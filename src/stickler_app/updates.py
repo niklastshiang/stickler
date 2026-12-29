@@ -216,7 +216,9 @@ def at_start(
     if not chosen.check_updates:
         return None
     found = check(env, opener, current=current)
-    fresh = found.status == "newer" and found.latest != chosen.update_shown
+    fresh = found.status == "newer" and release_number.parse(
+        str(found.latest)
+    ) != release_number.parse(chosen.update_shown)
     if fresh:
         settings.try_update(store, update_shown=found.latest)  # unsaved, shown again next time
     return Check(**{**found.__dict__, "show": fresh})

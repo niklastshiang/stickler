@@ -672,14 +672,14 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "hits_volume": 1.0,
         "setup_agreed": False,
         "check_updates": False,
-        "update_shown": 0,
+        "update_shown": "0",
         "updates_asked": False,
         "notation_style": "compact",
         "piano_agreed": False,
         "uncertain_notes": True,
         "corrections_shown": False,
         "whats_new": True,
-        "news_seen": 0,
+        "news_seen": "0",
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25
@@ -1339,7 +1339,7 @@ def test_the_check_at_start_is_turned_on_and_shows_a_release_once(running):
     assert running.send("check_update", at_start=True)["checking"] is True
     assert wait(lambda: running.events("update"))
     assert running.events("update")[0]["result"]["show"] is True
-    assert running.send("settings")["update_shown"] == 999
+    assert running.send("settings")["update_shown"] == "999"
     running.send("check_update", at_start=True)
     assert wait(lambda: len(running.events("update")) == 2)
     assert running.events("update")[1]["result"]["show"] is False

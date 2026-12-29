@@ -26,7 +26,7 @@ def stored(tmp_path, **values) -> Path:
 
 
 def seen(store: Path) -> int:
-    return settings.load(store).news_seen
+    return int(settings.load(store).news_seen)
 
 
 def test_the_news_are_for_the_running_release_and_at_most_three_items():
@@ -127,6 +127,15 @@ def test_with_the_box_off_nothing_shows_but_the_release_is_recorded(tmp_path):
     assert news.due(store, current=20) is False
 
 
+def test_dotted_releases_are_compared_as_pairs(tmp_path):
+    store = stored(tmp_path, news_seen=21, setup_agreed=True)
+    assert news.due(store, current="21.0") is False
+    assert news.due(store, current="21.1") is True
+    assert news.sent(store, current="22.9") is True
+    assert news.due(store, current="22.10") is True
+    assert news.due(store, current="22.1") is False
+
+
 def test_a_dotted_releases_news_name_it_as_text(tmp_path, monkeypatch):
     monkeypatch.setattr(news, "RELEASE", "22.10")
     got = news.payload(stored(tmp_path))
@@ -144,7 +153,7 @@ def test_a_release_without_items_shows_nothing_but_is_recorded(tmp_path, monkeyp
 @pytest.mark.parametrize("bad", ["x", -3, 2.5, True, None, [20]])
 def test_a_broken_value_falls_back_to_the_default(tmp_path, bad):
     store = stored(tmp_path, news_seen=bad, whats_new=bad, setup_agreed=True)
-    assert settings.load(store).news_seen == 0
+    assert settings.load(store).news_seen == "0"
     assert settings.load(store).whats_new is (bad is not False)
     assert news.due(store, current=20) is True  # as an update from 19
 

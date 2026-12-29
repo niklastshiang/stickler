@@ -76,6 +76,14 @@ def test_another_form_of_tag_cannot_be_read(tag):
     assert found.status == "failed" and found.latest is None
 
 
+def test_a_dotted_release_is_shown_once_at_start(tmp_path):
+    store = tmp_path / "settings.json"
+    settings.update(store, check_updates=True, update_shown=21)
+    first = updates.at_start(store, env={}, opener=_latest("v21.1"), current=21)
+    again = updates.at_start(store, env={}, opener=_latest("v21.1"), current=21)
+    assert first is not None and first.show and again is not None and not again.show
+
+
 def test_one_request_to_githubs_latest_release_with_only_the_apps_version():
     seen = []
     updates.check(env={}, opener=opener_for(LATEST_12, seen), current=11)
@@ -284,7 +292,7 @@ def test_at_start_a_newer_release_is_shown_once(tmp_path):
     settings.update(store, check_updates=True)
     first = updates.at_start(store, env={}, opener=opener_for(LATEST_12), current=11)
     assert first is not None and first.status == "newer" and first.show
-    assert settings.load(store).update_shown == 12
+    assert settings.load(store).update_shown == "12"
     again = updates.at_start(store, env={}, opener=opener_for(LATEST_12), current=11)
     assert again is not None and not again.show  # asked again, but not shown twice
     later = updates.at_start(
@@ -301,7 +309,7 @@ def test_at_start_nothing_is_shown_when_current_or_failed(tmp_path, answer):
     settings.update(store, check_updates=True)
     found = updates.at_start(store, env={}, opener=opener_for(answer), current=11)
     assert found is not None and not found.show
-    assert settings.load(store).update_shown == 0
+    assert settings.load(store).update_shown == "0"
 
 
 def test_a_check_from_the_menu_is_always_shown():

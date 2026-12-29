@@ -40,7 +40,7 @@ def _news(host) -> list[controller.News]:
 
 
 def _seen() -> int:
-    return settings.load(settings.store_path()).news_seen
+    return int(settings.load(settings.store_path()).news_seen)
 
 
 def _made(host) -> controller.Controller:

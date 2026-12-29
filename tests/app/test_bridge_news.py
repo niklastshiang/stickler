@@ -50,7 +50,7 @@ def test_the_news_event_comes_once_with_the_whole_payload_when_due():
         assert set(event) == {"event", "seq", "form", "news"}
         seqs = [e["seq"] for e in made.events() if e["event"] != "hello"]
         assert seqs == sorted(seqs) == list(range(1, len(seqs) + 1))
-        assert settings.load(settings.store_path()).news_seen == news.current_release()
+        assert settings.load(settings.store_path()).news_seen == str(news.current_release())
     finally:
         made.stop()
 
@@ -89,4 +89,4 @@ def test_the_settings_reply_carries_the_two_keys(running):
     _updated(whats_new=False)
     reply = running.send("settings")
     assert reply["whats_new"] is False
-    assert reply["news_seen"] == news.current_release() - 1
+    assert reply["news_seen"] == str(news.current_release() - 1)

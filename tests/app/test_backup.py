@@ -132,7 +132,7 @@ def test_a_restore_keeps_this_computers_news_seen_and_takes_the_backups_box(tmp_
     backup.restore(tmp_path / "b.zip", here)
 
     restored = settings.load(settings.store_path(here))
-    assert restored.news_seen == 20 and restored.whats_new is False
+    assert restored.news_seen == "20" and restored.whats_new is False
 
 
 @pytest.mark.parametrize(

@@ -501,11 +501,12 @@ The stored settings, with the note size as the menu shows it.
 
 ```json
 {"id": 15, "cmd": "settings"}
-{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": 0, "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": 19, "percent": "100%"}
+{"id": 15, "ok": true, "appearance": "system", "zoom": 1.0, "song_volume": 0.7, "hits_volume": 1.0, "setup_agreed": true, "check_updates": false, "update_shown": "0", "updates_asked": true, "notation_style": "compact", "piano_agreed": false, "uncertain_notes": true, "corrections_shown": false, "whats_new": true, "news_seen": "19", "percent": "100%"}
 ```
 
 `whats_new` is the box "Show what's new after an update" and `news_seen` the last release whose
-news were sent (0: none; it belongs to this computer). An app that only draws `news` needs
+news were sent ("0": none; it belongs to this computer). It and `update_shown` are release
+numbers as text (`"21"`, `"22.1"`). An app that only draws `news` needs
 neither: it reads the box from `news.on`.
 
 ### `set_zoom`

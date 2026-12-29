@@ -60,7 +60,7 @@ def due(store: Path, *, current: int | str | None = None) -> bool:
     later; a failed write only means the same answer at the next start."""
     current = current_release() if current is None else current
     chosen = settings.load(store)
-    seen = release_number.parse(str(chosen.news_seen))
+    seen = release_number.parse(chosen.news_seen)
     if seen >= release_number.parse(str(current)):  # the same release, or a downgrade
         return False
     first_install = seen.major == 0 and not (chosen.setup_agreed or chosen.piano_agreed)
