@@ -7950,8 +7950,10 @@ needed to look, and it works in the Flatpak, too.
    separators in it on the CPU, and runs both on a Mac's chip, with PyTorch 2.16 instead of the
    locks' 2.15, which does not take the virtual chip of GitHub's Macs (pytorch/pytorch#202529).
 
-**Not known.** No run on a real NVIDIA card through the app, and no time on one or on a Mac's chip: the
-texts say "faster" without a number. With `stickler remote` rented NVIDIA cards were 10 to 30
+**Not known.** No run on a real NVIDIA card through the app, and none through the app on a
+real Mac: the texts say "faster" without a number. On GitHub's virtual Mac (macos-15, 2026-12-30,
+run 52697221507, PyTorch 2.16, a 10 s clip) Demucs took 23.5 s on the chip and BS-RoFormer
+38.3 s; on such a Mac's CPU, in another run, 56 s and 101 s. With `stickler remote` rented NVIDIA cards were 10 to 30
 times as fast as the laptop's CPU (docs/requirements.md).
 
 **Success criteria.**
