@@ -36,6 +36,7 @@ public sealed class AppModel : INotifyPropertyChanged
     private string? version;
     private ResultScreen? drums; // the open song's drums, also while a page of its piano is shown
     private bool hasNews;
+    private GraphicsChoice? graphics;
     private NewsContent? news;
     private NewsContent? held; // News' window, kept until the song coming has its result on screen
     private bool songComing; // an open was sent and no state has answered it yet
@@ -91,6 +92,10 @@ public sealed class AppModel : INotifyPropertyChanged
 
     /// <summary>The running release has news (<c>hello</c>): the menu entry "What's New…" is enabled.</summary>
     public bool HasNews { get => hasNews; private set => Set(ref hasNews, value); }
+
+    /// <summary>The graphics card the models can run on (<c>hello</c>), and whether they do; null
+    /// without one: then nothing is offered.</summary>
+    public GraphicsChoice? Graphics { get => graphics; private set => Set(ref graphics, value); }
 
     /// <summary>The news the core sent or the menu asked for, kept so "Show" needs no second request.</summary>
     public NewsContent? News => news;
@@ -220,6 +225,7 @@ public sealed class AppModel : INotifyPropertyChanged
         songComing = false;
         news = null;
         HasNews = false;
+        Graphics = null;
         State = AppState.Empty;
         Notice = null;
         End = null;
@@ -265,6 +271,7 @@ public sealed class AppModel : INotifyPropertyChanged
                 Language = hello.Hello.Language;
                 Version = hello.Hello.Version;
                 HasNews = hello.Hello.HasNews;
+                Graphics = hello.Hello.Graphics;
                 break;
             case StateEvent e when Fresh(e.Seq):
                 Remember(e.State.Screen);
@@ -477,6 +484,18 @@ public sealed class AppModel : INotifyPropertyChanged
         var now = stored ?? news?.On ?? on;
         news = news is null ? null : news with { On = now };
         return now;
+    }
+
+    /// <summary>The box and the menu entry for the graphics card, remembered at once. Returns what
+    /// the core stored (the old value when it could not save or be asked), also kept in
+    /// <see cref="Graphics"/>.</summary>
+    public async Task<bool> SetGraphicsAsync(bool on)
+    {
+        if (await AskAsync(Command.SetGraphics(on), GraphicsSetting.From).ConfigureAwait(true) is { } stored)
+        {
+            Graphics = stored.Choice;
+        }
+        return Graphics is { On: true };
     }
 
     /// <summary>A notice of the app's own, shown like the core's.</summary>

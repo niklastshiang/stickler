@@ -1,0 +1,86 @@
+# The two separators as the apps set them up for a graphics card (SPEC.md, module `graphics-card`):
+# PyTorch for NVIDIA cards installs from the locks on Linux and Windows and computes (on the CPU,
+# the runners have no such card); on a Mac both run on the graphics chip (Metal). The sizes and
+# seconds go into the job summary.
+name: models-graphics
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "adapters/_common/**"
+      - "adapters/separators/demucs/**"
+      - "adapters/separators/roformer_piano/**"
+      - "src/stickler/adapters.py"
+      - "src/stickler/gpu.py"
+      - "scripts/graphics_check.py"
+      - ".github/workflows/models-graphics.yml"
+  pull_request:
+    paths: *paths
+  schedule:
+    - cron: "30 5 * * 1" # Mondays, 05:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models-graphics-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graphics:
+    name: ${{ matrix.card }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # a Mac only on main and by hand, as for models-macos: GitHub is short of them
+        # (macos-15 while it could not assign a macos-26 runner, see check-macos.yml)
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"os": "ubuntu-26.04", "card": "cuda"}, {"os": "windows-2025", "card": "cuda"}]'
+          || '[{"os": "ubuntu-26.04", "card": "cuda"}, {"os": "windows-2025", "card": "cuda"}, {"os": "macos-15", "card": "metal"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      UV_PYTHON: "3.14"
+      CARD: ${{ matrix.card }}
+    steps:
+      - name: Files as they are in the repository (no CRLF on checkout)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Tools
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ;;
+            macOS) brew install ffmpeg ;;
+            Windows) choco install ffmpeg --no-progress -y ;;
+          esac
+      - run: uv sync --locked
+      - name: Set up Demucs and the piano's RoFormer for the card
+        run: |
+          for adapter in demucs roformer_piano; do
+            uv run stickler setup --adapter "$adapter" # the usual programs, for their size
+            if [ "$CARD" = cuda ]; then
+              uv run stickler setup --adapter "$adapter" --device cuda
+            fi
+          done
+      - name: A PyTorch that sees the runner's graphics chip
+        # 2.15 refuses the virtual chip of GitHub's Macs, 2.16 takes it again
+        # (pytorch/pytorch#202529); the lock's 2.15 is for real ones. Away once the locks have 2.16.
+        if: matrix.card == 'metal'
+        run: |
+          for adapter in demucs roformer_piano; do
+            uv pip install --no-deps --python "adapters/separators/$adapter/.venv/bin/python" torch==2.16.0
+          done
+          echo "UV_NO_SYNC=1" >> "$GITHUB_ENV"
+      - name: Both compute
+        run: |
+          set -o pipefail
+          uv run python scripts/graphics_check.py "$CARD" | tee -a "$GITHUB_STEP_SUMMARY"

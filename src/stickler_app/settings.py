@@ -39,6 +39,8 @@ class Settings:
     # whose news were sent or skipped on this computer (never lowered)
     whats_new: bool = True
     news_seen: int = 0
+    # the separators run on the graphics card (module graphics-card); None: not chosen yet
+    graphics: bool | None = None
 
 
 def store_path(env: Mapping[str, str] = os.environ) -> Path:
@@ -70,6 +72,7 @@ def load(store: Path) -> Settings:
         raw.get("corrections_shown") is True,
         raw.get("whats_new") is not False,  # on unless it was turned off
         _release(raw.get("news_seen")),
+        on if isinstance(on := raw.get("graphics"), bool) else None,
     )
 
 

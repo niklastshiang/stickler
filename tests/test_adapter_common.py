@@ -38,6 +38,17 @@ def test_gpu_requested_but_missing_fails(monkeypatch):
         sa.choose_device("gpu")
 
 
+def test_a_macs_graphics_chip_is_used_only_when_asked_for(monkeypatch):
+    monkeypatch.setattr(sa, "_gpu_available", lambda: False)
+    monkeypatch.setattr(sa, "_metal_available", lambda: True)
+    assert sa.choose_device("gpu") == "gpu"
+    assert sa.choose_device("auto") == "cpu"  # not every model runs on it
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert (sa.torch_device("gpu"), sa.torch_device("cpu")) == ("mps", "cpu")
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert sa.torch_device("gpu") == "cuda"
+
+
 def test_write_drum_midi_roundtrip(tmp_path):
     path = tmp_path / "x.mid"
     sa.write_drum_midi(path, [(1.25, 42, 80), (0.0, 36, 127), (3.0, 49, 1)])

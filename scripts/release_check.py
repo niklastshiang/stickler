@@ -36,6 +36,7 @@ FILTERED = (
     "check-macos.yml",
     "mac.yml",
     "win.yml",
+    "models-graphics.yml",
     "models-linux-arm.yml",
     "models-macos.yml",
     "models-windows.yml",

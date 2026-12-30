@@ -178,8 +178,11 @@ def test_a_chain_leads_from_each_listed_adapter_s_release_6_digest_to_today_s(tm
         spec = registry[spec_id]
         assert _release6_digest(spec, tmp_path) in runner.equivalent_digests(spec), spec_id
     # ADTOF's chain ends before Task 333: without librosa its activations differ in the fifth
-    # decimal place (a behaviour change), so nothing earlier is handed to today's code.
-    assert runner.equivalent_digests(registry["adtof"]) == ()
+    # decimal place (a behaviour change), so nothing earlier is handed to today's code;
+    # since then only the edit for graphics cards (release 22) changed the digest.
+    assert runner.equivalent_digests(registry["adtof"]) == (
+        "4b5d5a7cf79d2b66894131519cd32b4ac440e920",
+    )
 
 
 def test_only_a_chain_that_ends_at_the_current_digest_counts(adapter, monkeypatch):

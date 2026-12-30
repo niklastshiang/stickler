@@ -9,12 +9,15 @@ packages are replaced by AMD's ROCm wheels; all other versions come from the loc
 
 GPU (NVIDIA CUDA, e.g. a rented RunPod GPU): `setup_adapter(spec, device="cuda")` builds
 `.venv-cuda` for any adapter without touching its files: every package at its `uv.lock`
-version, the packages from the PyTorch CPU index at the same version from a CUDA index.
+version, the packages from the PyTorch CPU index at the same version from a CUDA index. The
+apps build it for their two separators when the reader wants the graphics card used (SPEC.md,
+module `graphics-card`). On a Mac the plain environment already runs on the graphics chip.
 """
 
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -120,21 +123,44 @@ def _rocm_python(spec: AdapterSpec) -> Path:
     return spec.path / ROCM_ENV / "bin" / "python"
 
 
-def _cuda_python(spec: AdapterSpec) -> Path:
-    return spec.path / CUDA_ENV / "bin" / "python"
+def _cuda_python(spec: AdapterSpec, platform: str = sys.platform) -> Path:
+    inside = ("Scripts", "python.exe") if platform == "win32" else ("bin", "python")
+    return spec.path.joinpath(CUDA_ENV, *inside)
 
 
-def env_variant(spec: AdapterSpec, device: str) -> str | None:
-    """Which environment runs. 'cpu' if requested; a built CUDA environment always wins
-    (only built on machines with an NVIDIA GPU); then 'rocm' (with 'auto' only if
-    `prefer_gpu`). None if 'gpu' is requested but no GPU environment exists."""
+# Written into the CUDA environment once everything is installed: the lock it was made from. A
+# killed install leaves none, and after an update with another lock it no longer fits.
+CUDA_MARKER = Path(CUDA_ENV) / ".stickler-lock"
+
+
+def _lock_digest(spec: AdapterSpec) -> str:
+    return hashlib.sha256((spec.path / "uv.lock").read_bytes()).hexdigest()
+
+
+def _cuda_ready(spec: AdapterSpec) -> bool:
+    try:
+        made_from = (spec.path / CUDA_MARKER).read_text(encoding="utf-8")
+        return _cuda_python(spec).exists() and made_from == _lock_digest(spec)
+    except OSError:
+        return False
+
+
+def env_variant(spec: AdapterSpec, device: str, platform: str | None = None) -> str | None:
+    """Which environment runs. 'cpu' if requested (the CUDA environment, which runs on the CPU
+    too, when it is the only one there); a built CUDA environment always wins (only built on
+    machines with an NVIDIA GPU); then 'rocm' (with 'auto' only if `prefer_gpu`). On a Mac the
+    CPU environment is the GPU's as well. None if 'gpu' is requested but no GPU environment
+    exists."""
     has_rocm = _rocm_python(spec).exists()
     if device == "cpu":
-        return "cpu"
-    if _cuda_python(spec).exists():
+        only_cuda = not (spec.path / ".venv").is_dir() and _cuda_ready(spec)
+        return "cuda" if only_cuda else "cpu"
+    if _cuda_ready(spec):
         return "cuda"
     if device == "gpu":
-        return "rocm" if has_rocm else None
+        if has_rocm:
+            return "rocm"
+        return "cpu" if (platform or sys.platform) == "darwin" else None
     cfg = rocm_config(spec) if has_rocm else None
     return "rocm" if cfg and cfg.prefer_gpu else "cpu"
 
@@ -260,6 +286,7 @@ def _run_group(
     timeout: float | None,
     cancel: threading.Event | None = None,
     watch: Callable[[], None] | None = None,
+    cwd: Path | None = None,
 ) -> subprocess.CompletedProcess | None:
     """Starts the adapter in its own process group (Windows has none: `start_new_session` does
     nothing there, and the tree below `uv` is ended instead). On timeout or cancel the whole
@@ -279,6 +306,7 @@ def _run_group(
         errors="replace",
         start_new_session=True,
         env=adapter_env(),
+        cwd=cwd,
     ) as proc:
         while True:
             remaining = None if deadline is None else max(0.0, deadline - time.monotonic())
@@ -398,6 +426,26 @@ def _requirements_file(lines: list[str]) -> Iterator[Path]:
         yield path
 
 
+def _uv(
+    cmd: list[str], spec: AdapterSpec, cancel: threading.Event | None
+) -> subprocess.CompletedProcess:
+    """Runs uv in the adapter's folder; a set `cancel` kills it (raises Cancelled)."""
+    if cancel is not None:
+        try:
+            return _run_group(cmd, None, cancel, cwd=spec.path)
+        except Cancelled:
+            raise Cancelled(f"{spec.id}: setup cancelled") from None
+    return subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=spec.path,
+        env=adapter_env(),
+    )
+
+
 def _pip_install(python: Path, index: str, requirements: Path, packages: list[str]) -> list[str]:
     """`uv pip install` of the requirements file and then `packages` from `index` into the
     environment of `python`."""
@@ -463,8 +511,9 @@ def cuda_requirements(export: str, replace: set[str]) -> list[str]:
     return reqs
 
 
-def _setup_cuda(spec: AdapterSpec) -> Path:
+def _setup_cuda(spec: AdapterSpec, cancel: threading.Event | None = None) -> Path:
     python = _cuda_python(spec)
+    (spec.path / CUDA_MARKER).unlink(missing_ok=True)
     _make_environment(spec, python, CUDA_ENV)
     pins = cuda_pins(spec)
     export = _check(
@@ -483,16 +532,10 @@ def _setup_cuda(spec: AdapterSpec) -> Path:
     errors = []
     with _requirements_file(cuda_requirements(export, replace)) as requirements:
         for index in CUDA_INDEXES:
-            proc = subprocess.run(
-                _pip_install(python, index, requirements, pins),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                cwd=spec.path,
-                env=adapter_env(),
-            )
+            proc = _uv(_pip_install(python, index, requirements, pins), spec, cancel)
             if proc.returncode == 0:
+                (spec.path / CUDA_ENV).mkdir(exist_ok=True)
+                (spec.path / CUDA_MARKER).write_text(_lock_digest(spec), encoding="utf-8")
                 return python
             errors.append(f"{index}: {proc.stderr.strip().splitlines()[-1:] or proc.returncode}")
     raise RuntimeError(f"CUDA setup of {spec.id} failed for {pins}: " + "; ".join(errors))
@@ -518,7 +561,7 @@ def _environment_ready(spec: AdapterSpec, device: str) -> bool:
     if variant == "rocm":
         return _rocm_python(spec).exists()
     if variant == "cuda":
-        return _cuda_python(spec).exists()
+        return True  # `env_variant` names it only when it is complete
     # without dependencies `uv sync --check` passes even when there is no environment at all
     if variant is None or not (spec.path / ".venv").is_dir():
         return False
@@ -559,14 +602,14 @@ def setup_environment(
     spec: AdapterSpec, device: str = "cpu", cancel: threading.Event | None = None
 ) -> list[str]:
     """Builds the environment (cpu: uv sync, rocm: .venv-rocm, cuda: .venv-cuda); returns the
-    command that runs Python in it. `cancel` kills a running `uv sync`; building the ROCm and
-    CUDA environments (developer tools) is not cancelled midway."""
+    command that runs Python in it. `cancel` kills a running `uv sync` or the install of the
+    CUDA packages; building the ROCm environment (a developer tool) is not cancelled midway."""
     if device not in SETUP_DEVICES:
         raise ValueError(f"device must be one of {SETUP_DEVICES}, not {device!r}")
     if device == "rocm":
         return [str(_setup_rocm(spec))]
     if device == "cuda":
-        return [str(_setup_cuda(spec))]
+        return [str(_setup_cuda(spec, cancel))]
     _check_group(["uv", "sync", "--quiet", "--project", str(spec.path)], spec, cancel)
     return cpu_python(spec)
 

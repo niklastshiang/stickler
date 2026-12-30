@@ -56,7 +56,7 @@ public sealed class NewsTests
     {
         Assert.AreEqual(
             new HelloLine(new Hello(1, "20", "de", true)),
-            Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1, \"version\": \"20\", \"language\": \"de\", \"has_news\": true}"));
+            Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1, \"version\": \"20\", \"language\": \"de\", \"has_news\": true, \"graphics\": null}"));
         Assert.ThrowsExactly<UnreadableLineException>(() => Incoming.Parse("{\"event\": \"hello\", \"protocol\": 1, \"version\": \"20\", \"language\": \"de\"}"));
         model.Launch();
         core.Emit("{\"event\": \"hello\", \"protocol\": 1, \"has_news\": true}");

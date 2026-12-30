@@ -117,6 +117,7 @@ def test_the_bridge_says_hello_then_sends_the_state_and_the_recent_songs(running
         "version": stickler.__version__,  # the release's number, not one frozen here
         "language": "en",
         "has_news": True,
+        "graphics": None,
     }
     assert state["event"] == "state" and state["seq"] == 1
     assert state["state"] == {
@@ -620,7 +621,7 @@ def test_the_drum_track_says_its_cost_then_is_saved(monkeypatch, tmp_path):
     stem = tmp_path / "stem.wav"
     stem.write_bytes(b"RIFF")
 
-    def transcribe(song, *, drums, progress, cancel, adapters_root, cache_dir):
+    def transcribe(song, *, drums, device, progress, cancel, adapters_root, cache_dir):
         return api.SongTranscription(song, "fast", stem, [], [], [])
 
     def export(source, dest):
@@ -680,6 +681,7 @@ def test_the_note_size_is_set_stepped_and_remembered(running):
         "corrections_shown": False,
         "whats_new": True,
         "news_seen": 0,
+        "graphics": None,
         "percent": "100%",
     }
     assert running.send("zoom_in")["zoom"] == 1.25

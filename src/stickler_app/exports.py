@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from stickler import api
-from stickler_app import paths, setup
+from stickler_app import graphics, paths, setup
 from stickler_app.i18n import _, ngettext, number
 
 # Demucs on the development laptop's CPU (docs/requirements.md: real-time factor 1.84)
@@ -78,6 +78,11 @@ class Cost:
     text: str
 
 
+def _faster(text: str) -> str:
+    """The minutes are the processor's: no time on a graphics card is known beforehand."""
+    return text + " " + _("On the graphics card it goes faster.") if graphics.chosen() else text
+
+
 def drum_track_cost(song_seconds: float, *, download: bool) -> Cost:
     """What a drum track costs, said before it starts: Fast does not separate the drums."""
     minutes = max(1, round(song_seconds * SEPARATION_PER_SECOND / 60))
@@ -87,10 +92,11 @@ def drum_track_cost(song_seconds: float, *, download: bool) -> Cost:
         minutes,
     ).format(minutes=minutes)
     if download:
+        extra = setup.extra_size(api.DRUM_TRACK_SEPARATOR) / 1e9
         text += " " + _("Before that, Demucs is downloaded once (about {size:n} GB).").format(
-            size=number(SEPARATOR_DOWNLOAD_GB)
+            size=number(round(SEPARATOR_DOWNLOAD_GB + extra, 1))
         )
-    return Cost(minutes, text)
+    return Cost(minutes, _faster(text))
 
 
 def piano_track_cost(song_seconds: float, *, pace: float | None, download: bool) -> Cost:
@@ -104,11 +110,12 @@ def piano_track_cost(song_seconds: float, *, pace: float | None, download: bool)
         minutes,
     ).format(minutes=minutes)
     if download:
-        size = setup.model_size(api.PIANO_SEPARATOR)
+        separator = api.PIANO_SEPARATOR
+        size = setup.model_size(separator, setup.extra_size(separator))
         text += " " + _("Before that, BS-RoFormer is downloaded once (about {size}).").format(
             size=size
         )
-    return Cost(minutes, text)
+    return Cost(minutes, text if pace else _faster(text))
 
 
 def save_musicxml(source: Path, dest: Path) -> Path:
@@ -129,6 +136,7 @@ def drum_stem(
     if setup:
         api.setup_adapters(
             api.DRUM_TRACK_SEPARATOR,
+            device=graphics.setup_device(api.DRUM_TRACK_SEPARATOR),
             adapters_root=paths.adapters_root(),
             progress=progress,
             cancel=cancel,
@@ -136,6 +144,7 @@ def drum_stem(
     transcription = api.transcribe_song(
         song,
         drums=True,
+        device=graphics.device(),
         adapters_root=paths.adapters_root(),
         cache_dir=paths.results_cache(),
         progress=progress,
@@ -158,10 +167,19 @@ def piano_stem(
     root, cache = paths.adapters_root(), paths.results_cache()
     if setup:
         api.setup_adapters(
-            api.PIANO_SEPARATOR, adapters_root=root, progress=progress, cancel=cancel
+            api.PIANO_SEPARATOR,
+            device=graphics.setup_device(api.PIANO_SEPARATOR),
+            adapters_root=root,
+            progress=progress,
+            cancel=cancel,
         )
     return api.separate_piano(
-        song, adapters_root=root, cache_dir=cache, progress=progress, cancel=cancel
+        song,
+        device=graphics.device(),
+        adapters_root=root,
+        cache_dir=cache,
+        progress=progress,
+        cancel=cancel,
     )
 
 

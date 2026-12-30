@@ -152,9 +152,15 @@ def test_a_built_gpu_environment_is_ready_for_a_gpu_device(tmp_path):
     (rocm.path / ".venv-rocm" / "bin" / "python").write_bytes(b"")
     assert adapters._environment_ready(rocm, "gpu")
     cuda = _spec(tmp_path / "cuda")
-    (cuda.path / ".venv-cuda" / "bin").mkdir(parents=True)
-    (cuda.path / ".venv-cuda" / "bin" / "python").write_bytes(b"")
+    adapters._cuda_python(cuda).parent.mkdir(parents=True)
+    adapters._cuda_python(cuda).write_bytes(b"")
+    (cuda.path / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+    assert not adapters._environment_ready(cuda, "gpu")  # an install that was killed
+    (cuda.path / adapters.CUDA_MARKER).write_text(adapters._lock_digest(cuda), encoding="utf-8")
     assert adapters._environment_ready(cuda, "auto")
+    assert adapters._environment_ready(cuda, "cpu")  # it runs on the CPU too
+    (cuda.path / "uv.lock").write_text("version = 2\n", encoding="utf-8")
+    assert not adapters._environment_ready(cuda, "gpu")  # an update brought another lock
 
 
 def test_only_the_cpu_environment_counts_when_the_cpu_is_asked_for(tmp_path):
@@ -296,6 +302,7 @@ def test_the_adapter_starts_in_its_own_session_on_pipes_without_the_callers_stdi
         "errors": "replace",
         "start_new_session": True,
         "env": env,
+        "cwd": None,
     }
     assert done is not None
     assert done.args == ["prog", "arg"]
@@ -610,7 +617,7 @@ def test_the_cuda_environment_is_exported_from_the_lock_and_filled_from_the_firs
     spec = _write_gpu_adapter(tmp_path)
     uv.answer = _cuda_answer(EXPORT)
     python = adapters._setup_cuda(spec)
-    assert python == spec.path / ".venv-cuda" / "bin" / "python"
+    assert python == adapters._cuda_python(spec)
     venv, export, pip = uv.calls
     assert venv[0] == ["uv", "venv", "--quiet", "--python", "3.12", ".venv-cuda"]
     assert venv[1]["cwd"] == spec.path
@@ -650,8 +657,8 @@ def test_the_cuda_environment_is_exported_from_the_lock_and_filled_from_the_firs
 
 def test_the_next_cuda_index_is_tried_when_one_fails(tmp_path, uv):
     spec = _write_gpu_adapter(tmp_path)
-    (spec.path / ".venv-cuda" / "bin").mkdir(parents=True)
-    (spec.path / ".venv-cuda" / "bin" / "python").write_bytes(b"")
+    adapters._cuda_python(spec).parent.mkdir(parents=True)
+    adapters._cuda_python(spec).write_bytes(b"")
 
     def answer(cmd):
         if cmd[1] == "export":

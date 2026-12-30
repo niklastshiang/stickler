@@ -308,7 +308,7 @@ def test_cache_keys_do_not_depend_on_the_harness_python(tmp_path):
     shutil.copytree(repo / fixture, tmp_path / fixture, ignore=skip)
     shutil.copytree(repo / "adapters/_common", tmp_path / "adapters/_common", ignore=skip)
     spec = adapters.discover(tmp_path / "tests/fixtures/adapters")["dummy"]
-    assert runner.code_digest(spec) == "94c356b3b2e2c7a3315a85016ea21362ecc70041"  # Task 189
+    assert runner.code_digest(spec) == "6937910a1a6c29ddd2a9fac3d88000257a88767f"
 
 
 def test_a_matrix_mixing_the_piano_and_the_drums_is_refused_before_anything_runs(

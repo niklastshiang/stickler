@@ -22,13 +22,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from stickler import adapters, api
+from stickler import adapters, api, gpu
 from stickler_app import (
     analysis,
     backup,
     corrections,
     emptysheet,
     exports,
+    graphics,
     news,
     paths,
     recent,
@@ -262,6 +263,19 @@ class Controller:
             return False
         return True
 
+    def set_graphics(self, on: bool) -> bool:
+        """Whether the separators run on the graphics card, from the next separation on:
+        remembered. What is missing for it is downloaded then. False without a card or if the
+        setting could not be saved (it then holds for nothing)."""
+        if graphics.choice() is None:
+            return False
+        try:
+            settings.update(settings.store_path(), graphics=on)
+        except OSError as exc:
+            self._notice(_("The setting could not be saved: {reason}").format(reason=exc.strerror))
+            return False
+        return True
+
     # the setup assistant (SPEC.md, module `setup-assistant`)
 
     def start(self) -> None:
@@ -277,6 +291,7 @@ class Controller:
             shipped = paths.adapter_sources()
             if shipped is not None:
                 setup.sync_adapters(shipped, root)
+            gpu.card()  # looked for here, off the interface's thread
             return api.mode_ready(adapters_root=root)
 
         def checked(missing: list[str]) -> None:
@@ -380,7 +395,7 @@ class Controller:
             if self._stem("piano", result.song) is not None:
                 return TrackCost(0, "", False)
             download = self._piano_separator_missing()
-            pace = api.piano_pace(cache_dir=paths.results_cache())
+            pace = api.piano_pace(cache_dir=paths.results_cache(), device=graphics.ran_on())
             cost = exports.piano_track_cost(result.info.seconds, pace=pace, download=download)
             return TrackCost(cost.minutes, cost.text, download)
 
@@ -734,7 +749,7 @@ class Controller:
             return
         self._stop_piano()
         self._piano_token = token = api.CancelToken()
-        pace = api.piano_pace(cache_dir=paths.results_cache())
+        pace = api.piano_pace(cache_dir=paths.results_cache(), device=graphics.ran_on())
         state = session.write_piano(drums, steps.estimate(drums.info.seconds, pace))
         job, song, info, fix = state.job, state.song, drums.info, state.corrections
         beside = session.heard_drums(drums)
@@ -858,7 +873,9 @@ class Controller:
             return None
 
     def _piano_separator_missing(self) -> bool:
-        missing = api.mode_ready(api.PIANO, adapters_root=paths.adapters_root())
+        missing = api.mode_ready(
+            api.PIANO, device=graphics.device(), adapters_root=paths.adapters_root()
+        )
         return api.PIANO_SEPARATOR in missing
 
     def _start_correction(self) -> None:
@@ -973,7 +990,8 @@ class Controller:
 
         def run_setup() -> None:
             for adapter in missing:
-                api.setup_adapters(adapter, "cpu", root, progress=step, cancel=token)
+                device = graphics.setup_device(adapter)
+                api.setup_adapters(adapter, device, root, progress=step, cancel=token)
 
         def done(_result: None) -> None:
             if drums is not None:
@@ -1019,7 +1037,9 @@ class Controller:
             self._sampling = None
 
     def _separator_missing(self) -> bool:
-        missing = api.mode_ready(drums=True, adapters_root=paths.adapters_root())
+        missing = api.mode_ready(
+            drums=True, device=graphics.device(), adapters_root=paths.adapters_root()
+        )
         return api.DRUM_TRACK_SEPARATOR in missing
 
     def _saved(self, dest: Path) -> None:

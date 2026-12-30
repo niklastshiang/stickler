@@ -37,11 +37,21 @@ def _gpu_available() -> bool:
     return bool(torch.cuda.is_available())
 
 
+def _metal_available() -> bool:
+    """A Mac's graphics chip, which PyTorch calls "mps"."""
+    try:
+        import torch
+    except ImportError:
+        return False
+    return bool(torch.backends.mps.is_available())
+
+
 def choose_device(requested: str) -> str:
-    """'auto' → GPU if available, otherwise CPU. 'gpu' without a GPU is an error."""
+    """'auto' → GPU if available, otherwise CPU. 'gpu' without a GPU is an error. A Mac's
+    graphics chip is only used when 'gpu' is asked for: not every model runs on it."""
     if requested == "cpu":
         return "cpu"
-    available = _gpu_available()
+    available = _gpu_available() or (requested == "gpu" and _metal_available())
     if requested == "gpu" and not available:
         raise RuntimeError("GPU requested, but torch sees no GPU (ROCm environment built?)")
     return "gpu" if available else "cpu"
@@ -49,7 +59,9 @@ def choose_device(requested: str) -> str:
 
 def torch_device(device: str) -> str:
     """Stickler device → torch device name."""
-    return "cuda" if device == "gpu" else "cpu"
+    if device != "gpu":
+        return "cpu"
+    return "mps" if sys.platform == "darwin" else "cuda"
 
 
 def _lenient_https_context() -> ssl.SSLContext:

@@ -16,6 +16,15 @@ def _isolate_from_outer_git(monkeypatch):
         monkeypatch.delenv(name)
 
 
+@pytest.fixture(autouse=True)
+def _no_graphics_card(monkeypatch):
+    """The computer the tests run on has no graphics card (a Mac or a PC of ours has); tests of
+    the card say otherwise."""
+    from stickler import gpu
+
+    monkeypatch.setattr(gpu, "card", lambda: None)
+
+
 @pytest.fixture
 def processes() -> type[Processes]:
     return Processes

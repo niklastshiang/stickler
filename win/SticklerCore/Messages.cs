@@ -9,7 +9,15 @@ public static class BridgeProtocol
 }
 
 /// <summary>The core's first line.</summary>
-public sealed record Hello(int Protocol, string Version, string Language, bool HasNews);
+public sealed record Hello(int Protocol, string Version, string Language, bool HasNews, GraphicsChoice? Graphics = null);
+
+/// <summary>The choice of the graphics card (SPEC.md, module <c>graphics-card</c>), in the core's words:
+/// <c>Label</c> for the box and the menu entry, <c>Detail</c> under the box; <c>On</c> as it is stored.</summary>
+public sealed record GraphicsChoice(string Label, string Detail, bool On)
+{
+    internal static GraphicsChoice? ReadOrNull(JsonElement holder) => Json.Opt(
+        holder, "graphics", s => new GraphicsChoice(Json.Str(s, "label"), Json.Str(s, "detail"), Json.Bool(s, "on")));
+}
 
 /// <summary>What the What's New window says (<c>news</c> event and <c>whats_new</c> reply,
 /// <c>docs/bridge.md</c>), translated by the core and shown as it is: the title is also the
@@ -121,7 +129,12 @@ public abstract record Incoming
                 var protocol = Json.Int(root, "protocol");
                 return new HelloLine(protocol != BridgeProtocol.Version
                     ? new Hello(protocol, "", "", false)
-                    : new Hello(protocol, Json.Str(root, "version"), Json.Str(root, "language"), Json.Bool(root, "has_news")));
+                    : new Hello(
+                        protocol,
+                        Json.Str(root, "version"),
+                        Json.Str(root, "language"),
+                        Json.Bool(root, "has_news"),
+                        GraphicsChoice.ReadOrNull(root)));
             }
             var seq = Json.Int(root, "seq");
             return name switch
@@ -354,6 +367,12 @@ public sealed record NewsReply(NewsContent? News)
 public sealed record WhatsNewSetting(bool On)
 {
     public static WhatsNewSetting From(Reply reply) => new(Json.Bool(reply.Fields, "whats_new"));
+}
+
+/// <summary><c>set_graphics</c>: the choice as it is now stored; null without a card.</summary>
+public sealed record GraphicsSetting(GraphicsChoice? Choice)
+{
+    public static GraphicsSetting From(Reply reply) => new(GraphicsChoice.ReadOrNull(reply.Fields));
 }
 
 /// <summary><c>check_update</c>: whether the core asks (false: at start with the option off).</summary>

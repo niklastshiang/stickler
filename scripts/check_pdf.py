@@ -24,11 +24,12 @@ STREAM = re.compile(rb"stream\r?\n(.*?)\r?\nendstream", re.S)
 
 def _readable(data: bytes) -> bytes:
     """The file with its compressed streams opened, so dictionaries kept in object streams
-    are found too."""
+    are found too. A stream may end in the byte of a line break, which STREAM leaves out as one;
+    so its checksum, the last four bytes, is not asked for."""
     parts = [data]
     for raw in STREAM.findall(data):
         try:
-            parts.append(zlib.decompress(raw))
+            parts.append(zlib.decompressobj().decompress(raw))
         except zlib.error:
             continue
     return b"\n".join(parts)

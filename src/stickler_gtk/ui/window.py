@@ -5,6 +5,7 @@ the state, recent songs and notices it reports (SPEC.md, module `core-bridge`, s
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,7 @@ from stickler_app import (
     emptysheet,
     engraving,
     exports,
+    graphics,
     paths,
     playback,
     recent,
@@ -44,6 +46,8 @@ from stickler_gtk.ui.helpers import Quiet, children
 from stickler_gtk.ui.playbar import PlayBar
 from stickler_gtk.ui.sheet import Sheet
 from stickler_gtk.ui.switch import InstrumentSwitch
+
+log = logging.getLogger(__name__)
 
 DEFAULT_SIZE = (1000, 700)
 MINIMUM_SIZE = (360, 294)  # GNOME HIG: the smallest a window should get
@@ -169,7 +173,14 @@ class Window(Adw.ApplicationWindow):
         self.export_box = Gtk.Box(visible=False)
         self.export_box.append(self.export_wide)
         self.export_box.append(self.export_narrow)
-        header.pack_end(menu.main_menu(self.zoom_label, removable=paths.packaged() is not None))
+        self.graphics_section = Gio.Menu()  # filled when there is a graphics card
+        header.pack_end(
+            menu.main_menu(
+                self.zoom_label,
+                removable=paths.packaged() is not None,
+                graphics=self.graphics_section,
+            )
+        )
         self.corrections_button = Gtk.ToggleButton(
             icon_name="sidebar-show-right-symbolic",
             tooltip_text=_("Corrections"),
@@ -396,6 +407,13 @@ class Window(Adw.ApplicationWindow):
             "check-updates-at-start", None, GLib.Variant.new_boolean(True)
         )
         self.add_action(self.check_updates)
+        # the graphics card (SPEC.md, module `graphics-card`): the consent pages' box and the menu
+        self.graphics = Gio.SimpleAction.new_stateful(
+            "graphics", None, GLib.Variant.new_boolean(False)
+        )
+        self.graphics.connect("change-state", self._on_graphics)
+        self.add_action(self.graphics)
+        self.graphics_choice: graphics.Choice | None = None
         self.connect("close-request", self._on_close)
         self._side_toast: Adw.Toast | None = None  # "The piano part is ready", for this song
         self.news_toast: Adw.Toast | None = None  # What's New's notice, over a song's result
@@ -403,7 +421,26 @@ class Window(Adw.ApplicationWindow):
         self._consent_for: tuple[str, ...] = ()
         self._step_rows: list[tuple[StepRow, Adw.ActionRow]] = []  # what the step list shows
         self.show(self.state)
+        # looked for in a thread, as the driver may take a moment to wake the card
+        worker.run(
+            graphics.choice, self._show_graphics, lambda exc: log.warning("graphics: %s", exc)
+        )
         self.controller.start()  # are the models there? (in a thread)
+
+    def _show_graphics(self, choice: graphics.Choice | None) -> None:
+        """The card found: its menu entry, and its box on a consent page already shown."""
+        self.graphics_choice = choice
+        if choice is None:
+            return
+        self.graphics_section.append(choice.label, "win.graphics")
+        self.graphics.set_state(GLib.Variant.new_boolean(choice.on))
+        if isinstance(self.state, session.Consent):
+            self._consent_for = ()
+            self._show_consent(self.state)
+
+    def _on_graphics(self, action: Gio.SimpleAction, wanted: GLib.Variant) -> None:
+        if self.controller.set_graphics(wanted.get_boolean()):  # else a notice says why
+            action.set_state(wanted)
 
     def _check_updates_box(self) -> bool | None:
         """The welcome page's box, while the welcome page is shown; None otherwise ("Later"
@@ -1189,7 +1226,9 @@ class Window(Adw.ApplicationWindow):
             self._consent_for = asked
             offered = updates.offered(settings.load(settings.store_path()))
             self.check_updates.set_state(GLib.Variant.new_boolean(offered))
-            self.consent.set_child(setup_ui.consent_page(state.missing, state.instrument))
+            self.consent.set_child(
+                setup_ui.consent_page(state.missing, state.instrument, self.graphics_choice)
+            )
         self.pages.set_visible_child_name("consent")
 
     def _show_setup_failed(self, state: session.SetupFailed) -> None:

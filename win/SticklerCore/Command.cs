@@ -108,6 +108,9 @@ public sealed class Command
     /// <summary><c>set_whats_new</c>: the box "Show what's new after an update".</summary>
     public static Command SetWhatsNew(bool on) => new("set_whats_new", ("on", on));
 
+    /// <summary><c>set_graphics</c>: whether the separators run on the graphics card.</summary>
+    public static Command SetGraphics(bool on) => new("set_graphics", ("on", on));
+
     /// <summary><c>set_notation_style</c>: how drums are written, for every song ("compact" or "gould").</summary>
     public static Command SetNotationStyle(string style) => new("set_notation_style", ("style", style));
 

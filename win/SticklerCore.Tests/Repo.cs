@@ -38,7 +38,7 @@ internal static class Repo
         + $"def notice(seq, text):\n    return dict(json.loads(r'''{BridgeLines.Lines("Events", "notice")[0]}'''), seq=seq, text=text, opens=None)\n";
 
     public static string Hello(int protocol = 1) =>
-        $"say({{'event': 'hello', 'protocol': {protocol}, 'version': '11', 'language': 'en', 'has_news': False}})\n";
+        $"say({{'event': 'hello', 'protocol': {protocol}, 'version': '11', 'language': 'en', 'has_news': False, 'graphics': None}})\n";
 
     /// <summary>The stand-in models of <c>scripts/bridge_stand_ins.py</c>, set up once.</summary>
     public static Lazy<(string Models, string Song)> StandIns { get; } = new(() =>

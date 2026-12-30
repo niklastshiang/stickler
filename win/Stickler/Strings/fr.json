@@ -156,6 +156,7 @@
   "Off": "Désactivé",
   "On": "Activé",
   "On the Screen": "À l’écran",
+  "On the graphics card it goes faster.": "Sur la carte graphique, c’est plus rapide.",
   "Once; later songs use it too": "Une seule fois ; les morceaux suivants l’utilisent aussi",
   "Once; later songs use them too": "Une seule fois ; les morceaux suivants les utilisent aussi",
   "One beat earlier": "Un temps plus tôt",
@@ -231,6 +232,8 @@
     "one": "La séparation de la batterie prend environ {minutes} minute sur cet ordinateur.",
     "other": "La séparation de la batterie prend environ {minutes} minutes sur cet ordinateur."
   },
+  "Separating the piano or the drums goes faster. Nothing more is downloaded.": "La séparation du piano ou de la batterie est plus rapide. Rien de plus n’est téléchargé.",
+  "Separating the piano or the drums goes much faster. For each of the two, about {size:n} GB more are downloaded when it is first needed.": "La séparation du piano ou de la batterie est bien plus rapide. Pour chacun des deux, environ {size:n} Go de plus sont téléchargés à la première utilisation.",
   "Separating the piano takes about {minutes} minute on this computer.": {
     "one": "La séparation du piano prend environ {minutes} minute sur cet ordinateur.",
     "other": "La séparation du piano prend environ {minutes} minutes sur cet ordinateur."
@@ -339,6 +342,8 @@
   "Uninstall": "Désinstaller",
   "Uninstall Stickler?": "Désinstaller Stickler ?",
   "Uninstall Stickler…": "Désinstaller Stickler…",
+  "Use the Graphics Card ({card})": "Utiliser la carte graphique ({card})",
+  "Use the Mac’s Graphics Chip": "Utiliser la puce graphique du Mac",
   "View": "Affichage",
   "Volume": "Volume",
   "Waiting": "En attente",

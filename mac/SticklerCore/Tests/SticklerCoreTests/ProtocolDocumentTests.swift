@@ -169,6 +169,9 @@ func expectEvent(_ event: Event, as dict: NSDictionary, into names: inout Set<St
             #expect(hello.protocol == BridgeProtocol.version)
             expectDecoded(hello, as: dict, "hello")
             #expect(hello.hasNews == dict["has_news"] as? Bool)
+            let card = try #require(dict["graphics"] as? NSDictionary)
+            expectDecoded(try #require(hello.graphics), as: card, "graphics")
+            #expect(hello.graphics?.isOn == card["on"] as? Bool)
         case .event(let seq, let event):
             #expect(seq == dict["seq"] as? Int)
             try expectEvent(event, as: dict, into: &names)
@@ -195,7 +198,7 @@ let sampleCommands: [Command] = [
     .uninstall(everything: false), .jump(bar: 2, from: 3.2), .step(from: 3.2, count: 1),
     .volumes(hear: .hits, song: 0.6, hits: nil), .playable(asIs: true), .correct(.tempo(.half)),
     .checkUpdate(atStart: true), .setCheckUpdates(true), .setNotationStyle("gould"),
-    .setUncertainNotes(false), .whatsNew, .setWhatsNew(false), .quit
+    .setUncertainNotes(false), .setGraphics(true), .whatsNew, .setWhatsNew(false), .quit
 ]
 
 /// The commands only the Windows app sends (its corrections pane): the Mac app keeps its own
@@ -259,6 +262,7 @@ let payloads: [String: @Sendable (Reply, NSDictionary) throws -> Void] = [
     "set_check_updates": decodes(CheckUpdatesSetting.self),
     "set_notation_style": decodes(NotationStyleSetting.self),
     "set_uncertain_notes": decodes(UncertainNotesSetting.self),
+    "set_graphics": decodes(GraphicsSetting.self),
     "set_whats_new": decodes(WhatsNewSetting.self),
     "whats_new": { reply, documented in
         let news = try #require(try reply.payload(NewsReply.self).news)

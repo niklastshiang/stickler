@@ -47,6 +47,8 @@ public final class AppModel {
     public private(set) var checkUpdates = false
     /// The running release has news (`hello`): the menu entry "What's New…" is on.
     public private(set) var hasNews = false
+    /// The graphics card (`hello`, then `set_graphics`): the box and the menu entry; none, nothing.
+    public internal(set) var graphics: GraphicsChoice?
     /// The What's New window while there is one (SPEC.md "What's New after an update").
     public internal(set) var newsSheet: News?
     /// The window's box, changed at once.
@@ -177,6 +179,7 @@ public final class AppModel {
         notice = nil
         update = nil
         hasNews = false
+        graphics = nil
         newsSheet = nil
         songOnItsWay = false
         heldNews = nil
@@ -221,6 +224,7 @@ public final class AppModel {
         case .incoming(.hello(let hello)):
             language = hello.language
             hasNews = hello.hasNews
+            graphics = hello.graphics
         case .incoming(.event(let seq, let event)):
             guard seq > lastSeq else { return }  // a late event
             lastSeq = seq
@@ -330,7 +334,11 @@ public final class AppModel {
     func send(_ command: Command) {
         outbox?.yield(command)
     }
+}
 
+// asking the core
+
+extension AppModel {
     func ask<T: Decodable & Sendable>(_ command: Command, _ type: T.Type) async -> T? {
         guard let core else { return nil }
         do {

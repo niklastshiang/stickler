@@ -88,9 +88,12 @@ def zoom_row(label: Gtk.Label) -> Gtk.Widget:
     return row
 
 
-def main_menu(zoom_label: Gtk.Label, *, removable: bool = False) -> Gtk.MenuButton:
+def main_menu(
+    zoom_label: Gtk.Label, *, removable: bool = False, graphics: Gio.Menu | None = None
+) -> Gtk.MenuButton:
     """The primary menu: F10 opens it (GtkMenuButton:primary). `removable`: the installed app
-    offers to remove its downloaded models (SPEC.md, module `polish`)."""
+    offers to remove its downloaded models (SPEC.md, module `polish`). `graphics`: a section the
+    window fills once it knows of a graphics card (module `graphics-card`)."""
     menu = Gio.Menu()
     for custom in ("style-switcher", "zoom"):
         item = Gio.MenuItem()
@@ -110,6 +113,8 @@ def main_menu(zoom_label: Gtk.Label, *, removable: bool = False) -> Gtk.MenuButt
         sides.append(_(name), f"win.instrument::{instrument}")
     menu.append_section(None, sides)
     menu.append_section(None, items)
+    if graphics is not None:
+        menu.append_section(None, graphics)
     if removable:
         models = Gio.Menu()
         models.append(_("Back Up…"), "win.back-up")
